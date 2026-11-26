@@ -1,6 +1,7 @@
 using Sanduq.Core;
 using Sanduq.Platform.Paths;
 using Sanduq.Platform.Secrets;
+using Sanduq.Platform.SessionLock;
 
 namespace Sanduq.Platform;
 
@@ -14,7 +15,11 @@ public sealed class PlatformServices : IDisposable
     public required PrivateFileSystem Files { get; init; }
     public required ISecretStore SecretStore { get; init; }
 
-    /// <summary>До M3 — <see cref="UnsupportedSessionLockMonitor"/> (<c>IsSupported == false</c>).</summary>
+    /// <summary>
+    /// Блокировка экрана / сон ОС: <see cref="WindowsSessionLockMonitor"/> / <see cref="MacSessionLockMonitor"/> /
+    /// <see cref="LinuxSessionLockMonitor"/>; не удалось подключиться (нет D-Bus, logind, хранителя экрана) —
+    /// <see cref="UnsupportedSessionLockMonitor"/> (<c>IsSupported == false</c>, показывается в Настройках).
+    /// </summary>
     public required ISessionLockMonitor SessionLockMonitor { get; init; }
 
     /// <summary>
@@ -43,7 +48,7 @@ public sealed class PlatformServices : IDisposable
             {
                 Paths = paths, Files = files,
                 SecretStore = new DpapiSecretStore(files, Path.Combine(paths.DataDir, DpapiSecretStore.DirectoryName)),
-                SessionLockMonitor = new UnsupportedSessionLockMonitor(),
+                SessionLockMonitor = new WindowsSessionLockMonitor(),
             };
         }
         else if (OperatingSystem.IsMacOS())
@@ -53,7 +58,7 @@ public sealed class PlatformServices : IDisposable
                 Paths = AppPaths.ForMacOS(EnvOr(getEnv, "HOME", Environment.SpecialFolder.UserProfile)),
                 Files = new PrivateFileSystem(useUnixModes: true),
                 SecretStore = new KeychainSecretStore(),
-                SessionLockMonitor = new UnsupportedSessionLockMonitor(),
+                SessionLockMonitor = (ISessionLockMonitor?)MacSessionLockMonitor.TryCreate() ?? new UnsupportedSessionLockMonitor(),
             };
         }
         else if (OperatingSystem.IsLinux())
@@ -62,11 +67,12 @@ public sealed class PlatformServices : IDisposable
             var files = new PrivateFileSystem(useUnixModes: true);
             // Синхронно при старте; внутри везде ConfigureAwait(false) — блокировка UI-потока не зависнет.
             ISecretStore? secretService = SecretServiceStore.TryConnectAsync().GetAwaiter().GetResult();
+            ISessionLockMonitor? lockMonitor = LinuxSessionLockMonitor.TryCreateAsync().GetAwaiter().GetResult();
             services = new PlatformServices
             {
                 Paths = paths, Files = files,
                 SecretStore = secretService ?? new VaultKeySecretStore(files, paths, unlockedVault),
-                SessionLockMonitor = new UnsupportedSessionLockMonitor(),
+                SessionLockMonitor = lockMonitor ?? new UnsupportedSessionLockMonitor(),
             };
         }
         else
@@ -79,7 +85,11 @@ public sealed class PlatformServices : IDisposable
         return services;
     }
 
-    public void Dispose() => (SecretStore as IDisposable)?.Dispose();
+    public void Dispose()
+    {
+        (SessionLockMonitor as IDisposable)?.Dispose();
+        (SecretStore as IDisposable)?.Dispose();
+    }
 
     /// <summary>Переменная окружения, иначе каталог, который сообщает ОС.</summary>
     private static string EnvOr(Func<string, string?> getEnv, string name, Environment.SpecialFolder folder)

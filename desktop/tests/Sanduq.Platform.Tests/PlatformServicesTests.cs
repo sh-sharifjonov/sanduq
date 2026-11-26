@@ -24,7 +24,8 @@ public class PlatformServicesTests
         Assert.StartsWith(tmp.Path, services.Paths.ConfigDir);
         Assert.True(Directory.Exists(services.Paths.DataDir));
         Assert.True(Directory.Exists(services.Paths.ConfigDir));
-        Assert.False(services.SessionLockMonitor.IsSupported);
+        // M3: монитор блокировки по ОС; подробно — SessionLockMonitorTests.
+        Assert.Equal(services.SessionLockMonitor is not UnsupportedSessionLockMonitor, services.SessionLockMonitor.IsSupported);
 
         if (OperatingSystem.IsWindows())
         {
