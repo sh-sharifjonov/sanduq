@@ -32,18 +32,20 @@
 - [x] Проект `Sanduq.Sync` + `Sanduq.Sync.Tests`, интерфейсы из `ARCHITECTURE.md` §2
 - [x] `FileLocalVaultStore` (атомарная запись tmp → rename; на всех трёх ОС)
 - [x] `SyncEngine` строго по `SYNC.md` + все 9 обязательных тестов на `FakeRemoteStorage`
-- [ ] `GoogleDriveRemote` (Drive v3, appDataFolder) + обработка ошибок из `SYNC.md`
-- [ ] `SecretStoreDataStore : IDataStore` для токена Google поверх `ISecretStore`
+- [x] `GoogleDriveRemote` (Drive v3, appDataFolder) + обработка ошибок из `SYNC.md`
+- [x] `SecretStoreDataStore : IDataStore` для токена Google поверх `ISecretStore`
 - [ ] Консольная утилита `tools/Sanduq.Cli` (`login`, `init`, `list`, `add`, `sync`) — ручная проверка с реальным Drive на Windows, macOS и Linux
+  - код и автотесты готовы; осталась ручная проверка по `desktop/tools/Sanduq.Cli/README.md`
 
 ## M3 — Desktop: UI (`Sanduq.App`, Avalonia)
-- [ ] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
-- [ ] Welcome / создание / unlock (Argon2 в фоне)
+- [x] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
+- [x] Welcome / создание / unlock (Argon2 в фоне)
 - [ ] Главное окно: дерево папок, теги, список, поиск, детали (`UI.md` §2)
 - [ ] Папки: создание, переименование, drag & drop, «Переместить в…», удаление с подтверждением
 - [ ] Редактор + генератор
 - [ ] `ISecureClipboard` (маркеры для Windows / macOS / KDE) + очистка, toast
 - [ ] Автоблокировка: общий таймер бездействия + `ISessionLockMonitor` для трёх ОС, `Ctrl/Cmd+L`
+  - `ISessionLockMonitor` (3 ОС) и `IdleLockTimer` готовы; осталось подключить к окну и `Ctrl/Cmd+L`
 - [ ] Строка статуса синхронизации + все состояния
 - [ ] Настройки: таймауты, тема, смена мастер-пароля, выход из Google, экспорт `.sanduq`, блок «что поддерживается на этом устройстве»
 - [ ] Горячие клавиши: `Ctrl` на Windows/Linux, `Cmd` на macOS; меню приложения на macOS (`NativeMenu`)
