@@ -14,7 +14,7 @@
 
 ## M1 — Доработка ядра и CI
 - [x] CI (`.github/workflows/ci.yml`) зелёный на GitHub
-- [ ] CI-матрица: тесты ядра на `windows-latest`, `ubuntu-latest`, `macos-latest` зелёные
+- [x] CI-матрица: тесты ядра на `windows-latest`, `ubuntu-latest`, `macos-latest` зелёные
 - [ ] `Vault.TryMergeFrom(json)` → `MergeOutcome` (без пароля, если kdf+key совпадают) — C# и TS, тесты (`ARCHITECTURE.md` §2)
 - [ ] Генератор паролей (`SECURITY.md` §5) — C# и TS, тесты на распределение и гарантию наборов
 - [ ] `VaultEntry.ToString()` / `PrintMembers` не выводит пароль и заметки
