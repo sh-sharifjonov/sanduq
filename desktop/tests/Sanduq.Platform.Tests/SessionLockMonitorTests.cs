@@ -65,16 +65,15 @@ public class SessionLockMonitorTests
         await using var bus = await SessionBus.ConnectOrSkipAsync();
         var received = new List<DBusSignal>();
         var gate = new SemaphoreSlim(0);
-        void OnSignal(Notification<DBusSignal> n)
+        void OnSignal(Exception? e, DBusSignal signal)
         {
-            if (!n.HasValue) return;
-            lock (received) received.Add(n.Value);
+            if (e is not null) return;
+            lock (received) received.Add(signal);
             gate.Release();
         }
         var watches = new List<IDisposable>();
         foreach (var (iface, member) in new[] { (Login1Manager, "PrepareForSleep"), (PropertiesInterface, "PropertiesChanged"), (Login1Session, "Lock") })
-            watches.Add(await bus.Receiver.WatchSignalAsync(null, "/org/sanduq/Test", iface, member,
-                static (Message m, object? _) => ReadSignal(m), OnSignal, ObserverFlags.None, false, null));
+            watches.Add(await bus.Watch(null, iface, member, static (Message m, object? _) => ReadSignal(m), OnSignal));
 
         bus.Send(Login1Manager, "PrepareForSleep", "b", (ref MessageWriter w) => w.WriteBool(true));
         bus.Send(PropertiesInterface, "PropertiesChanged", "sa{sv}as", (ref MessageWriter w) =>
@@ -119,12 +118,11 @@ public class SessionLockMonitorTests
     {
         await using var bus = await SessionBus.ConnectOrSkipAsync();
         var name = "org.sanduq.Test.N" + Guid.NewGuid().ToString("N");
-        await bus.Sender.RequestNameAsync(name);
+        await bus.RequestNameAsync(name);
         var got = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var watch = await bus.Receiver.WatchSignalAsync(name, "/org/sanduq/Test", Login1Manager, "PrepareForSleep",
+        using var watch = await bus.Watch(name, Login1Manager, "PrepareForSleep",
             static (Message m, object? _) => m.SenderAsString ?? "",
-            (Notification<string> n) => { if (n.HasValue) got.TrySetResult(n.Value); },
-            ObserverFlags.None, false, null);
+            (e, sender) => { if (e is null) got.TrySetResult(sender); });
 
         bus.Send(Login1Manager, "PrepareForSleep", "b", (ref MessageWriter w) => w.WriteBool(true));
 
@@ -241,24 +239,24 @@ public class SessionLockMonitorTests
     /// <summary>Два соединения с сессионной шиной: отправитель и получатель адресных сигналов.</summary>
     private sealed class SessionBus : IAsyncDisposable
     {
-        public required DBusConnection Sender { get; init; }
-        public required DBusConnection Receiver { get; init; }
+        public required Connection Sender { get; init; }
+        public required Connection Receiver { get; init; }
 
         public delegate void WriteBody(ref MessageWriter writer);
 
         public static async Task<SessionBus> ConnectOrSkipAsync()
         {
             Skip.IfNot(OperatingSystem.IsLinux(), "Linux only");
-            var address = DBusAddress.Session;
+            var address = Address.Session;
             Skip.If(string.IsNullOrEmpty(address), "no D-Bus session bus");
-            var sender = new DBusConnection(address);
-            var receiver = new DBusConnection(address);
+            var sender = new Connection(address);
+            var receiver = new Connection(address);
             try
             {
                 await sender.ConnectAsync();
                 await receiver.ConnectAsync();
             }
-            catch (Exception e) when (e is DBusExceptionBase or IOException or System.Net.Sockets.SocketException)
+            catch (Exception e) when (e is DBusException or ConnectException or DisconnectedException or IOException or System.Net.Sockets.SocketException)
             {
                 sender.Dispose();
                 receiver.Dispose();
@@ -276,6 +274,37 @@ public class SessionLockMonitorTests
                 writer.WriteSignalHeader(destination ?? Receiver.UniqueName, "/org/sanduq/Test", @interface, member, signature);
                 body?.Invoke(ref writer);
                 Assert.True(Sender.TrySendMessage(writer.CreateMessage()));
+            }
+            finally { writer.Dispose(); }
+        }
+
+        /// <summary>Подписка получателя на сигналы с тестового пути.</summary>
+        public ValueTask<IDisposable> Watch<T>(string? sender, string @interface, string member,
+            MessageValueReader<T> reader, Action<Exception?, T> handler) =>
+            Receiver.AddMatchAsync(
+                new MatchRule { Type = MessageType.Signal, Sender = sender, Path = "/org/sanduq/Test", Interface = @interface, Member = member },
+                reader,
+                static (Exception? e, T value, object? _, object? state) => ((Action<Exception?, T>)state!)(e, value),
+                readerState: null, handlerState: handler, emitOnCapturedContext: false, ObserverFlags.None);
+
+        /// <summary><c>org.freedesktop.DBus.RequestName</c> для отправителя (флаг DO_NOT_QUEUE).</summary>
+        public async Task RequestNameAsync(string name)
+        {
+            var message = BuildRequestName(name);
+            var reply = await Sender.CallMethodAsync(message, static (Message m, object? _) => m.GetBodyReader().ReadUInt32());
+            Assert.Equal(1u, reply);   // PRIMARY_OWNER
+        }
+
+        private MessageBuffer BuildRequestName(string name)
+        {
+            var writer = Sender.GetMessageWriter();
+            try
+            {
+                writer.WriteMethodCallHeader("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                    "RequestName", "su");
+                writer.WriteString(name);
+                writer.WriteUInt32(4);
+                return writer.CreateMessage();
             }
             finally { writer.Dispose(); }
         }

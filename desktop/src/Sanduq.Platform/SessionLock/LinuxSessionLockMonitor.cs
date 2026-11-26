@@ -4,7 +4,7 @@ using Tmds.DBus.Protocol;
 namespace Sanduq.Platform.SessionLock;
 
 /// <summary>
-/// Linux: сигналы D-Bus (<c>Tmds.DBus.Protocol</c>) — ARCHITECTURE.md §2.2.
+/// Linux: сигналы D-Bus (<c>Tmds.DBus.Protocol</c> 0.21.x — версия, с которой собрана Avalonia.FreeDesktop) — ARCHITECTURE.md §2.2.
 /// <list type="bullet">
 /// <item>системная шина, <c>org.freedesktop.login1</c>: <c>Session.Lock</c> своей сессии,
 ///   <c>Session</c> <c>PropertiesChanged(LockedHint = true)</c> (так блокировку сообщает GNOME Shell),
@@ -53,7 +53,7 @@ public sealed class LinuxSessionLockMonitor : ISessionLockMonitor, IDisposable
     /// (или шины недоступны за <paramref name="timeout"/>). Адреса по умолчанию — из окружения.
     /// </summary>
     public static Task<LinuxSessionLockMonitor?> TryCreateAsync(TimeSpan? timeout = null) =>
-        TryCreateAsync(DBusAddress.System, DBusAddress.Session, timeout);
+        TryCreateAsync(Address.System, Address.Session, timeout);
 
     internal static Task<LinuxSessionLockMonitor?> TryCreateAsync(string? systemAddress, string? sessionAddress,
         TimeSpan? timeout = null)
@@ -133,7 +133,7 @@ public sealed class LinuxSessionLockMonitor : ISessionLockMonitor, IDisposable
     }
 
     /// <summary>Сессия logind этого процесса: <c>GetSessionByPID</c>, иначе <c>GetSession("auto")</c>.</summary>
-    private static async Task<string?> TryFindOwnSessionAsync(DBusConnection connection)
+    private static async Task<string?> TryFindOwnSessionAsync(Connection connection)
     {
         try
         {
@@ -141,19 +141,19 @@ public sealed class LinuxSessionLockMonitor : ISessionLockMonitor, IDisposable
             return await connection.CallMethodAsync(byPid,
                 static (Message m, object? _) => m.GetBodyReader().ReadObjectPathAsString()).ConfigureAwait(false);
         }
-        catch (DBusErrorReplyException) { }
+        catch (DBusException) { }
         try
         {
             var auto = Method(connection, "GetSession", "s", static (ref MessageWriter w) => w.WriteString("auto"));
             return await connection.CallMethodAsync(auto,
                 static (Message m, object? _) => m.GetBodyReader().ReadObjectPathAsString()).ConfigureAwait(false);
         }
-        catch (DBusErrorReplyException) { return null; }
+        catch (DBusException) { return null; }
     }
 
     private delegate void WriteBody(ref MessageWriter writer);
 
-    private static MessageBuffer Method(DBusConnection connection, string member, string signature, WriteBody body)
+    private static MessageBuffer Method(Connection connection, string member, string signature, WriteBody body)
     {
         var writer = connection.GetMessageWriter();
         try
@@ -165,17 +165,31 @@ public sealed class LinuxSessionLockMonitor : ISessionLockMonitor, IDisposable
         finally { writer.Dispose(); }
     }
 
-    private ValueTask<IDisposable> Watch(DBusConnection connection, string? sender, string? path, string @interface,
-        string member) =>
-        connection.WatchSignalAsync(sender, path, @interface, member,
+    private ValueTask<IDisposable> Watch(Connection connection, string? sender, string? path, string @interface,
+        string member)
+    {
+        var rule = new MatchRule
+        {
+            Type = MessageType.Signal,
+            Sender = sender,
+            Path = path,
+            Interface = @interface,
+            Member = member,
+        };
+        return connection.AddMatchAsync(rule,
             static (Message m, object? _) => ReadSignal(m),
-            (Notification<DBusSignal> n) => { if (n.HasValue) OnSignal(n.Value); },
-            ObserverFlags.None, false, null);
+            static (Exception? e, DBusSignal signal, object? _, object? state) =>
+            {
+                // e != null — соединение закрыто: монитор просто перестаёт получать сигналы.
+                if (e is null) ((LinuxSessionLockMonitor)state!).OnSignal(signal);
+            },
+            readerState: null, handlerState: this, emitOnCapturedContext: false, ObserverFlags.None);
+    }
 
-    private static async Task<DBusConnection?> TryConnectAsync(string? address)
+    private static async Task<Connection?> TryConnectAsync(string? address)
     {
         if (string.IsNullOrEmpty(address)) return null;
-        var connection = new DBusConnection(address);
+        var connection = new Connection(address);
         try
         {
             await connection.ConnectAsync().ConfigureAwait(false);
@@ -189,7 +203,7 @@ public sealed class LinuxSessionLockMonitor : ISessionLockMonitor, IDisposable
     }
 
     /// <summary>Запомнить ресурсы для <see cref="Dispose"/>; <c>false</c> — монитор уже закрыт (всё освобождено).</summary>
-    private bool Track(DBusConnection connection, params IDisposable?[] watches)
+    private bool Track(Connection connection, params IDisposable?[] watches)
     {
         lock (_resources)
         {
@@ -206,7 +220,7 @@ public sealed class LinuxSessionLockMonitor : ISessionLockMonitor, IDisposable
     }
 
     private static bool IsDBusFailure(Exception e) =>
-        e is DBusExceptionBase or IOException or System.Net.Sockets.SocketException or ObjectDisposedException;
+        e is DBusException or ConnectException or DisconnectedException or IOException or System.Net.Sockets.SocketException or ObjectDisposedException;
 
     // ---- разбор сигналов (тестируется без шины) ----
 
