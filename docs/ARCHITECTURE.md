@@ -101,20 +101,34 @@ public MergeOutcome TryMergeFrom(string remoteJson);
 
 ### Папки и теги в ядре (milestone M1, `VAULT_FORMAT.md` §4.1, ADR 0006)
 ```csharp
-public sealed record VaultFolder(string Id, string Name, string ParentId, long CreatedAt, long UpdatedAt, bool Deleted);
+public sealed record VaultFolder { Id, Name, ParentId, CreatedAt, UpdatedAt, Deleted }
+public sealed record FolderNode(VaultFolder Folder, int Depth, IReadOnlyList<FolderNode> Children,
+                                int EntryCount, int TotalEntryCount);   // Total — с подпапками
 
 // VaultData
-VaultFolder AddFolder(string name, string? parentId = null);
+IReadOnlyList<VaultFolder> Folders / AllFolders { get; }      // живые / с tombstones
+VaultFolder? FindFolder(string id);
+VaultFolder AddFolder(string name, string? parentId = null);  // ≤ 8 уровней
 VaultFolder RenameFolder(string id, string name);
-VaultFolder MoveFolder(string id, string? newParentId);      // запрет переноса в себя/потомка
+VaultFolder MoveFolder(string id, string? newParentId);      // запрет переноса в себя/потомка и глубже 8
 void DeleteFolder(string id);                                 // tombstone, содержимое уходит к предку
 VaultEntry MoveEntry(string entryId, string? folderId);
 IReadOnlyList<FolderNode> FolderTree { get; }                 // эффективное дерево (§4.1), с числом записей
 IReadOnlyList<VaultEntry> EntriesIn(string? folderId, bool recursive);
-IReadOnlyList<(string Tag, int Count)> Tags { get; }          // для фильтра
+IReadOnlyList<VaultFolder> PathOf(string? folderId);          // «Работа › Разработка»
+IReadOnlyList<(string Tag, int Count)> Tags { get; }          // для фильтра: по частоте, затем по имени
+ResolvedFolders Resolve();                                    // эффективные Parents/Depths, FolderOf(folderId)
 ```
-`VaultMerger` сливает `folders` и `entries` независимо. Разрешение висячих ссылок и циклов — одна
-чистая функция `FolderResolver` (C#) / `resolveFolders` (TS), покрытая общими векторами.
+Ошибки: неизвестная/удалённая папка или запись — `KeyNotFoundException`; неверное имя/тег —
+`ArgumentException`; перенос в потомка, превышение глубины — `InvalidOperationException`.
+
+В TS (`sanduq.ts`) те же операции у `Vault` в camelCase: `addFolder`, `renameFolder`, `moveFolder`,
+`deleteFolder`, `moveEntry`, `folderTree`, `entriesIn`, `pathOf`, `tags`, `foldersList` / `allFolders`,
+`findFolder`, `resolve()`; ошибки — `Error` (не найдено) и `RangeError` (нарушение ограничений).
+
+`VaultMerger` сливает `folders` и `entries` независимо (`Merge` / `MergeFolders`). Разрешение висячих
+ссылок и циклов — одна чистая функция `FolderResolver.Resolve` (C#) / `resolveFolders` (TS), покрытая
+общими векторами `test-vectors/folders-and-tags.json`.
 
 ### Хранение на Desktop
 - `DataDir/vault.sanduq` — локальная копия (тот же зашифрованный формат).

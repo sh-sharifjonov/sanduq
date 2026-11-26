@@ -184,4 +184,60 @@ public class VaultTests
         Assert.Throws<WrongPasswordException>(() => Vault.Open(merged, Password));
         using var _ = Vault.Open(merged, "changed-on-phone");
     }
+
+    [Fact]
+    public void Roundtrip_PreservesFolders()
+    {
+        string json;
+        string workId, devId, goneId;
+        using (var vault = Vault.Create(Password, FastKdf))
+        {
+            workId = vault.Data.AddFolder("Работа").Id;
+            devId = vault.Data.AddFolder("Разработка", workId).Id;
+            goneId = vault.Data.AddFolder("Старое").Id;
+            vault.Data.DeleteFolder(goneId);
+            vault.Data.Add(new VaultEntry { Title = "GitHub", FolderId = devId });
+            json = vault.Save();
+        }
+
+        using var opened = Vault.Open(json, Password);
+        Assert.Equal(3, opened.Data.AllFolders.Count);
+        Assert.Equal(workId, opened.Data.FindFolder(devId)!.ParentId);
+        Assert.True(opened.Data.AllFolders.Single(f => f.Id == goneId).Deleted);
+        Assert.Equal(devId, Assert.Single(opened.Data.Entries).FolderId);
+    }
+
+    [Fact]
+    public void Payload_WithoutFoldersAndFolderId_ReadsAsRoot()
+    {
+        var json = """{"schema":1,"entries":[{"id":"A1","title":"x","tags":[" X ","x"],"createdAt":1,"updatedAt":1}],"extra":true}"""u8.ToArray();
+        var data = VaultData.FromUtf8Json(json);
+        Assert.Empty(data.AllFolders);
+        var e = Assert.Single(data.Entries);
+        Assert.Equal(("a1", ""), (e.Id, e.FolderId));
+        Assert.Equal(["x"], e.Tags);
+        Assert.Empty(data.FolderTree);
+    }
+
+    [Fact]
+    public void MergeFrom_FolderDeletedOnOneDevice_EntryAddedOnOther_IsNotLost()
+    {
+        var clock = new FakeClock(1_000);
+        using var desktop = Vault.Create(Password, FastKdf, clock);
+        var work = desktop.Data.AddFolder("Работа");
+        var dev = desktop.Data.AddFolder("Разработка", work.Id);
+        var initial = desktop.Save();
+
+        using var phone = Vault.Open(initial, Password, clock);
+        clock.NowMs = 2_000;
+        var e = phone.Data.Add(new VaultEntry { Title = "GitHub", FolderId = dev.Id });
+        var phoneJson = phone.Save();
+
+        desktop.Data.DeleteFolder(dev.Id);
+        desktop.MergeFrom(phoneJson, Password);
+
+        Assert.Null(desktop.Data.FindFolder(dev.Id));
+        Assert.Equal(e.Id, Assert.Single(desktop.Data.EntriesIn(work.Id, recursive: false)).Id);
+        Assert.Equal(1, desktop.Data.FolderTree.Single().TotalEntryCount);
+    }
 }

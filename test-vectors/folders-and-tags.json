@@ -1,0 +1,148 @@
+{
+  "_comment": "Общие векторы VAULT_FORMAT.md §4.1 (эффективное расположение) и нормализации тегов. Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и mobile/core/test (TS). expect.parents — только живые папки.",
+  "resolve": [
+    {
+      "name": "tree",
+      "folders": [
+        { "id": "a", "name": "Работа", "parentId": "" },
+        { "id": "b", "name": "Разработка", "parentId": "a" },
+        { "id": "c", "name": "Серверы", "parentId": "b" },
+        { "id": "d", "name": "Личное", "parentId": "" }
+      ],
+      "entries": [
+        { "id": "e1", "folderId": "c" },
+        { "id": "e2", "folderId": "" },
+        { "id": "e3", "folderId": "a" }
+      ],
+      "expect": {
+        "parents": { "a": "", "b": "a", "c": "b", "d": "" },
+        "depths": { "a": 1, "b": 2, "c": 3, "d": 1 },
+        "entryFolders": { "e1": "c", "e2": "", "e3": "a" }
+      }
+    },
+    {
+      "name": "dangling reference",
+      "folders": [
+        { "id": "a", "name": "A", "parentId": "" },
+        { "id": "b", "name": "B", "parentId": "missing" }
+      ],
+      "entries": [
+        { "id": "e1", "folderId": "nonexistent" },
+        { "id": "e2", "folderId": "b" }
+      ],
+      "expect": {
+        "parents": { "a": "", "b": "" },
+        "depths": { "a": 1, "b": 1 },
+        "entryFolders": { "e1": "", "e2": "b" }
+      }
+    },
+    {
+      "name": "cycle of two with a tail",
+      "folders": [
+        { "id": "a", "name": "A", "parentId": "b" },
+        { "id": "b", "name": "B", "parentId": "a" },
+        { "id": "c", "name": "C", "parentId": "a" }
+      ],
+      "entries": [ { "id": "e1", "folderId": "b" } ],
+      "expect": {
+        "parents": { "a": "", "b": "a", "c": "a" },
+        "depths": { "a": 1, "b": 2, "c": 2 },
+        "entryFolders": { "e1": "b" }
+      }
+    },
+    {
+      "name": "cycle of three, smallest id becomes root",
+      "folders": [
+        { "id": "y", "name": "Y", "parentId": "z" },
+        { "id": "x", "name": "X", "parentId": "y" },
+        { "id": "z", "name": "Z", "parentId": "x" },
+        { "id": "w", "name": "W", "parentId": "x" }
+      ],
+      "entries": [],
+      "expect": {
+        "parents": { "x": "", "y": "z", "z": "x", "w": "x" },
+        "depths": { "x": 1, "z": 2, "y": 3, "w": 2 },
+        "entryFolders": {}
+      }
+    },
+    {
+      "name": "deleted folder gives contents to nearest live ancestor",
+      "folders": [
+        { "id": "a", "name": "A", "parentId": "" },
+        { "id": "b", "name": "", "parentId": "a", "deleted": true },
+        { "id": "c", "name": "C", "parentId": "b" },
+        { "id": "d", "name": "", "parentId": "", "deleted": true },
+        { "id": "f", "name": "", "parentId": "d", "deleted": true },
+        { "id": "g", "name": "G", "parentId": "f" }
+      ],
+      "entries": [
+        { "id": "e1", "folderId": "b" },
+        { "id": "e2", "folderId": "c" },
+        { "id": "e3", "folderId": "f" }
+      ],
+      "expect": {
+        "parents": { "a": "", "c": "a", "g": "" },
+        "depths": { "a": 1, "c": 2, "g": 1 },
+        "entryFolders": { "e1": "a", "e2": "c", "e3": "" }
+      }
+    },
+    {
+      "name": "cycle through a deleted folder and a cycle of deleted folders",
+      "folders": [
+        { "id": "p", "name": "P", "parentId": "q" },
+        { "id": "q", "name": "", "parentId": "p", "deleted": true },
+        { "id": "r", "name": "", "parentId": "s", "deleted": true },
+        { "id": "s", "name": "", "parentId": "r", "deleted": true },
+        { "id": "t", "name": "T", "parentId": "r" }
+      ],
+      "entries": [
+        { "id": "e1", "folderId": "q" },
+        { "id": "e2", "folderId": "s" }
+      ],
+      "expect": {
+        "parents": { "p": "", "t": "" },
+        "depths": { "p": 1, "t": 1 },
+        "entryFolders": { "e1": "p", "e2": "" }
+      }
+    },
+    {
+      "name": "deeper than 8 levels is shown on level 8",
+      "folders": [
+        { "id": "l1", "name": "1", "parentId": "" },
+        { "id": "l2", "name": "2", "parentId": "l1" },
+        { "id": "l3", "name": "3", "parentId": "l2" },
+        { "id": "l4", "name": "4", "parentId": "l3" },
+        { "id": "l5", "name": "5", "parentId": "l4" },
+        { "id": "l6", "name": "6", "parentId": "l5" },
+        { "id": "l7", "name": "7", "parentId": "l6" },
+        { "id": "l8", "name": "8", "parentId": "l7" },
+        { "id": "l9", "name": "9", "parentId": "l8" },
+        { "id": "l10", "name": "10", "parentId": "l9" }
+      ],
+      "entries": [ { "id": "e1", "folderId": "l10" } ],
+      "expect": {
+        "parents": { "l1": "", "l2": "l1", "l3": "l2", "l4": "l3", "l5": "l4", "l6": "l5", "l7": "l6", "l8": "l7", "l9": "l7", "l10": "l7" },
+        "depths": { "l1": 1, "l2": 2, "l3": 3, "l4": 4, "l5": 5, "l6": 6, "l7": 7, "l8": 8, "l9": 8, "l10": 8 },
+        "entryFolders": { "e1": "l10" }
+      }
+    },
+    {
+      "name": "ids are case-insensitive",
+      "folders": [
+        { "id": "AB", "name": "A", "parentId": "" },
+        { "id": "cd", "name": "C", "parentId": "Ab" }
+      ],
+      "entries": [ { "id": "e1", "folderId": "CD" } ],
+      "expect": {
+        "parents": { "ab": "", "cd": "ab" },
+        "depths": { "ab": 1, "cd": 2 },
+        "entryFolders": { "e1": "cd" }
+      }
+    }
+  ],
+  "tags": [
+    { "input": ["  Dev ", "dev", "", "   ", "ВАЖНОЕ", "2FA", "важное"], "expect": ["dev", "важное", "2fa"] },
+    { "input": ["abcdefghijklmnopqrstuvwxyz012345", "abcdefghijklmnopqrstuvwxyz0123456"], "expect": ["abcdefghijklmnopqrstuvwxyz012345"] },
+    { "input": [], "expect": [] }
+  ]
+}

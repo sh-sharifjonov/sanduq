@@ -15,7 +15,7 @@
 ## M1 — Доработка ядра и CI
 - [x] CI (`.github/workflows/ci.yml`) зелёный на GitHub
 - [x] CI-матрица: тесты ядра на `windows-latest`, `ubuntu-latest`, `macos-latest` зелёные
-- [ ] **Папки и теги** (ADR 0006, `VAULT_FORMAT.md` §4.1, §5.2, API — `ARCHITECTURE.md` §2):
+- [x] **Папки и теги** (ADR 0006, `VAULT_FORMAT.md` §4.1, §5.2, API — `ARCHITECTURE.md` §2):
   `VaultFolder`, `folderId` в записи, операции с папками, `FolderResolver`, нормализация тегов,
   merge папок — C# и TS; векторы: дерево, висячая ссылка, цикл, удалённая папка с содержимым;
   тесты на каждое правило §4.1. После — снять «Статус папок» в шапке `VAULT_FORMAT.md`

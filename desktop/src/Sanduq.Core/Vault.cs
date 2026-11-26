@@ -88,8 +88,9 @@ public sealed class Vault : IDisposable
         if (!CryptographicOperations.FixedTimeEquals(remote._vaultKey, _vaultKey))
             throw new VaultException("Remote file belongs to a different vault.");
 
-        var merged = VaultMerger.Merge(Data.AllEntries, remote.Data.AllEntries);
-        Data.ReplaceAll(merged);
+        var entries = VaultMerger.Merge(Data.AllEntries, remote.Data.AllEntries);
+        var folders = VaultMerger.MergeFolders(Data.AllFolders, remote.Data.AllFolders);
+        Data.ReplaceAll(entries, folders);
         _envelope = remote._envelope;
     }
 

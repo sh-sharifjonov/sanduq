@@ -10,20 +10,51 @@ public sealed record VaultEntry
     [JsonPropertyName("username")] public string Username { get; init; } = "";
     [JsonPropertyName("password")] public string Password { get; init; } = "";
     [JsonPropertyName("url")] public string Url { get; init; } = "";
+    /// <summary>Id папки или "" (корень). Как записано в файле — эффективная папка см. <see cref="FolderResolver"/>.</summary>
+    [JsonPropertyName("folderId")] public string FolderId { get; init; } = "";
     [JsonPropertyName("notes")] public string Notes { get; init; } = "";
     [JsonPropertyName("tags")] public IReadOnlyList<string> Tags { get; init; } = [];
     [JsonPropertyName("createdAt")] public long CreatedAt { get; init; }
     [JsonPropertyName("updatedAt")] public long UpdatedAt { get; init; }
     [JsonPropertyName("deleted")] public bool Deleted { get; init; }
 
+    /// <summary>Равенство по значению, включая теги поэлементно (по умолчанию record сравнивает список по ссылке).</summary>
+    public bool Equals(VaultEntry? other) =>
+        other is not null && Id == other.Id && Title == other.Title && Username == other.Username
+        && Password == other.Password && Url == other.Url && FolderId == other.FolderId && Notes == other.Notes
+        && CreatedAt == other.CreatedAt && UpdatedAt == other.UpdatedAt && Deleted == other.Deleted
+        && (Tags ?? []).SequenceEqual(other.Tags ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(Id, Title, UpdatedAt, Deleted, FolderId);
+
     /// <summary>Ключ для разрешения ничьей при слиянии (раздел 5, п. 4).</summary>
-    internal string TieBreakKey => string.Join('\u0000', Title, Username, Password, Url, Notes);
+    internal string TieBreakKey => string.Join('\u0000', Title, Username, Password, Url, Notes, FolderId);
 
     /// <summary>JSON может прийти с null-ами от чужого клиента — приводим к инвариантам.</summary>
     internal VaultEntry Normalized() => this with
     {
         Id = (Id ?? "").ToLowerInvariant(),
         Title = Title ?? "", Username = Username ?? "", Password = Password ?? "",
-        Url = Url ?? "", Notes = Notes ?? "", Tags = Tags ?? [],
+        Url = Url ?? "", Notes = Notes ?? "", Tags = NormalizeTags(Tags),
+        FolderId = (FolderId ?? "").ToLowerInvariant(),
     };
+
+    public const int MaxTagLength = 32;
+
+    /// <summary>
+    /// Нормализация тегов (§4.1): trim, нижний регистр (invariant), без пустых, длиннее
+    /// <see cref="MaxTagLength"/> и дублей; порядок первого вхождения сохраняется.
+    /// </summary>
+    public static IReadOnlyList<string> NormalizeTags(IEnumerable<string?>? tags)
+    {
+        if (tags is null) return [];
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<string>();
+        foreach (var raw in tags)
+        {
+            var t = (raw ?? "").Trim().ToLowerInvariant();
+            if (t.Length is > 0 and <= MaxTagLength && seen.Add(t)) result.Add(t);
+        }
+        return result;
+    }
 }
