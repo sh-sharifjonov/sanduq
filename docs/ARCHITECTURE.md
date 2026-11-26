@@ -102,7 +102,8 @@ public MergeOutcome TryMergeFrom(string remoteJson);
 Прежние заголовки нужны для случая «пароль сменили здесь и ещё не загрузили, а на другом устройстве
 под старым паролем появились правки»: это не смена пароля «где-то ещё», и `MergeFrom` с чужим
 заголовком откатил бы локальную смену пароля. Список живёт в памяти и очищается при `Lock()`.
-То же — в `sanduq.ts` (`tryMergeFrom` → `'merged' | 'passwordChangedElsewhere'`). Плюс в обоих ядрах: генератор паролей (см. `SECURITY.md` §5).
+То же — в `sanduq.ts` (`tryMergeFrom` → `'merged' | 'passwordChangedElsewhere'`). Плюс в обоих ядрах: генератор паролей — `Sanduq.Core.Crypto.PasswordGenerator` / `generatePassword`
+(см. `SECURITY.md` §5).
 
 ### Папки и теги в ядре (milestone M1, `VAULT_FORMAT.md` §4.1, ADR 0006)
 ```csharp
