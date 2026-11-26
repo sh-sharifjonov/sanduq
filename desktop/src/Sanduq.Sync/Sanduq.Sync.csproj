@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Sanduq.Sync</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Только Core. Google.Apis.* появятся вместе с GoogleDriveRemote (отдельная задача M2). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Sanduq.Core\Sanduq.Core.csproj" />
+  </ItemGroup>
+
+</Project>
