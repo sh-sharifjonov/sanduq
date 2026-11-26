@@ -31,7 +31,8 @@
 SHA-1 debug-ключа: `cd mobile/app/android && ./gradlew signingReport` (после `expo prebuild`).
 
 ## 4. Где хранить идентификаторы (не в git)
-- Desktop: `desktop/src/Sanduq.App/sanduq.oauth.json` (копировать в выходную папку), пример — `sanduq.oauth.example.json`:
+- Desktop: `desktop/src/Sanduq.App/sanduq.oauth.json` и `desktop/tools/Sanduq.Cli/sanduq.oauth.json`
+  (один и тот же файл; копируется в выходную папку при сборке), пример — `sanduq.oauth.example.json`:
   ```json
   { "installed": { "client_id": "….apps.googleusercontent.com", "client_secret": "…",
     "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": "https://oauth2.googleapis.com/token",

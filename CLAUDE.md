@@ -26,6 +26,7 @@ desktop/Sanduq.sln
   src/Sanduq.App           (M3) Avalonia UI
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
+  tools/Sanduq.Cli         (M2) консоль `sanduq`: login/init/list/add/sync — ручная проверка с Drive
 mobile/
   core/                    ядро формата на TS (sanduq.ts) + crosscheck — ГОТОВО
   app/                     (M4) Expo-приложение (Android + iOS), импортирует ../core

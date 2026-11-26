@@ -18,6 +18,8 @@
     <PackageReference Include="Xunit.SkippableFact" Version="1.5.23" />
     <!-- FakeTimeProvider для IdleLockTimer — только в тестах. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="8.10.0" />
+    <!-- TokenResponse — для теста SecretStoreDataStore на настоящем типе токена Google. -->
+    <PackageReference Include="Google.Apis.Auth" Version="1.78.0" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

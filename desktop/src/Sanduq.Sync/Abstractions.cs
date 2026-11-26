@@ -11,6 +11,22 @@ public interface IRemoteVaultStorage
     Task<(string Json, RemoteFileInfo Info)> DownloadAsync(CancellationToken ct);
     /// <summary>Создать (<paramref name="existing"/> = null) или обновить файл.</summary>
     Task<RemoteFileInfo> UploadAsync(string json, RemoteFileInfo? existing, CancellationToken ct);
+
+    // ---- лишние файлы vault.sanduq (SYNC.md, «Несколько файлов в Drive») ----
+    // Основной файл — самый старый по createdTime; Get/Download/Upload работают только с ним.
+    // Реализации с единственным файлом (фейки) могут не переопределять эти методы.
+
+    /// <summary>Остальные файлы <c>vault.sanduq</c> кроме основного (обычно пусто).</summary>
+    Task<IReadOnlyList<RemoteFileInfo>> ListDuplicatesAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<RemoteFileInfo>>([]);
+
+    /// <summary>Скачать лишний файл по id.</summary>
+    Task<string> DownloadDuplicateAsync(string fileId, CancellationToken ct) =>
+        throw new NotSupportedException("This storage has no duplicate files.");
+
+    /// <summary>Удалить лишний файл (уже слитый в основной). Отсутствующий — не ошибка.</summary>
+    Task DeleteDuplicateAsync(string fileId, CancellationToken ct) =>
+        throw new NotSupportedException("This storage has no duplicate files.");
 }
 
 /// <summary>Локальная копия: <c>vault.sanduq</c> + <c>sync-state.json</c>. Запись атомарна.</summary>

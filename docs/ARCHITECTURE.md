@@ -26,8 +26,9 @@
 | Проект | Ответственность | Зависимости |
 |---|---|---|
 | `Sanduq.Core` ✅ | Формат v1, Argon2id/XChaCha20, `Vault`, `VaultData`, `VaultMerger` | libsodium (native) |
-| `Sanduq.Sync` | `IRemoteVaultStorage`, `ILocalVaultStore` (`FileLocalVaultStore`), `GoogleDriveRemote`, `SyncEngine`, `SyncState` | Core; `Google.Apis.Drive.v3`, `Google.Apis.Auth` — с `GoogleDriveRemote`. **Не** Platform: каталог и хук прав передаёт App |
-| `Sanduq.Platform` | Интерфейсы платформы (§2.2) + реализации для Windows/macOS/Linux; выбор реализации по ОС в одном месте (`PlatformServices.Create()`) | Core |
+| `Sanduq.Sync` | `IRemoteVaultStorage`, `ILocalVaultStore` (`FileLocalVaultStore`), `GoogleDriveRemote`, `GoogleAuth` (OAuth-клиент из `sanduq.oauth.json`, вход), `SyncEngine`, `SyncState` | Core; `Google.Apis.Drive.v3`, `Google.Apis.Auth`. **Не** Platform: каталог, хук прав и `IDataStore` для токена передаёт App/Cli |
+| `Sanduq.Platform` | Интерфейсы платформы (§2.2) + реализации для Windows/macOS/Linux; выбор реализации по ОС в одном месте (`PlatformServices.Create()`); `SecretStoreDataStore` (`IDataStore` Google поверх `ISecretStore`) | Core; `Google.Apis.Core` (только интерфейс `IDataStore` и сериализатор) |
+| `tools/Sanduq.Cli` | Консольная утилита `sanduq` (`login`, `init`, `list`, `add`, `sync`) для ручной проверки M2 — `tools/Sanduq.Cli/README.md` | Sync, Platform |
 | `Sanduq.App` | Avalonia UI, ViewModels | Sync, Platform, Core, Avalonia 11, CommunityToolkit.Mvvm |
 | `Sanduq.Sync.Tests`, `Sanduq.Platform.Tests`, `Sanduq.App.Tests` | Тесты; платформенные — с `[SkippableFact]` по ОС, CI гоняет все три ОС | — |
 
@@ -199,14 +200,22 @@ ResolvedFolders Resolve();                                    // эффекти�
 ### Хранение на Desktop
 - `DataDir/vault.sanduq` — локальная копия (тот же зашифрованный формат).
 - `DataDir/sync-state.json` — `SyncState` (секретов не содержит).
-- OAuth refresh token — через `ISecretStore` (собственный `IDataStore` для `Google.Apis.Auth`).
+- OAuth refresh token — через `ISecretStore`: `Sanduq.Platform.OAuth.SecretStoreDataStore` (`IDataStore` для
+  `Google.Apis.Auth`), ключи `google-oauth/{тип}/{ключ}` + индекс `google-oauth/index` для `ClearAsync`.
+  Класс в Platform, потому что там `ISecretStore`, а Sync от Platform не зависит; App и Cli берут его оттуда.
+  С запасным хранилищем (Linux без Secret Service) токен доступен только при открытом vault: Cli в этом
+  случае входит во временное хранилище в памяти и переносит токен после открытия/создания vault.
 - `ConfigDir/settings.json` — настройки (таймауты, тема).
 
 ### OAuth на Desktop
 `GoogleWebAuthorizationBroker` (loopback redirect `http://127.0.0.1:<port>` + PKCE), тип клиента
 «Desktop app» — один клиент для всех трёх ОС. Браузер открывается системный (`Process.Start` /
 `open` / `xdg-open`). Client ID/secret — из `sanduq.oauth.json` рядом с исполняемым файлом
-(в `.app` — `Contents/Resources`), не в репозитории (см. `GOOGLE_SETUP.md`).
+(в `.app` — `Contents/Resources`), не в репозитории (см. `GOOGLE_SETUP.md`). Реализация —
+`Sanduq.Sync.GoogleAuth`: `AuthorizeAsync(…, usePkce: true, …)` с `LocalServerCodeReceiver`
+(`http://127.0.0.1:<свободный порт>/authorize/`), scope только `drive.appdata`; без сохранённого входа
+`LoadAsync` возвращает `null` (браузер не открывается). Нет файла / не тот формат — `OAuthConfigException`
+с понятным сообщением и ссылкой на `GOOGLE_SETUP.md`.
 
 ### Сборка Desktop
 | ОС | RID | Артефакт |

@@ -7,9 +7,17 @@
     <RootNamespace>Sanduq.Sync</RootNamespace>
   </PropertyGroup>
 
-  <!-- Только Core. Google.Apis.* появятся вместе с GoogleDriveRemote (отдельная задача M2). -->
+  <!-- Core + Google.Apis (ARCHITECTURE.md §2). Не Platform: каталог, хук прав и IDataStore передаёт App/Cli. -->
   <ItemGroup>
     <ProjectReference Include="..\Sanduq.Core\Sanduq.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.78.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sanduq.Sync.Tests" />
   </ItemGroup>
 
 </Project>

@@ -127,12 +127,45 @@ A и B одновременно прочитали версию 10, оба за�
 `UpdateRequired`, иначе `RemoteCorrupted`).
 
 ## Drive REST — используемые вызовы
-- `GET files?spaces=appDataFolder&q=name='vault.sanduq' and trashed=false&fields=files(id,version,modifiedTime)`
+- `GET files?spaces=appDataFolder&q=name='vault.sanduq' and trashed=false&fields=nextPageToken,files(id,version,modifiedTime,createdTime)&pageSize=100`
+  — все страницы (`pageToken`), пока есть `nextPageToken`
 - `GET files/{id}?alt=media`
-- `POST upload/drive/v3/files?uploadType=multipart` — создание (`parents: ["appDataFolder"]`)
-- `PATCH upload/drive/v3/files/{id}?uploadType=media&fields=id,version,modifiedTime` — обновление
-- Если найдено несколько файлов с именем `vault.sanduq` (последствие гонки при создании) — взять
-  самый старый по `createdTime`, остальные слить в него и удалить.
+- Создание — `POST upload/drive/v3/files` (`name: "vault.sanduq"`, `parents: ["appDataFolder"]`,
+  `mimeType: application/octet-stream`), обновление — `PATCH upload/drive/v3/files/{id}`; оба с
+  `fields=id,version,modifiedTime,createdTime`. Desktop (`Google.Apis.Drive.v3`) загружает протоколом
+  `uploadType=resumable` (так делает библиотека; файл — один чанк), Mobile может использовать
+  `multipart` / `media` — на результат это не влияет.
+- `DELETE files/{id}` — только для лишних файлов (ниже); 404 — не ошибка.
+- `DownloadAsync` сначала читает метаданные (`version`), потом содержимое: содержимое может оказаться
+  новее версии, но не старее — худший случай — лишнее слияние на следующем синке.
+
+### Несколько файлов `vault.sanduq` в appDataFolder
+Возникают при гонке создания (два устройства одновременно увидели пустой Drive) или при повторе
+создания после таймаута, когда первый запрос на самом деле прошёл.
+- **Основной файл** — самый старый по `createdTime`, при равенстве — меньший `id` (Ordinal). Все
+  обычные операции (`GetInfo` / `Download` / `Upload`) работают только с ним; остальные — «лишние»
+  (`IRemoteVaultStorage.ListDuplicatesAsync`).
+- В начале каждого прогона `SyncEngine` скачивает лишние файлы и сливает их в vault **без пароля**
+  (`TryMergeFrom`). Если хоть один слит — локальное сохранение (`dirty = true`), и обычный алгоритм
+  загружает результат в основной файл. Слитые лишние файлы удаляются **только** после итога
+  `Uploaded` / `Merged` (их содержимое уже в основном файле); ошибка удаления игнорируется — следующий
+  прогон сольёт и удалит их снова.
+- Лишний файл, который без пароля не сливается (`PasswordChangedElsewhere`: другое хранилище или другой
+  пароль) или не читается (`VaultFormatException`), **не трогается** — ни слияния, ни удаления. Его можно
+  восстановить вручную; автоматическое удаление чужих данных запрещено.
+
+### Ошибки HTTP → `RemoteStorageException` (`GoogleDriveRemote`)
+| Ответ | `Kind` | Итог синка |
+|---|---|---|
+| 401 (после попытки обновить access token) | `Unauthorized` | `AuthRequired` |
+| refresh-токен отклонён (`invalid_grant`, `invalid_client` …) | `Unauthorized` | `AuthRequired` |
+| 403 с причиной `rateLimitExceeded` / `userRateLimitExceeded` | `Transient` | `Offline` |
+| 403 прочие (scope отозван, нет доступа) | `Forbidden` | `AccessRevoked` |
+| 404 (файл удалили между запросами) | `Transient` | `Offline`; следующий синк увидит, что файла нет → `RemoteMissing` |
+| 429, 5xx, 408, прочие коды; нет сети; таймаут; 5xx/429 от token endpoint | `Transient` | `Offline` |
+
+Отмена вызывающим (`CancellationToken`) не переводится — `OperationCanceledException`. Повторов внутри
+библиотеки нет (`ExponentialBackOffPolicy.None`): задержку задаёт `SyncBackoff`.
 
 ## Локальное хранилище (`FileLocalVaultStore`)
 `DataDir/vault.sanduq` и `DataDir/sync-state.json`. Запись атомарная: `<имя>.<guid>.tmp` в том же
@@ -155,3 +188,9 @@ A и B одновременно прочитали версию 10, оба за�
 7. Ошибка сети → `dirty` сохранён, следующий синк догоняет.
 8. Повреждённый удалённый файл → Drive не перезаписан.
 9. Другой vault key → ошибка, локальные данные целы.
+
+`GoogleDriveRemote` — на фейковом HTTP (`FakeDriveHandler`: `HttpMessageHandler` через
+`IHttpClientFactory` библиотеки, без сети):
+10. Маппинг ответов 200/401/403/404/429/5xx и ошибок транспорта/токена в `RemoteErrorKind`; отмена не маппится.
+11. Пагинация списка; выбор основного файла по `createdTime` / `id`.
+12. Лишний файл того же хранилища сливается в основной и удаляется; файл другого хранилища не трогается.

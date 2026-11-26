@@ -14,6 +14,8 @@
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
     <!-- ARCHITECTURE.md §2.2: ISessionLockMonitor на Windows (SessionSwitch, PowerModeChanged). -->
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="8.0.0" />
+    <!-- IDataStore для Google.Apis.Auth поверх ISecretStore (SecretStoreDataStore). Только интерфейс и сериализатор. -->
+    <PackageReference Include="Google.Apis.Core" Version="1.78.0" />
   </ItemGroup>
 
   <ItemGroup>
