@@ -46,12 +46,23 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
 
 | Сервис | Windows | macOS | Linux |
 |---|---|---|---|
-| `IAppPaths` | `%LOCALAPPDATA%\Sanduq`, `%APPDATA%\Sanduq` | `~/Library/Application Support/Sanduq` | `$XDG_DATA_HOME/sanduq` (`~/.local/share`), `$XDG_CONFIG_HOME/sanduq` |
+| `IAppPaths` | `%LOCALAPPDATA%\Sanduq`, `%APPDATA%\Sanduq` | `~/Library/Application Support/Sanduq` (данные и настройки) | `$XDG_DATA_HOME/sanduq` (`~/.local/share`), `$XDG_CONFIG_HOME/sanduq` (`~/.config`); пустые/относительные XDG игнорируются |
 | Права на файлы | ACL профиля пользователя (по умолчанию) | каталог `0700`, файлы `0600` (`File.SetUnixFileMode`) | то же |
 | `ISecretStore` | DPAPI CurrentUser (`ProtectedData`) | Keychain, generic password (P/Invoke `Security.framework`) | Secret Service API по D-Bus (`Tmds.DBus.Protocol`) — GNOME Keyring / KWallet |
-| Запасной `ISecretStore` | — | — | нет Secret Service → токен шифруется **vault key** (XChaCha20) в `DataDir/google-token.bin`; доступен только после разблокировки |
+| Запасной `ISecretStore` | — | — | нет Secret Service → токен шифруется **vault key** (XChaCha20, `Vault.SealLocalSecret`) в `DataDir/google-token.bin`; доступен только после разблокировки (формат и AAD — `SECURITY.md` §4.1) |
 | `ISessionLockMonitor` | `SystemEvents.SessionSwitch` + `PowerModeChanged` | `NSDistributedNotificationCenter` `com.apple.screenIsLocked` + сон | D-Bus: `org.freedesktop.login1` (`Lock`, `PrepareForSleep`), `org.freedesktop.ScreenSaver.ActiveChanged` |
 | `ISecureClipboard` | формат `ExcludeClipboardContentFromMonitorProcessing` (не попадает в историю Win+V и облако) | тип `org.nspasteboard.ConcealedType` | MIME `x-kde-passwordManagerHint: secret` |
+
+Реализация (`desktop/src/Sanduq.Platform`):
+- `PlatformServices.Create(Func<Vault?> unlockedVault)` — единственное место с `OperatingSystem.IsXxx()`;
+  выбирает `DpapiSecretStore` / `KeychainSecretStore` / `SecretServiceStore` (или запасной
+  `VaultKeySecretStore`, если Secret Service нет на сессионной шине) и создаёт каталоги.
+  `unlockedVault` — текущее открытое хранилище для запасного варианта.
+- `AppPaths.ForWindows/ForMacOS/ForLinux` — чистые функции от окружения (тестируются на любой ОС).
+- `PrivateFileSystem` — каталоги `0700`, файлы `0600`, атомарная запись (tmp → rename); режим Unix
+  включает `PlatformServices.Create`, сам класс ОС не проверяет.
+- `ISessionLockMonitor` пока `UnsupportedSessionLockMonitor` (`IsSupported == false`), `ISecureClipboard` —
+  только интерфейс; реализации — M3.
 
 Таймер бездействия — **общий для всех ОС**: отсутствие ввода в окне приложения (события Avalonia)
 + потеря фокуса дольше порога. Системный idle не используем (на Wayland его нет).

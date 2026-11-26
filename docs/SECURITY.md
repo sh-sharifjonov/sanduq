@@ -28,11 +28,43 @@
 | Буфер обмена | очистка через 30 с, если там всё ещё наш текст; маркер «секрет» для менеджеров истории буфера (`ARCHITECTURE.md` §2.2) | очистка через 30 с; Android 13+ — `IS_SENSITIVE`; iOS — `localOnly` + `expirationDate` |
 | Скриншоты | не блокируются (ограничение ОС) | Android — `FLAG_SECURE`; iOS — блокировка невозможна, скрытие содержимого в переключателе приложений |
 | Скрытие пароля | по умолчанию `••••`, показ по кнопке «глаз» | то же |
-| Хранение токена Google | `ISecretStore`: DPAPI / Keychain / Secret Service; на Linux без Secret Service — шифрование vault key | Keystore / Keychain (`expo-secure-store`) |
+| Хранение токена Google | `ISecretStore`: DPAPI / Keychain / Secret Service; на Linux без Secret Service — шифрование vault key (§4.1) | Keystore / Keychain (`expo-secure-store`) |
 | Быстрая разблокировка | v1: только мастер-пароль; v1.1 — Windows Hello / Touch ID | биометрия: vault key в `expo-secure-store` (`requireAuthentication`, iOS — `WhenPasscodeSetThisDeviceOnly`); сбрасывается при смене биометрии и после 7 дней без ввода мастер-пароля |
 
 Ограничения конкретных ОС не скрываются: Настройки → Безопасность показывают, что поддерживается
 на этом устройстве (например, «Блокировка при блокировке экрана: недоступно»).
+
+### 4.1 Хранение токена Google на Desktop (`ISecretStore`, `Sanduq.Platform`)
+| ОС | Где | Детали |
+|---|---|---|
+| Windows | `DataDir\secrets\{hex(SHA-256(key))}.dpapi` | DPAPI `CurrentUser`; дополнительная энтропия `"sanduq-secret:" + key` — блоб нельзя подложить под другой ключ |
+| macOS | login keychain, generic password | service `Sanduq`, account = ключ. API `SecKeychain*GenericPassword` (устаревший, но работает на macOS 12+; без сборки `CFDictionary`) |
+| Linux | Secret Service (GNOME Keyring / KWallet / KeePassXC) | коллекция по умолчанию, атрибуты `application=sanduq`, `sanduq-key={key}`; сессия `plain` (см. ниже); заблокированная связка — системный диалог |
+| Linux без Secret Service | `DataDir/google-token.bin` (`0600`) | запасной вариант, `IsOsBacked == false`, см. формат ниже |
+
+**Сессия Secret Service — `plain`.** Секрет передаётся по локальному сокету сессионной шины без
+дополнительного шифрования (так же, как у `secret-tool` при отсутствии DH). Алгоритм
+`dh-ietf1024-sha256-aes128-cbc-pkcs7` потребовал бы своей реализации DH + AES-CBC — это самодельная
+криптография, запрещённая правилами. Шина доступна только процессам этого пользователя, что уже вне
+модели угроз (§1, «вредоносное ПО с правами пользователя»).
+
+**Формат `google-token.bin` (запасной вариант).** Шифруется vault key через `Vault.SealLocalSecret`
+(та же обёртка libsodium, XChaCha20-Poly1305):
+```
+file      = 0x01 (версия) || nonce (24 байта, случайный, новый при каждой записи) || ct || tag (16)
+AAD       = ASCII "sanduq/local-secret/1/google-token"
+plaintext = записи по порядку ключей (Ordinal): u16 LE длина ключа · ключ UTF-8 · u32 LE длина · значение
+```
+- AAD не содержит заголовок KDF — файл переживает смену мастер-пароля (vault key тот же).
+  Назначение (`google-token`) в AAD отделяет этот шифротекст от `data` файла хранилища (у того AAD — заголовок).
+- Пока хранилище заблокировано, `Get/Set/Delete` бросают `SecretStoreLockedException`; токен доступен
+  только после разблокировки (синхронизация в заблокированном состоянии на таком Linux недоступна —
+  это показывается в Настройках → Безопасность через `IsOsBacked == false`).
+- Файл, который текущий vault key не расшифровывает (другое хранилище, порча), считается пустым:
+  токен будет запрошен заново (повторный вход в Google), при записи файл заменяется.
+- Запись атомарная (tmp → rename), права `0600`, каталог `0700`.
+- Секреты в C# — `byte[]`, промежуточные копии затираются `CryptographicOperations.ZeroMemory`.
+  Не затираются буферы D-Bus внутри `Tmds.DBus.Protocol` и копии в DPAPI/Keychain — ограничение API.
 
 ## 5. Генератор паролей (в обоих ядрах)
 - Источник: C# — `RandomNumberGenerator.GetInt32`; TS — `randombytes_buf` (libsodium) + rejection sampling

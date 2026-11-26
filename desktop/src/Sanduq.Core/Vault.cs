@@ -138,6 +138,56 @@ public sealed class Vault : IDisposable
         _envelope = WrapKey(_vaultKey, newMasterPassword, kdf ?? _envelope.KdfParams);
     }
 
+    /// <summary>Версия формата локального секрета (<see cref="SealLocalSecret"/>).</summary>
+    public const byte LocalSecretVersion = 1;
+
+    /// <summary>
+    /// Зашифровать небольшой локальный секрет vault key — запасной <c>ISecretStore</c>, когда у ОС нет
+    /// хранилища секретов (SECURITY.md §4.1). Результат: <c>0x01 || nonce(24) || ct||tag</c>,
+    /// XChaCha20-Poly1305, AAD = <c>"sanduq/local-secret/1/{purpose}"</c> (ASCII). AAD не зависит от
+    /// заголовка KDF: секрет переживает смену мастер-пароля (vault key тот же). Вызывающий затирает
+    /// <paramref name="plaintext"/> сам.
+    /// </summary>
+    /// <param name="purpose">Назначение: <c>[a-z0-9-]</c>, 1–64 символа (например <c>google-token</c>).</param>
+    public byte[] SealLocalSecret(byte[] plaintext, string purpose)
+    {
+        ArgumentNullException.ThrowIfNull(plaintext);
+        ThrowIfLocked();
+        var aad = LocalSecretAad(purpose);
+        var nonce = VaultCrypto.RandomBytes(VaultCrypto.NonceBytes);
+        var ct = VaultCrypto.Encrypt(plaintext, _vaultKey, nonce, aad);
+        var result = new byte[1 + nonce.Length + ct.Length];
+        result[0] = LocalSecretVersion;
+        nonce.CopyTo(result, 1);
+        ct.CopyTo(result, 1 + nonce.Length);
+        return result;
+    }
+
+    /// <summary>
+    /// Расшифровать результат <see cref="SealLocalSecret"/>. <c>null</c> — другой vault key, другое
+    /// назначение, неизвестная версия или повреждённые данные. Вызывающий затирает результат.
+    /// </summary>
+    public byte[]? TryOpenLocalSecret(byte[] sealedSecret, string purpose)
+    {
+        ArgumentNullException.ThrowIfNull(sealedSecret);
+        ThrowIfLocked();
+        var aad = LocalSecretAad(purpose);
+        const int headerBytes = 1 + VaultCrypto.NonceBytes;
+        if (sealedSecret.Length < headerBytes + VaultCrypto.TagBytes || sealedSecret[0] != LocalSecretVersion)
+            return null;
+        var nonce = sealedSecret.AsSpan(1, VaultCrypto.NonceBytes).ToArray();
+        var ct = sealedSecret.AsSpan(headerBytes).ToArray();
+        return VaultCrypto.TryDecrypt(ct, _vaultKey, nonce, aad);
+    }
+
+    private static byte[] LocalSecretAad(string purpose)
+    {
+        ArgumentNullException.ThrowIfNull(purpose);
+        if (purpose.Length is 0 or > 64 || !purpose.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-'))
+            throw new ArgumentException("Purpose must be 1-64 chars of [a-z0-9-].", nameof(purpose));
+        return System.Text.Encoding.ASCII.GetBytes("sanduq/local-secret/1/" + purpose);
+    }
+
     /// <summary>Затереть ключ в памяти. Данные (Data) тоже нужно отпустить вызывающему.</summary>
     public void Lock()
     {
