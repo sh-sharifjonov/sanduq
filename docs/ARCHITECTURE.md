@@ -99,6 +99,23 @@ public MergeOutcome TryMergeFrom(string remoteJson);
 ```
 То же — в `sanduq.ts` (`tryMergeFrom`). Плюс в обоих ядрах: генератор паролей (см. `SECURITY.md` §5).
 
+### Папки и теги в ядре (milestone M1, `VAULT_FORMAT.md` §4.1, ADR 0006)
+```csharp
+public sealed record VaultFolder(string Id, string Name, string ParentId, long CreatedAt, long UpdatedAt, bool Deleted);
+
+// VaultData
+VaultFolder AddFolder(string name, string? parentId = null);
+VaultFolder RenameFolder(string id, string name);
+VaultFolder MoveFolder(string id, string? newParentId);      // запрет переноса в себя/потомка
+void DeleteFolder(string id);                                 // tombstone, содержимое уходит к предку
+VaultEntry MoveEntry(string entryId, string? folderId);
+IReadOnlyList<FolderNode> FolderTree { get; }                 // эффективное дерево (§4.1), с числом записей
+IReadOnlyList<VaultEntry> EntriesIn(string? folderId, bool recursive);
+IReadOnlyList<(string Tag, int Count)> Tags { get; }          // для фильтра
+```
+`VaultMerger` сливает `folders` и `entries` независимо. Разрешение висячих ссылок и циклов — одна
+чистая функция `FolderResolver` (C#) / `resolveFolders` (TS), покрытая общими векторами.
+
 ### Хранение на Desktop
 - `DataDir/vault.sanduq` — локальная копия (тот же зашифрованный формат).
 - `DataDir/sync-state.json` — `SyncState` (секретов не содержит).

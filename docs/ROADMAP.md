@@ -15,6 +15,10 @@
 ## M1 — Доработка ядра и CI
 - [x] CI (`.github/workflows/ci.yml`) зелёный на GitHub
 - [x] CI-матрица: тесты ядра на `windows-latest`, `ubuntu-latest`, `macos-latest` зелёные
+- [ ] **Папки и теги** (ADR 0006, `VAULT_FORMAT.md` §4.1, §5.2, API — `ARCHITECTURE.md` §2):
+  `VaultFolder`, `folderId` в записи, операции с папками, `FolderResolver`, нормализация тегов,
+  merge папок — C# и TS; векторы: дерево, висячая ссылка, цикл, удалённая папка с содержимым;
+  тесты на каждое правило §4.1. После — снять «Статус папок» в шапке `VAULT_FORMAT.md`
 - [ ] `Vault.TryMergeFrom(json)` → `MergeOutcome` (без пароля, если kdf+key совпадают) — C# и TS, тесты (`ARCHITECTURE.md` §2)
 - [ ] Генератор паролей (`SECURITY.md` §5) — C# и TS, тесты на распределение и гарантию наборов
 - [ ] `VaultEntry.ToString()` / `PrintMembers` не выводит пароль и заметки
@@ -35,7 +39,8 @@
 ## M3 — Desktop: UI (`Sanduq.App`, Avalonia)
 - [ ] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
 - [ ] Welcome / создание / unlock (Argon2 в фоне)
-- [ ] Главное окно: теги, список, поиск, детали (`UI.md` §2)
+- [ ] Главное окно: дерево папок, теги, список, поиск, детали (`UI.md` §2)
+- [ ] Папки: создание, переименование, drag & drop, «Переместить в…», удаление с подтверждением
 - [ ] Редактор + генератор
 - [ ] `ISecureClipboard` (маркеры для Windows / macOS / KDE) + очистка, toast
 - [ ] Автоблокировка: общий таймер бездействия + `ISessionLockMonitor` для трёх ОС, `Ctrl/Cmd+L`
@@ -48,7 +53,7 @@
 - [ ] `react-native-libsodium`; на устройстве прогнать open/save векторов `test-vectors/` — Android и iOS
 - [ ] Замер Argon2id 64 MiB на реальных телефонах (цель < 1,5 с; если медленнее — ADR о параметрах)
 - [ ] Локальное хранилище (`expo-file-system`), создание / unlock
-- [ ] Список, поиск, теги, просмотр, редактор, генератор (`UI.md` §3)
+- [ ] Навигация по папкам, список, поиск, теги, просмотр, редактор (с выбором папки), генератор (`UI.md` §3)
 - [ ] CI: сборка Android (`expo prebuild` + `gradlew assembleDebug`)
 
 ## M5 — Mobile: синхронизация
@@ -66,7 +71,7 @@
 - [ ] Release-сборки: Android (подпись, SHA-1 release в Google Cloud), iOS (EAS, bundle ID, TestFlight)
 
 ## M7 — Импорт, экспорт, восстановление
-- [ ] Импорт CSV (Chrome, KeePassXC, Bitwarden) — Desktop
+- [ ] Импорт CSV (Chrome, KeePassXC, Bitwarden) — Desktop; папки/группы из CSV → папки Sanduq
 - [ ] Экспорт CSV с подтверждением мастер-паролем
 - [ ] Восстановление из ревизии Drive (список ревизий, открыть, слить)
 
