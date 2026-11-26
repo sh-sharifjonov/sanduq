@@ -51,6 +51,15 @@ public sealed class PrivateFileSystem(bool useUnixModes)
         }
     }
 
+    /// <summary>
+    /// Хук <c>protectNewFile</c> для <c>Sanduq.Sync.FileLocalVaultStore</c>: на Unix — <c>0600</c> новому файлу,
+    /// на Windows — <c>null</c> (ACL профиля по умолчанию).
+    /// </summary>
+    public Action<string>? NewFileProtector => useUnixModes ? ProtectFile : null;
+
+    [SuppressMessage("Interoperability", "CA1416", Justification = "Вызывается только при useUnixModes (не Windows).")]
+    private static void ProtectFile(string path) => File.SetUnixFileMode(path, FileMode);
+
     /// <summary>Содержимое файла или <c>null</c>, если его нет.</summary>
     public byte[]? ReadAllBytesOrNull(string path)
     {

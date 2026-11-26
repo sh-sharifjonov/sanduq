@@ -187,6 +187,45 @@ public sealed class SyncEngine
 
     private async Task<SyncResult> RunOnceAsync(Vault vault, CancellationToken ct)
     {
+        var absorbed = await AbsorbDuplicatesAsync(vault, ct);
+        var result = await SyncMainFileAsync(vault, ct);
+        // Удалять лишние файлы можно только когда их содержимое точно лежит в основном файле.
+        if (absorbed.Count > 0 && result.Status is SyncStatus.Uploaded or SyncStatus.Merged)
+        {
+            foreach (var fileId in absorbed)
+            {
+                try { await _remote.DeleteDuplicateAsync(fileId, ct); }
+                // Не удалось — не страшно: файл останется лишним, следующий синк слит его повторно.
+                catch (Exception e) when (e is RemoteStorageException or HttpRequestException or TimeoutException) { }
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Несколько файлов <c>vault.sanduq</c> (гонка при создании, повтор создания после таймаута):
+    /// слить лишние в vault без пароля и сохранить локально (dirty). Файлы, которые без пароля не
+    /// сливаются (другое хранилище / пароль сменён) или не читаются, остаются в Drive нетронутыми.
+    /// </summary>
+    private async Task<List<string>> AbsorbDuplicatesAsync(Vault vault, CancellationToken ct)
+    {
+        var duplicates = await _remote.ListDuplicatesAsync(ct);
+        var absorbed = new List<string>();
+        foreach (var duplicate in duplicates)
+        {
+            var json = await _remote.DownloadDuplicateAsync(duplicate.FileId, ct);
+            try
+            {
+                if (vault.TryMergeFrom(json) == MergeOutcome.Merged) absorbed.Add(duplicate.FileId);
+            }
+            catch (VaultFormatException) { }
+        }
+        if (absorbed.Count > 0) await SaveLocalAsync(vault, ct);
+        return absorbed;
+    }
+
+    private async Task<SyncResult> SyncMainFileAsync(Vault vault, CancellationToken ct)
+    {
         var info = await _remote.GetInfoAsync(ct);
         var state = await GetStateAsync(ct);   // после сетевого запроса — самое свежее dirty
 
