@@ -81,6 +81,13 @@ export const MAX_FOLDER_DEPTH = 8;
 export const MAX_FOLDER_NAME_LENGTH = 64;
 export const MAX_TAG_LENGTH = 32;
 
+/** Результат Vault.tryMergeFrom. */
+export type MergeOutcome =
+  /** Удалённый файл слит без пароля. */
+  | 'merged'
+  /** Ключ обёрнут неизвестным паролем (сменили на другом устройстве или чужое хранилище). Ничего не изменено. */
+  | 'passwordChangedElsewhere';
+
 export class VaultFormatError extends Error {}
 export class WrongPasswordError extends Error {
   constructor() { super('Wrong master password or the vault file is corrupted.'); }
@@ -281,6 +288,9 @@ export class Vault {
     private readonly now: () => number,
   ) {}
 
+  /** Прежние заголовки (до changePassword / mergeFrom): файл с таким — наша же старая версия. */
+  private previousEnvelopes: VaultEnvelope[] = [];
+
   // --- криптография ---
   private static b64 = (s: Sodium, b: Uint8Array) => s.to_base64(b, s.base64_variants.ORIGINAL);
   private static unb64(s: Sodium, str: unknown, expectedLen?: number): Uint8Array {
@@ -345,6 +355,14 @@ export class Vault {
     } catch { throw new WrongPasswordError(); }
     finally { s.memzero(kek); }
 
+    try {
+      const { entries, folders } = Vault.decryptData(s, env, vaultKey);
+      return new Vault(s, vaultKey, env, entries, folders, now);
+    } catch (e) { s.memzero(vaultKey); throw e; }
+  }
+
+  private static decryptData(s: Sodium, env: VaultEnvelope, vaultKey: Uint8Array):
+    { entries: Map<string, VaultEntry>; folders: Map<string, VaultFolder> } {
     let plain: Uint8Array;
     try {
       plain = s.crypto_aead_xchacha20poly1305_ietf_decrypt(null, Vault.unb64(s, env.data.ct),
@@ -357,11 +375,11 @@ export class Vault {
     finally { s.memzero(plain); }
     if (payload?.schema !== 1) throw new VaultFormatError(`Unsupported schema ${payload?.schema}.`);
 
-    const map = new Map<string, VaultEntry>();
-    for (const raw of payload.entries ?? []) { const e = normalizeEntry(raw); map.set(e.id, e); }
+    const entries = new Map<string, VaultEntry>();
+    for (const raw of payload.entries ?? []) { const e = normalizeEntry(raw); entries.set(e.id, e); }
     const folders = new Map<string, VaultFolder>();
     for (const raw of payload.folders ?? []) { const f = normalizeFolder(raw); folders.set(f.id, f); }
-    return new Vault(s, vaultKey, env, map, folders, now);
+    return { entries, folders };
   }
 
   get isLocked() { return this.vaultKey.length === 0; }
@@ -552,12 +570,31 @@ export class Vault {
       const merged = mergeEntries(this.allEntries, remote.allEntries);
       this.entries = new Map(merged.map(e => [e.id, e]));
       this.folders = new Map(mergeFolders(this.allFolders, remote.allFolders).map(f => [f.id, f]));
+      if (!sameKey(remote.envelope, this.envelope)) this.previousEnvelopes.push(this.envelope);
       this.envelope = remote.envelope;
     } finally { remote.lock(); }
   }
 
+  /**
+   * Слить удалённую версию без пароля (SYNC.md). Если kdf+key удалённого файла совпадают с текущими
+   * или с прежними заголовками этого хранилища (пароль сменили здесь и ещё не загрузили) — data
+   * расшифровывается ключом из памяти, текущий заголовок сохраняется. Иначе ничего не меняет и
+   * возвращает 'passwordChangedElsewhere'. VaultFormatError — файл не по формату или data повреждена.
+   */
+  tryMergeFrom(remoteJson: string): MergeOutcome {
+    this.assertUnlocked();
+    const remote = Vault.parse(this.sodium, remoteJson);
+    if (!sameKey(remote, this.envelope) && !this.previousEnvelopes.some(p => sameKey(remote, p)))
+      return 'passwordChangedElsewhere';
+    const data = Vault.decryptData(this.sodium, remote, this.vaultKey);
+    this.entries = new Map(mergeEntries(this.allEntries, [...data.entries.values()]).map(e => [e.id, e]));
+    this.folders = new Map(mergeFolders(this.allFolders, [...data.folders.values()]).map(f => [f.id, f]));
+    return 'merged';
+  }
+
   changePassword(newPassword: string, kdf?: KdfParams): void {
     this.assertUnlocked();
+    this.previousEnvelopes.push(this.envelope);
     this.envelope = Vault.wrapKey(this.sodium, this.vaultKey, newPassword, kdf ?? this.envelope.kdf);
   }
 
@@ -566,9 +603,16 @@ export class Vault {
     this.vaultKey = new Uint8Array(0);
     this.entries = new Map();
     this.folders = new Map();
+    this.previousEnvelopes = [];
   }
 
   private assertUnlocked() { if (this.isLocked) throw new Error('Vault is locked.'); }
+}
+
+/** Тот же заголовок KDF и тот же обёрнутый ключ (данные не секретные). */
+function sameKey(a: VaultEnvelope, b: VaultEnvelope): boolean {
+  return a.kdf.alg === b.kdf.alg && a.kdf.ops === b.kdf.ops && a.kdf.mem === b.kdf.mem && a.kdf.salt === b.kdf.salt
+    && a.key.nonce === b.key.nonce && a.key.ct === b.key.ct;
 }
 
 function validateTags(tags: unknown): void {

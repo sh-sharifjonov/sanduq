@@ -19,7 +19,7 @@
   `VaultFolder`, `folderId` в записи, операции с папками, `FolderResolver`, нормализация тегов,
   merge папок — C# и TS; векторы: дерево, висячая ссылка, цикл, удалённая папка с содержимым;
   тесты на каждое правило §4.1. После — снять «Статус папок» в шапке `VAULT_FORMAT.md`
-- [ ] `Vault.TryMergeFrom(json)` → `MergeOutcome` (без пароля, если kdf+key совпадают) — C# и TS, тесты (`ARCHITECTURE.md` §2)
+- [x] `Vault.TryMergeFrom(json)` → `MergeOutcome` (без пароля, если kdf+key совпадают) — C# и TS, тесты (`ARCHITECTURE.md` §2)
 - [ ] Генератор паролей (`SECURITY.md` §5) — C# и TS, тесты на распределение и гарантию наборов
 - [ ] `VaultEntry.ToString()` / `PrintMembers` не выводит пароль и заметки
 - [ ] Поиск: `VaultData.Search(query)` (регистронезависимо: title, username, url, tags) — C# и TS

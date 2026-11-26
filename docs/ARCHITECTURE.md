@@ -93,11 +93,16 @@ public sealed class SyncEngine   // логика — в docs/SYNC.md
 ```csharp
 public enum MergeOutcome { Merged, PasswordChangedElsewhere }
 
-// Если kdf+key удалённого файла совпадают с локальными — расшифровывает data ключом из памяти.
-// Иначе возвращает PasswordChangedElsewhere: UI просит новый мастер-пароль и вызывает MergeFrom(json, password).
+// Если kdf+key удалённого файла совпадают с текущими или с прежними заголовками этого экземпляра
+// (до ChangePassword / MergeFrom) — расшифровывает data ключом из памяти, сливает, текущий заголовок
+// сохраняет. Иначе ничего не меняет и возвращает PasswordChangedElsewhere: UI просит новый мастер-пароль
+// и вызывает MergeFrom(json, password). Повреждённый файл — VaultFormatException.
 public MergeOutcome TryMergeFrom(string remoteJson);
 ```
-То же — в `sanduq.ts` (`tryMergeFrom`). Плюс в обоих ядрах: генератор паролей (см. `SECURITY.md` §5).
+Прежние заголовки нужны для случая «пароль сменили здесь и ещё не загрузили, а на другом устройстве
+под старым паролем появились правки»: это не смена пароля «где-то ещё», и `MergeFrom` с чужим
+заголовком откатил бы локальную смену пароля. Список живёт в памяти и очищается при `Lock()`.
+То же — в `sanduq.ts` (`tryMergeFrom` → `'merged' | 'passwordChangedElsewhere'`). Плюс в обоих ядрах: генератор паролей (см. `SECURITY.md` §5).
 
 ### Папки и теги в ядре (milestone M1, `VAULT_FORMAT.md` §4.1, ADR 0006)
 ```csharp
