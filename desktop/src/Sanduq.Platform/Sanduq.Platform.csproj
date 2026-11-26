@@ -11,6 +11,9 @@
   <ItemGroup>
     <!-- ARCHITECTURE.md §2.2: DPAPI (Windows) и Secret Service по D-Bus (Linux). -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <!-- Версия ДОЛЖНА совпадать с зависимостью Avalonia (Avalonia.FreeDesktop 11.3.x → 0.21.3): сборка одна на
+         процесс, а API 0.9x несовместим — с 0.95 приложение падает на Linux при старте (TypeLoadException).
+         Не поднимать отдельно от Avalonia; страж — Sanduq.App.Tests/DependencyGuardTests. -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
     <!-- ARCHITECTURE.md §2.2: ISessionLockMonitor на Windows (SessionSwitch, PowerModeChanged). -->
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="8.0.0" />

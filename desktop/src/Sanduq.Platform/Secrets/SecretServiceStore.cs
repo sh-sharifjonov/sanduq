@@ -68,7 +68,8 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
             if (session is null) { connection.Dispose(); return null; }
             return new SecretServiceStore(connection, session, application);
         }
-        catch (Exception e) when (e is DBusException or ConnectException or DisconnectedException or IOException or System.Net.Sockets.SocketException)
+        catch (Exception e) when (e is DBusException or ConnectException or DisconnectedException or ProtocolException
+                                       or IOException or System.Net.Sockets.SocketException)
         {
             connection.Dispose();
             return null;
@@ -259,14 +260,21 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
     {
         if (prompt == NoPrompt) return;
         var completed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var watch = await _connection.AddMatchAsync(
-            new MatchRule { Type = MessageType.Signal, Path = prompt, Interface = PromptInterface, Member = "Completed" },
+        var rule = new MatchRule
+        {
+            Type = MessageType.Signal, Path = prompt, Interface = PromptInterface, Member = "Completed",
+        };
+        using var watch = await _connection.AddMatchAsync(rule,
             static (Message m, object? _) => m.GetBodyReader().ReadBool(),
-            (Exception? e, bool dismissed, object? _, object? _) =>
+            static (Exception? error, bool dismissed, object? _, object? state) =>
             {
-                if (e is null) completed.TrySetResult(dismissed);
-                else completed.TrySetException(e);
-            }, readerState: null, handlerState: null, emitOnCapturedContext: false, ObserverFlags.None).ConfigureAwait(false);
+                var tcs = (TaskCompletionSource<bool>)state!;
+                if (error is null) tcs.TrySetResult(dismissed);
+                else if (error is ObjectDisposedException)
+                    tcs.TrySetException(new SecretStoreException("Secret Service connection closed during prompt."));
+                else tcs.TrySetException(error);
+            },
+            ObserverFlags.EmitOnConnectionDispose, null, completed, emitOnCapturedContext: false).ConfigureAwait(false);
 
         // window-id "" — диалог без родительского окна.
         await CallAsync(Build(prompt, PromptInterface, "Prompt", "s", static (ref MessageWriter w) => w.WriteString("")))

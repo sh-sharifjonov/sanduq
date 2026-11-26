@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Sanduq</value></data>
+  <data name="WelcomeTitle" xml:space="preserve"><value>Добро пожаловать в Sanduq</value></data>
+  <data name="WelcomeSubtitle" xml:space="preserve"><value>Личный менеджер паролей. Данные шифруются на этом устройстве, мастер-пароль никуда не отправляется.</value></data>
+  <data name="WelcomeCreate" xml:space="preserve"><value>Создать новое хранилище</value></data>
+  <data name="WelcomeGoogle" xml:space="preserve"><value>Войти через Google</value></data>
+  <data name="WelcomeGoogleUnavailable" xml:space="preserve"><value>Вход через Google появится вместе с синхронизацией. Пока можно создать хранилище на этом компьютере.</value></data>
+  <data name="CreateTitle" xml:space="preserve"><value>Новое хранилище</value></data>
+  <data name="CreateSubtitle" xml:space="preserve"><value>Придумайте мастер-пароль. Им шифруется всё хранилище.</value></data>
+  <data name="MasterPassword" xml:space="preserve"><value>Мастер-пароль</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>Повторите пароль</value></data>
+  <data name="CreateAcknowledge" xml:space="preserve"><value>Я понимаю, что мастер-пароль нельзя восстановить</value></data>
+  <data name="CreateWarning" xml:space="preserve"><value>Если вы забудете мастер-пароль, данные не сможет восстановить никто — ни вы, ни разработчик.</value></data>
+  <data name="CreateButton" xml:space="preserve"><value>Создать хранилище</value></data>
+  <data name="CreateBusy" xml:space="preserve"><value>Создаём хранилище…</value></data>
+  <data name="Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="ErrorPasswordTooShort" xml:space="preserve"><value>Мастер-пароль должен быть не короче {0} символов.</value></data>
+  <data name="ErrorPasswordsMismatch" xml:space="preserve"><value>Пароли не совпадают.</value></data>
+  <data name="ErrorAcknowledgeRequired" xml:space="preserve"><value>Подтвердите, что понимаете: мастер-пароль нельзя восстановить.</value></data>
+  <data name="ErrorVaultAlreadyExists" xml:space="preserve"><value>На этом компьютере уже есть хранилище.</value></data>
+  <data name="ErrorSaveFailed" xml:space="preserve"><value>Не удалось сохранить хранилище на диск.</value></data>
+  <data name="StrengthWeak" xml:space="preserve"><value>Слабый</value></data>
+  <data name="StrengthMedium" xml:space="preserve"><value>Средний</value></data>
+  <data name="StrengthStrong" xml:space="preserve"><value>Надёжный</value></data>
+  <data name="UnlockTitle" xml:space="preserve"><value>Хранилище заблокировано</value></data>
+  <data name="UnlockSubtitle" xml:space="preserve"><value>Введите мастер-пароль, чтобы открыть хранилище.</value></data>
+  <data name="UnlockButton" xml:space="preserve"><value>Открыть</value></data>
+  <data name="UnlockBusy" xml:space="preserve"><value>Проверяем пароль…</value></data>
+  <data name="ErrorWrongPassword" xml:space="preserve"><value>Неверный пароль</value></data>
+  <data name="ErrorVaultUnreadable" xml:space="preserve"><value>Не удалось открыть файл хранилища.</value></data>
+  <data name="ErrorVaultMissing" xml:space="preserve"><value>Файл хранилища не найден.</value></data>
+  <data name="VaultOpenedTitle" xml:space="preserve"><value>Хранилище открыто</value></data>
+  <data name="VaultOpenedSubtitle" xml:space="preserve"><value>Главное окно появится в следующей версии.</value></data>
+  <data name="LockButton" xml:space="preserve"><value>Заблокировать</value></data>
+</root>

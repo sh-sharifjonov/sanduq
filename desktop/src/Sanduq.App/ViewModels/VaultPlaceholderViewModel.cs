@@ -1,0 +1,18 @@
+using CommunityToolkit.Mvvm.Input;
+using Sanduq.App.Services;
+
+namespace Sanduq.App.ViewModels;
+
+/// <summary>Заглушка главного окна после разблокировки. Три колонки (UI.md §2) — следующая задача M3.</summary>
+public sealed partial class VaultPlaceholderViewModel(INavigationService navigation, IVaultSession session)
+    : ViewModelBase
+{
+    public int EntryCount => session.Current?.Data.Entries.Count ?? 0;
+
+    [RelayCommand]
+    private void Lock()
+    {
+        session.Lock();
+        navigation.NavigateTo<UnlockViewModel>();
+    }
+}

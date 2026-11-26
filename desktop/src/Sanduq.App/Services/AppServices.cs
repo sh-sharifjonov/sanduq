@@ -1,0 +1,76 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Sanduq.App.ViewModels;
+using Sanduq.Platform;
+using Sanduq.Sync;
+
+namespace Sanduq.App.Services;
+
+/// <summary>Регистрация сервисов (DI через <c>Microsoft.Extensions.Hosting</c>, ADR 0003).</summary>
+public static class AppServices
+{
+    /// <summary>Хост приложения с платформенными сервисами текущей ОС.</summary>
+    public static IHost BuildHost(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args,
+            DisableDefaults = true,   // без appsettings/env-конфигурации и консольных логгеров по умолчанию
+        });
+        // SECURITY.md: никакой телеметрии; секреты не логируются. Провайдеров логирования пока нет вовсе.
+        builder.Logging.ClearProviders();
+        builder.Services.AddSanduqPlatform();
+        builder.Services.AddSanduqApp();
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// <see cref="PlatformServices"/> текущей ОС → <see cref="IAppPaths"/>, <see cref="ISecretStore"/> и
+    /// <see cref="ILocalVaultStore"/> (<c>FileLocalVaultStore</c> в <see cref="IAppPaths.DataDir"/>).
+    /// </summary>
+    public static IServiceCollection AddSanduqPlatform(this IServiceCollection services)
+    {
+        services.AddSingleton(sp =>
+        {
+            var session = sp.GetRequiredService<IVaultSession>();
+            return PlatformServices.Create(() => session.Current);
+        });
+        services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().Paths);
+        services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().Files);
+        services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SecretStore);
+        services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SessionLockMonitor);
+        services.AddSingleton<ILocalVaultStore>(sp => CreateLocalStore(
+            sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<PrivateFileSystem>()));
+        return services;
+    }
+
+    /// <summary>Сервисы и ViewModel'и приложения. <see cref="AppOptions"/> можно зарегистрировать заранее (тесты).</summary>
+    public static IServiceCollection AddSanduqApp(this IServiceCollection services)
+    {
+        if (!services.Any(d => d.ServiceType == typeof(AppOptions))) services.AddSingleton(new AppOptions());
+        services.AddSingleton<IVaultSession, VaultSession>();
+        services.AddSingleton<IVaultFactory, CoreVaultFactory>();
+        services.AddSingleton<INavigationService, NavigationService>();
+
+        services.AddSingleton<MainWindowViewModel>();
+        services.AddTransient<WelcomeViewModel>();
+        services.AddTransient<CreateVaultViewModel>();
+        services.AddTransient<UnlockViewModel>();
+        services.AddTransient<VaultPlaceholderViewModel>();
+        return services;
+    }
+
+    /// <summary>
+    /// Локальная копия в <paramref name="paths"/>.DataDir. На Unix новые файлы сразу <c>0600</c>
+    /// (режим выбирает <see cref="PlatformServices"/>, здесь ОС не проверяется).
+    /// </summary>
+    public static FileLocalVaultStore CreateLocalStore(IAppPaths paths, PrivateFileSystem files)
+    {
+        Action<string>? protect = null;
+#pragma warning disable CA1416 // UsesUnixModes == true только не на Windows
+        if (files.UsesUnixModes) protect = p => File.SetUnixFileMode(p, PrivateFileSystem.FileMode);
+#pragma warning restore CA1416
+        return new FileLocalVaultStore(paths.DataDir, protect);
+    }
+}

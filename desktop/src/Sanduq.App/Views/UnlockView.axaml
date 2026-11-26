@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.UnlockView"
+             x:DataType="vm:UnlockViewModel">
+  <Border Classes="panel" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="12">
+      <TextBlock Classes="title" Text="{x:Static res:Strings.UnlockTitle}" />
+      <TextBlock Classes="muted" Text="{x:Static res:Strings.UnlockSubtitle}" />
+      <TextBox x:Name="PasswordBox" Classes="revealPasswordButton" PasswordChar="•"
+               Watermark="{x:Static res:Strings.MasterPassword}"
+               Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding UnlockCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <TextBlock Classes="muted" Text="{x:Static res:Strings.UnlockBusy}" IsVisible="{Binding IsBusy}" />
+      <Button x:Name="UnlockButton" Classes="wide accent" Content="{x:Static res:Strings.UnlockButton}"
+              Command="{Binding UnlockCommand}" />
+    </StackPanel>
+  </Border>
+</UserControl>
