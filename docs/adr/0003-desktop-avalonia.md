@@ -1,0 +1,12 @@
+# ADR 0003 — Desktop UI на Avalonia 11
+
+**Статус:** принято · 2026-11-26 (можно пересмотреть до начала M3)
+
+## Варианты
+- **WPF** — зрелый, только Windows.
+- **Avalonia 11** — XAML и MVVM как в WPF, работает на Windows/Linux/macOS, активно развивается.
+- **MAUI** — слабее на desktop, не нужен (Android пишется на React Native).
+
+## Решение
+Avalonia 11 + CommunityToolkit.Mvvm + Microsoft.Extensions.Hosting (DI). Основная цель — Windows,
+но без привязки к ней. Платформенные вещи (DPAPI, блокировка сессии) — за интерфейсами в `Sanduq.App/Platform`.

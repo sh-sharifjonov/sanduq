@@ -1,0 +1,32 @@
+{
+  "password": "js-пароль-😀",
+  "entries": [
+    {
+      "id": "775345a8-8cc1-4b43-865a-d9712a363a9e",
+      "title": "Wi-Fi дома",
+      "username": "",
+      "password": "qwerty\"\\\n",
+      "url": "",
+      "notes": "",
+      "tags": [
+        "home",
+        "net"
+      ],
+      "createdAt": 1795686651776,
+      "updatedAt": 1795686651776,
+      "deleted": false
+    },
+    {
+      "id": "1f4bdd9f-cbfd-4b0e-9ef1-bf715bd35ba0",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795686651777,
+      "updatedAt": 1795686651778,
+      "deleted": true
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E35F82F4-07AC-4E92-B3DE-585B3DD46324}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sanduq.Core", "src\Sanduq.Core\Sanduq.Core.csproj", "{1E218A80-1A07-44B2-B326-2BB37FE4D9F6}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{DDF47EFF-7B81-4FC3-9742-065E8B3D2FC6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sanduq.Core.Tests", "tests\Sanduq.Core.Tests\Sanduq.Core.Tests.csproj", "{4A23ECAD-CC97-44B1-9041-54CDC647B121}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{16B9028E-50FE-4FC1-BEF8-EC6B7934A353}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sanduq.VectorGen", "tools\Sanduq.VectorGen\Sanduq.VectorGen.csproj", "{C266AD06-F4EE-4BB6-B5C5-AA89EB4231E2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1E218A80-1A07-44B2-B326-2BB37FE4D9F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1E218A80-1A07-44B2-B326-2BB37FE4D9F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1E218A80-1A07-44B2-B326-2BB37FE4D9F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1E218A80-1A07-44B2-B326-2BB37FE4D9F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4A23ECAD-CC97-44B1-9041-54CDC647B121}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A23ECAD-CC97-44B1-9041-54CDC647B121}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4A23ECAD-CC97-44B1-9041-54CDC647B121}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4A23ECAD-CC97-44B1-9041-54CDC647B121}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C266AD06-F4EE-4BB6-B5C5-AA89EB4231E2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C266AD06-F4EE-4BB6-B5C5-AA89EB4231E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C266AD06-F4EE-4BB6-B5C5-AA89EB4231E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C266AD06-F4EE-4BB6-B5C5-AA89EB4231E2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{1E218A80-1A07-44B2-B326-2BB37FE4D9F6} = {E35F82F4-07AC-4E92-B3DE-585B3DD46324}
+		{4A23ECAD-CC97-44B1-9041-54CDC647B121} = {DDF47EFF-7B81-4FC3-9742-065E8B3D2FC6}
+		{C266AD06-F4EE-4BB6-B5C5-AA89EB4231E2} = {16B9028E-50FE-4FC1-BEF8-EC6B7934A353}
+	EndGlobalSection
+EndGlobal

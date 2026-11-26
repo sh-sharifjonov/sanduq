@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Sanduq.Core</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Нативный libsodium (win/linux/osx). Отключается -p:UseSystemSodium=true,
+       если libsodium уже установлен в системе. -->
+  <ItemGroup Condition="'$(UseSystemSodium)' != 'true'">
+    <PackageReference Include="libsodium" Version="1.0.20" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sanduq.Core.Tests" />
+  </ItemGroup>
+
+</Project>

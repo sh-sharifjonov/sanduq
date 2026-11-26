@@ -1,0 +1,74 @@
+# CLAUDE.md — инструкции для Claude Code
+
+**Sanduq** («сандуқ» — сундук) — личный zero-knowledge менеджер паролей.
+Desktop на C# (.NET 8, Avalonia), Android на React Native (Expo). Без backend: зашифрованный
+файл хранится в Google Drive пользователя (`appDataFolder`), синхронизация — клиентская.
+
+## Перед началом работы
+1. Прочитай `docs/ROADMAP.md` — бери **первую незакрытую** задачу текущего milestone.
+2. Для задачи прочитай релевантные документы:
+   - формат файла и криптография → `docs/VAULT_FORMAT.md` (**контракт**, см. правила ниже)
+   - слои, проекты, зависимости → `docs/ARCHITECTURE.md`
+   - синхронизация → `docs/SYNC.md`
+   - экраны и UX → `docs/UI.md`
+   - требования безопасности → `docs/SECURITY.md`
+   - Google Cloud / OAuth → `docs/GOOGLE_SETUP.md`
+   - принятые решения → `docs/adr/`
+3. После задачи: отметь чекбокс в `ROADMAP.md`, обнови документы, если поведение изменилось.
+
+## Структура
+```
+desktop/Sanduq.sln
+  src/Sanduq.Core          формат, крипто (P/Invoke libsodium), модель, merge   — ГОТОВО
+  src/Sanduq.Sync          (M2) хранилища, Google Drive, SyncEngine
+  src/Sanduq.App           (M3) Avalonia UI
+  tests/*                  xUnit
+  tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
+mobile/
+  core/                    ядро формата на TS (sanduq.ts) + crosscheck — ГОТОВО
+  app/                     (M4) Expo-приложение, импортирует ../core
+test-vectors/              файлы для перекрёстной проверки
+docs/                      дизайн
+```
+
+## Команды
+```bash
+dotnet test desktop/Sanduq.sln
+dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
+(cd mobile/core && npm ci && npm run typecheck && npm test)
+dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors/vault-from-js.json test-vectors/vault-from-js.expected.json
+```
+Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
+Полный набор проверок = то, что делает `.github/workflows/ci.yml`. Перед коммитом — всё зелёное.
+
+## Неприкосновенные правила
+
+### Формат файла — контракт двух платформ
+- Любое изменение того, что пишется в файл или как шифруется, = изменение `VAULT_FORMAT.md`
+  **+** обе реализации (C# и TS) **+** векторы **+** crosscheck в одном PR.
+- Несовместимое изменение — только с увеличением `version` и чтением старой версии.
+- Нельзя менять параметры KDF по умолчанию, AAD, кодировку пароля (NFC+UTF-8), правила merge
+  без ADR в `docs/adr/`.
+
+### Безопасность (подробно — `docs/SECURITY.md`)
+- Никогда не логировать пароли, мастер-пароль, ключи, расшифрованный JSON, OAuth-токены.
+  Даже в Debug. Даже в тестах в выводе.
+- Никакой самодельной криптографии. Только libsodium через существующие обёртки
+  (`VaultCrypto` / `sanduq.ts`). Новая крипто-зависимость — только через ADR.
+- Секреты в C# — `byte[]` + `CryptographicOperations.ZeroMemory`, где возможно.
+- Сеть — только к Google API (`oauth2.googleapis.com`, `accounts.google.com`, `www.googleapis.com`).
+  Никакой телеметрии, аналитики, crash-reporting сторонних сервисов.
+- OAuth client ID не коммитить: `sanduq.oauth.json` / `.env` — в `.gitignore`, в репо только `*.example`.
+- Scope Google — только `drive.appdata`. Не расширять.
+
+### Код
+- C#: .NET 8, nullable enable, file-scoped namespaces, records для моделей, без `async void`
+  (кроме обработчиков событий UI). Зависимости между проектами: App → Sync → Core, не наоборот.
+- TS: strict, без `any` в публичных API, ядро (`mobile/core`) не импортирует React/Expo.
+- Каждое поведение — с тестом. Для Sync — тесты на `FakeRemoteStorage` без сети.
+- Сообщения коммитов: Conventional Commits (`feat(sync): …`, `fix(core): …`, `docs: …`).
+
+## Чего не делать без вопроса пользователю
+- Менять архитектурные решения из `docs/adr/` (UI-фреймворк, библиотеки, scope, формат).
+- Добавлять backend, облачные функции или любые сторонние сервисы.
+- Удалять или переписывать тесты, чтобы они прошли.

@@ -1,0 +1,43 @@
+{
+  "password": "Пароль-café-\uD83D\uDE00",
+  "entries": [
+    {
+      "id": "411fd8b0-e565-40a3-8e82-904ac5269cf5",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795686648781,
+      "updatedAt": 1795686648782,
+      "deleted": true
+    },
+    {
+      "id": "661529d6-4cb0-4338-bb1d-6c68f6d2e958",
+      "title": "GitHub",
+      "username": "shuhrat",
+      "password": "gh-p@ss\"\\",
+      "url": "https://github.com",
+      "notes": "",
+      "tags": [
+        "dev"
+      ],
+      "createdAt": 1795686648781,
+      "updatedAt": 1795686648781,
+      "deleted": false
+    },
+    {
+      "id": "94791e23-e775-4cb2-a83c-9364e59de0d8",
+      "title": "Банк",
+      "username": "+992 900 00 00 00",
+      "password": "Ёжик\uD83D\uDD10",
+      "url": "",
+      "notes": "строка 1\nстрока 2",
+      "tags": [],
+      "createdAt": 1795686648781,
+      "updatedAt": 1795686648781,
+      "deleted": false
+    }
+  ]
+}

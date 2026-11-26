@@ -1,0 +1,18 @@
+{
+  "name": "sanduq-mobile-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sanduq vault format v1 core for React Native (shared logic, no UI)",
+  "main": "src/sanduq.ts",
+  "scripts": {
+    "test": "tsx test/crosscheck.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/libsodium-wrappers-sumo": "^0.7.8",
+    "@types/node": "^22.0.0",
+    "libsodium-wrappers-sumo": "^0.7.15",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

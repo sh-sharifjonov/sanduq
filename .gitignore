@@ -1,0 +1,16 @@
+bin/
+obj/
+node_modules/
+*.user
+.vs/
+.idea/
+
+# OAuth / локальные секреты
+sanduq.oauth.json
+.env
+.env.local
+
+# Expo
+mobile/app/.expo/
+mobile/app/android/
+mobile/app/ios/

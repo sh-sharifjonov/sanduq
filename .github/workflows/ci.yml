@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-crosscheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/core/package-lock.json
+
+      - name: .NET tests
+        run: dotnet test desktop/Sanduq.sln
+
+      - name: Generate C# vectors
+        run: dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
+
+      - name: TS core — typecheck & crosscheck (C# → TS, writes TS vectors)
+        working-directory: mobile/core
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Verify TS vectors in C# (TS → C#)
+        run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors/vault-from-js.json test-vectors/vault-from-js.expected.json
