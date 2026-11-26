@@ -50,7 +50,7 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
 | Права на файлы | ACL профиля пользователя (по умолчанию) | каталог `0700`, файлы `0600` (`File.SetUnixFileMode`) | то же |
 | `ISecretStore` | DPAPI CurrentUser (`ProtectedData`) | Keychain, generic password (P/Invoke `Security.framework`) | Secret Service API по D-Bus (`Tmds.DBus.Protocol`) — GNOME Keyring / KWallet |
 | Запасной `ISecretStore` | — | — | нет Secret Service → токен шифруется **vault key** (XChaCha20, `Vault.SealLocalSecret`) в `DataDir/google-token.bin`; доступен только после разблокировки (формат и AAD — `SECURITY.md` §4.1) |
-| `ISessionLockMonitor` | `SystemEvents.SessionSwitch` + `PowerModeChanged` | `NSDistributedNotificationCenter` `com.apple.screenIsLocked` + сон | D-Bus: `org.freedesktop.login1` (`Lock`, `PrepareForSleep`), `org.freedesktop.ScreenSaver.ActiveChanged` |
+| `ISessionLockMonitor` | `SystemEvents.SessionSwitch` (`SessionLock`, `SessionLogoff`, `ConsoleDisconnect`, `RemoteDisconnect`) + `PowerModeChanged` (`Suspend`) | `NSDistributedNotificationCenter` `com.apple.screenIsLocked` (доставка `DeliverImmediately`) + `NSWorkspace` `WillSleep`, `SessionDidResignActive` (P/Invoke `libobjc`) | D-Bus: `org.freedesktop.login1` (`Session.Lock`, `Session.LockedHint` → `true`, `Manager.PrepareForSleep(true)`), `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver` `ActiveChanged(true)` |
 | `ISecureClipboard` | формат `ExcludeClipboardContentFromMonitorProcessing` (не попадает в историю Win+V и облако) | тип `org.nspasteboard.ConcealedType` | MIME `x-kde-passwordManagerHint: secret` |
 
 Реализация (`desktop/src/Sanduq.Platform`):
@@ -61,11 +61,37 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
 - `AppPaths.ForWindows/ForMacOS/ForLinux` — чистые функции от окружения (тестируются на любой ОС).
 - `PrivateFileSystem` — каталоги `0700`, файлы `0600`, атомарная запись (tmp → rename); режим Unix
   включает `PlatformServices.Create`, сам класс ОС не проверяет.
-- `ISessionLockMonitor` пока `UnsupportedSessionLockMonitor` (`IsSupported == false`), `ISecureClipboard` —
-  только интерфейс; реализации — M3.
+- `ISessionLockMonitor` (`SessionLock/`): `WindowsSessionLockMonitor`, `MacSessionLockMonitor.TryCreate()`,
+  `LinuxSessionLockMonitor.TryCreateAsync()`; не удалось подключиться (нет D-Bus, logind и хранителя
+  экрана; нет Objective-C runtime) → `UnsupportedSessionLockMonitor` (`IsSupported == false`), не исключение.
+  Реализации `IDisposable` (их освобождает `PlatformServices.Dispose`). `Locked` приходит **из фонового
+  потока** (`SystemEvents`, D-Bus) или главного run loop (macOS) — подписчик сам переходит в UI-поток.
+  - Linux: сигналы logind — на системной шине с фильтром отправителя `org.freedesktop.login1`; своя сессия —
+    `GetSessionByPID`, иначе `GetSession("auto")` (процесс вне сессии, например запущен из user-сервиса);
+    сессия не найдена — остаётся только сон. `LockedHint` нужен для GNOME Shell, который не шлёт
+    `org.freedesktop.ScreenSaver.ActiveChanged`. Сигналы хранителя экрана — на сессионной шине, фильтр только
+    по интерфейсу (путь у реализаций разный).
+  - macOS: создавать на главном потоке при старте (Avalonia крутит главный `NSRunLoop`).
+- `ISecureClipboard` — только интерфейс; реализация — M3.
 
 Таймер бездействия — **общий для всех ОС**: отсутствие ввода в окне приложения (события Avalonia)
 + потеря фокуса дольше порога. Системный idle не используем (на Wayland его нет).
+
+`IdleLockTimer` (`Sanduq.Platform`, без зависимости от UI-фреймворка и ОС):
+- `new IdleLockTimer(timeout, timeProvider?, focused)` — порог из настроек (`DefaultTimeout` 5 мин,
+  `MinTimeout`…`MaxTimeout` = 1…60 мин, вне диапазона — `ArgumentOutOfRangeException`); `TimeProvider` —
+  для тестов (`FakeTimeProvider`).
+- `Start()` после разблокировки, `Stop()` при блокировке; `IdleTimeout` срабатывает **один раз** и
+  останавливает таймер (следующий цикл — снова `Start()`).
+- `ReportActivity()` — на каждое событие ввода окна (`KeyDown`, `PointerMoved/Pressed`, `PointerWheelChanged`,
+  `TextInput` — подписка через `AddHandler(..., handledEventsToo: true)` на окне); дёшево: сдвигает отметку
+  времени, таймер не пересоздаётся. Пока окно без фокуса — игнорируется (мышь над фоновым окном — не работа).
+- `SetFocused(bool)` — `Window.Activated` / `Deactivated`. Получение фокуса = активность; потеря фокуса
+  отсчёт не сбрасывает, поэтому без фокуса блокировка наступает через порог после последнего ввода.
+- `Timeout` можно менять на ходу (смена настройки): отсчёт от последней активности, уменьшение ниже
+  прошедшего времени срабатывает сразу.
+- Подключение в App: `IdleTimeout` и `ISessionLockMonitor.Locked` → `Dispatcher.UIThread.Post(Lock)`;
+  та же блокировка, что и по `Ctrl/Cmd+L`.
 
 Запрещено нарушать запасные варианты молча: если `IsOsBacked == false` или `IsSupported == false` —
 показать это в Настройках → Безопасность.
