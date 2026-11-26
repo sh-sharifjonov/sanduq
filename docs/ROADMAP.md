@@ -1,6 +1,8 @@
 # Roadmap
 
-Работаем по порядку. Задача закрыта, когда: код + тесты + CI зелёный + документы актуальны.
+Платформы: **Windows, macOS, Linux** (Desktop, Avalonia) и **Android, iOS** (Mobile, Expo) — `adr/0005-platforms.md`.
+
+Работаем по порядку. Задача закрыта, когда: код + тесты + CI зелёный (на всех ОС матрицы) + документы актуальны.
 Отмечай `[x]` в этом файле в том же коммите.
 
 ## M0 — Формат и ядро ✅
@@ -11,63 +13,77 @@
 - [x] Векторы совместимости C# ↔ TS + crosscheck
 
 ## M1 — Доработка ядра и CI
-- [x] CI (`.github/workflows/ci.yml`) зелёный на GitHub (dotnet test с NuGet `libsodium`, npm test, crosscheck)
+- [x] CI (`.github/workflows/ci.yml`) зелёный на GitHub
+- [ ] CI-матрица: тесты ядра на `windows-latest`, `ubuntu-latest`, `macos-latest` зелёные
 - [ ] `Vault.TryMergeFrom(json)` → `MergeOutcome` (без пароля, если kdf+key совпадают) — C# и TS, тесты (`ARCHITECTURE.md` §2)
 - [ ] Генератор паролей (`SECURITY.md` §5) — C# и TS, тесты на распределение и гарантию наборов
 - [ ] `VaultEntry.ToString()` / `PrintMembers` не выводит пароль и заметки
 - [ ] Поиск: `VaultData.Search(query)` (регистронезависимо: title, username, url, tags) — C# и TS
 - [ ] Векторы: добавить файл с паролем, сменённым через `ChangePassword`, и с пустым хранилищем
 
-## M2 — Desktop: синхронизация (`Sanduq.Sync`)
+## M2 — Desktop: платформа и синхронизация
+- [ ] `Sanduq.Platform` + `Sanduq.Platform.Tests`: интерфейсы из `ARCHITECTURE.md` §2.2, `PlatformServices.Create()`
+- [ ] `IAppPaths` для Windows / macOS / Linux (XDG), права `0700`/`0600` на Unix
+- [ ] `ISecretStore`: DPAPI (Windows), Keychain (macOS), Secret Service (Linux), запасной вариант на vault key
 - [ ] Проект `Sanduq.Sync` + `Sanduq.Sync.Tests`, интерфейсы из `ARCHITECTURE.md` §2
-- [ ] `FileLocalVaultStore` (атомарная запись tmp → rename, `%LOCALAPPDATA%\Sanduq`)
+- [ ] `FileLocalVaultStore` (атомарная запись tmp → rename; на всех трёх ОС)
 - [ ] `SyncEngine` строго по `SYNC.md` + все 9 обязательных тестов на `FakeRemoteStorage`
 - [ ] `GoogleDriveRemote` (Drive v3, appDataFolder) + обработка ошибок из `SYNC.md`
-- [ ] `DpapiDataStore : IDataStore` для токена Google
-- [ ] Консольная утилита `tools/Sanduq.Cli` (`login`, `init`, `list`, `add`, `sync`) — ручная проверка с реальным Drive до UI
+- [ ] `SecretStoreDataStore : IDataStore` для токена Google поверх `ISecretStore`
+- [ ] Консольная утилита `tools/Sanduq.Cli` (`login`, `init`, `list`, `add`, `sync`) — ручная проверка с реальным Drive на Windows, macOS и Linux
 
 ## M3 — Desktop: UI (`Sanduq.App`, Avalonia)
 - [ ] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
 - [ ] Welcome / создание / unlock (Argon2 в фоне)
 - [ ] Главное окно: теги, список, поиск, детали (`UI.md` §2)
 - [ ] Редактор + генератор
-- [ ] Копирование с очисткой буфера, toast
-- [ ] Автоблокировка (idle, блокировка Windows), `Ctrl+L`
+- [ ] `ISecureClipboard` (маркеры для Windows / macOS / KDE) + очистка, toast
+- [ ] Автоблокировка: общий таймер бездействия + `ISessionLockMonitor` для трёх ОС, `Ctrl/Cmd+L`
 - [ ] Строка статуса синхронизации + все состояния
-- [ ] Настройки: таймауты, тема, смена мастер-пароля, выход из Google, экспорт `.sanduq`
-- [ ] Горячие клавиши
-- [ ] Публикация: `dotnet publish` self-contained win-x64, single file
+- [ ] Настройки: таймауты, тема, смена мастер-пароля, выход из Google, экспорт `.sanduq`, блок «что поддерживается на этом устройстве»
+- [ ] Горячие клавиши: `Ctrl` на Windows/Linux, `Cmd` на macOS; меню приложения на macOS (`NativeMenu`)
 
-## M4 — Android: основа (`mobile/app`)
+## M4 — Mobile: основа (`mobile/app`, Android + iOS)
 - [ ] Expo-приложение (TypeScript, Expo Router, dev build), подключение `../core` через metro `watchFolders`
-- [ ] `react-native-libsodium`; на устройстве прогнать open/save векторов `test-vectors/` (dev-экран или jest + native)
-- [ ] Замер Argon2id 64 MiB на реальном телефоне (цель < 1,5 с)
+- [ ] `react-native-libsodium`; на устройстве прогнать open/save векторов `test-vectors/` — Android и iOS
+- [ ] Замер Argon2id 64 MiB на реальных телефонах (цель < 1,5 с; если медленнее — ADR о параметрах)
 - [ ] Локальное хранилище (`expo-file-system`), создание / unlock
 - [ ] Список, поиск, теги, просмотр, редактор, генератор (`UI.md` §3)
+- [ ] CI: сборка Android (`expo prebuild` + `gradlew assembleDebug`)
 
-## M5 — Android: синхронизация
-- [ ] Google Sign-In, scope `drive.appdata`, обновление токена
+## M5 — Mobile: синхронизация
+- [ ] Google Sign-In: Android-клиент и iOS-клиент (`REVERSED_CLIENT_ID`), scope `drive.appdata`, обновление токена
 - [ ] `GoogleDriveRemote.ts` (fetch, multipart)
 - [ ] `SyncEngine.ts` — порт C# 1:1, те же 9 тестов (jest, fake remote)
 - [ ] Триггеры синка: unlock, сохранение (debounce), foreground, таймер, pull-to-refresh
-- [ ] Проверка end-to-end: правка на Desktop → видна на Android и наоборот
+- [ ] End-to-end: правка на любом из 5 клиентов видна на остальных
 
-## M6 — Android: безопасность
-- [ ] Автоблокировка по `AppState`, `FLAG_SECURE` (`expo-screen-capture`)
-- [ ] Буфер обмена с очисткой и флагом sensitive
-- [ ] Биометрическая разблокировка (`expo-secure-store` + `expo-local-authentication`), правила сброса из `SECURITY.md` §4
-- [ ] Release-сборка, подпись, SHA-1 release-ключа в Google Cloud
+## M6 — Mobile: безопасность
+- [ ] Автоблокировка по `AppState`
+- [ ] Android: `FLAG_SECURE`; iOS: оверлей при `inactive`
+- [ ] Буфер обмена: Android `IS_SENSITIVE`, iOS `localOnly` + `expirationDate` (при необходимости — Expo-модуль)
+- [ ] Биометрия (`expo-secure-store` + `expo-local-authentication`), `NSFaceIDUsageDescription`, правила сброса из `SECURITY.md` §4
+- [ ] Release-сборки: Android (подпись, SHA-1 release в Google Cloud), iOS (EAS, bundle ID, TestFlight)
 
-## M7 — v1.0
+## M7 — Импорт, экспорт, восстановление
 - [ ] Импорт CSV (Chrome, KeePassXC, Bitwarden) — Desktop
 - [ ] Экспорт CSV с подтверждением мастер-паролем
 - [ ] Восстановление из ревизии Drive (список ревизий, открыть, слить)
-- [ ] Ручной QA по чек-листу `SECURITY.md` §8, README для пользователя
+
+## M8 — Сборки Desktop
+- [ ] Windows: `win-x64`, `win-arm64` self-contained single-file, zip
+- [ ] macOS: `osx-arm64`, `osx-x64` → `Sanduq.app`, `codesign` + нотаризация, `.dmg`
+- [ ] Linux: `linux-x64`, `linux-arm64` → AppImage + `.desktop`-файл
+- [ ] GitHub Actions: workflow `release` по тегу `v*` собирает все артефакты Desktop и Android APK
+
+## M9 — v1.0
+- [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех пяти платформах
+- [ ] README для пользователя: установка на каждой платформе, первичная настройка
 
 ## Позже (v1.1+)
-- Android Autofill Service (нативный модуль)
+- Автозаполнение: Android Autofill Service, iOS Credential Provider Extension
+- Windows Hello / Touch ID на Desktop
 - TOTP (2FA-коды) в записях — потребует `schema: 2`
 - Корзина (мягкое удаление с восстановлением 30 дней)
 - Passphrase-генератор, «аварийный набор»
-- Windows Hello для разблокировки Desktop
 - Расширение для браузера

@@ -6,8 +6,31 @@ on:
   pull_request:
 
 jobs:
-  build-and-crosscheck:
-    runs-on: ubuntu-latest
+  dotnet:
+    name: .NET tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test
+        run: dotnet test desktop/Sanduq.sln
+
+  crosscheck:
+    name: C# <-> TS crosscheck (${{ matrix.os }})
+    needs: dotnet
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -21,18 +44,15 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/core/package-lock.json
 
-      - name: .NET tests
-        run: dotnet test desktop/Sanduq.sln
-
       - name: Generate C# vectors
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
 
-      - name: TS core — typecheck & crosscheck (C# → TS, writes TS vectors)
+      - name: TS core — typecheck & crosscheck (C# -> TS, writes TS vectors)
         working-directory: mobile/core
         run: |
           npm ci
           npm run typecheck
           npm test
 
-      - name: Verify TS vectors in C# (TS → C#)
+      - name: Verify TS vectors in C# (TS -> C#)
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors/vault-from-js.json test-vectors/vault-from-js.expected.json

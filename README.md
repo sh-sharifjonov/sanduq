@@ -4,7 +4,8 @@
 
 - 🔐 Шифрование на устройстве: Argon2id + XChaCha20-Poly1305 (libsodium)
 - ☁️ Хранение и синхронизация через **ваш** Google Drive (скрытая папка приложения), без собственного сервера
-- 🖥 Desktop — C# / .NET 8 / Avalonia · 📱 Android — React Native / Expo
+- 🖥 Desktop: **Windows, macOS, Linux** — C# / .NET 8 / Avalonia
+- 📱 Mobile: **Android, iOS** — React Native / Expo
 
 > Статус: **M0 готов** — формат файла, ядро на C# и TS, проверка совместимости. Дальше — `docs/ROADMAP.md`.
 

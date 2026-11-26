@@ -8,5 +8,6 @@
 - **MAUI** — слабее на desktop, не нужен (Android пишется на React Native).
 
 ## Решение
-Avalonia 11 + CommunityToolkit.Mvvm + Microsoft.Extensions.Hosting (DI). Основная цель — Windows,
-но без привязки к ней. Платформенные вещи (DPAPI, блокировка сессии) — за интерфейсами в `Sanduq.App/Platform`.
+Avalonia 11 + CommunityToolkit.Mvvm + Microsoft.Extensions.Hosting (DI). Один проект для Windows, macOS
+и Linux (см. ADR 0005). Платформенные вещи (хранилище секретов, блокировка сессии, пути, буфер) —
+за интерфейсами в `Sanduq.Platform`.

@@ -3,11 +3,11 @@
 ## 1. Общая схема
 
 ```
-┌──────────── Desktop (Windows, C#) ────────────┐      ┌──────────── Android (React Native) ───────────┐
+┌──── Desktop: Windows · macOS · Linux (C#) ────┐      ┌──── Mobile: Android · iOS (React Native) ─────┐
 │ Sanduq.App (Avalonia, MVVM)                   │      │ app/ (Expo Router, экраны, zustand)           │
 │   ↓                                           │      │   ↓                                           │
 │ Sanduq.Sync  SyncEngine                       │      │ app/src/sync  SyncEngine (та же логика)       │
-│   ├─ LocalVaultStore   (%LOCALAPPDATA%)       │      │   ├─ LocalVaultStore (expo-file-system)       │
+│   ├─ LocalVaultStore   (IAppPaths)            │      │   ├─ LocalVaultStore (expo-file-system)       │
 │   └─ GoogleDriveRemote (Drive REST v3)        │      │   └─ GoogleDriveRemote (fetch + REST v3)      │
 │   ↓                                           │      │   ↓                                           │
 │ Sanduq.Core  формат v1, крипто, merge  ◄──── VAULT_FORMAT.md ────►  core/sanduq.ts (то же ядро)      │
@@ -19,15 +19,45 @@
 ```
 
 Сервера нет. Каждый пользователь хранит данные в своём Drive. Разработчик не имеет к ним доступа.
+Платформы и уровни поддержки — `adr/0005-platforms.md`.
 
-## 2. Desktop — проекты
+## 2. Desktop (Windows, macOS, Linux) — проекты
 
 | Проект | Ответственность | Зависимости |
 |---|---|---|
 | `Sanduq.Core` ✅ | Формат v1, Argon2id/XChaCha20, `Vault`, `VaultData`, `VaultMerger` | libsodium (native) |
 | `Sanduq.Sync` | `IRemoteVaultStorage`, `ILocalVaultStore`, `GoogleDriveRemote`, `SyncEngine`, `SyncState` | Core, `Google.Apis.Drive.v3`, `Google.Apis.Auth` |
-| `Sanduq.App` | Avalonia UI, ViewModels, сервисы платформы (`ISecretStore`, `IClipboardService`, `IIdleMonitor`) | Sync, Core, Avalonia 11, CommunityToolkit.Mvvm |
-| `Sanduq.Sync.Tests`, `Sanduq.App.Tests` | Тесты без сети и без UI-потока где возможно | — |
+| `Sanduq.Platform` | Интерфейсы платформы (§2.2) + реализации для Windows/macOS/Linux; выбор реализации по ОС в одном месте (`PlatformServices.Create()`) | Core |
+| `Sanduq.App` | Avalonia UI, ViewModels | Sync, Platform, Core, Avalonia 11, CommunityToolkit.Mvvm |
+| `Sanduq.Sync.Tests`, `Sanduq.Platform.Tests`, `Sanduq.App.Tests` | Тесты; платформенные — с `[SkippableFact]` по ОС, CI гоняет все три ОС | — |
+
+### 2.2 Платформенные сервисы (`Sanduq.Platform`)
+
+```csharp
+public interface IAppPaths      { string DataDir { get; } string ConfigDir { get; } }
+public interface ISecretStore   // refresh-токен Google
+{
+    Task SetAsync(string key, byte[] secret); Task<byte[]?> GetAsync(string key); Task DeleteAsync(string key);
+    bool IsOsBacked { get; }   // false → используется запасной вариант
+}
+public interface ISessionLockMonitor { event EventHandler? Locked; bool IsSupported { get; } }  // блокировка экрана / сон
+public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan clearAfter); }
+```
+
+| Сервис | Windows | macOS | Linux |
+|---|---|---|---|
+| `IAppPaths` | `%LOCALAPPDATA%\Sanduq`, `%APPDATA%\Sanduq` | `~/Library/Application Support/Sanduq` | `$XDG_DATA_HOME/sanduq` (`~/.local/share`), `$XDG_CONFIG_HOME/sanduq` |
+| Права на файлы | ACL профиля пользователя (по умолчанию) | каталог `0700`, файлы `0600` (`File.SetUnixFileMode`) | то же |
+| `ISecretStore` | DPAPI CurrentUser (`ProtectedData`) | Keychain, generic password (P/Invoke `Security.framework`) | Secret Service API по D-Bus (`Tmds.DBus.Protocol`) — GNOME Keyring / KWallet |
+| Запасной `ISecretStore` | — | — | нет Secret Service → токен шифруется **vault key** (XChaCha20) в `DataDir/google-token.bin`; доступен только после разблокировки |
+| `ISessionLockMonitor` | `SystemEvents.SessionSwitch` + `PowerModeChanged` | `NSDistributedNotificationCenter` `com.apple.screenIsLocked` + сон | D-Bus: `org.freedesktop.login1` (`Lock`, `PrepareForSleep`), `org.freedesktop.ScreenSaver.ActiveChanged` |
+| `ISecureClipboard` | формат `ExcludeClipboardContentFromMonitorProcessing` (не попадает в историю Win+V и облако) | тип `org.nspasteboard.ConcealedType` | MIME `x-kde-passwordManagerHint: secret` |
+
+Таймер бездействия — **общий для всех ОС**: отсутствие ввода в окне приложения (события Avalonia)
++ потеря фокуса дольше порога. Системный idle не используем (на Wayland его нет).
+
+Запрещено нарушать запасные варианты молча: если `IsOsBacked == false` или `IsSupported == false` —
+показать это в Настройках → Безопасность.
 
 ### Ключевые интерфейсы (Sanduq.Sync)
 
@@ -70,21 +100,33 @@ public MergeOutcome TryMergeFrom(string remoteJson);
 То же — в `sanduq.ts` (`tryMergeFrom`). Плюс в обоих ядрах: генератор паролей (см. `SECURITY.md` §5).
 
 ### Хранение на Desktop
-- `%LOCALAPPDATA%\Sanduq\vault.sanduq` — локальная копия (тот же зашифрованный формат).
-- `%LOCALAPPDATA%\Sanduq\sync-state.json` — `SyncState` (секретов не содержит).
-- `%LOCALAPPDATA%\Sanduq\google-token.bin` — OAuth refresh token, зашифрован **DPAPI** (CurrentUser),
-  через собственный `IDataStore` для `Google.Apis.Auth`.
-- `%APPDATA%\Sanduq\settings.json` — настройки (таймауты, тема).
+- `DataDir/vault.sanduq` — локальная копия (тот же зашифрованный формат).
+- `DataDir/sync-state.json` — `SyncState` (секретов не содержит).
+- OAuth refresh token — через `ISecretStore` (собственный `IDataStore` для `Google.Apis.Auth`).
+- `ConfigDir/settings.json` — настройки (таймауты, тема).
 
 ### OAuth на Desktop
 `GoogleWebAuthorizationBroker` (loopback redirect `http://127.0.0.1:<port>` + PKCE), тип клиента
-«Desktop app». Client ID/secret — из `sanduq.oauth.json` рядом с exe (не в репозитории, см. `GOOGLE_SETUP.md`).
+«Desktop app» — один клиент для всех трёх ОС. Браузер открывается системный (`Process.Start` /
+`open` / `xdg-open`). Client ID/secret — из `sanduq.oauth.json` рядом с исполняемым файлом
+(в `.app` — `Contents/Resources`), не в репозитории (см. `GOOGLE_SETUP.md`).
 
-## 3. Android — структура `mobile/app`
+### Сборка Desktop
+| ОС | RID | Артефакт |
+|---|---|---|
+| Windows | `win-x64`, `win-arm64` | self-contained single-file `.exe` (zip); позже MSIX |
+| macOS | `osx-arm64`, `osx-x64` | `Sanduq.app` (Info.plist, иконка `.icns`), `codesign` + `notarytool`, `.dmg` |
+| Linux | `linux-x64`, `linux-arm64` | AppImage; `.desktop`-файл и иконка; опционально `.deb` |
+
+NuGet-пакет `libsodium` содержит нативные библиотеки для всех этих RID.
+
+## 3. Mobile (Android, iOS) — структура `mobile/app`
+
+Один Expo-проект на обе платформы.
 
 | Задача | Решение |
 |---|---|
-| Фреймворк | Expo (актуальный SDK), **dev build** (`expo-dev-client`), Expo Router |
+| Фреймворк | Expo (актуальный SDK), **dev build** (`expo-dev-client`), Expo Router, сборки через EAS |
 | Крипто | `react-native-libsodium` → передаётся в `../core/src/sanduq.ts` как `Sodium` |
 | Google вход | `@react-native-google-signin/google-signin`, scope `drive.appdata`, `getTokens()` → access token |
 | Drive | REST v3 через `fetch` (multipart upload), без SDK |
@@ -94,6 +136,21 @@ public MergeOutcome TryMergeFrom(string remoteJson);
 | Буфер обмена | `expo-clipboard` + очистка по таймеру |
 | Состояние | `zustand`; vault держится только в памяти, не в persist-хранилище |
 | Автоблокировка | `AppState` → background дольше N секунд → `vault.lock()` |
+
+### 3.2 Различия Android / iOS
+
+| Вопрос | Android | iOS |
+|---|---|---|
+| Хранилище ключа для биометрии | Android Keystore (через `expo-secure-store`) | Keychain, `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` (через `expo-secure-store`) |
+| Биометрия | BiometricPrompt (отпечаток/лицо) | Face ID / Touch ID; в `app.json` обязателен `NSFaceIDUsageDescription` |
+| Скриншоты | `FLAG_SECURE` — блокирует скриншоты и превью в Recents | Заблокировать нельзя. Скрывать содержимое оверлеем при `AppState` = `inactive` (превью в переключателе приложений), опционально — предупреждение при `userDidTakeScreenshot` |
+| Буфер обмена | `ClipDescription.EXTRA_IS_SENSITIVE` (Android 13+) + очистка по таймеру | `UIPasteboard` с `localOnly` (не уходит в Universal Clipboard) и `expirationDate`; если `expo-clipboard` не умеет — небольшой Expo-модуль |
+| Google Sign-In | Android-клиент (package + SHA-1) | iOS-клиент (bundle ID) + URL scheme `REVERSED_CLIENT_ID` в `app.json` (config plugin google-signin) |
+| Фоновые задачи | не нужны (синк по триггерам) | не нужны; iOS может приостановить синк при уходе в фон — повтор при возврате |
+| Автозаполнение (v1.1) | Autofill Service | AutoFill Credential Provider Extension (отдельная цель Xcode) |
+
+Код, зависящий от платформы, — только в `src/services/*.android.ts` / `*.ios.ts` (разрешение по
+расширению в Metro). Экраны и `src/sync` — общие.
 
 Подключение ядра: `metro.config.js` → `watchFolders: [path.resolve(__dirname, '../core')]`,
 импорт `../core/src/sanduq`. Ядро не знает про React/Expo.

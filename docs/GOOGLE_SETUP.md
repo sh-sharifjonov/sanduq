@@ -1,6 +1,6 @@
 # Настройка Google Cloud (один раз)
 
-Все клиенты (Desktop и Android) должны быть OAuth-клиентами **одного** проекта:
+Все клиенты (Desktop на Windows/macOS/Linux, Android, iOS) должны быть OAuth-клиентами **одного** проекта:
 `appDataFolder` привязана к проекту, иначе устройства не увидят общий файл.
 
 > Интерфейс Google Cloud Console периодически меняется — сверяйтесь с актуальной документацией
@@ -22,9 +22,10 @@
 ## 3. OAuth-клиенты
 | Клиент | Тип | Для чего |
 |---|---|---|
-| Desktop | **Desktop app** | `Sanduq.App`, `Sanduq.Cli` |
+| Desktop | **Desktop app** | `Sanduq.App`, `Sanduq.Cli` — один клиент для Windows, macOS, Linux |
 | Android debug | **Android**: package `tj.sanduq.app` (уточнить при M4) + SHA-1 debug-ключа | dev build |
 | Android release | **Android**: тот же package + SHA-1 release-ключа | релиз |
+| iOS | **iOS**: bundle ID `tj.sanduq.app` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
 | Web | **Web application** | `webClientId` для google-signin (если библиотека потребует) |
 
 SHA-1 debug-ключа: `cd mobile/app/android && ./gradlew signingReport` (после `expo prebuild`).
@@ -37,7 +38,8 @@ SHA-1 debug-ключа: `cd mobile/app/android && ./gradlew signingReport` (по
     "redirect_uris": ["http://localhost"] } }
   ```
   (Это формат файла, который скачивается из Console для Desktop-клиента.)
-- Android: `mobile/app/.env` → `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=…`, пример — `.env.example`.
+- Mobile: `mobile/app/.env` → `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=…`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=…`,
+  `GOOGLE_IOS_URL_SCHEME=com.googleusercontent.apps.…` (для config plugin), пример — `.env.example`.
 
 Client secret desktop-клиента секретом не является (Google считает такие клиенты публичными),
 но в публичный репозиторий его всё равно не кладём.

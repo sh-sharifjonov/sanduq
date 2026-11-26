@@ -1,7 +1,8 @@
 # CLAUDE.md — инструкции для Claude Code
 
 **Sanduq** («сандуқ» — сундук) — личный zero-knowledge менеджер паролей.
-Desktop на C# (.NET 8, Avalonia), Android на React Native (Expo). Без backend: зашифрованный
+Платформы: **Windows, macOS, Linux** — Desktop на C# (.NET 8, Avalonia);
+**Android, iOS** — Mobile на React Native (Expo). См. `docs/adr/0005-platforms.md`. Без backend: зашифрованный
 файл хранится в Google Drive пользователя (`appDataFolder`), синхронизация — клиентская.
 
 ## Перед началом работы
@@ -20,13 +21,14 @@ Desktop на C# (.NET 8, Avalonia), Android на React Native (Expo). Без bac
 ```
 desktop/Sanduq.sln
   src/Sanduq.Core          формат, крипто (P/Invoke libsodium), модель, merge   — ГОТОВО
+  src/Sanduq.Platform      (M2) пути, хранилище секретов, блокировка сессии, буфер — Win/macOS/Linux
   src/Sanduq.Sync          (M2) хранилища, Google Drive, SyncEngine
   src/Sanduq.App           (M3) Avalonia UI
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
 mobile/
   core/                    ядро формата на TS (sanduq.ts) + crosscheck — ГОТОВО
-  app/                     (M4) Expo-приложение, импортирует ../core
+  app/                     (M4) Expo-приложение (Android + iOS), импортирует ../core
 test-vectors/              файлы для перекрёстной проверки
 docs/                      дизайн
 ```
@@ -63,7 +65,12 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors/vault
 
 ### Код
 - C#: .NET 8, nullable enable, file-scoped namespaces, records для моделей, без `async void`
-  (кроме обработчиков событий UI). Зависимости между проектами: App → Sync → Core, не наоборот.
+  (кроме обработчиков событий UI). Зависимости между проектами: App → Sync, Platform → Core, не наоборот.
+- Кроссплатформенность: в общем коде нет `OperatingSystem.IsXxx()` — только в `Sanduq.Platform`
+  (`PlatformServices.Create()`) и в mobile `*.android.ts` / `*.ios.ts`. Пути — только через `IAppPaths`,
+  разделители — `Path.Combine`. Новая функция, недоступная на какой-то ОС, — явный запасной вариант
+  и пункт в Настройках → «что поддерживается», не тихое отключение.
+- CI гоняет тесты на Windows, macOS и Linux — платформенный тест помечай пропуском по ОС, а не удаляй.
 - TS: strict, без `any` в публичных API, ядро (`mobile/core`) не импортирует React/Expo.
 - Каждое поведение — с тестом. Для Sync — тесты на `FakeRemoteStorage` без сети.
 - Сообщения коммитов: Conventional Commits (`feat(sync): …`, `fix(core): …`, `docs: …`).

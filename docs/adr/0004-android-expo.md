@@ -1,4 +1,4 @@
-# ADR 0004 — Android на Expo (React Native), dev build
+# ADR 0004 — Mobile (Android и iOS) на Expo (React Native), dev build
 
 **Статус:** принято · 2026-11-26
 
@@ -9,4 +9,5 @@ Expo (актуальный SDK) + Expo Router + TypeScript, сборка чер�
 `expo-secure-store`, `expo-local-authentication`, `expo-clipboard`, `expo-screen-capture`, `zustand`.
 
 ## Последствия
-Expo Go не используется. iOS в будущем получается почти бесплатно (тот же код), но не входит в v1.
+Expo Go не используется. Android и iOS — один код; платформенные различия — в `src/services/*.android.ts` / `*.ios.ts`
+(см. `ARCHITECTURE.md` §3.2). iOS-сборки — через EAS Build (Mac не обязателен), нужен Apple Developer Program.
