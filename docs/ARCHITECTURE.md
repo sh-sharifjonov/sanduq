@@ -26,7 +26,7 @@
 | Проект | Ответственность | Зависимости |
 |---|---|---|
 | `Sanduq.Core` ✅ | Формат v1, Argon2id/XChaCha20, `Vault`, `VaultData`, `VaultMerger` | libsodium (native) |
-| `Sanduq.Sync` | `IRemoteVaultStorage`, `ILocalVaultStore`, `GoogleDriveRemote`, `SyncEngine`, `SyncState` | Core, `Google.Apis.Drive.v3`, `Google.Apis.Auth` |
+| `Sanduq.Sync` | `IRemoteVaultStorage`, `ILocalVaultStore` (`FileLocalVaultStore`), `GoogleDriveRemote`, `SyncEngine`, `SyncState` | Core; `Google.Apis.Drive.v3`, `Google.Apis.Auth` — с `GoogleDriveRemote`. **Не** Platform: каталог и хук прав передаёт App |
 | `Sanduq.Platform` | Интерфейсы платформы (§2.2) + реализации для Windows/macOS/Linux; выбор реализации по ОС в одном месте (`PlatformServices.Create()`) | Core |
 | `Sanduq.App` | Avalonia UI, ViewModels | Sync, Platform, Core, Avalonia 11, CommunityToolkit.Mvvm |
 | `Sanduq.Sync.Tests`, `Sanduq.Platform.Tests`, `Sanduq.App.Tests` | Тесты; платформенные — с `[SkippableFact]` по ОС, CI гоняет все три ОС | — |
@@ -81,9 +81,19 @@ public interface ILocalVaultStore
 
 public sealed record SyncState(string? RemoteFileId, long? LastSyncedVersion, DateTimeOffset? LastSyncedAt, bool Dirty);
 
-public sealed class SyncEngine   // логика — в docs/SYNC.md
-{
+public sealed class RemoteStorageException : Exception { RemoteErrorKind Kind { get; } }  // Transient | Unauthorized | Forbidden
+public sealed record SyncResult(SyncStatus Status) { string? RemoteJson; TimeSpan? RetryAfter; Exception? Error; bool IsSuccess; }
+
+public sealed class FileLocalVaultStore(string directory, Action<string>? protectNewFile = null) : ILocalVaultStore;
+
+public sealed class SyncEngine(IRemoteVaultStorage remote, ILocalVaultStore local, TimeProvider? clock = null)
+{   // логика и все итоги — в docs/SYNC.md
     public Task<SyncResult> SyncAsync(Vault vault, CancellationToken ct);
+    public Task SaveLocalAsync(Vault vault, CancellationToken ct);                // после каждой правки: локально + dirty
+    public Task<SyncResult> MergeWithPasswordAsync(Vault vault, string remoteJson, string password, CancellationToken ct);
+    public Task<SyncResult> RecreateRemoteAsync(Vault vault, CancellationToken ct); // после RemoteMissing + подтверждения
+    public Task<Vault?> OpenRemoteAsync(string password, CancellationToken ct);   // первый запуск «нет локально, есть в Drive»
+    public Task<SyncState> GetStateAsync(CancellationToken ct);
 }
 ```
 
