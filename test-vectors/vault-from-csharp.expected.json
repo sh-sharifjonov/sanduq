@@ -1,42 +1,85 @@
 {
   "password": "Пароль-café-\uD83D\uDE00",
-  "entries": [
+  "folders": [
     {
-      "id": "411fd8b0-e565-40a3-8e82-904ac5269cf5",
-      "title": "",
-      "username": "",
-      "password": "",
-      "url": "",
-      "notes": "",
-      "tags": [],
-      "createdAt": 1795686648781,
-      "updatedAt": 1795686648782,
+      "id": "03ae465a-71cc-49a0-9569-dca320b5c342",
+      "name": "Работа",
+      "parentId": "",
+      "createdAt": 1795692112402,
+      "updatedAt": 1795692112402,
+      "deleted": false
+    },
+    {
+      "id": "2e6b4068-493b-4284-ac31-4a7c4082cf92",
+      "name": "",
+      "parentId": "03ae465a-71cc-49a0-9569-dca320b5c342",
+      "createdAt": 1795692112404,
+      "updatedAt": 1795692112406,
       "deleted": true
     },
     {
-      "id": "661529d6-4cb0-4338-bb1d-6c68f6d2e958",
+      "id": "6a4ddb20-efb7-4508-a0a9-f15edd148bd1",
+      "name": "Разработка",
+      "parentId": "03ae465a-71cc-49a0-9569-dca320b5c342",
+      "createdAt": 1795692112404,
+      "updatedAt": 1795692112404,
+      "deleted": false
+    }
+  ],
+  "entries": [
+    {
+      "id": "a5d752fb-5bef-449f-bfca-1bbf9169d722",
       "title": "GitHub",
       "username": "shuhrat",
       "password": "gh-p@ss\"\\",
       "url": "https://github.com",
+      "folderId": "6a4ddb20-efb7-4508-a0a9-f15edd148bd1",
       "notes": "",
       "tags": [
-        "dev"
+        "dev",
+        "2fa"
       ],
-      "createdAt": 1795686648781,
-      "updatedAt": 1795686648781,
+      "createdAt": 1795692112404,
+      "updatedAt": 1795692112404,
       "deleted": false
     },
     {
-      "id": "94791e23-e775-4cb2-a83c-9364e59de0d8",
+      "id": "0ebca3b6-72ea-4767-a629-f2cacbc6a468",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795692112406,
+      "updatedAt": 1795692112407,
+      "deleted": true
+    },
+    {
+      "id": "4de0b864-11d4-4afc-9fad-a0e391273355",
+      "title": "Старый сервер",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "2e6b4068-493b-4284-ac31-4a7c4082cf92",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795692112406,
+      "updatedAt": 1795692112406,
+      "deleted": false
+    },
+    {
+      "id": "5b3c7dd5-4beb-43f6-b762-19f747cc5090",
       "title": "Банк",
       "username": "+992 900 00 00 00",
       "password": "Ёжик\uD83D\uDD10",
       "url": "",
+      "folderId": "",
       "notes": "строка 1\nстрока 2",
       "tags": [],
-      "createdAt": 1795686648781,
-      "updatedAt": 1795686648781,
+      "createdAt": 1795692112406,
+      "updatedAt": 1795692112406,
       "deleted": false
     }
   ]

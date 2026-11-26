@@ -5,7 +5,7 @@
   "description": "Sanduq vault format v1 core for React Native (shared logic, no UI)",
   "main": "src/sanduq.ts",
   "scripts": {
-    "test": "tsx test/crosscheck.ts",
+    "test": "tsx test/crosscheck.ts && tsx test/folders.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

@@ -1,32 +1,73 @@
 {
   "password": "js-пароль-😀",
+  "folders": [
+    {
+      "id": "7e184e65-6ac8-4b4c-8bbb-7758df0468fd",
+      "name": "Дом",
+      "parentId": "",
+      "createdAt": 1795692232665,
+      "updatedAt": 1795692232665,
+      "deleted": false
+    },
+    {
+      "id": "beccef0a-4c86-43cc-9e86-66ccb98cd04f",
+      "name": "Сеть",
+      "parentId": "7e184e65-6ac8-4b4c-8bbb-7758df0468fd",
+      "createdAt": 1795692232665,
+      "updatedAt": 1795692232665,
+      "deleted": false
+    },
+    {
+      "id": "ccb9e319-379c-415a-9290-0d597ea5e568",
+      "name": "",
+      "parentId": "7e184e65-6ac8-4b4c-8bbb-7758df0468fd",
+      "createdAt": 1795692232665,
+      "updatedAt": 1795692232666,
+      "deleted": true
+    }
+  ],
   "entries": [
     {
-      "id": "775345a8-8cc1-4b43-865a-d9712a363a9e",
+      "id": "17f318fb-a262-4662-9494-9c4ad6c6be97",
       "title": "Wi-Fi дома",
       "username": "",
       "password": "qwerty\"\\\n",
       "url": "",
+      "folderId": "beccef0a-4c86-43cc-9e86-66ccb98cd04f",
       "notes": "",
       "tags": [
         "home",
         "net"
       ],
-      "createdAt": 1795686651776,
-      "updatedAt": 1795686651776,
+      "createdAt": 1795692232665,
+      "updatedAt": 1795692232665,
       "deleted": false
     },
     {
-      "id": "1f4bdd9f-cbfd-4b0e-9ef1-bf715bd35ba0",
+      "id": "40a8adaf-55b0-43f5-b576-9ead9d9b3a63",
       "title": "",
       "username": "",
       "password": "",
       "url": "",
+      "folderId": "",
       "notes": "",
       "tags": [],
-      "createdAt": 1795686651777,
-      "updatedAt": 1795686651778,
+      "createdAt": 1795692232665,
+      "updatedAt": 1795692232666,
       "deleted": true
+    },
+    {
+      "id": "927a4896-7e7f-4065-b1d0-57297416ea5a",
+      "title": "Роутер",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "ccb9e319-379c-415a-9290-0d597ea5e568",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795692232665,
+      "updatedAt": 1795692232665,
+      "deleted": false
     }
   ]
 }

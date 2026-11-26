@@ -20,8 +20,14 @@ async function main() {
 
   const v = Vault.open(s, fileFromCs, nfdPassword);
   assert.deepEqual(v.allEntries, expected.entries);
+  assert.deepEqual(v.allFolders, expected.folders);
+  assert.ok(v.allFolders.length > 0 && v.allFolders.some(f => f.deleted), 'C# vector must contain folders and a deleted folder');
   assert.throws(() => Vault.open(s, fileFromCs, 'wrong'), WrongPasswordError);
-  console.log(`C# → JS: OK (${v.allEntries.length} entries, NFD password accepted)`);
+  // Удалённая папка «Старое» отдала запись в «Работа» (§4.1).
+  const work = v.foldersList.find(f => f.name === 'Работа')!;
+  assert.deepEqual(v.entriesIn(work.id, false).map(e => e.title), ['Старый сервер']);
+  assert.deepEqual(v.pathOf(v.entriesList.find(e => e.title === 'GitHub')!.folderId).map(f => f.name), ['Работа', 'Разработка']);
+  console.log(`C# → JS: OK (${v.allFolders.length} folders, ${v.allEntries.length} entries, NFD password accepted)`);
 
   // 2. Подмена заголовка
   const tampered = JSON.parse(fileFromCs); tampered.kdf.mem = 100 * 1024 * 1024 * 1024;
@@ -31,16 +37,21 @@ async function main() {
   // 3. JS → C#
   const password = 'js-пароль-😀';
   const js = Vault.create(s, password);
-  js.add({ title: 'Wi-Fi дома', password: 'qwerty"\\\n', tags: ['home', 'net'] });
+  const home = js.addFolder('Дом');
+  const net = js.addFolder('Сеть', home.id);
+  const trash = js.addFolder('Корзина', home.id);
+  js.add({ title: 'Wi-Fi дома', password: 'qwerty"\\\n', folderId: net.id, tags: ['Home', ' net', 'home'] });
+  js.add({ title: 'Роутер', folderId: trash.id });
+  js.deleteFolder(trash.id);
   const tmp = js.add({ title: 'temp' });
   js.delete(tmp.id);
   writeFileSync(join(dir, 'vault-from-js.json'), js.save());
-  writeFileSync(join(dir, 'vault-from-js.expected.json'), JSON.stringify({ password, entries: js.allEntries }, null, 2));
+  writeFileSync(join(dir, 'vault-from-js.expected.json'), JSON.stringify({ password, folders: js.allFolders, entries: js.allEntries }, null, 2));
   console.log('JS → C#: vault-from-js.json written');
 
   // 4. Merge — те же правила, что в C# (VaultDataAndMergeTests.Merge_IsCommutative)
   const E = (id: string, updatedAt: number, title: string, deleted = false): VaultEntry =>
-    ({ id, title, username: '', password: '', url: '', notes: '', tags: [], createdAt: 1, updatedAt, deleted });
+    ({ id, title, username: '', password: '', url: '', folderId: '', notes: '', tags: [], createdAt: 1, updatedAt, deleted });
   const left = [E('a', 5, 'x'), E('b', 1, 'b1'), E('c', 7, 'c')];
   const right = [E('a', 5, 'y'), E('b', 2, 'b2'), E('d', 1, 'd')];
   const lr = mergeEntries(left, right), rl = mergeEntries(right, left);
