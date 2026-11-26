@@ -277,6 +277,82 @@ export function mergeFolders(local: VaultFolder[], remote: VaultFolder[]): Vault
   return sortEntries([...map.values()]);
 }
 
+// ---------- генератор паролей (SECURITY.md §5) ----------
+export interface PasswordOptions {
+  length: number;
+  lowercase: boolean;
+  uppercase: boolean;
+  digits: boolean;
+  symbols: boolean;
+  /** Исключить похожие символы Il1O0. */
+  excludeSimilar: boolean;
+}
+
+export const PASSWORD_LIMITS = { minLength: 8, maxLength: 128 } as const;
+export const DEFAULT_PASSWORD_OPTIONS: Readonly<PasswordOptions> = {
+  length: 20, lowercase: true, uppercase: true, digits: true, symbols: true, excludeSimilar: false,
+};
+export const PASSWORD_CHARS = {
+  lowercase: 'abcdefghijklmnopqrstuvwxyz',
+  uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  digits: '0123456789',
+  symbols: '!@#$%^&*()-_=+[]{};:,.?',
+  similar: 'Il1O0',
+} as const;
+
+/** Выбранные наборы с учётом excludeSimilar. */
+export function passwordCharSets(options: Partial<PasswordOptions> = {}): string[] {
+  const o = { ...DEFAULT_PASSWORD_OPTIONS, ...options };
+  const sets: string[] = [];
+  if (o.lowercase) sets.push(PASSWORD_CHARS.lowercase);
+  if (o.uppercase) sets.push(PASSWORD_CHARS.uppercase);
+  if (o.digits) sets.push(PASSWORD_CHARS.digits);
+  if (o.symbols) sets.push(PASSWORD_CHARS.symbols);
+  return o.excludeSimilar ? sets.map(set => [...set].filter(c => !PASSWORD_CHARS.similar.includes(c)).join('')) : sets;
+}
+
+function validatePasswordOptions(o: PasswordOptions): void {
+  if (!Number.isInteger(o.length) || o.length < PASSWORD_LIMITS.minLength || o.length > PASSWORD_LIMITS.maxLength)
+    throw new RangeError(`Length must be ${PASSWORD_LIMITS.minLength}–${PASSWORD_LIMITS.maxLength}.`);
+  if (!(o.lowercase || o.uppercase || o.digits || o.symbols))
+    throw new RangeError('At least one character set must be selected.');
+}
+
+/** Оценка энтропии в битах: длина × log2(размер алфавита). */
+export function passwordEntropyBits(options: Partial<PasswordOptions> = {}): number {
+  const o = { ...DEFAULT_PASSWORD_OPTIONS, ...options };
+  validatePasswordOptions(o);
+  return o.length * Math.log2(passwordCharSets(o).join('').length);
+}
+
+/** Равномерное целое [0, n) из CSPRNG: rejection sampling по 32-битным значениям, без смещения от % n. */
+function uniformInt(s: Sodium, n: number): number {
+  const limit = 0x1_0000_0000 - (0x1_0000_0000 % n);   // наибольшее кратное n, не превышающее 2^32
+  for (;;) {
+    const b = s.randombytes_buf(4);
+    const v = ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0;
+    s.memzero(b);
+    if (v < limit) return v % n;
+  }
+}
+
+/**
+ * Генератор паролей. Гарантия «хотя бы один символ из каждого набора» — отбраковкой: пароль без
+ * какого-то набора генерируется заново, результат равномерен среди всех допустимых паролей.
+ * Та же логика — PasswordGenerator.Generate в C#.
+ */
+export function generatePassword(s: Sodium, options: Partial<PasswordOptions> = {}): string {
+  const o = { ...DEFAULT_PASSWORD_OPTIONS, ...options };
+  validatePasswordOptions(o);
+  const sets = passwordCharSets(o);
+  const alphabet = sets.join('');
+  for (;;) {
+    const chars: string[] = [];
+    for (let i = 0; i < o.length; i++) chars.push(alphabet[uniformInt(s, alphabet.length)]);
+    if (sets.every(set => chars.some(c => set.includes(c)))) return chars.join('');
+  }
+}
+
 // ---------- хранилище ----------
 export class Vault {
   private constructor(
