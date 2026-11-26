@@ -25,12 +25,12 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
     private const string PromptInterface = "org.freedesktop.Secret.Prompt";
     private const string NoPrompt = "/";
 
-    private readonly DBusConnection _connection;
+    private readonly Connection _connection;
     private readonly string _session;
     private readonly string _application;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    private SecretServiceStore(DBusConnection connection, string session, string application)
+    private SecretServiceStore(Connection connection, string session, string application)
     {
         _connection = connection;
         _session = session;
@@ -55,10 +55,10 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
 
     private static async Task<SecretServiceStore?> TryConnectCoreAsync(string application, TimeSpan? timeout)
     {
-        var address = DBusAddress.Session;
+        var address = Address.Session;
         if (string.IsNullOrEmpty(address)) return null;
 
-        var connection = new DBusConnection(address);
+        var connection = new Connection(address);
         try
         {
             var connect = ConnectAndOpenSessionAsync(connection);
@@ -68,14 +68,15 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
             if (session is null) { connection.Dispose(); return null; }
             return new SecretServiceStore(connection, session, application);
         }
-        catch (Exception e) when (e is DBusExceptionBase or IOException or System.Net.Sockets.SocketException)
+        catch (Exception e) when (e is DBusException or ConnectException or DisconnectedException or ProtocolException
+                                       or IOException or System.Net.Sockets.SocketException)
         {
             connection.Dispose();
             return null;
         }
     }
 
-    private static async Task<string?> ConnectAndOpenSessionAsync(DBusConnection connection)
+    private static async Task<string?> ConnectAndOpenSessionAsync(Connection connection)
     {
         await connection.ConnectAsync().ConfigureAwait(false);
         var services = await connection.ListServicesAsync().ConfigureAwait(false);
@@ -259,14 +260,21 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
     {
         if (prompt == NoPrompt) return;
         var completed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var watch = await _connection.WatchSignalAsync(null, prompt, PromptInterface, "Completed",
+        var rule = new MatchRule
+        {
+            Type = MessageType.Signal, Path = prompt, Interface = PromptInterface, Member = "Completed",
+        };
+        using var watch = await _connection.AddMatchAsync(rule,
             static (Message m, object? _) => m.GetBodyReader().ReadBool(),
-            (Notification<bool> n) =>
+            static (Exception? error, bool dismissed, object? _, object? state) =>
             {
-                if (n.HasValue) completed.TrySetResult(n.Value);
-                else if (n.CompletionReason is not null) completed.TrySetException(n.CompletionReason);
-                else completed.TrySetException(new SecretStoreException("Secret Service connection closed during prompt."));
-            }, ObserverFlags.None, false, null).ConfigureAwait(false);
+                var tcs = (TaskCompletionSource<bool>)state!;
+                if (error is null) tcs.TrySetResult(dismissed);
+                else if (error is ObjectDisposedException)
+                    tcs.TrySetException(new SecretStoreException("Secret Service connection closed during prompt."));
+                else tcs.TrySetException(error);
+            },
+            ObserverFlags.EmitOnConnectionDispose, null, completed, emitOnCapturedContext: false).ConfigureAwait(false);
 
         // window-id "" — диалог без родительского окна.
         await CallAsync(Build(prompt, PromptInterface, "Prompt", "s", static (ref MessageWriter w) => w.WriteString("")))
@@ -281,7 +289,7 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
     private MessageBuffer Build(string path, string @interface, string member, string? signature, WriteBody? body) =>
         BuildMessage(_connection, path, @interface, member, signature, body);
 
-    private static MessageBuffer BuildMessage(DBusConnection connection, string path, string @interface, string member,
+    private static MessageBuffer BuildMessage(Connection connection, string path, string @interface, string member,
         string? signature, WriteBody? body)
     {
         var writer = connection.GetMessageWriter();
@@ -297,15 +305,15 @@ public sealed class SecretServiceStore : ISecretStore, IDisposable
     private async Task<T> CallAsync<T>(MessageBuffer message, MessageValueReader<T> reader)
     {
         try { return await _connection.CallMethodAsync(message, reader).ConfigureAwait(false); }
-        catch (DBusErrorReplyException e) { throw Wrap(e); }
+        catch (DBusException e) { throw Wrap(e); }
     }
 
     private async Task CallAsync(MessageBuffer message)
     {
         try { await _connection.CallMethodAsync(message).ConfigureAwait(false); }
-        catch (DBusErrorReplyException e) { throw Wrap(e); }
+        catch (DBusException e) { throw Wrap(e); }
     }
 
-    private static SecretStoreException Wrap(DBusErrorReplyException e) =>
+    private static SecretStoreException Wrap(DBusException e) =>
         new($"Secret Service call failed: {e.ErrorName}.", e);
 }
