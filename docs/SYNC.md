@@ -42,6 +42,7 @@ if info.version == state.lastSyncedVersion:        # удалённо ничег
 outcome = vault.TryMergeFrom(json)
 if outcome == PasswordChangedElsewhere:
     return NeedsPassword(json)                     # UI спросит новый пароль → vault.MergeFrom(json, pwd) → повторить SyncAsync
+# Merged — в том числе когда пароль сменили здесь, а в Drive ещё старый заголовок: новый пароль сохраняется
 
 local.WriteVault(vault.Save())                     # результат слияния — сразу локально
 info = remote.Upload(vault.Save(), info)           # и в Drive (даже если локально не было правок — дешевле, чем сравнивать)
