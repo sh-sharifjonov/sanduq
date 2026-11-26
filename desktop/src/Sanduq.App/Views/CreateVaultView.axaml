@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.CreateVaultView"
+             x:DataType="vm:CreateVaultViewModel">
+  <Border Classes="panel" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="12">
+      <TextBlock Classes="title" Text="{x:Static res:Strings.CreateTitle}" />
+      <TextBlock Classes="muted" Text="{x:Static res:Strings.CreateSubtitle}" />
+
+      <TextBox x:Name="PasswordBox" Classes="revealPasswordButton" PasswordChar="•"
+               Watermark="{x:Static res:Strings.MasterPassword}"
+               Text="{Binding Password}" IsEnabled="{Binding !IsBusy}" />
+      <Grid ColumnDefinitions="*,6,*,6,*,6,*,Auto" Margin="0,-4,0,0"
+            Classes.weak="{Binding IsWeak}" Classes.medium="{Binding IsMedium}" Classes.strong="{Binding IsStrong}">
+        <Border Grid.Column="0" Classes="seg" Classes.on="{Binding Segment1}" VerticalAlignment="Center" />
+        <Border Grid.Column="2" Classes="seg" Classes.on="{Binding Segment2}" VerticalAlignment="Center" />
+        <Border Grid.Column="4" Classes="seg" Classes.on="{Binding Segment3}" VerticalAlignment="Center" />
+        <Border Grid.Column="6" Classes="seg" Classes.on="{Binding Segment4}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="7" Classes="chip" MinWidth="70" TextAlignment="Right" Text="{Binding StrengthText}" />
+      </Grid>
+
+      <TextBox x:Name="ConfirmBox" Classes="revealPasswordButton" PasswordChar="•"
+               Watermark="{x:Static res:Strings.ConfirmPassword}"
+               Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding CreateCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+
+      <Border Classes="warning">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="muted" Text="{x:Static res:Strings.CreateWarning}" />
+          <CheckBox x:Name="AcknowledgeBox" IsChecked="{Binding Acknowledged}" IsEnabled="{Binding !IsBusy}">
+            <TextBlock Text="{x:Static res:Strings.CreateAcknowledge}" TextWrapping="Wrap" />
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <TextBlock Classes="muted" Text="{x:Static res:Strings.CreateBusy}" IsVisible="{Binding IsBusy}" />
+
+      <Grid ColumnDefinitions="Auto,*">
+        <Button Content="{x:Static res:Strings.Back}" Command="{Binding BackCommand}" />
+        <Button x:Name="CreateButton" Grid.Column="1" Classes="accent" HorizontalAlignment="Right"
+                Content="{x:Static res:Strings.CreateButton}" Command="{Binding CreateCommand}" />
+      </Grid>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.VaultPlaceholderView"
+             x:DataType="vm:VaultPlaceholderViewModel">
+  <!-- Заглушка главного окна (три колонки UI.md §2 — следующая задача M3). -->
+  <Border Classes="panel">
+    <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Classes="title" HorizontalAlignment="Center" Text="{x:Static res:Strings.VaultOpenedTitle}" />
+      <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{x:Static res:Strings.VaultOpenedSubtitle}" />
+      <Button HorizontalAlignment="Center" Content="{x:Static res:Strings.LockButton}" Command="{Binding LockCommand}" />
+    </StackPanel>
+  </Border>
+</UserControl>

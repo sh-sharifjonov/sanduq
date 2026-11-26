@@ -63,12 +63,36 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
   включает `PlatformServices.Create`, сам класс ОС не проверяет.
 - `ISessionLockMonitor` пока `UnsupportedSessionLockMonitor` (`IsSupported == false`), `ISecureClipboard` —
   только интерфейс; реализации — M3.
+- `Tmds.DBus.Protocol` закреплён на **0.21.3** — той же версии, от которой зависит Avalonia 11.3
+  (`Avalonia.FreeDesktop`): сборка одна на процесс, API 0.9x несовместим, и с ним приложение падает на Linux
+  при старте. Поднимать только вместе с Avalonia; страж — `Sanduq.App.Tests/DependencyGuardTests`.
 
 Таймер бездействия — **общий для всех ОС**: отсутствие ввода в окне приложения (события Avalonia)
 + потеря фокуса дольше порога. Системный idle не используем (на Wayland его нет).
 
 Запрещено нарушать запасные варианты молча: если `IsOsBacked == false` или `IsSupported == false` —
 показать это в Настройках → Безопасность.
+
+### 2.3 `Sanduq.App` (Avalonia 11.3, CommunityToolkit.Mvvm, Microsoft.Extensions.Hosting)
+```
+Program.cs            хост (DI, без провайдеров логирования) → Avalonia; SIGTERM хоста закрывает и окно
+App.axaml             FluentTheme + Themes/Tokens.axaml (токены UI.md §1, Light/Dark), тема по системе
+Services/             AppServices (регистрация), INavigationService, IVaultSession, IVaultFactory, AppOptions,
+                      PasswordStrength
+ViewModels/           MainWindow, Welcome, CreateVault, Unlock, VaultPlaceholder (экраны — transient)
+Views/                MainWindow (ContentControl ← Navigation.Current; DataTemplates в App.axaml) + экраны
+Resources/Strings.resx  строки UI (класс Strings генерирует MSBuild)
+```
+- Первый экран: есть `DataDir/vault.sanduq` → Unlock, нет → Welcome. Хранилище — `FileLocalVaultStore`
+  в `IAppPaths.DataDir` (новые файлы `0600` на Unix).
+- Argon2id (`Vault.Create`/`Vault.Open`) — через `IVaultFactory` в `Task.Run`; команды `AsyncRelayCommand`
+  недоступны, пока идёт проверка (повторный клик/Enter игнорируется). KDF новых хранилищ — `AppOptions.Kdf`
+  (по умолчанию `KdfParams.Default`; тесты внедряют быстрый).
+- Создание: ≥ 12 символов, совпадение, чекбокс «пароль нельзя восстановить»; существующий файл не
+  перезаписывается; после создания `sync-state.json` с `dirty: true`. Unlock: ошибка без подробностей.
+- Пароль в ViewModel — `string` (так требует привязка `TextBox`): поля очищаются после каждой попытки и при
+  уходе с экрана; затереть память `string` нельзя — известное ограничение .NET.
+- `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`).
 
 ### Ключевые интерфейсы (Sanduq.Sync)
 

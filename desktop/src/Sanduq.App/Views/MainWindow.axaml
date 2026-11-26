@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Sanduq.App.ViewModels"
+        xmlns:res="using:Sanduq.App.Resources"
+        x:Class="Sanduq.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{x:Static res:Strings.AppTitle}"
+        Width="1100" Height="720" MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+  <ContentControl x:Name="Screen" Content="{Binding Current}" />
+</Window>
