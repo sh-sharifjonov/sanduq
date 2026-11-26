@@ -123,6 +123,7 @@ IReadOnlyList<FolderNode> FolderTree { get; }                 // эффекти�
 IReadOnlyList<VaultEntry> EntriesIn(string? folderId, bool recursive);
 IReadOnlyList<VaultFolder> PathOf(string? folderId);          // «Работа › Разработка»
 IReadOnlyList<(string Tag, int Count)> Tags { get; }          // для фильтра: по частоте, затем по имени
+IReadOnlyList<VaultEntry> Search(string? query);              // поиск по всему хранилищу, см. ниже
 ResolvedFolders Resolve();                                    // эффективные Parents/Depths, FolderOf(folderId)
 ```
 Ошибки: неизвестная/удалённая папка или запись — `KeyNotFoundException`; неверное имя/тег —
@@ -130,11 +131,23 @@ ResolvedFolders Resolve();                                    // эффекти�
 
 В TS (`sanduq.ts`) те же операции у `Vault` в camelCase: `addFolder`, `renameFolder`, `moveFolder`,
 `deleteFolder`, `moveEntry`, `folderTree`, `entriesIn`, `pathOf`, `tags`, `foldersList` / `allFolders`,
-`findFolder`, `resolve()`; ошибки — `Error` (не найдено) и `RangeError` (нарушение ограничений).
+`findFolder`, `resolve()`, `search(query)`; ошибки — `Error` (не найдено) и `RangeError` (нарушение ограничений).
 
 `VaultMerger` сливает `folders` и `entries` независимо (`Merge` / `MergeFolders`). Разрешение висячих
 ссылок и циклов — одна чистая функция `FolderResolver.Resolve` (C#) / `resolveFolders` (TS), покрытая
 общими векторами `test-vectors/folders-and-tags.json`.
+
+**Поиск** `VaultData.Search(query)` (C#) / `Vault.search(query)` (TS) — одинаковое поведение на двух
+платформах, общие векторы `test-vectors/search.json`:
+- только живые записи; порядок — канонический, как `Entries` / `entriesList`;
+- подстрока ищется в `title`, `username`, `url` и каждом теге; **пароль и заметки не ищутся**
+  (поиск не должен раскрывать секреты);
+- сравнение: обе строки — NFC, затем нижний регистр (C# `ToLowerInvariant()`, JS `toLowerCase()`),
+  затем ординальное вхождение (`Contains(…, Ordinal)` / `includes`); запрос обрезается по краям (`Trim` / `trim`);
+- пустой или пробельный запрос (C#: и `null`) — все живые записи.
+- Известные расхождения регистра (редкие символы, не покрыты векторами): JS `toLowerCase` даёт для `İ`
+  (U+0130) `i̇` (два символа), C# оставляет `İ`; `Σ` в конце слова JS понижает в `ς`, C# — в `σ`.
+  Кириллица, латиница, эмодзи совпадают.
 
 ### Хранение на Desktop
 - `DataDir/vault.sanduq` — локальная копия (тот же зашифрованный формат).

@@ -92,6 +92,33 @@ public sealed class VaultData
         }).ToList();
     }
 
+    /// <summary>
+    /// Поиск по всему хранилищу (UI.md): живые записи, у которых подстрока <paramref name="query"/> входит
+    /// в title, username, url или один из тегов — без учёта регистра. Пароль и заметки не ищутся.
+    /// Пустой/пробельный запрос — все живые записи. Порядок — канонический, как <see cref="Entries"/>.
+    /// Сравнение то же, что <c>Vault.search</c> в sanduq.ts: NFC → ToLowerInvariant → ординальный Contains.
+    /// </summary>
+    public IReadOnlyList<VaultEntry> Search(string? query)
+    {
+        var needle = SearchKey(query).Trim();
+        if (needle.Length == 0) return Entries;
+        return Entries.Where(e =>
+                SearchKey(e.Title).Contains(needle, StringComparison.Ordinal)
+                || SearchKey(e.Username).Contains(needle, StringComparison.Ordinal)
+                || SearchKey(e.Url).Contains(needle, StringComparison.Ordinal)
+                || e.Tags.Any(t => SearchKey(t).Contains(needle, StringComparison.Ordinal)))
+            .ToList();
+    }
+
+    /// <summary>Строка для сравнения при поиске: NFC (как пароль, VAULT_FORMAT.md) и нижний регистр (invariant).</summary>
+    internal static string SearchKey(string? s)
+    {
+        s ??= "";
+        try { s = s.Normalize(System.Text.NormalizationForm.FormC); }
+        catch (ArgumentException) { /* непарный суррогат: сравниваем как есть, как и JS */ }
+        return s.ToLowerInvariant();
+    }
+
     /// <summary>Теги живых записей с числом записей: по убыванию частоты, затем по тегу (ординально).</summary>
     public IReadOnlyList<(string Tag, int Count)> Tags =>
         Entries.SelectMany(e => e.Tags)
