@@ -1,0 +1,26 @@
+{
+  "format": "sanduq",
+  "version": 1,
+  "kdf": {
+    "alg": "argon2id13",
+    "ops": 3,
+    "mem": 67108864,
+    "salt": "/F8U7eBiibSuxW0tXU2Euw=="
+  },
+  "key": {
+    "nonce": "xu/hAJszN5Mm+jbKkZRf1mGJb/e9k9pr",
+    "ct": "4DHmJUd9+rLO7lcCpZyqtg+k8uSgL/d1Ha/GT1NbEqKjpGgFfSwmhoqyVKQw5Eur"
+  },
+  "data": {
+    "nonce": "CPPUQURTPX1YJY7rdRFxjoKCgVZLskD0",
+    "ct": "fAG3XAAELmk2572yPnBS71/ClwPtjaeoOZlXAxVNwFDqTUPwqbVULyCXeCKlqnIVrldGIQX3"
+  },
+  "Header": "sanduq/1/argon2id13/3/67108864//F8U7eBiibSuxW0tXU2Euw==",
+  "KeyAad": "c2FuZHVxLzEvYXJnb24yaWQxMy8zLzY3MTA4ODY0Ly9GOFU3ZUJpaWJTdXhXMHRYVTJFdXc9PS9rZXk=",
+  "DataAad": "c2FuZHVxLzEvYXJnb24yaWQxMy8zLzY3MTA4ODY0Ly9GOFU3ZUJpaWJTdXhXMHRYVTJFdXc9PS9kYXRh",
+  "KdfParams": {
+    "Ops": 3,
+    "Mem": 67108864,
+    "IsValid": true
+  }
+}

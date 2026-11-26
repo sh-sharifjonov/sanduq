@@ -29,6 +29,30 @@ async function main() {
   assert.deepEqual(v.pathOf(v.entriesList.find(e => e.title === 'GitHub')!.folderId).map(f => f.name), ['Работа', 'Разработка']);
   console.log(`C# → JS: OK (${v.allFolders.length} folders, ${v.allEntries.length} entries, NFD password accepted)`);
 
+  // 1b. C# → JS: пароль сменён через ChangePassword (вместе с KDF) — открывается только новым.
+  {
+    const exp = JSON.parse(readFileSync(join(dir, 'vault-from-csharp-changed-password.expected.json'), 'utf8'));
+    const file = readFileSync(join(dir, 'vault-from-csharp-changed-password.json'), 'utf8');
+    const nfd = (exp.password as string).normalize('NFD');
+    assert.notEqual(nfd, exp.password, 'test needs a new password that differs in NFD');
+    const cv = Vault.open(s, file, nfd);
+    assert.deepEqual(cv.allEntries, exp.entries);
+    assert.deepEqual(cv.allFolders, exp.folders);
+    assert.ok(cv.allEntries.length > 0, 'changed-password vector must contain entries');
+    assert.deepEqual(JSON.parse(file).kdf.ops, 2, 'changed-password vector must carry the new KDF params');
+    assert.throws(() => Vault.open(s, file, exp.oldPassword), WrongPasswordError);
+    console.log(`C# → JS (changed password): OK (${cv.allEntries.length} entries, old password rejected)`);
+  }
+
+  // 1c. C# → JS: пустое хранилище.
+  {
+    const exp = JSON.parse(readFileSync(join(dir, 'vault-from-csharp-empty.expected.json'), 'utf8'));
+    const ev = Vault.open(s, readFileSync(join(dir, 'vault-from-csharp-empty.json'), 'utf8'), exp.password);
+    assert.deepEqual([exp.entries, exp.folders], [[], []]);
+    assert.deepEqual([ev.allEntries, ev.allFolders, ev.folderTree, ev.tags], [[], [], [], []]);
+    console.log('C# → JS (empty): OK');
+  }
+
   // 2. Подмена заголовка
   const tampered = JSON.parse(fileFromCs); tampered.kdf.mem = 100 * 1024 * 1024 * 1024;
   assert.throws(() => Vault.open(s, JSON.stringify(tampered), expected.password), VaultFormatError);
@@ -48,6 +72,28 @@ async function main() {
   writeFileSync(join(dir, 'vault-from-js.json'), js.save());
   writeFileSync(join(dir, 'vault-from-js.expected.json'), JSON.stringify({ password, folders: js.allFolders, entries: js.allEntries }, null, 2));
   console.log('JS → C#: vault-from-js.json written');
+
+  // 3b. JS → C#: пароль сменён через changePassword (вместе с KDF).
+  const oldPassword = 'js-старый-1';
+  const newPassword = 'js-новый-Ёж-é-🔑';
+  const changed = Vault.create(s, oldPassword);
+  const mail = changed.addFolder('Почта');
+  changed.add({ title: 'Mail', username: 'me@example.com', password: 'm@il', folderId: mail.id, tags: ['Mail'] });
+  changed.changePassword(newPassword, { ops: 2, mem: 32 * 1024 * 1024 });
+  const changedFile = changed.save();
+  assert.throws(() => Vault.open(s, changedFile, oldPassword), WrongPasswordError);
+  writeFileSync(join(dir, 'vault-from-js-changed-password.json'), changedFile);
+  writeFileSync(join(dir, 'vault-from-js-changed-password.expected.json'), JSON.stringify(
+    { password: newPassword, oldPassword, folders: changed.allFolders, entries: changed.allEntries }, null, 2));
+  console.log('JS → C#: vault-from-js-changed-password.json written');
+
+  // 3c. JS → C#: пустое хранилище.
+  const emptyPassword = 'js-пусто-∅';
+  const empty = Vault.create(s, emptyPassword);
+  writeFileSync(join(dir, 'vault-from-js-empty.json'), empty.save());
+  writeFileSync(join(dir, 'vault-from-js-empty.expected.json'), JSON.stringify(
+    { password: emptyPassword, folders: empty.allFolders, entries: empty.allEntries }, null, 2));
+  console.log('JS → C#: vault-from-js-empty.json written');
 
   // 4. Merge — те же правила, что в C# (VaultDataAndMergeTests.Merge_IsCommutative)
   const E = (id: string, updatedAt: number, title: string, deleted = false): VaultEntry =>

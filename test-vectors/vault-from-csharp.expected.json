@@ -2,75 +2,49 @@
   "password": "Пароль-café-\uD83D\uDE00",
   "folders": [
     {
-      "id": "03ae465a-71cc-49a0-9569-dca320b5c342",
+      "id": "75106bef-9382-4845-800f-2f6d990a524a",
       "name": "Работа",
       "parentId": "",
-      "createdAt": 1795692112402,
-      "updatedAt": 1795692112402,
+      "createdAt": 1795693717947,
+      "updatedAt": 1795693717947,
       "deleted": false
     },
     {
-      "id": "2e6b4068-493b-4284-ac31-4a7c4082cf92",
+      "id": "7ece54f2-9602-4149-9902-6b0d23e9525a",
       "name": "",
-      "parentId": "03ae465a-71cc-49a0-9569-dca320b5c342",
-      "createdAt": 1795692112404,
-      "updatedAt": 1795692112406,
+      "parentId": "75106bef-9382-4845-800f-2f6d990a524a",
+      "createdAt": 1795693717949,
+      "updatedAt": 1795693717951,
       "deleted": true
     },
     {
-      "id": "6a4ddb20-efb7-4508-a0a9-f15edd148bd1",
+      "id": "f160aca1-aa44-459d-a581-72d000ab0c32",
       "name": "Разработка",
-      "parentId": "03ae465a-71cc-49a0-9569-dca320b5c342",
-      "createdAt": 1795692112404,
-      "updatedAt": 1795692112404,
+      "parentId": "75106bef-9382-4845-800f-2f6d990a524a",
+      "createdAt": 1795693717949,
+      "updatedAt": 1795693717949,
       "deleted": false
     }
   ],
   "entries": [
     {
-      "id": "a5d752fb-5bef-449f-bfca-1bbf9169d722",
+      "id": "5756e9e0-e4e6-475e-a5cb-42829180d7c1",
       "title": "GitHub",
       "username": "shuhrat",
       "password": "gh-p@ss\"\\",
       "url": "https://github.com",
-      "folderId": "6a4ddb20-efb7-4508-a0a9-f15edd148bd1",
+      "folderId": "f160aca1-aa44-459d-a581-72d000ab0c32",
       "notes": "",
       "tags": [
         "dev",
         "2fa"
       ],
-      "createdAt": 1795692112404,
-      "updatedAt": 1795692112404,
+      "createdAt": 1795693717949,
+      "updatedAt": 1795693717949,
       "deleted": false
     },
     {
-      "id": "0ebca3b6-72ea-4767-a629-f2cacbc6a468",
-      "title": "",
-      "username": "",
-      "password": "",
-      "url": "",
-      "folderId": "",
-      "notes": "",
-      "tags": [],
-      "createdAt": 1795692112406,
-      "updatedAt": 1795692112407,
-      "deleted": true
-    },
-    {
-      "id": "4de0b864-11d4-4afc-9fad-a0e391273355",
-      "title": "Старый сервер",
-      "username": "",
-      "password": "",
-      "url": "",
-      "folderId": "2e6b4068-493b-4284-ac31-4a7c4082cf92",
-      "notes": "",
-      "tags": [],
-      "createdAt": 1795692112406,
-      "updatedAt": 1795692112406,
-      "deleted": false
-    },
-    {
-      "id": "5b3c7dd5-4beb-43f6-b762-19f747cc5090",
+      "id": "0a4aaedc-b5d4-498b-b706-bdc27d97e1c1",
       "title": "Банк",
       "username": "+992 900 00 00 00",
       "password": "Ёжик\uD83D\uDD10",
@@ -78,8 +52,34 @@
       "folderId": "",
       "notes": "строка 1\nстрока 2",
       "tags": [],
-      "createdAt": 1795692112406,
-      "updatedAt": 1795692112406,
+      "createdAt": 1795693717951,
+      "updatedAt": 1795693717951,
+      "deleted": false
+    },
+    {
+      "id": "9dd833bf-65a0-4856-912c-fae0514fe134",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795693717951,
+      "updatedAt": 1795693717952,
+      "deleted": true
+    },
+    {
+      "id": "f2749d4b-8c7a-4e39-91cb-76bd9c64b968",
+      "title": "Старый сервер",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "7ece54f2-9602-4149-9902-6b0d23e9525a",
+      "notes": "",
+      "tags": [],
+      "createdAt": 1795693717951,
+      "updatedAt": 1795693717951,
       "deleted": false
     }
   ]

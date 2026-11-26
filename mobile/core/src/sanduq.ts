@@ -143,6 +143,11 @@ export function validateFolderName(name: string): string {
   return n;
 }
 
+/** Строка для сравнения при поиске: NFC (как пароль) и нижний регистр — как SearchKey в C#. */
+export function searchKey(s: string | null | undefined): string {
+  return String(s ?? '').normalize('NFC').toLowerCase();
+}
+
 /** Ординальное сравнение (UTF-16 code units) — как string.CompareOrdinal в C#. */
 const ordinal = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -512,6 +517,19 @@ export class Vault {
       if (!recursive) return f === target;
       return target === '' || (f !== '' && r.isSelfOrDescendant(f, target));
     });
+  }
+
+  /**
+   * Поиск по всему хранилищу (UI.md): живые записи, у которых подстрока query входит в title, username, url
+   * или один из тегов — без учёта регистра. Пароль и заметки не ищутся. Пустой/пробельный запрос — все
+   * живые записи. Порядок — канонический, как entriesList. Сравнение то же, что VaultData.Search в C#.
+   */
+  search(query: string): VaultEntry[] {
+    const needle = searchKey(query).trim();
+    if (needle === '') return this.entriesList;
+    return this.entriesList.filter(e =>
+      searchKey(e.title).includes(needle) || searchKey(e.username).includes(needle)
+      || searchKey(e.url).includes(needle) || e.tags.some(t => searchKey(t).includes(needle)));
   }
 
   /** Теги живых записей: по убыванию частоты, затем по тегу (ординально). */
