@@ -62,3 +62,45 @@ test('ошибка чтения буфера не выбрасывается н�
   jest.advanceTimersByTime(30_000);
   await expect(flush()).resolves.toBeUndefined();
 });
+
+describe('clearIfOurs (блокировка)', () => {
+  test('очищает сразу, если в буфере наш текст, и снимает таймер', async () => {
+    const api = fakeClipboard();
+    const cb = createSecretClipboard(api);
+    await cb.copy('s3cret');
+    await cb.clearIfOurs();
+    expect(api.value).toBe('');
+    api.value = 'later';
+    jest.advanceTimersByTime(30_000);
+    await flush();
+    expect(api.value).toBe('later');   // таймер снят — ничего не затёрли
+  });
+
+  test('чужой текст не трогает', async () => {
+    const api = fakeClipboard();
+    const cb = createSecretClipboard(api);
+    await cb.copy('s3cret');
+    api.value = 'user copied something else';
+    await cb.clearIfOurs();
+    expect(api.value).toBe('user copied something else');
+  });
+
+  test('ничего не копировали — буфер не трогаем', async () => {
+    const api = fakeClipboard();
+    api.value = 'user text';
+    await createSecretClipboard(api).clearIfOurs();
+    expect(api.value).toBe('user text');
+    expect(api.sets).toEqual([]);
+  });
+
+  test('после срока (уже очищено) повторно не пишет', async () => {
+    const api = fakeClipboard();
+    const cb = createSecretClipboard(api);
+    await cb.copy('s3cret');
+    jest.advanceTimersByTime(30_000);
+    await flush();
+    api.value = 'user text';
+    await cb.clearIfOurs();
+    expect(api.value).toBe('user text');
+  });
+});

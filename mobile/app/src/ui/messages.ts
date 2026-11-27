@@ -12,6 +12,8 @@ export const authErrorText: Record<AuthError, string> = {
   alreadyExists: 'Хранилище уже существует.',
   busy: 'Подождите, идёт проверка пароля.',
   failed: 'Не удалось выполнить операцию.',
+  noRemote: 'В Google Drive хранилища нет.',
+  network: 'Не удалось связаться с Google Drive. Проверьте сеть и вход в Google.',
 };
 export const NO_RECOVERY_WARNING =
   'Мастер-пароль невозможно восстановить. Если вы его забудете, доступ к данным будет потерян навсегда.';

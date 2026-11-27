@@ -10,6 +10,9 @@ import { Body, Field, Screen, Title } from './components';
 import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from './GeneratorPanel';
 import { useTheme } from './theme';
+import { syncController, useSyncStatus } from '../sync/runtime';
+import { SyncStatusBadge } from './SyncStatus';
+import { syncDetailText } from './syncText';
 
 type Prompt = { kind: 'new' } | { kind: 'rename' } | null;
 
@@ -23,6 +26,7 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
   const [prompt, setPrompt] = useState<Prompt>(null);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [toast, showToast] = useToast();
+  const [refreshing, setRefreshing] = useState(false);
 
   const rev = useVaultStore((s) => s.rev);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -30,6 +34,16 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
   if (!vault || !view) return <Screen><Body muted>Папка не найдена.</Body></Screen>;
 
   const isRoot = folderId === '';
+
+  // Pull-to-refresh: синк по требованию. Без входа / настройки — объяснение вместо молчаливого сброса.
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await syncController.refresh();
+      const { indicator } = useSyncStatus.getState();
+      if (indicator === 'notConfigured' || indicator === 'signedOut') showToast(syncDetailText[indicator]!);
+    } finally { setRefreshing(false); }
+  };
 
   const submitPrompt = async (name: string) => {
     const r = prompt?.kind === 'rename' ? await renameFolder(folderId, name) : await addFolder(name, folderId);
@@ -73,7 +87,10 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
     <View style={{ gap: 12 }}>
       <View style={s.headerRow}>
         {!isRoot ? <IconButton glyph="‹" label="Назад" onPress={() => router.back()} /> : null}
-        <View style={{ flex: 1 }}><Title>{view.title}</Title></View>
+        <View style={{ flex: 1 }}>
+          <Title>{view.title}</Title>
+          {isRoot ? <SyncStatusBadge /> : null}
+        </View>
         {!isRoot ? <IconButton glyph="⋯" label="Меню папки" onPress={folderMenu} /> : null}
         {!isRoot ? <IconButton glyph="+" label="Новая запись"
           onPress={() => router.push({ pathname: '/vault/entry/edit', params: { folder: folderId } })} /> : null}
@@ -104,6 +121,8 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
         keyExtractor={(e) => e.id}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
+        refreshing={refreshing}
+        onRefresh={() => void onRefresh()}
         contentContainerStyle={{ gap: 10, paddingBottom: 100 }}
         ListEmptyComponent={<Body muted>{view.searching || tag !== null ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
         renderItem={({ item }) => (

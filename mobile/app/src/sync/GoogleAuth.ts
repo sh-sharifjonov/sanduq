@@ -1,0 +1,144 @@
+// Вход в Google (Android/iOS) через @react-native-google-signin/google-signin.
+// Scope — только drive.appdata. Токены наружу не логируются и нигде не сохраняются нами:
+// их хранит и обновляет нативный SDK (getTokens / clearCachedAccessToken).
+import { DRIVE_APPDATA_SCOPE, type TokenProvider } from './GoogleDriveRemote';
+import { RemoteStorageError } from './syncTypes';
+
+export const GOOGLE_SETUP_DOC = 'docs/GOOGLE_SETUP.md';
+export const NOT_CONFIGURED_TEXT =
+  `Вход в Google не настроен: нет идентификаторов OAuth-клиента. См. ${GOOGLE_SETUP_DOC} (раздел «Где хранить идентификаторы»).`;
+
+/** Минимум SDK, нужный приложению (подменяется в тестах). */
+export interface GoogleSignInSdk {
+  configure(options: { scopes: string[]; webClientId?: string; iosClientId?: string }): void;
+  signIn(): Promise<{ type: string; data?: { scopes?: string[] } }>;
+  signInSilently(): Promise<{ type: string; data?: { scopes?: string[] } }>;
+  signOut(): Promise<unknown>;
+  getTokens(): Promise<{ accessToken: string }>;
+  clearCachedAccessToken(token: string): Promise<unknown>;
+  hasPlayServices(options?: { showPlayServicesUpdateDialog?: boolean }): Promise<boolean>;
+  /** Коды ошибок SDK (числовые строки, зависят от платформы). */
+  statusCodes: { SIGN_IN_REQUIRED: string; SIGN_IN_CANCELLED: string };
+}
+
+export interface GoogleAuthConfig { webClientId?: string; iosClientId?: string }
+
+export type SignInOutcome =
+  | { ok: true }
+  | { ok: false; reason: 'notConfigured' | 'cancelled' | 'noDriveAccess' | 'failed' };
+
+/** Из `EXPO_PUBLIC_*` (значения подставляет Metro при сборке; в репозитории их нет). */
+export function configFromEnv(env: Record<string, string | undefined> = process.env): GoogleAuthConfig {
+  const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
+  return {
+    webClientId: clean(env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
+    iosClientId: clean(env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
+  };
+}
+
+export class GoogleAccount implements TokenProvider {
+  private configured = false;
+  private signedIn = false;
+
+  /** `sdk` — фабрика: нативный модуль не загружается, пока вход не нужен (и в тестах без него). */
+  constructor(private readonly sdk: () => GoogleSignInSdk, private readonly config: GoogleAuthConfig) {}
+
+  /** Есть ли идентификаторы клиента. Без них вход не предлагается. */
+  isConfigured(): boolean {
+    return Boolean(this.config.webClientId || this.config.iosClientId);
+  }
+
+  isSignedIn(): boolean { return this.signedIn; }
+
+  /** Тихое восстановление входа при старте/разблокировке. */
+  async restore(): Promise<boolean> {
+    if (!this.isConfigured()) return false;
+    try {
+      this.ensureConfigured();
+      const r = await this.sdk().signInSilently();
+      this.signedIn = r.type === 'success' && hasDriveScope(r.data?.scopes);
+    } catch {
+      this.signedIn = false;
+    }
+    return this.signedIn;
+  }
+
+  async signIn(): Promise<SignInOutcome> {
+    if (!this.isConfigured()) return { ok: false, reason: 'notConfigured' };
+    try {
+      this.ensureConfigured();
+      await this.sdk().hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const r = await this.sdk().signIn();
+      if (r.type !== 'success') return { ok: false, reason: 'cancelled' };
+      if (!hasDriveScope(r.data?.scopes)) { await this.signOut(); return { ok: false, reason: 'noDriveAccess' }; }
+      this.signedIn = true;
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: errorCode(e) === this.sdk().statusCodes.SIGN_IN_CANCELLED ? 'cancelled' : 'failed' };
+    }
+  }
+
+  async signOut(): Promise<void> {
+    this.signedIn = false;
+    try { await this.sdk().signOut(); } catch { /* уже вышли */ }
+  }
+
+  // ---- TokenProvider ----
+
+  async getAccessToken(): Promise<string> {
+    if (!this.isConfigured() || !this.signedIn) throw new RemoteStorageError('unauthorized', 'Not signed in to Google.');
+    try {
+      return (await this.sdk().getTokens()).accessToken;
+    } catch (e) {
+      throw this.tokenError(e);
+    }
+  }
+
+  async refreshAccessToken(stale: string): Promise<string> {
+    try {
+      await this.sdk().clearCachedAccessToken(stale);
+      return (await this.sdk().getTokens()).accessToken;
+    } catch (e) {
+      throw this.tokenError(e);
+    }
+  }
+
+  private ensureConfigured(): void {
+    if (this.configured) return;
+    this.sdk().configure({
+      scopes: [DRIVE_APPDATA_SCOPE],
+      webClientId: this.config.webClientId,
+      iosClientId: this.config.iosClientId,
+    });
+    this.configured = true;
+  }
+
+  /** Вход пропал — нужен вход заново; прочее (сеть и т.п.) — повторить позже. Текст исключения не пробрасываем. */
+  private tokenError(e: unknown): RemoteStorageError {
+    const code = errorCode(e);
+    const codes = this.sdk().statusCodes;
+    if (code === codes.SIGN_IN_REQUIRED || code === codes.SIGN_IN_CANCELLED) {
+      this.signedIn = false;
+      return new RemoteStorageError('unauthorized', 'Google sign-in required.');
+    }
+    return new RemoteStorageError('transient', 'Could not get a Google access token.');
+  }
+}
+
+function hasDriveScope(scopes: readonly string[] | undefined): boolean {
+  // SDK может не вернуть список — тогда доверяем запросу scope при входе.
+  return scopes === undefined || scopes.length === 0 || scopes.includes(DRIVE_APPDATA_SCOPE);
+}
+
+function errorCode(e: unknown): string | undefined {
+  const code = (e as { code?: unknown } | null)?.code;
+  return typeof code === 'string' || typeof code === 'number' ? String(code) : undefined;
+}
+
+/** Реальный SDK (нативный модуль). Загружается только при первом обращении. */
+export function nativeGoogleSdk(): GoogleSignInSdk {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { GoogleSignin, statusCodes } = require('@react-native-google-signin/google-signin') as
+    typeof import('@react-native-google-signin/google-signin');
+  return { ...GoogleSignin, statusCodes } as unknown as GoogleSignInSdk;
+}
