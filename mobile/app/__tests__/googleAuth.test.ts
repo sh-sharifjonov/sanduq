@@ -1,4 +1,6 @@
 import { GoogleAccount, configFromEnv, type GoogleSignInSdk } from '../src/sync/GoogleAuth';
+import { isGoogleConfigured as androidConfigured } from '../src/sync/googleAuthConfig.android';
+import { isGoogleConfigured as iosConfigured } from '../src/sync/googleAuthConfig.ios';
 import { DRIVE_APPDATA_SCOPE } from '../src/sync/GoogleDriveRemote';
 
 const CODES = { SIGN_IN_REQUIRED: '4', SIGN_IN_CANCELLED: '12501' };
@@ -23,13 +25,14 @@ function fakeSdk(over: Partial<GoogleSignInSdk> = {}): MockedSdk {
   return sdk as unknown as MockedSdk;
 }
 
-const account = (sdk: GoogleSignInSdk, config = { webClientId: 'web.apps.googleusercontent.com' }) =>
-  new GoogleAccount(() => sdk, config);
+// Тесты общей логики — по правилу iOS (нужен iOS client ID); платформенные правила — ниже.
+const account = (sdk: GoogleSignInSdk, config: { webClientId?: string; iosClientId?: string } = { iosClientId: 'ios-id' }) =>
+  new GoogleAccount(() => sdk, config, iosConfigured);
 
 describe('GoogleAccount', () => {
   test('без идентификаторов клиента вход не предлагается, SDK не трогается', async () => {
     const sdk = fakeSdk();
-    const a = account(sdk, {} as never);
+    const a = account(sdk, {});
     expect(a.isConfigured()).toBe(false);
     expect(await a.signIn()).toEqual({ ok: false, reason: 'notConfigured' });
     expect(await a.restore()).toBe(false);
@@ -39,7 +42,7 @@ describe('GoogleAccount', () => {
 
   test('signIn: configure с единственным scope drive.appdata и client ID из настроек', async () => {
     const sdk = fakeSdk();
-    const a = account(sdk, { webClientId: 'web-id', iosClientId: 'ios-id' } as never);
+    const a = account(sdk, { webClientId: 'web-id', iosClientId: 'ios-id' });
     expect(await a.signIn()).toEqual({ ok: true });
     expect(sdk.configure).toHaveBeenCalledTimes(1);
     expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_APPDATA_SCOPE], webClientId: 'web-id', iosClientId: 'ios-id' });
@@ -132,5 +135,34 @@ describe('GoogleAccount', () => {
     expect(configFromEnv({})).toEqual({ webClientId: undefined, iosClientId: undefined });
     expect(configFromEnv({ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ' w ', EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: '' }))
       .toEqual({ webClientId: 'w', iosClientId: undefined });
+  });
+});
+
+describe('платформенное правило «настроено ли»', () => {
+  test('Android без переменных — настроено; web-клиент не нужен', () => {
+    expect(androidConfigured({})).toBe(true);
+    expect(androidConfigured({ webClientId: 'w' })).toBe(true);
+  });
+
+  test('Android без web-клиента: вход идёт, в configure нет webClientId', async () => {
+    const sdk = fakeSdk();
+    const a = new GoogleAccount(() => sdk, {}, androidConfigured);
+    expect(a.isConfigured()).toBe(true);
+    expect(await a.signIn()).toEqual({ ok: true });
+    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_APPDATA_SCOPE] });
+  });
+
+  test('Android с web-клиентом: он передаётся в configure', async () => {
+    const sdk = fakeSdk();
+    await new GoogleAccount(() => sdk, { webClientId: 'w' }, androidConfigured).signIn();
+    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_APPDATA_SCOPE], webClientId: 'w' });
+  });
+
+  test('iOS без iOS client ID — не настроено (web-клиент не помогает)', async () => {
+    expect(iosConfigured({})).toBe(false);
+    expect(iosConfigured({ webClientId: 'w' })).toBe(false);
+    expect(iosConfigured({ iosClientId: 'i' })).toBe(true);
+    const a = new GoogleAccount(() => fakeSdk(), { webClientId: 'w' }, iosConfigured);
+    expect(await a.signIn()).toEqual({ ok: false, reason: 'notConfigured' });
   });
 });

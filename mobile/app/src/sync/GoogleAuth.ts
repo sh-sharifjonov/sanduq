@@ -3,6 +3,7 @@
 // их хранит и обновляет нативный SDK (getTokens / clearCachedAccessToken).
 import { DRIVE_APPDATA_SCOPE, type TokenProvider } from './GoogleDriveRemote';
 import { RemoteStorageError } from './syncTypes';
+import { isGoogleConfigured, type GoogleClientIds } from './googleAuthConfig';
 
 export const GOOGLE_SETUP_DOC = 'docs/GOOGLE_SETUP.md';
 export const NOT_CONFIGURED_TEXT =
@@ -21,7 +22,7 @@ export interface GoogleSignInSdk {
   statusCodes: { SIGN_IN_REQUIRED: string; SIGN_IN_CANCELLED: string };
 }
 
-export interface GoogleAuthConfig { webClientId?: string; iosClientId?: string }
+export type GoogleAuthConfig = GoogleClientIds;
 
 export type SignInOutcome =
   | { ok: true }
@@ -41,11 +42,16 @@ export class GoogleAccount implements TokenProvider {
   private signedIn = false;
 
   /** `sdk` — фабрика: нативный модуль не загружается, пока вход не нужен (и в тестах без него). */
-  constructor(private readonly sdk: () => GoogleSignInSdk, private readonly config: GoogleAuthConfig) {}
+  constructor(
+    private readonly sdk: () => GoogleSignInSdk,
+    private readonly config: GoogleAuthConfig,
+    /** Правило «настроено ли» зависит от платформы (googleAuthConfig.android/.ios); подменяется в тестах. */
+    private readonly configured_: (ids: GoogleClientIds) => boolean = isGoogleConfigured,
+  ) {}
 
   /** Есть ли идентификаторы клиента. Без них вход не предлагается. */
   isConfigured(): boolean {
-    return Boolean(this.config.webClientId || this.config.iosClientId);
+    return this.configured_(this.config);
   }
 
   isSignedIn(): boolean { return this.signedIn; }
@@ -107,8 +113,8 @@ export class GoogleAccount implements TokenProvider {
     if (this.configured) return;
     this.sdk().configure({
       scopes: [DRIVE_APPDATA_SCOPE],
-      webClientId: this.config.webClientId,
-      iosClientId: this.config.iosClientId,
+      ...(this.config.webClientId ? { webClientId: this.config.webClientId } : {}),
+      ...(this.config.iosClientId ? { iosClientId: this.config.iosClientId } : {}),
     });
     this.configured = true;
   }

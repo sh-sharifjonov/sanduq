@@ -26,7 +26,7 @@
 | Android debug | **Android**: package `tj.sanduq` + SHA-1 debug-ключа | dev build |
 | Android release | **Android**: тот же package + SHA-1 release-ключа | релиз |
 | iOS | **iOS**: bundle ID `tj.sanduq` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
-| Web | **Web application** | `webClientId` для google-signin на Android |
+| Web (необязательно) | **Web application** | `webClientId` для google-signin; нужен лишь для idToken/serverAuthCode, приложение их не использует |
 
 Подробности по Android и iOS — в разделах 5 и 6 ниже. **Все клиенты создаются в том же проекте Google Cloud,
 что и Desktop** (иначе `appDataFolder` у устройств разная и они не увидят общий файл).
@@ -40,12 +40,12 @@
     "redirect_uris": ["http://localhost"] } }
   ```
   (Это формат файла, который скачивается из Console для Desktop-клиента.)
-- Mobile: `mobile/app/.env` (в `.gitignore`) → `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=…`,
-  `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=…`; пример — `mobile/app/.env.example`. URL scheme для config plugin
+- Mobile: `mobile/app/.env` (в `.gitignore`) → `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=…`
+  (обязательно для iOS) и необязательный `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=…`; **на Android `.env` не нужен**; пример — `mobile/app/.env.example`. URL scheme для config plugin
   (`app.config.ts`) выводится из iOS client ID; при необходимости его можно задать явно:
   `GOOGLE_IOS_URL_SCHEME=com.googleusercontent.apps.…`. Переменные `EXPO_PUBLIC_*` подставляются в JS при сборке,
   поэтому после их изменения приложение нужно пересобрать (`expo prebuild`/`expo run:*`).
-  Без них приложение работает локально, а вместо входа в Google показывает «Вход в Google не настроен».
+  На iOS без `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` приложение работает локально, а вместо входа в Google показывает «Вход в Google не настроен».
 
 Client secret desktop-клиента секретом не является (Google считает такие клиенты публичными),
 но в публичный репозиторий его всё равно не кладём.
@@ -60,8 +60,9 @@ Client secret desktop-клиента секретом не является (Goo
      (после `npx expo prebuild --platform android`) или `cd mobile/app/android && ./gradlew signingReport`.
      Отпечаток публичного ключа секретом не является.
    - **release** — SHA-1 release-ключа (M6); отдельным Android-клиентом с тем же package.
-4. Создайте также **Web application**-клиент в том же проекте — его ID идёт в `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-   (на Android библиотека входа использует его как `webClientId`). Redirect URI для него не нужны.
+4. Больше ничего не нужно: на Android клиент Google находит по package и SHA-1, `.env` не требуется. Web-клиент
+   в том же проекте — необязательно (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, передаётся в `configure`; нужен только для
+   idToken/serverAuthCode, которые мы не используем).
 5. Если после входа Google возвращает `DEVELOPER_ERROR` — не совпали package или SHA-1 (проверьте, что debug-APK
    подписан тем ключом, чей отпечаток внесён в клиент).
 
