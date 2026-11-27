@@ -35,7 +35,7 @@ public sealed class UnlockViewModelTests
 
         Assert.Null(vm.ErrorMessage);
         Assert.True(app.Session.IsUnlocked);
-        Assert.IsType<VaultPlaceholderViewModel>(app.Navigation.Current);
+        Assert.IsType<VaultViewModel>(app.Navigation.Current);
         Assert.Equal("", vm.Password);
     }
 
@@ -121,7 +121,7 @@ public sealed class UnlockViewModelTests
     }
 
     [Fact]
-    public async Task LockFromPlaceholder_LocksAndReturnsToUnlock()
+    public async Task LockFromMainScreen_LocksAndReturnsToUnlock()
     {
         using var app = new TestApp();
         await app.SeedVaultAsync();
@@ -130,8 +130,8 @@ public sealed class UnlockViewModelTests
         await unlock.UnlockCommand.ExecuteAsync(null);
         var vault = app.Session.Current!;
 
-        var placeholder = Assert.IsType<VaultPlaceholderViewModel>(app.Navigation.Current);
-        placeholder.LockCommand.Execute(null);
+        var main = Assert.IsType<VaultViewModel>(app.Navigation.Current);
+        main.LockCommand.Execute(null);
 
         Assert.False(app.Session.IsUnlocked);
         Assert.True(vault.IsLocked);

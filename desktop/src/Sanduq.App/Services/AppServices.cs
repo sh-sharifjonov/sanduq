@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Sanduq.App.ViewModels;
@@ -31,11 +32,8 @@ public static class AppServices
     /// </summary>
     public static IServiceCollection AddSanduqPlatform(this IServiceCollection services)
     {
-        services.AddSingleton(sp =>
-        {
-            var session = sp.GetRequiredService<IVaultSession>();
-            return PlatformServices.Create(() => session.Current);
-        });
+        // Сессия берётся лениво: VaultSession зависит от ILocalVaultStore, а тот — от PlatformServices.
+        services.AddSingleton(sp => PlatformServices.Create(() => sp.GetRequiredService<IVaultSession>().Current));
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().Paths);
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().Files);
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SecretStore);
@@ -49,7 +47,7 @@ public static class AppServices
     public static IServiceCollection AddSanduqApp(this IServiceCollection services)
     {
         if (!services.Any(d => d.ServiceType == typeof(AppOptions))) services.AddSingleton(new AppOptions());
-        services.AddSingleton<IVaultSession, VaultSession>();
+        services.AddSingleton<IVaultSession>(sp => new VaultSession(sp.GetRequiredService<ILocalVaultStore>()));
         services.AddSingleton<IVaultFactory, CoreVaultFactory>();
         services.AddSingleton<INavigationService, NavigationService>();
 
@@ -57,7 +55,9 @@ public static class AppServices
         services.AddTransient<WelcomeViewModel>();
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
-        services.AddTransient<VaultPlaceholderViewModel>();
+        services.AddTransient<VaultViewModel>();
+        // Временная заглушка, пока нет реализации безопасного буфера (TryAdd: настоящая регистрация её заменяет).
+        services.TryAddSingleton<ISecureClipboard, UnavailableSecureClipboard>();
         return services;
     }
 

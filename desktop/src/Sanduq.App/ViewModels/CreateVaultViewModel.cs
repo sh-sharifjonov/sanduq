@@ -88,7 +88,7 @@ public sealed partial class CreateVaultViewModel(
 
             session.Open(vault);
             vault = null;
-            navigation.NavigateTo<VaultPlaceholderViewModel>();
+            navigation.NavigateTo<VaultViewModel>();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

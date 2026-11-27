@@ -76,7 +76,7 @@ public sealed class CreateVaultViewModelTests
         Assert.Null(state.RemoteFileId);
 
         Assert.True(app.Session.IsUnlocked);
-        Assert.IsType<VaultPlaceholderViewModel>(app.Navigation.Current);
+        Assert.IsType<VaultViewModel>(app.Navigation.Current);
         Assert.Equal("", vm.Password);
         Assert.Equal("", vm.ConfirmPassword);
         Assert.False(vm.IsBusy);
