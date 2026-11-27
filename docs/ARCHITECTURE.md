@@ -110,10 +110,12 @@ Program.cs            хост (DI, без провайдеров логиров
 App.axaml             FluentTheme + Themes/Tokens.axaml (токены UI.md §1, Light/Dark), тема по системе
 Services/             AppServices (регистрация), INavigationService, IVaultSession, IVaultFactory, AppOptions,
                       PasswordStrength, RussianPlural
+Services/Settings/    ISettingsService (JsonSettingsService), IThemeService, IFileSaveDialog, GoogleSignOutService
+Services/AutoLock/    AutoLockService (IVaultLocker), AutoLockWindowBinding, KeyboardShortcuts, IUiDispatcher
 Services/Clipboard/   SecureClipboard (ISecureClipboard), SecretDataTransfer, IClipboardBackend, SecretCopyService,
                       IClipboardClearSettings — регистрация одной строкой AddSanduqClipboard()
 ViewModels/           MainWindow, Welcome, CreateVault, Unlock, Vault (главный экран; экраны — transient);
-                      части главного: FolderNode, TagChip, EntryItem, EntryDetails, FolderDialogs; Toast (singleton)
+                      части главного: FolderNode, TagChip, EntryItem, EntryDetails, FolderDialogs; Toast (singleton); Settings
 Views/                MainWindow (ContentControl ← Navigation.Current; DataTemplates в App.axaml) + экраны
 Resources/Strings.resx  строки UI (класс Strings генерирует MSBuild)
 ```
@@ -143,7 +145,26 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   `InvalidOperationException`), остальной `InvalidOperationException` — глубина > 8,
   `ArgumentException` — имя, `KeyNotFoundException` — папку удалили (экран перестраивается).
 - Внизу главного экрана — слот `StatusBarSlot` (`VaultViewModel.StatusBarContent`) для строки статуса синка.
-- `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`).
+- **Настройки** (`Services/Settings/`, `SettingsViewModel`): `JsonSettingsService` — `ConfigDir/settings.json`
+  (`idleLockMinutes` 1–60, `clipboardClearSeconds` 10–300, `theme` `system|light|dark`; вне пределов —
+  ближайшая граница, битый файл — значения по умолчанию; запись атомарная через `PrivateFileSystem`).
+  Буфер обмена читает таймаут через `IClipboardSettings`. Тема — `IThemeService` (`RequestedThemeVariant`),
+  применяется при старте и сразу при смене. Смена мастер-пароля: проверка текущего через `Vault.Open` по
+  локальному файлу (Argon2id в фоне), затем `Vault.ChangePassword` (параметры KDF прежние) + `Save` в фоне,
+  запись файла и `sync-state.json` с `dirty: true`; если хранилище заблокировали во время Argon2 — не пишется.
+  Выход из Google — `GoogleSignOutService`: `SecretStoreDataStore.DeleteAsync<TokenResponse>(GoogleAuth.UserId)`.
+  Экспорт — копия зашифрованного локального файла через `IFileSaveDialog`. «Что поддерживается»:
+  `ISecretStore.IsOsBacked`, `ISessionLockMonitor.IsSupported`, `IClipboardSupportInfo` (заготовка; по
+  умолчанию «нет данных», пока у `ISecureClipboard` нет флага).
+- **Автоблокировка** (`Services/AutoLock/`): `AutoLockService` (он же `IVaultLocker`) владеет `IdleLockTimer`;
+  `AutoLockWindowBinding` подключает к нему ввод/фокус окна (в `App.CreateMainWindow`). Таймер стартует, когда
+  после смены экрана хранилище открыто, и останавливается при закрытии; порог меняется вместе с настройками.
+  `IdleTimeout` и `ISessionLockMonitor.Locked` → `IUiDispatcher.Post(Lock)`. `Lock()`: `IVaultSession.Lock()`,
+  событие `Locked`, переход на Unlock (уходящий экран стирает состояние в `OnNavigatedFrom`). `Ctrl+L` / `Cmd+L` —
+  tunnel-обработчик `KeyDown` окна (работает и из полей ввода); модификатор — `PlatformServices.CommandModifier`
+  → `KeyboardShortcuts`, App ОС не проверяет.
+- `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`);
+  автоблокировка — на `FakeTimeProvider`, фейковом мониторе и очереди вместо UI-потока.
 
 #### Буфер обмена и toast (`Services/Clipboard`)
 - `SecureClipboard.SetSecretAsync(text, clearAfter)` кладёт один элемент: `DataFormat.Text` + маркеры
@@ -272,7 +293,7 @@ ResolvedFolders Resolve();                                    // эффекти�
   Класс в Platform, потому что там `ISecretStore`, а Sync от Platform не зависит; App и Cli берут его оттуда.
   С запасным хранилищем (Linux без Secret Service) токен доступен только при открытом vault: Cli в этом
   случае входит во временное хранилище в памяти и переносит токен после открытия/создания vault.
-- `ConfigDir/settings.json` — настройки (таймауты, тема).
+- `ConfigDir/settings.json` — настройки (таймауты, тема), без секретов; формат — §2.3 «Настройки».
 
 ### OAuth на Desktop
 `GoogleWebAuthorizationBroker` (loopback redirect `http://127.0.0.1:<port>` + PKCE), тип клиента

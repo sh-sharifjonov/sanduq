@@ -24,6 +24,8 @@ public sealed class PlatformServices : IDisposable
 
     /// <summary>Маркер «секрет» для буфера обмена этой ОС (<see cref="SecretClipboardFormats.For"/>).</summary>
     public ClipboardSecretMarker ClipboardMarker { get; init; } = ClipboardSecretMarker.None;
+    /// <summary>Модификатор горячих клавиш (<c>Ctrl+L</c> / <c>Cmd+L</c>): <c>Cmd</c> на macOS, иначе <c>Ctrl</c>.</summary>
+    public CommandModifierKey CommandModifier { get; init; } = CommandModifierKey.Control;
 
     /// <summary>
     /// Выбрать реализации для текущей ОС и создать каталоги (<c>0700</c> на Unix).
@@ -64,6 +66,7 @@ public sealed class PlatformServices : IDisposable
                 SecretStore = new KeychainSecretStore(),
                 SessionLockMonitor = (ISessionLockMonitor?)MacSessionLockMonitor.TryCreate() ?? new UnsupportedSessionLockMonitor(),
                 ClipboardMarker = ClipboardSecretMarker.MacOS,
+                CommandModifier = CommandModifierKey.Meta,
             };
         }
         else if (OperatingSystem.IsLinux())

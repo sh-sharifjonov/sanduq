@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Microsoft.Extensions.DependencyInjection;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -106,5 +108,104 @@ public sealed class HeadlessTests
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Assert.False(view.IsVisible);
         window.Close();
+    }
+}
+
+public sealed class AutoLockHeadlessTests
+{
+    private static async Task<(TestApp App, MainWindow Window)> StartUnlockedAsync(
+        Sanduq.Platform.CommandModifierKey modifier = Sanduq.Platform.CommandModifierKey.Control)
+    {
+        var app = new TestApp(configure: s => s.AddSingleton(new Services.KeyboardShortcuts(modifier)));
+        await app.SeedVaultAsync();
+        var window = App.CreateMainWindow(app.Services);
+        window.Show();
+        await ((MainWindowViewModel)window.DataContext!).StartAsync();
+        var unlock = Assert.IsType<UnlockViewModel>(app.Navigation.Current);
+        unlock.Password = TestApp.GoodPassword;
+        await unlock.UnlockCommand.ExecuteAsync(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Single(window.GetVisualDescendants().OfType<VaultView>());
+        return (app, window);
+    }
+
+    [AvaloniaFact]
+    public async Task CtrlL_LocksAndShowsUnlock()
+    {
+        var (app, window) = await StartUnlockedAsync();
+        using (app)
+        {
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Assert.False(app.Session.IsUnlocked);
+            Assert.Single(window.GetVisualDescendants().OfType<UnlockView>());
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task CmdL_OnMacModifier_Locks_CtrlL_DoesNot()
+    {
+        var (app, window) = await StartUnlockedAsync(Sanduq.Platform.CommandModifierKey.Meta);
+        using (app)
+        {
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(app.Session.IsUnlocked);
+
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Meta);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.False(app.Session.IsUnlocked);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task CtrlL_FromSettingsPasswordBox_Locks()
+    {
+        var (app, window) = await StartUnlockedAsync();
+        using (app)
+        {
+            app.Navigation.NavigateTo<SettingsViewModel>();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var box = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "OldPasswordBox");
+            box.Focus();
+            window.KeyTextInput("abc");
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Assert.False(app.Session.IsUnlocked);
+            Assert.Single(window.GetVisualDescendants().OfType<UnlockView>());
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SettingsScreen_Renders_AndThemeSwitchAppliesToWindow()
+    {
+        var (app, window) = await StartUnlockedAsync();
+        using (app)
+        {
+            try
+            {
+                app.Navigation.NavigateTo<SettingsViewModel>();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Assert.Single(window.GetVisualDescendants().OfType<SettingsView>());
+                var support = window.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "SupportList");
+                Assert.Equal(3, support.ItemCount);
+
+                var vm = (SettingsViewModel)app.Navigation.Current!;
+                vm.SelectedTheme = vm.ThemeOptions.Single(o => o.Value == Services.AppTheme.Dark);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                await vm.PendingSave;
+
+                Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
+                var brush = Assert.IsAssignableFrom<ISolidColorBrush>(window.Background);
+                Assert.Equal(Color.Parse("#FF070B0B"), brush.Color);
+                window.Close();
+            }
+            finally { Application.Current!.RequestedThemeVariant = ThemeVariant.Default; }
+        }
     }
 }

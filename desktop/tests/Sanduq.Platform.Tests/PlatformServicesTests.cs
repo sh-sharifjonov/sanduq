@@ -32,6 +32,10 @@ public class PlatformServicesTests
             : ClipboardSecretMarker.Kde;
         Assert.Equal(expectedMarker, services.ClipboardMarker);
 
+        // Ctrl+L / Cmd+L (UI.md, «Горячие клавиши»): Cmd — только на macOS.
+        Assert.Equal(OperatingSystem.IsMacOS() ? CommandModifierKey.Meta : CommandModifierKey.Control,
+            services.CommandModifier);
+
         if (OperatingSystem.IsWindows())
         {
             Assert.IsType<DpapiSecretStore>(services.SecretStore);

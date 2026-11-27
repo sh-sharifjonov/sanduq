@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Sanduq.App.Services;
 using Sanduq.App.ViewModels;
 using Sanduq.App.Views;
 
@@ -20,6 +21,7 @@ public sealed class App : Application
     {
         if (Services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            ApplySavedTheme(Services);
             desktop.MainWindow = CreateMainWindow(Services);
             // SIGTERM / Ctrl+C (выход из сеанса, systemd) перехватывает ConsoleLifetime хоста: он останавливает хост,
             // но не окно. Закрываем и окно — хранилище блокируется при освобождении контейнера.
@@ -31,6 +33,16 @@ public sealed class App : Application
     }
 
     /// <summary>Главное окно; первый экран выбирается после открытия (<see cref="MainWindowViewModel.StartAsync"/>).</summary>
-    public static MainWindow CreateMainWindow(IServiceProvider services) =>
-        new() { DataContext = services.GetRequiredService<MainWindowViewModel>() };
+    public static MainWindow CreateMainWindow(IServiceProvider services)
+    {
+        var window = new MainWindow { DataContext = services.GetRequiredService<MainWindowViewModel>() };
+        // Автоблокировка: ввод и фокус окна → таймер бездействия, Ctrl/Cmd+L → блокировка.
+        AutoLockWindowBinding.Attach(window, services.GetRequiredService<AutoLockService>(),
+            services.GetRequiredService<KeyboardShortcuts>());
+        return window;
+    }
+
+    /// <summary>Тема из <c>settings.json</c> до показа окна (UI.md §1).</summary>
+    public static void ApplySavedTheme(IServiceProvider services) =>
+        services.GetRequiredService<IThemeService>().Apply(services.GetRequiredService<ISettingsService>().Current.Theme);
 }

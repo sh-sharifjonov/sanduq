@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Sanduq.App.Services;
 using Sanduq.Core;
 using Sanduq.Core.Crypto;
+using Sanduq.Platform;
 using Sanduq.Sync;
 
 namespace Sanduq.App.Tests;
@@ -32,16 +33,22 @@ internal sealed class TestApp : IDisposable
     public TestApp(Func<IServiceProvider, IVaultFactory>? factory = null, Action<IServiceCollection>? configure = null)
     {
         Store = new FileLocalVaultStore(_dir.Path);
+        Paths = new TestPaths(System.IO.Path.Combine(_dir.Path, "data"), System.IO.Path.Combine(_dir.Path, "config"));
         var services = new ServiceCollection();
         services.AddSingleton(new AppOptions { Kdf = FastKdf });
         services.AddSanduqApp();
         services.AddSingleton<ILocalVaultStore>(Store);
         if (factory is not null) services.AddSingleton(factory);
+        services.AddSingleton<IAppPaths>(Paths);
+        services.AddSingleton(new PrivateFileSystem(useUnixModes: false));
+        services.AddSingleton<ISecretStore>(Secrets);
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
     }
 
     public FileLocalVaultStore Store { get; }
+    public TestPaths Paths { get; }
+    public InMemorySecretStore Secrets { get; } = new();
     public IServiceProvider Services => _provider;
     public INavigationService Navigation => _provider.GetRequiredService<INavigationService>();
     public IVaultSession Session => _provider.GetRequiredService<IVaultSession>();
@@ -88,5 +95,68 @@ internal sealed class GatedVaultFactory(IVaultFactory inner) : IVaultFactory
         _entered.Release();
         if (!_release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Gate was not released.");
         return work();
+    }
+}
+
+internal sealed record TestPaths(string DataDir, string ConfigDir) : IAppPaths;
+
+/// <summary><see cref="ISecretStore"/> в памяти (копии значений, как у настоящих хранилищ).</summary>
+internal sealed class InMemorySecretStore(bool isOsBacked = true) : ISecretStore
+{
+    private readonly Dictionary<string, byte[]> _items = new(StringComparer.Ordinal);
+
+    public bool IsOsBacked => isOsBacked;
+    public IReadOnlyCollection<string> Keys { get { lock (_items) return _items.Keys.ToList(); } }
+
+    public Task SetAsync(string key, byte[] secret)
+    {
+        lock (_items) _items[key] = secret.ToArray();
+        return Task.CompletedTask;
+    }
+
+    public Task<byte[]?> GetAsync(string key)
+    {
+        lock (_items) return Task.FromResult(_items.TryGetValue(key, out var v) ? v.ToArray() : null);
+    }
+
+    public Task DeleteAsync(string key)
+    {
+        lock (_items) _items.Remove(key);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Монитор блокировки сессии, который тест «блокирует» сам (в т.ч. из чужого потока).</summary>
+internal sealed class FakeSessionLockMonitor(bool supported = true) : ISessionLockMonitor
+{
+    public event EventHandler? Locked;
+    public bool IsSupported => supported;
+    public void RaiseLocked() => Locked?.Invoke(this, EventArgs.Empty);
+}
+
+/// <summary>UI-поток в тестах: действия копятся и выполняются в <see cref="RunAll"/>.</summary>
+internal sealed class QueueDispatcher : IUiDispatcher
+{
+    private readonly Queue<Action> _queue = new();
+
+    public int Pending { get { lock (_queue) return _queue.Count; } }
+
+    public void Post(Action action)
+    {
+        lock (_queue) _queue.Enqueue(action);
+    }
+
+    public void RunAll()
+    {
+        while (true)
+        {
+            Action next;
+            lock (_queue)
+            {
+                if (_queue.Count == 0) return;
+                next = _queue.Dequeue();
+            }
+            next();
+        }
     }
 }
