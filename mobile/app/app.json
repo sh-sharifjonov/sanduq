@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Sanduq",
+    "slug": "sanduq",
+    "version": "0.1.0",
+    "scheme": "sanduq",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      "react-native-libsodium",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "bundleIdentifier": "tj.sanduq",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "tj.sanduq"
+    }
+  }
+}

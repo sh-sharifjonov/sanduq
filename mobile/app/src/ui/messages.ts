@@ -1,0 +1,17 @@
+import type { AuthError } from '../store/vaultStore';
+import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
+
+// Тексты — UI.md §4. Для неверного пароля без уточнений.
+export const authErrorText: Record<AuthError, string> = {
+  tooShort: `Мастер-пароль должен быть не короче ${MIN_MASTER_PASSWORD_LENGTH} символов.`,
+  mismatch: 'Пароли не совпадают.',
+  notConfirmed: 'Подтвердите, что понимаете: пароль нельзя восстановить.',
+  wrongPassword: 'Неверный мастер-пароль.',
+  corrupted: 'Файл хранилища повреждён или имеет неподдерживаемый формат.',
+  noVault: 'Хранилище не найдено.',
+  alreadyExists: 'Хранилище уже существует.',
+  busy: 'Подождите, идёт проверка пароля.',
+  failed: 'Не удалось выполнить операцию.',
+};
+export const NO_RECOVERY_WARNING =
+  'Мастер-пароль невозможно восстановить. Если вы его забудете, доступ к данным будет потерян навсегда.';
