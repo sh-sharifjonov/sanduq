@@ -57,9 +57,11 @@ export function confirmDialog(title: string, message: string, confirmLabel: stri
   ]);
 }
 
-/** Модальный запрос одной строки (новая папка, переименование). */
-export function PromptModal({ visible, title, initial = '', confirmLabel, error, onSubmit, onCancel }:
+/** Модальный запрос одной строки (новая папка, переименование; с `secure` — пароль). */
+export function PromptModal({ visible, title, initial = '', confirmLabel, error, label = 'Название папки', secure, busy,
+  hint, onSubmit, onCancel }:
   { visible: boolean; title: string; initial?: string; confirmLabel: string; error?: string | null;
+    label?: string; secure?: boolean; busy?: boolean; hint?: string;
     onSubmit: (value: string) => void; onCancel: () => void }) {
   const t = useTheme();
   const [value, setValue] = useState(initial);
@@ -69,12 +71,15 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
       <View style={w.backdrop}>
         <View style={[w.dialog, { backgroundColor: t.panel }]}>
           <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{title}</Text>
+          {hint ? <Text style={{ color: t.muted, fontSize: 14 }}>{hint}</Text> : null}
           <TextInput
-            accessibilityLabel="Название папки" autoFocus value={value} onChangeText={setValue}
-            maxLength={64} onSubmitEditing={() => onSubmit(value)}
+            accessibilityLabel={label} autoFocus value={value} onChangeText={setValue}
+            maxLength={secure ? undefined : 64} onSubmitEditing={() => onSubmit(value)}
+            secureTextEntry={secure} autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
+            textContentType={secure ? 'password' : undefined}
             style={[w.input, { backgroundColor: t.sunken, color: t.text, borderColor: t.border }]} />
           {error ? <Text style={{ color: t.danger }}>{error}</Text> : null}
-          <Button title={confirmLabel} onPress={() => onSubmit(value)} disabled={value.trim().length === 0} />
+          <Button title={confirmLabel} onPress={() => onSubmit(value)} busy={busy} disabled={value.trim().length === 0} />
           <Button title="Отмена" secondary onPress={onCancel} />
         </View>
       </View>

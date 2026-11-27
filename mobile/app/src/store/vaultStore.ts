@@ -9,7 +9,8 @@ import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
 import { getSodium } from '../services/sodium';
 
 export type AuthError =
-  | 'tooShort' | 'mismatch' | 'notConfirmed' | 'wrongPassword' | 'corrupted' | 'noVault' | 'alreadyExists' | 'busy' | 'failed';
+  | 'tooShort' | 'mismatch' | 'notConfirmed' | 'wrongPassword' | 'corrupted' | 'noVault' | 'alreadyExists' | 'busy' | 'failed'
+  | 'noRemote' | 'network';
 export type AuthResult = { ok: true } | { ok: false; error: AuthError };
 
 /** Результат правки: текст ошибки — без данных хранилища (только общая формулировка). */
@@ -28,6 +29,14 @@ export interface VaultStoreDeps {
   kdf: KdfParams;
   /** Дать UI отрисовать индикатор ожидания перед синхронным Argon2. */
   yieldToUi: () => Promise<void>;
+  /** Записать vault локально и пометить «не загружено в Drive» (SyncController). Без него — просто `files.write`. */
+  saveLocal?: (vault: Vault) => Promise<void>;
+  /** «Локально нет, в Drive есть»: скачать и открыть мастер-паролем; null — в Drive пусто. */
+  openRemote?: (password: string) => Promise<Vault | null>;
+  /** Хранилище открыто (создано / разблокировано / открыто из Drive). `notifyChanged` — vault изменён слиянием. */
+  onUnlocked?: (vault: Vault, notifyChanged: () => void) => void;
+  /** Блокировка: остановить синк, очистить буфер. Вызывается до очистки vault. */
+  onLock?: () => void;
 }
 
 export interface VaultState {
@@ -38,6 +47,8 @@ export interface VaultState {
   /** Создать хранилище: пароль ×2, ≥ 12 символов, подтверждение «пароль не восстановить». */
   createVault(password: string, confirm: string, understood: boolean): Promise<AuthResult>;
   unlock(password: string): Promise<AuthResult>;
+  /** Первый запуск на устройстве: хранилище уже есть в Drive (вход в Google выполнен). */
+  openFromDrive(password: string): Promise<AuthResult>;
   lock(): void;
   addEntry(draft: EntryDraft): Promise<ActionResult<VaultEntry>>;
   updateEntry(entry: VaultEntry): Promise<ActionResult<VaultEntry>>;
@@ -76,6 +87,10 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       }
     }
 
+    const saveLocal = (vault: Vault) => deps.saveLocal ? deps.saveLocal(vault) : deps.files.write(vault.save());
+    const notifyChanged = () => set((st) => ({ rev: st.rev + 1 }));
+    const opened = (vault: Vault) => { set({ vault }); deps.onUnlocked?.(vault, notifyChanged); };
+
     // Любая правка: мутация в памяти → vault.save() → LocalVaultStore. Единственное место записи на диск.
     async function mutate<T>(change: (vault: Vault) => T): Promise<ActionResult<T>> {
       const vault = get().vault;
@@ -88,7 +103,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       }
       set((st) => ({ rev: st.rev + 1 }));
       try {
-        await deps.files.write(vault.save());
+        await saveLocal(vault);
       } catch {
         return { ok: false, message: SAVE_FAILED_TEXT };
       }
@@ -108,8 +123,8 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
           if (await deps.files.exists()) return { ok: false, error: 'alreadyExists' };
           const s = await deps.sodium();
           const vault = Vault.create(s, password, deps.kdf);
-          await deps.files.write(vault.save());
-          set({ vault });
+          await saveLocal(vault);
+          opened(vault);
           return { ok: true };
         });
       },
@@ -119,7 +134,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
         if (json === null) return { ok: false, error: 'noVault' };
         const s = await deps.sodium();
         try {
-          set({ vault: Vault.open(s, json, password) });
+          opened(Vault.open(s, json, password));
           return { ok: true };
         } catch (e) {
           if (e instanceof WrongPasswordError) return { ok: false, error: 'wrongPassword' };
@@ -128,7 +143,24 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
         }
       }),
 
+      openFromDrive: (password) => guarded(async () => {
+        if (!deps.openRemote) return { ok: false, error: 'failed' };
+        if (await deps.files.exists()) return { ok: false, error: 'alreadyExists' };   // локальный файл не перезаписываем
+        try {
+          const vault = await deps.openRemote(password);
+          if (vault === null) return { ok: false, error: 'noRemote' };
+          opened(vault);
+          return { ok: true };
+        } catch (e) {
+          if (e instanceof WrongPasswordError) return { ok: false, error: 'wrongPassword' };
+          if (e instanceof VaultFormatError) return { ok: false, error: 'corrupted' };
+          if (e instanceof Error && e.name === 'RemoteStorageError') return { ok: false, error: 'network' };
+          throw e;
+        }
+      }),
+
       lock: () => {
+        deps.onLock?.();
         get().vault?.lock();
         set({ vault: null, rev: 0 });
       },

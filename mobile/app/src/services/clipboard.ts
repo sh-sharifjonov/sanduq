@@ -17,24 +17,37 @@ export const expoClipboard: ClipboardApi = {
 export interface SecretClipboard {
   /** Положить текст в буфер и запланировать очистку; новое копирование отменяет прежний таймер. */
   copy(text: string): Promise<void>;
+  /** Блокировка: очистить буфер сразу, но только если там всё ещё наш текст; таймер снимается. */
+  clearIfOurs(): Promise<void>;
 }
 
 export function createSecretClipboard(api: ClipboardApi, delayMs = CLIPBOARD_CLEAR_MS): SecretClipboard {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let last: string | null = null;   // то, что мы положили последним и ещё не очистили
+  const clearIfOurs = async (text: string) => {
+    try {
+      if ((await api.get()) === text) await api.set('');
+    } catch {
+      // буфер недоступен (например, приложение в фоне) — тихо пропускаем, содержимое не логируем
+    }
+  };
   return {
     async copy(text) {
       if (timer !== null) { clearTimeout(timer); timer = null; }
       await api.set(text);
+      last = text;
       timer = setTimeout(() => {
         timer = null;
-        void (async () => {
-          try {
-            if ((await api.get()) === text) await api.set('');
-          } catch {
-            // буфер недоступен (например, приложение в фоне) — тихо пропускаем, содержимое не логируем
-          }
-        })();
+        const mine = last;
+        last = null;
+        if (mine !== null) void clearIfOurs(mine);
       }, delayMs);
+    },
+    async clearIfOurs() {
+      if (timer !== null) { clearTimeout(timer); timer = null; }
+      const mine = last;
+      last = null;
+      if (mine !== null) await clearIfOurs(mine);
     },
   };
 }

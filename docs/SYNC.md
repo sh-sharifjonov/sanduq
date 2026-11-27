@@ -41,6 +41,23 @@
 - Welcome «Войти через Google»: вход в браузере → в Drive есть файл — экран пароля → `OpenRemoteAsync`
   (существующий локальный файл не перезаписывается); нет — подсказка создать хранилище (первый синк загрузит его).
 
+### Mobile App (`mobile/app/src/sync`)
+- `SyncEngine.ts` — порт `SyncEngine.cs` 1:1 (те же итоги, `dirty` со снимком, дубликаты, один прогон + один
+  дополнительный; отмена — `AbortSignal`, итоги — строки `'upToDate' | 'uploaded' | …`). Тесты — `__tests__/syncEngine.test.ts`.
+- `GoogleDriveRemote.ts` — Drive v3 через `fetch` (только `https://www.googleapis.com`), загрузка `uploadType=multipart`
+  (создание `POST`, обновление `PATCH`), таблица ошибок выше; на 401 токен обновляется один раз
+  (`clearCachedAccessToken` + `getTokens`), таймаут запроса 30 с → `Transient`.
+- `GoogleAuth.ts` — `@react-native-google-signin/google-signin`, scope только `drive.appdata`; токены хранит SDK.
+- `SyncController.ts` — триггеры и статус: после разблокировки; через 2 с после последнего сохранения; при возврате
+  в foreground (`AppState`, не чаще раза в 30 с, как на Desktop); таймер 5 мин; pull-to-refresh на корне хранилища.
+  `Offline` → повтор через `retryAfterMs` (`SyncBackoff`), любой другой итог снимает таймер. `NeedsPassword` → диалог
+  пароля; `DifferentVault` — тот же удалённый файл пароль больше не спрашивает; `RemoteMissing` → подтверждение.
+  Блокировка (`vaultStore.lock`) останавливает таймеры, отменяет прогон и очищает буфер обмена, если там ещё наш текст.
+- Без идентификаторов OAuth-клиента (`.env`) или без входа синк не запускается: хранилище работает локально,
+  в шапке — «Вход в Google не настроен» / «Не выполнен вход в Google».
+- Welcome: «Войти в Google и открыть хранилище из Drive» → в Drive есть файл — экран пароля → `OpenRemoteAsync`
+  (`vaultStore.openFromDrive`); нет — подсказка создать хранилище.
+
 ## Алгоритм `SyncAsync(vault)`
 
 ```

@@ -1,8 +1,10 @@
 // Локальная копия файла хранилища. Запись атомарна: tmp → move.
 // Зеркало C# FileLocalVaultStore (Sanduq.Sync).
 import * as FileSystem from 'expo-file-system/legacy';
+import { EMPTY_SYNC_STATE, type LocalVaultStorage, type SyncState } from './syncTypes';
 
 export const VAULT_FILE_NAME = 'vault.sanduq';
+export const SYNC_STATE_FILE_NAME = 'sync-state.json';
 
 /** Минимум файловой системы, нужный хранилищу (подменяется в тестах). */
 export interface VaultFs {
@@ -23,12 +25,14 @@ export const expoVaultFs: VaultFs = {
   remove: (uri) => FileSystem.deleteAsync(uri, { idempotent: true }),
 };
 
-export class LocalVaultStore {
+export class LocalVaultStore implements LocalVaultStorage {
   readonly path: string;
+  readonly statePath: string;
   private readonly tmpPath: string;
 
   constructor(private readonly fs: VaultFs = expoVaultFs) {
     this.path = fs.documentDirectory + VAULT_FILE_NAME;
+    this.statePath = fs.documentDirectory + SYNC_STATE_FILE_NAME;
     this.tmpPath = this.path + '.tmp';
   }
 
@@ -46,20 +50,47 @@ export class LocalVaultStore {
   }
 
   /** Атомарная запись: пишем во временный файл и переносим поверх основного. */
-  async write(json: string): Promise<void> {
+  write(json: string): Promise<void> {
+    return this.writeAtomic(this.path, this.tmpPath, json);
+  }
+
+  /** Состояние синка. Нет файла или он испорчен — пустое (следующий синк скачает и сольёт: безопасно). */
+  async readState(): Promise<SyncState> {
     try {
-      await this.fs.write(this.tmpPath, json);
+      if (!(await this.fs.exists(this.statePath))) return EMPTY_SYNC_STATE;
+      const raw: unknown = JSON.parse(await this.fs.read(this.statePath));
+      if (typeof raw !== 'object' || raw === null) return EMPTY_SYNC_STATE;
+      const r = raw as Record<string, unknown>;
+      return {
+        remoteFileId: typeof r.remoteFileId === 'string' ? r.remoteFileId : null,
+        lastSyncedVersion: typeof r.lastSyncedVersion === 'number' && Number.isSafeInteger(r.lastSyncedVersion)
+          ? r.lastSyncedVersion : null,
+        lastSyncedAt: typeof r.lastSyncedAt === 'string' ? r.lastSyncedAt : null,
+        dirty: r.dirty === true,
+      };
+    } catch {
+      return EMPTY_SYNC_STATE;
+    }
+  }
+
+  writeState(state: SyncState): Promise<void> {
+    return this.writeAtomic(this.statePath, this.statePath + '.tmp', JSON.stringify(state, null, 2));
+  }
+
+  private async writeAtomic(path: string, tmpPath: string, content: string): Promise<void> {
+    try {
+      await this.fs.write(tmpPath, content);
       try {
-        await this.fs.move(this.tmpPath, this.path);   // rename заменяет файл (Android, iOS)
+        await this.fs.move(tmpPath, path);   // rename заменяет файл (Android, iOS)
       } catch (e) {
         // Платформа не заменяет существующий файл: убираем старый и повторяем (tmp уже целиком записан).
-        if (!(await this.fs.exists(this.path))) throw e;
-        await this.fs.remove(this.path);
-        await this.fs.move(this.tmpPath, this.path);
+        if (!(await this.fs.exists(path))) throw e;
+        await this.fs.remove(path);
+        await this.fs.move(tmpPath, path);
       }
     } catch (e) {
       // tmp оставляем, если основного файла уже нет: это единственная копия (её подберёт read()).
-      if (await this.fs.exists(this.path).catch(() => false)) await this.fs.remove(this.tmpPath).catch(() => undefined);
+      if (await this.fs.exists(path).catch(() => false)) await this.fs.remove(tmpPath).catch(() => undefined);
       throw e;
     }
   }
@@ -67,5 +98,6 @@ export class LocalVaultStore {
   async delete(): Promise<void> {
     await this.fs.remove(this.path);
     await this.fs.remove(this.tmpPath);
+    await this.fs.remove(this.statePath);
   }
 }
