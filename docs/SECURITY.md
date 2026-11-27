@@ -20,6 +20,9 @@
 - `Vault` держит vault key до `Lock()`; `Lock()` затирает ключ и сбрасывает `Data`.
 - Строки .NET/JS неизменяемы и не затираются — принимаем ограничение; не создавать лишних копий
   (не логировать, не класть в статические кэши, не сериализовать в настройки).
+- Mobile: `react-native-libsodium` на native не имеет `memzero`; адаптер `mobile/app/src/services/sodium.ts` делает
+  `fill(0)` JS-буфера — best-effort, без гарантии затирания как у libsodium (GC/JIT могут оставить копии).
+  `from_string` — `TextEncoder` (UTF-8, побайтно как libsodium; проверяется тестом).
 
 ## 4. Блокировка и UI
 | Параметр | Desktop (Windows / macOS / Linux) | Mobile (Android / iOS) |

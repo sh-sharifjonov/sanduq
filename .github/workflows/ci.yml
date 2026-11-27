@@ -56,3 +56,58 @@ jobs:
 
       - name: Verify all TS vectors in C# (TS -> C#)
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
+
+  mobile-app:
+    name: Mobile app — typecheck, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/app/package-lock.json
+
+      - name: Typecheck & tests
+        working-directory: mobile/app
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+  android-build:
+    name: Android debug APK
+    needs: mobile-app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        working-directory: mobile/app
+        run: npm ci
+
+      - name: Prebuild (generate android/)
+        working-directory: mobile/app
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Gradle assembleDebug
+        working-directory: mobile/app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sanduq-android-debug-apk
+          path: mobile/app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
