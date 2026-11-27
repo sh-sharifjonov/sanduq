@@ -48,7 +48,7 @@ public sealed partial class UnlockViewModel(
 
             var vault = await Task.Run(() => factory.Open(json, password));
             session.Open(vault);
-            navigation.NavigateTo<VaultPlaceholderViewModel>();
+            navigation.NavigateTo<VaultViewModel>();
         }
         catch (WrongPasswordException)
         {

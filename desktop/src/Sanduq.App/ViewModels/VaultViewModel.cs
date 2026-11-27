@@ -1,0 +1,598 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Sanduq.App.Resources;
+using Sanduq.App.Services;
+using Sanduq.Core.Model;
+using Sanduq.Platform;
+
+namespace Sanduq.App.ViewModels;
+
+/// <summary>
+/// Главный экран после разблокировки (UI.md §2): слева дерево папок и теги, в центре список, справа детали.
+/// Все правки идут через <see cref="VaultData"/> открытого хранилища, затем <see cref="IVaultSession.SaveAsync"/>.
+/// </summary>
+public sealed partial class VaultViewModel : ViewModelBase
+{
+    /// <summary>Сколько тегов видно до «ещё».</summary>
+    public const int TopTagCount = 10;
+
+    /// <summary>Через сколько очищается буфер обмена (UI.md §2 «Копирование»).</summary>
+    public static readonly TimeSpan ClipboardClearAfter = TimeSpan.FromSeconds(30);
+
+    private const string PathSeparator = " › ";
+
+    private readonly INavigationService _navigation;
+    private readonly IVaultSession _session;
+    private readonly ISecureClipboard _clipboard;
+
+    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _selectedTags = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FolderNodeViewModel> _nodes = new(StringComparer.Ordinal);
+    private bool _rebuilding;
+
+    public VaultViewModel(INavigationService navigation, IVaultSession session, ISecureClipboard clipboard)
+    {
+        _navigation = navigation;
+        _session = session;
+        _clipboard = clipboard;
+    }
+
+    private VaultData Data => _session.Current?.Data ?? throw new InvalidOperationException("The vault is locked.");
+
+    // ---------------- состояние ----------------
+
+    public ObservableCollection<FolderNodeViewModel> Folders { get; } = [];
+    public ObservableCollection<TagChipViewModel> VisibleTags { get; } = [];
+    public ObservableCollection<EntryItemViewModel> Entries { get; } = [];
+
+    /// <summary>Выбранные теги (фильтр — пересечение).</summary>
+    public IReadOnlyCollection<string> SelectedTags => _selectedTags;
+
+    [ObservableProperty]
+    private int _allEntriesCount;
+
+    /// <summary>Выбранная папка; <c>null</c> — «Все записи».</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAllEntriesSelected), nameof(ListTitle))]
+    private FolderNodeViewModel? _selectedFolder;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSearching), nameof(ListTitle))]
+    private string _searchQuery = "";
+
+    [ObservableProperty]
+    private EntryItemViewModel? _selectedEntry;
+
+    [ObservableProperty]
+    private EntryDetailsViewModel? _details;
+
+    [ObservableProperty]
+    private bool _showAllTags;
+
+    [ObservableProperty]
+    private bool _hasMoreTags;
+
+    [ObservableProperty]
+    private bool _hasTags;
+
+    [ObservableProperty]
+    private bool _isListEmpty = true;
+
+    /// <summary>Понятное сообщение об ошибке последней операции.</summary>
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    [ObservableProperty]
+    private string? _infoMessage;
+
+    [ObservableProperty]
+    private ConfirmDeleteFolderViewModel? _pendingDelete;
+
+    [ObservableProperty]
+    private MoveToDialogViewModel? _moveDialog;
+
+    /// <summary>Слот строки статуса синхронизации (внизу экрана) — заполняет экран синхронизации.</summary>
+    [ObservableProperty]
+    private object? _statusBarContent;
+
+    public bool IsAllEntriesSelected => SelectedFolder is null;
+    public bool IsSearching => !string.IsNullOrWhiteSpace(SearchQuery);
+
+    public string ListTitle => IsSearching ? Strings.SearchResultsTitle : SelectedFolder?.Name ?? Strings.AllEntries;
+
+    public string MoreTagsLabel => ShowAllTags ? Strings.TagsLess : Strings.TagsMore;
+
+    // ---------------- жизненный цикл ----------------
+
+    public override void OnNavigatedTo() => Refresh();
+
+    /// <summary>Уход с экрана (блокировка): забыть детали и списки, чтобы не держать ссылки на данные.</summary>
+    public override void OnNavigatedFrom()
+    {
+        _rebuilding = true;
+        try
+        {
+            PendingDelete = null;
+            MoveDialog = null;
+            Details = null;
+            SelectedEntry = null;
+            SelectedFolder = null;
+            Entries.Clear();
+            Folders.Clear();
+            VisibleTags.Clear();
+            _nodes.Clear();
+        }
+        finally { _rebuilding = false; }
+    }
+
+    /// <summary>Перестроить дерево, теги, список и детали из текущего <see cref="VaultData"/> (после правки или синка).</summary>
+    public void Refresh()
+    {
+        if (_session.Current is not { IsLocked: false }) return;
+        var selectedFolderId = SelectedFolder?.Id;
+        var selectedEntryId = SelectedEntry?.Id;
+        _rebuilding = true;
+        try
+        {
+            RebuildTree();
+            SelectedFolder = selectedFolderId is not null && _nodes.TryGetValue(selectedFolderId, out var n) ? n : null;
+            RebuildTags();
+        }
+        finally { _rebuilding = false; }
+        RebuildEntries(selectedEntryId);
+    }
+
+    private void RebuildTree()
+    {
+        var data = Data;
+        AllEntriesCount = data.Entries.Count;
+        _nodes.Clear();
+        Folders.Clear();
+        _expanded.IntersectWith(data.Folders.Select(f => f.Id));
+        foreach (var node in data.FolderTree) Folders.Add(Build(node, null));
+
+        FolderNodeViewModel Build(FolderNode node, FolderNodeViewModel? parent)
+        {
+            var vm = new FolderNodeViewModel(this, node, parent, _expanded.Contains(node.Folder.Id));
+            _nodes[vm.Id] = vm;
+            foreach (var child in node.Children) vm.Children.Add(Build(child, vm));
+            return vm;
+        }
+    }
+
+    private void RebuildTags()
+    {
+        var all = Data.Tags;
+        _selectedTags.IntersectWith(all.Select(t => t.Tag));
+        HasTags = all.Count > 0;
+        HasMoreTags = all.Count > TopTagCount;
+        OnPropertyChanged(nameof(MoreTagsLabel));
+        VisibleTags.Clear();
+        for (var i = 0; i < all.Count; i++)
+        {
+            var (tag, count) = all[i];
+            var selected = _selectedTags.Contains(tag);
+            if (ShowAllTags || i < TopTagCount || selected)   // выбранный тег виден всегда
+                VisibleTags.Add(new TagChipViewModel(this, tag, count, selected));
+        }
+    }
+
+    private void RebuildEntries(string? keepSelectedId)
+    {
+        var data = Data;
+        var resolved = data.Resolve();
+        IEnumerable<VaultEntry> source = IsSearching
+            ? data.Search(SearchQuery)                             // поиск — по всему хранилищу
+            : data.EntriesIn(SelectedFolder?.Id, recursive: true); // папка вместе с подпапками
+        if (_selectedTags.Count > 0)
+            source = source.Where(e => _selectedTags.All(t => e.Tags.Contains(t, StringComparer.Ordinal)));
+
+        var items = source
+            .OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(e => e.Id, StringComparer.Ordinal)
+            .Select(e => new EntryItemViewModel(this, e, PathText(resolved, data, e.FolderId), IsSearching))
+            .ToList();
+
+        _rebuilding = true;
+        try
+        {
+            Entries.Clear();
+            foreach (var item in items) Entries.Add(item);
+            SelectedEntry = keepSelectedId is null ? null : items.FirstOrDefault(i => i.Id == keepSelectedId);
+        }
+        finally { _rebuilding = false; }
+        IsListEmpty = Entries.Count == 0;
+        RebuildDetails();
+    }
+
+    private void RebuildDetails()
+    {
+        var entry = SelectedEntry is null ? null : Data.Find(SelectedEntry.Id);
+        if (entry is null) { Details = null; return; }
+        var revealed = Details?.Id == entry.Id && Details.IsPasswordRevealed;
+        Details = new EntryDetailsViewModel(this, entry, Data.PathOf(entry.FolderId), revealed);
+    }
+
+    private static string PathText(ResolvedFolders resolved, VaultData data, string folderId) =>
+        string.Join(PathSeparator, resolved.PathOf(folderId).Select(id => data.FindFolder(id)?.Name ?? ""));
+
+    partial void OnSelectedFolderChanged(FolderNodeViewModel? value)
+    {
+        if (_rebuilding) return;
+        if (IsSearching) { SearchQuery = ""; return; }   // выбор папки выходит из поиска (OnSearchQueryChanged перестроит)
+        RebuildEntries(SelectedEntry?.Id);
+    }
+
+    partial void OnSearchQueryChanged(string value)
+    {
+        if (_rebuilding) return;
+        RebuildEntries(SelectedEntry?.Id);
+    }
+
+    partial void OnSelectedEntryChanged(EntryItemViewModel? value)
+    {
+        if (_rebuilding) return;
+        RebuildDetails();
+    }
+
+    partial void OnShowAllTagsChanged(bool value) => RebuildTags();
+
+    internal void SetExpanded(string folderId, bool expanded)
+    {
+        if (expanded) _expanded.Add(folderId);
+        else _expanded.Remove(folderId);
+    }
+
+    /// <summary>Узел дерева по id (после последнего <see cref="Refresh"/>).</summary>
+    public FolderNodeViewModel? FindNode(string folderId) => _nodes.GetValueOrDefault(folderId);
+
+    // ---------------- навигация и фильтры ----------------
+
+    [RelayCommand]
+    private void SelectAllEntries() => SelectedFolder = null;
+
+    /// <summary>Клик по сегменту пути в деталях: открыть папку в дереве (с раскрытием предков).</summary>
+    [RelayCommand]
+    private void OpenFolder(string? folderId)
+    {
+        if (string.IsNullOrEmpty(folderId)) { SelectAllEntries(); return; }
+        if (!_nodes.TryGetValue(folderId, out var node)) return;
+        for (var p = node.Parent; p is not null; p = p.Parent) p.IsExpanded = true;
+        var keep = SelectedEntry?.Id;
+        _rebuilding = true;
+        try { SearchQuery = ""; SelectedFolder = node; }
+        finally { _rebuilding = false; }
+        RebuildEntries(keep);
+    }
+
+    [RelayCommand]
+    private void ToggleTag(TagChipViewModel? chip)
+    {
+        if (chip is null) return;
+        if (!_selectedTags.Remove(chip.Tag)) _selectedTags.Add(chip.Tag);
+        chip.IsSelected = _selectedTags.Contains(chip.Tag);
+        if (!ShowAllTags) RebuildTags();
+        RebuildEntries(SelectedEntry?.Id);
+    }
+
+    [RelayCommand]
+    private void ClearTags()
+    {
+        if (_selectedTags.Count == 0) return;
+        _selectedTags.Clear();
+        RebuildTags();
+        RebuildEntries(SelectedEntry?.Id);
+    }
+
+    [RelayCommand]
+    private void ToggleMoreTags() => ShowAllTags = !ShowAllTags;
+
+    [RelayCommand]
+    private void ClearSearch() => SearchQuery = "";
+
+    [RelayCommand]
+    private void DismissMessage()
+    {
+        ErrorMessage = null;
+        InfoMessage = null;
+    }
+
+    [RelayCommand]
+    private void Lock()
+    {
+        _session.Lock();
+        _navigation.NavigateTo<UnlockViewModel>();
+    }
+
+    // ---------------- копирование ----------------
+
+    [RelayCommand]
+    private Task CopyPasswordAsync() => CopyAsync(Details?.Password);
+
+    [RelayCommand]
+    private Task CopyUsernameAsync() => CopyAsync(Details?.Username);
+
+    [RelayCommand]
+    private Task CopyUrlAsync() => CopyAsync(Details?.Url);
+
+    private async Task CopyAsync(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        try
+        {
+            await _clipboard.SetSecretAsync(text, ClipboardClearAfter);
+        }
+        catch (NotSupportedException)
+        {
+            InfoMessage = Strings.ClipboardUnavailable;
+        }
+    }
+
+    // ---------------- папки ----------------
+
+    /// <summary>«+» у заголовка «Папки» (<c>null</c>) или «Новая подпапка» в меню папки. Сразу — переименование.</summary>
+    [RelayCommand]
+    private async Task NewFolderAsync(FolderNodeViewModel? parent)
+    {
+        var parentId = parent?.Id;
+        var name = UniqueFolderName(parentId);
+        VaultFolder? created = null;
+        if (!await ApplyAsync(() => created = Data.AddFolder(name, parentId))) return;
+        if (parent is not null && _nodes.TryGetValue(parent.Id, out var p)) p.IsExpanded = true;
+        if (created is not null && _nodes.TryGetValue(created.Id, out var node))
+        {
+            SelectedFolder = node;
+            BeginRename(node);
+        }
+    }
+
+    private string UniqueFolderName(string? parentId)
+    {
+        var siblings = (parentId is null ? Folders : FindNode(parentId)?.Children ?? [])
+            .Select(n => n.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        var name = Strings.NewFolderName;
+        for (var i = 2; siblings.Contains(name); i++)
+            name = string.Format(CultureInfo.CurrentCulture, "{0} {1}", Strings.NewFolderName, i);
+        return name;
+    }
+
+    /// <summary>Двойной клик / F2: имя редактируется прямо в дереве.</summary>
+    [RelayCommand]
+    private void BeginRename(FolderNodeViewModel? node)
+    {
+        node ??= SelectedFolder;
+        if (node is null) return;
+        foreach (var other in _nodes.Values.Where(n => n.IsEditing && n != node)) other.IsEditing = false;
+        node.EditName = node.Name;
+        node.IsEditing = true;
+    }
+
+    [RelayCommand]
+    private void CancelRename(FolderNodeViewModel? node)
+    {
+        if (node is null) return;
+        node.IsEditing = false;
+        node.EditName = node.Name;
+    }
+
+    /// <summary>Enter / потеря фокуса. Ошибка имени — сообщение, поле остаётся открытым.</summary>
+    [RelayCommand]
+    private async Task CommitRenameAsync(FolderNodeViewModel? node)
+    {
+        if (node is not { IsEditing: true }) return;
+        var name = node.EditName;
+        if (string.Equals(name.Trim(), node.Name, StringComparison.Ordinal))
+        {
+            node.IsEditing = false;
+            ErrorMessage = null;
+            return;
+        }
+        node.IsEditing = false;
+        if (!await ApplyAsync(() => Data.RenameFolder(node.Id, name)) && _nodes.TryGetValue(node.Id, out var current)
+            && current == node)
+        {
+            node.EditName = name;
+            node.IsEditing = true;
+        }
+    }
+
+    /// <summary>«Удалить» — сначала подтверждение с числом записей и подпапок.</summary>
+    [RelayCommand]
+    private void RequestDeleteFolder(FolderNodeViewModel? node)
+    {
+        node ??= SelectedFolder;
+        if (node is null) return;
+        PendingDelete = new ConfirmDeleteFolderViewModel(node.Id, node.Name, DeleteConfirmationText(node));
+    }
+
+    /// <summary>
+    /// «Удалить папку «X»? 12 записей и 2 подпапки переместятся в «Работа».» Числа — содержимое самой папки
+    /// (записи в ней и её прямые подпапки): именно они переходят к родителю, вложенное едет вместе с подпапками.
+    /// </summary>
+    public static string DeleteConfirmationText(FolderNodeViewModel node)
+    {
+        var c = CultureInfo.CurrentCulture;
+        var question = string.Format(c, Strings.DeleteFolderQuestion, node.Name);
+        int entries = node.EntryCount, folders = node.Children.Count;
+        if (entries == 0 && folders == 0) return question + " " + Strings.DeleteFolderEmpty;
+
+        string what;
+        bool single;
+        if (entries > 0 && folders > 0)
+        {
+            what = string.Format(c, Strings.AndJoin,
+                RussianPlural.Format(entries, Strings.PluralEntries), RussianPlural.Format(folders, Strings.PluralSubfolders));
+            single = false;
+        }
+        else
+        {
+            var n = entries > 0 ? entries : folders;
+            what = RussianPlural.Format(n, entries > 0 ? Strings.PluralEntries : Strings.PluralSubfolders);
+            single = RussianPlural.Of(n) == RussianPlural.Form.One;
+        }
+
+        var moves = node.Parent is null
+            ? string.Format(c, single ? Strings.DeleteFolderMovesOneRoot : Strings.DeleteFolderMovesManyRoot, what)
+            : string.Format(c, single ? Strings.DeleteFolderMovesOne : Strings.DeleteFolderMovesMany, what, node.Parent.Name);
+        return question + " " + moves;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmDeleteAsync()
+    {
+        var pending = PendingDelete;
+        if (pending is null) return;
+        PendingDelete = null;
+        var parentId = FindNode(pending.FolderId)?.Parent?.Id;
+        var wasSelected = SelectedFolder?.Id == pending.FolderId;
+        if (!await ApplyAsync(() => Data.DeleteFolder(pending.FolderId))) return;
+        if (wasSelected) SelectedFolder = parentId is null ? null : FindNode(parentId);
+    }
+
+    [RelayCommand]
+    private void CancelDelete() => PendingDelete = null;
+
+    // ---------------- перенос ----------------
+
+    /// <summary>«Переместить в…» для папки.</summary>
+    [RelayCommand]
+    private void RequestMoveFolder(FolderNodeViewModel? node)
+    {
+        node ??= SelectedFolder;
+        if (node is null) return;
+        var item = new DragPayload(DragKind.Folder, node.Id);
+        MoveDialog = new MoveToDialogViewModel(item,
+            string.Format(CultureInfo.CurrentCulture, Strings.MoveFolderTitle, node.Name), MoveTargets(item));
+    }
+
+    /// <summary>«Переместить в…» для записи (по умолчанию — выбранной).</summary>
+    [RelayCommand]
+    private void RequestMoveEntry(EntryItemViewModel? entry)
+    {
+        entry ??= SelectedEntry;
+        if (entry is null) return;
+        var item = new DragPayload(DragKind.Entry, entry.Id);
+        MoveDialog = new MoveToDialogViewModel(item,
+            string.Format(CultureInfo.CurrentCulture, Strings.MoveEntryTitle, entry.Title), MoveTargets(item));
+    }
+
+    private List<MoveTargetViewModel> MoveTargets(DragPayload item)
+    {
+        var targets = new List<MoveTargetViewModel> { new("", Strings.RootFolderName, 0, CanDrop(item, null)) };
+        foreach (var root in Folders)
+            foreach (var n in root.SelfAndDescendants())
+                targets.Add(new MoveTargetViewModel(n.Id, n.Name, n.Depth, CanDrop(item, n.Id)));
+        return targets;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmMoveAsync()
+    {
+        var dialog = MoveDialog;
+        if (dialog is not { CanConfirm: true }) return;
+        MoveDialog = null;
+        await DropAsync(dialog.Item, dialog.Selected!.FolderId);
+    }
+
+    [RelayCommand]
+    private void CancelMove() => MoveDialog = null;
+
+    /// <summary>
+    /// Можно ли бросить <paramref name="item"/> на папку (<c>null</c>/"" — корень, «Все записи»): не в себя и не в
+    /// потомка, не глубже 8 уровней, не туда, где уже лежит. Для подсветки цели при drag & drop и диалога.
+    /// </summary>
+    public bool CanDrop(DragPayload item, string? targetFolderId)
+    {
+        var target = targetFolderId ?? "";
+        if (_session.Current is not { IsLocked: false }) return false;
+        var resolved = Data.Resolve();
+        if (target != "" && !resolved.IsLive(target)) return false;
+        if (item.Kind == DragKind.Entry)
+        {
+            var entry = Data.Find(item.Id);
+            return entry is not null && resolved.FolderOf(entry.FolderId) != target;
+        }
+
+        if (!_nodes.TryGetValue(item.Id, out var node)) return false;
+        if ((node.Parent?.Id ?? "") == target) return false;
+        if (target != "" && resolved.IsSelfOrDescendant(target, node.Id)) return false;
+        var targetDepth = target == "" ? 0 : resolved.Depths[target];
+        return targetDepth + node.Height <= FolderResolver.MaxDepth;
+    }
+
+    /// <summary>
+    /// Бросить на папку (drag & drop или «Переместить в…»). То же место — ничего не делает; нарушение
+    /// ограничений — понятное сообщение в <see cref="ErrorMessage"/>.
+    /// </summary>
+    public async Task<bool> DropAsync(DragPayload item, string? targetFolderId)
+    {
+        var target = targetFolderId ?? "";
+        if (_session.Current is not { IsLocked: false }) return false;
+        if (item.Kind == DragKind.Entry)
+        {
+            var entry = Data.Find(item.Id);
+            if (entry is not null && Data.Resolve().FolderOf(entry.FolderId) == target) return false;
+            return await ApplyAsync(() => Data.MoveEntry(item.Id, target));
+        }
+
+        var folder = Data.FindFolder(item.Id);
+        if (folder is not null && target != "")
+        {
+            var resolved = Data.Resolve();
+            if (resolved.IsSelfOrDescendant(target, folder.Id))
+            {
+                ErrorMessage = Strings.ErrorMoveIntoDescendant;   // до ядра: InvalidOperationException у него общий
+                return false;
+            }
+        }
+        if (folder is not null && (FindNode(folder.Id)?.Parent?.Id ?? "") == target) return false;
+        if (!await ApplyAsync(() => Data.MoveFolder(item.Id, target))) return false;
+        if (target != "" && _nodes.TryGetValue(target, out var t)) t.IsExpanded = true;
+        return true;
+    }
+
+    // ---------------- применение правки ----------------
+
+    /// <summary>
+    /// Выполнить правку <see cref="VaultData"/>, перестроить экран и сохранить. Ошибки ядра — понятным сообщением:
+    /// неверное имя (<see cref="ArgumentException"/>), глубина (<see cref="InvalidOperationException"/>; перенос в
+    /// потомка отсекается раньше), папку/запись удалили (<see cref="KeyNotFoundException"/>, например синком).
+    /// </summary>
+    private async Task<bool> ApplyAsync(Action change)
+    {
+        ErrorMessage = null;
+        try
+        {
+            change();
+        }
+        catch (KeyNotFoundException)
+        {
+            ErrorMessage = Strings.ErrorFolderNotFound;
+            Refresh();
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.ErrorFolderName, VaultFolder.MaxNameLength);
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.ErrorFolderTooDeep, FolderResolver.MaxDepth);
+            return false;
+        }
+
+        Refresh();
+        try
+        {
+            await _session.SaveAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = Strings.ErrorSaveFailed;   // правка в памяти остаётся; сохранится со следующей
+        }
+        return true;
+    }
+}

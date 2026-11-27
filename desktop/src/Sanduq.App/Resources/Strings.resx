@@ -34,7 +34,52 @@
   <data name="ErrorWrongPassword" xml:space="preserve"><value>Неверный пароль</value></data>
   <data name="ErrorVaultUnreadable" xml:space="preserve"><value>Не удалось открыть файл хранилища.</value></data>
   <data name="ErrorVaultMissing" xml:space="preserve"><value>Файл хранилища не найден.</value></data>
-  <data name="VaultOpenedTitle" xml:space="preserve"><value>Хранилище открыто</value></data>
-  <data name="VaultOpenedSubtitle" xml:space="preserve"><value>Главное окно появится в следующей версии.</value></data>
   <data name="LockButton" xml:space="preserve"><value>Заблокировать</value></data>
+  <data name="AllEntries" xml:space="preserve"><value>Все записи</value></data>
+  <data name="SearchResultsTitle" xml:space="preserve"><value>Результаты поиска</value></data>
+  <data name="SearchWatermark" xml:space="preserve"><value>Поиск…  Ctrl+F</value></data>
+  <data name="FoldersHeader" xml:space="preserve"><value>Папки</value></data>
+  <data name="TagsHeader" xml:space="preserve"><value>Теги</value></data>
+  <data name="TagsMore" xml:space="preserve"><value>ещё</value></data>
+  <data name="TagsLess" xml:space="preserve"><value>свернуть</value></data>
+  <data name="ClearTags" xml:space="preserve"><value>Сбросить теги</value></data>
+  <data name="NewFolderTooltip" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="NewFolderName" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="MenuNewSubfolder" xml:space="preserve"><value>Новая подпапка</value></data>
+  <data name="MenuRename" xml:space="preserve"><value>Переименовать (F2)</value></data>
+  <data name="MenuMoveTo" xml:space="preserve"><value>Переместить в…</value></data>
+  <data name="MenuDelete" xml:space="preserve"><value>Удалить…</value></data>
+  <data name="FieldLogin" xml:space="preserve"><value>Логин</value></data>
+  <data name="FieldPassword" xml:space="preserve"><value>Пароль</value></data>
+  <data name="FieldUrl" xml:space="preserve"><value>URL</value></data>
+  <data name="FieldTags" xml:space="preserve"><value>Теги</value></data>
+  <data name="FieldNotes" xml:space="preserve"><value>Заметки</value></data>
+  <data name="FieldUpdated" xml:space="preserve"><value>Изменено</value></data>
+  <data name="ShowPassword" xml:space="preserve"><value>Показать</value></data>
+  <data name="HidePassword" xml:space="preserve"><value>Скрыть</value></data>
+  <data name="Copy" xml:space="preserve"><value>Копировать</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Move" xml:space="preserve"><value>Переместить</value></data>
+  <data name="EmptyList" xml:space="preserve"><value>Здесь пока нет записей.</value></data>
+  <data name="NoSelection" xml:space="preserve"><value>Выберите запись, чтобы увидеть подробности.</value></data>
+  <data name="ClipboardUnavailable" xml:space="preserve"><value>Копирование пока недоступно в этой версии.</value></data>
+  <data name="DeleteFolderTitle" xml:space="preserve"><value>Удаление папки</value></data>
+  <data name="DeleteFolderQuestion" xml:space="preserve"><value>Удалить папку «{0}»?</value></data>
+  <data name="DeleteFolderEmpty" xml:space="preserve"><value>Папка пуста.</value></data>
+  <data name="DeleteFolderMovesOne" xml:space="preserve"><value>{0} переместится в «{1}».</value></data>
+  <data name="DeleteFolderMovesMany" xml:space="preserve"><value>{0} переместятся в «{1}».</value></data>
+  <data name="DeleteFolderMovesOneRoot" xml:space="preserve"><value>{0} переместится в корень хранилища.</value></data>
+  <data name="DeleteFolderMovesManyRoot" xml:space="preserve"><value>{0} переместятся в корень хранилища.</value></data>
+  <data name="DeleteFolderNote" xml:space="preserve"><value>Записи никогда не удаляются вместе с папкой.</value></data>
+  <data name="AndJoin" xml:space="preserve"><value>{0} и {1}</value></data>
+  <data name="PluralEntries" xml:space="preserve"><value>{0} запись|{0} записи|{0} записей</value></data>
+  <data name="PluralSubfolders" xml:space="preserve"><value>{0} подпапка|{0} подпапки|{0} подпапок</value></data>
+  <data name="MoveFolderTitle" xml:space="preserve"><value>Переместить папку «{0}» в…</value></data>
+  <data name="MoveEntryTitle" xml:space="preserve"><value>Переместить «{0}» в…</value></data>
+  <data name="RootFolderName" xml:space="preserve"><value>Корень хранилища</value></data>
+  <data name="ErrorMoveIntoDescendant" xml:space="preserve"><value>Нельзя переместить папку в неё саму или в её подпапку.</value></data>
+  <data name="ErrorFolderTooDeep" xml:space="preserve"><value>Папки можно вкладывать не глубже {0} уровней.</value></data>
+  <data name="ErrorFolderName" xml:space="preserve"><value>Имя папки — от 1 до {0} символов, без «/».</value></data>
+  <data name="ErrorFolderNotFound" xml:space="preserve"><value>Папка или запись не найдена — возможно, её удалили на другом устройстве.</value></data>
 </root>

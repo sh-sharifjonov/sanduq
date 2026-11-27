@@ -105,8 +105,9 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
 Program.cs            хост (DI, без провайдеров логирования) → Avalonia; SIGTERM хоста закрывает и окно
 App.axaml             FluentTheme + Themes/Tokens.axaml (токены UI.md §1, Light/Dark), тема по системе
 Services/             AppServices (регистрация), INavigationService, IVaultSession, IVaultFactory, AppOptions,
-                      PasswordStrength
-ViewModels/           MainWindow, Welcome, CreateVault, Unlock, VaultPlaceholder (экраны — transient)
+                      PasswordStrength, RussianPlural, UnavailableSecureClipboard (временная заглушка)
+ViewModels/           MainWindow, Welcome, CreateVault, Unlock, Vault (главный экран; экраны — transient);
+                      части главного: FolderNode, TagChip, EntryItem, EntryDetails, FolderDialogs
 Views/                MainWindow (ContentControl ← Navigation.Current; DataTemplates в App.axaml) + экраны
 Resources/Strings.resx  строки UI (класс Strings генерирует MSBuild)
 ```
@@ -119,6 +120,23 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   перезаписывается; после создания `sync-state.json` с `dirty: true`. Unlock: ошибка без подробностей.
 - Пароль в ViewModel — `string` (так требует привязка `TextBox`): поля очищаются после каждой попытки и при
   уходе с экрана; затереть память `string` нельзя — известное ограничение .NET.
+- Сохранение: `IVaultSession.SaveAsync()` — `Vault.Save()` (на вызывающем потоке, без KDF) → `ILocalVaultStore`
+  + `sync-state.json` с `dirty: true`; сохранения строго по очереди; после успеха — событие `Saved`
+  (на него подписывается синхронизация). `VaultSession` берёт `ILocalVaultStore` из DI, поэтому
+  `PlatformServices` получает сессию лениво (иначе цикл зависимостей).
+- Главный экран (`VaultViewModel` / `VaultView`, UI.md §2): дерево `FolderTree` (раскрытие и выбор
+  переживают перестроение), «Все записи», теги `Tags` (топ-10 + «ещё»; выбранные — пересечение, поверх
+  папки и поверх поиска), список `EntriesIn(папка, recursive: true)`, поиск `Search` по всему хранилищу
+  (путь к папке в результатах), детали с кликабельным путём `PathOf` и скрытым паролем (маска
+  фиксированной длины). Копирование — `ISecureClipboard` с очисткой через 30 с.
+- Папки: «+» / «Новая подпапка» создают «Новая папка» (уникальное имя) и сразу открывают переименование
+  в дереве (двойной клик / F2, Enter/потеря фокуса — сохранить, Esc — отмена); перенос — drag & drop
+  (`CanDrop`/`DropAsync` в ViewModel, формат `sanduq-item`: `folder:<id>` / `entry:<id>`) и диалог
+  «Переместить в…»; удаление — с подтверждением (числа — записи в папке и её прямые подпапки).
+  Ошибки ядра → сообщения: перенос в потомка проверяется до вызова ядра (у ядра общий
+  `InvalidOperationException`), остальной `InvalidOperationException` — глубина > 8,
+  `ArgumentException` — имя, `KeyNotFoundException` — папку удалили (экран перестраивается).
+- Внизу главного экрана — слот `StatusBarSlot` (`VaultViewModel.StatusBarContent`) для строки статуса синка.
 - `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`).
 
 ### Ключевые интерфейсы (Sanduq.Sync)

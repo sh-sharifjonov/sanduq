@@ -29,7 +29,7 @@ internal sealed class TestApp : IDisposable
     private readonly TempDir _dir = new();
     private readonly ServiceProvider _provider;
 
-    public TestApp(Func<IServiceProvider, IVaultFactory>? factory = null)
+    public TestApp(Func<IServiceProvider, IVaultFactory>? factory = null, Action<IServiceCollection>? configure = null)
     {
         Store = new FileLocalVaultStore(_dir.Path);
         var services = new ServiceCollection();
@@ -37,6 +37,7 @@ internal sealed class TestApp : IDisposable
         services.AddSanduqApp();
         services.AddSingleton<ILocalVaultStore>(Store);
         if (factory is not null) services.AddSingleton(factory);
+        configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
     }
 

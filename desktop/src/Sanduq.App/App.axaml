@@ -10,7 +10,7 @@
     <DataTemplate DataType="vm:WelcomeViewModel"><views:WelcomeView /></DataTemplate>
     <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
     <DataTemplate DataType="vm:UnlockViewModel"><views:UnlockView /></DataTemplate>
-    <DataTemplate DataType="vm:VaultPlaceholderViewModel"><views:VaultPlaceholderView /></DataTemplate>
+    <DataTemplate DataType="vm:VaultViewModel"><views:VaultView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>
