@@ -50,12 +50,13 @@
 - [ ] Горячие клавиши: `Ctrl` на Windows/Linux, `Cmd` на macOS; меню приложения на macOS (`NativeMenu`)
 
 ## M4 — Mobile: основа (`mobile/app`, Android + iOS)
-- [ ] Expo-приложение (TypeScript, Expo Router, dev build), подключение `../core` через metro `watchFolders`
-- [ ] `react-native-libsodium`; на устройстве прогнать open/save векторов `test-vectors/` — Android и iOS
+- [x] Expo-приложение (TypeScript, Expo Router, dev build), подключение `../core` через metro `watchFolders`
+- [ ] `react-native-libsodium`; на устройстве прогнать — подключено, экран самопроверки (долгое нажатие на «Sanduq»); осталось прогнать на устройстве — open/save векторов `test-vectors/` — Android и iOS
 - [ ] Замер Argon2id 64 MiB на реальных телефонах (цель < 1,5 с; если медленнее — ADR о параметрах)
-- [ ] Локальное хранилище (`expo-file-system`), создание / unlock
+- [x] Локальное хранилище (`expo-file-system`), создание / unlock
 - [ ] Навигация по папкам, список, поиск, теги, просмотр, редактор (с выбором папки), генератор (`UI.md` §3)
-- [ ] CI: сборка Android (`expo prebuild` + `gradlew assembleDebug`)
+- [ ] CI: сборка Android
+  - job `android-build` добавлен; закрыть после первого зелёного прогона (`expo prebuild` + `gradlew assembleDebug`)
 
 ## M5 — Mobile: синхронизация
 - [ ] Google Sign-In: Android-клиент и iOS-клиент (`REVERSED_CLIENT_ID`), scope `drive.appdata`, обновление токена
