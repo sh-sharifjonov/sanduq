@@ -1,0 +1,64 @@
+import { CLIPBOARD_CLEAR_MS, createSecretClipboard, type ClipboardApi } from '../src/services/clipboard';
+
+jest.mock('expo-clipboard', () => ({ getStringAsync: jest.fn(), setStringAsync: jest.fn() }));
+
+function fakeClipboard(): ClipboardApi & { value: string; sets: string[] } {
+  const c = {
+    value: '', sets: [] as string[],
+    async get() { return c.value; },
+    async set(text: string) { c.value = text; c.sets.push(text); },
+  };
+  return c;
+}
+const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+test('срок очистки — 30 секунд', () => expect(CLIPBOARD_CLEAR_MS).toBe(30_000));
+
+test('наш текст очищается через 30 с, не раньше', async () => {
+  const api = fakeClipboard();
+  const cb = createSecretClipboard(api);
+  await cb.copy('s3cret');
+  expect(api.value).toBe('s3cret');
+  jest.advanceTimersByTime(29_999);
+  await flush();
+  expect(api.value).toBe('s3cret');
+  jest.advanceTimersByTime(1);
+  await flush();
+  expect(api.value).toBe('');
+});
+
+test('чужой текст в буфере не трогаем', async () => {
+  const api = fakeClipboard();
+  const cb = createSecretClipboard(api);
+  await cb.copy('s3cret');
+  api.value = 'user copied something else';
+  jest.advanceTimersByTime(30_000);
+  await flush();
+  expect(api.value).toBe('user copied something else');
+  expect(api.sets).toEqual(['s3cret']);
+});
+
+test('повторное копирование перезапускает отсчёт: первый таймер не очищает новый текст раньше срока', async () => {
+  const api = fakeClipboard();
+  const cb = createSecretClipboard(api);
+  await cb.copy('one');
+  jest.advanceTimersByTime(20_000);
+  await cb.copy('two');
+  jest.advanceTimersByTime(20_000);   // с первого копирования 40 с, со второго 20 с
+  await flush();
+  expect(api.value).toBe('two');
+  jest.advanceTimersByTime(10_000);
+  await flush();
+  expect(api.value).toBe('');
+});
+
+test('ошибка чтения буфера не выбрасывается наружу', async () => {
+  const api: ClipboardApi = { get: async () => { throw new Error('no focus'); }, set: async () => undefined };
+  const cb = createSecretClipboard(api);
+  await cb.copy('x');
+  jest.advanceTimersByTime(30_000);
+  await expect(flush()).resolves.toBeUndefined();
+});

@@ -1,0 +1,240 @@
+import React from 'react';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
+import { useUiStore } from '../src/store/uiStore';
+import { LocalVaultStore } from '../src/sync/LocalVaultStore';
+import { FolderListScreen } from '../src/ui/FolderListScreen';
+import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
+import { EntryEditor } from '../src/ui/EntryEditor';
+import { GeneratorPanel } from '../src/ui/GeneratorPanel';
+import { SettingsView } from '../src/ui/SettingsView';
+import { FolderPicker } from '../src/ui/FolderPicker';
+import { router } from 'expo-router';
+import { MemFs, testSodium } from './helpers';
+
+const mockRouter = router as unknown as Record<'push' | 'back' | 'replace' | 'navigate', jest.Mock>;
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() },
+  useNavigation: () => ({ addListener: () => () => undefined, dispatch: jest.fn() }),
+}));
+jest.mock('../src/services/sodium', () => ({ getSodium: jest.fn() }));
+const mockClipboard = jest.fn();
+jest.mock('../src/services/clipboard', () => ({
+  CLIPBOARD_CLEAR_MS: 30000,
+  secretClipboard: { copy: (...a: unknown[]) => mockClipboard(...a) },
+}));
+
+const KDF: KdfParams = { ops: 1, mem: 8 * 1024 * 1024 };
+let vault: Vault;
+let ids: { work: string; dev: string; gh: string; bank: string };
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  const sodium = await testSodium();
+  (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
+  defaultDeps.files = new LocalVaultStore(new MemFs());
+  vault = Vault.create(sodium, 'correct horse battery staple', KDF);
+  const work = vault.addFolder('Работа');
+  const dev = vault.addFolder('Разработка', work.id);
+  const gh = vault.add({ title: 'GitHub', username: 'shuhrat', password: 'hunter2-secret', url: 'https://github.com', folderId: dev.id, tags: ['dev'] });
+  const bank = vault.add({ title: 'Банк', username: '+992900', password: 'bank-pass', tags: ['2fa'] });
+  ids = { work: work.id, dev: dev.id, gh: gh.id, bank: bank.id };
+  act(() => { useVaultStore.setState({ vault, rev: 1 }); });
+});
+
+describe('список', () => {
+  test('корень: подпапка с числом записей и запись; тап по папке открывает её', () => {
+    render(<FolderListScreen folderId="" />);
+    expect(screen.getByText('Работа')).toBeTruthy();
+    expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();
+    expect(screen.getByText('Банк')).toBeTruthy();
+    expect(screen.queryByText('GitHub')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/folder/[id]', params: { id: ids.work } });
+  });
+
+  test('поиск идёт по всему хранилищу и показывает путь папки', () => {
+    render(<FolderListScreen folderId="" />);
+    fireEvent.changeText(screen.getByLabelText('Поиск'), 'git');
+    expect(screen.getByText('GitHub')).toBeTruthy();
+    expect(screen.getByText('Работа › Разработка')).toBeTruthy();
+    expect(screen.queryByText('Банк')).toBeNull();
+    fireEvent.changeText(screen.getByLabelText('Поиск'), 'нет такого');
+    expect(screen.getByText('Ничего не найдено.')).toBeTruthy();
+  });
+
+  test('тег-чип фильтрует и снимается повторным нажатием', () => {
+    render(<FolderListScreen folderId="" />);
+    fireEvent.press(screen.getByLabelText('Тег 2fa'));
+    expect(screen.getByText('Банк')).toBeTruthy();
+    expect(screen.queryByText('Работа')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Тег 2fa'));
+    expect(screen.getByText('Работа')).toBeTruthy();
+  });
+
+  test('копирование пароля из строки — через буфер с автоочисткой, пароль не показывается', () => {
+    render(<FolderListScreen folderId="" />);
+    fireEvent.press(screen.getByLabelText('Копировать пароль: Банк'));
+    expect(mockClipboard).toHaveBeenCalledWith('bank-pass');
+    expect(screen.getByText(/очистится через 30 с/)).toBeTruthy();
+    expect(screen.queryByText('bank-pass')).toBeNull();
+  });
+
+  test('удаление папки: подтверждение называет, куда переедет содержимое', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<FolderListScreen folderId={ids.dev} />);
+    fireEvent.press(screen.getByLabelText('Меню папки'));
+    const menu = alert.mock.calls[0][2]!;
+    menu.find((b) => b.text === 'Удалить')!.onPress!();
+    expect(alert.mock.calls[1][0]).toBe('Удалить папку «Разработка»?');
+    expect(alert.mock.calls[1][1]).toContain('«Работа»');
+    alert.mockRestore();
+  });
+
+  test('подтверждённое удаление папки ведёт назад и переносит записи к родителю', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<FolderListScreen folderId={ids.dev} />);
+    fireEvent.press(screen.getByLabelText('Меню папки'));
+    alert.mock.calls[0][2]!.find((b) => b.text === 'Удалить')!.onPress!();
+    await act(async () => { await alert.mock.calls[1][2]!.find((b) => b.text === 'Удалить')!.onPress!(); });
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(vault.find(ids.gh)!.folderId).toBe(ids.dev);                 // в файле ссылка прежняя…
+    expect(vault.entriesIn(ids.work, false).map((e) => e.id)).toEqual([ids.gh]);   // …эффективно — у «Работа»
+    alert.mockRestore();
+  });
+
+  test('«Новая папка» создаёт вложенную папку', async () => {
+    render(<FolderListScreen folderId={ids.work} />);
+    fireEvent.press(screen.getByText('＋ Новая папка'));
+    fireEvent.changeText(screen.getByLabelText('Название папки'), 'Серверы');
+    await act(async () => { fireEvent.press(screen.getByText('Создать')); });
+    await waitFor(() => expect(vault.folderTree[0].children.map((n) => n.folder.name)).toContain('Серверы'));
+  });
+});
+
+describe('просмотр записи', () => {
+  test('пароль скрыт, «показать» раскрывает, копирование идёт через буфер', () => {
+    render(<EntryView id={ids.gh} />);
+    expect(screen.getByTestId('password-value').props.children).toBe(HIDDEN_PASSWORD);
+    expect(screen.queryByText('hunter2-secret')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Показать пароль'));
+    expect(screen.getByText('hunter2-secret')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Копировать пароль'));
+    expect(mockClipboard).toHaveBeenCalledWith('hunter2-secret');
+    expect(screen.getByText('Работа › Разработка')).toBeTruthy();
+  });
+});
+
+describe('редактор', () => {
+  test('без названия «Сохранить» недоступно', () => {
+    render(<EntryEditor />);
+    fireEvent.press(screen.getByText('Сохранить'));
+    expect(vault.entriesList).toHaveLength(2);
+  });
+
+  test('создание в текущей папке: запись сохраняется, экран закрывается', async () => {
+    render(<EntryEditor folder={ids.work} />);
+    fireEvent.changeText(screen.getByLabelText('Название *'), 'Новая');
+    fireEvent.changeText(screen.getByLabelText('Теги (через запятую)'), 'Work, ');
+    await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
+    const created = vault.entriesList.find((e) => e.title === 'Новая')!;
+    expect(created.folderId).toBe(ids.work);
+    expect(created.tags).toEqual(['work']);
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(await defaultDeps.files.exists()).toBe(true);
+  });
+
+  test('правка существующей записи', async () => {
+    render(<EntryEditor id={ids.bank} />);
+    fireEvent.changeText(screen.getByLabelText('Логин'), 'new-login');
+    await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
+    expect(vault.find(ids.bank)!.username).toBe('new-login');
+  });
+
+  test('«Использовать» из генератора подставляет пароль в форму', () => {
+    render(<EntryEditor />);
+    fireEvent.press(screen.getByText('Сгенерировать'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/vault/generator-sheet');
+    act(() => { useUiStore.getState().generator!.onUse('gen-pass-123'); });
+    expect(screen.getByLabelText('Пароль').props.value).toBe('gen-pass-123');
+  });
+
+  test('выбор папки идёт через модальный экран', () => {
+    render(<EntryEditor folder={ids.work} />);
+    fireEvent.press(screen.getByText('Работа'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/vault/pick-folder');
+    expect(useUiStore.getState().folderPick!.selected).toBe(ids.work);
+  });
+
+  test('удаление — только с подтверждением', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<EntryEditor id={ids.bank} />);
+    fireEvent.press(screen.getByText('Удалить запись'));
+    expect(alert.mock.calls[0][0]).toBe('Удалить «Банк»?');
+    expect(vault.find(ids.bank)).toBeDefined();
+    await act(async () => { await alert.mock.calls[0][2]!.find((b) => b.text === 'Удалить')!.onPress!(); });
+    expect(vault.find(ids.bank)).toBeUndefined();
+    alert.mockRestore();
+  });
+});
+
+describe('выбор папки', () => {
+  test('новая папка создаётся внутри выбранной и выбирается', async () => {
+    const onPick = jest.fn();
+    act(() => { useUiStore.getState().requestFolderPick({ selected: ids.work, onPick }); });
+    render(<FolderPicker />);
+    fireEvent.press(screen.getByText(/Новая папка в «Работа»/));
+    fireEvent.changeText(screen.getByLabelText('Название папки'), 'Банки');
+    await act(async () => { fireEvent.press(screen.getByText('Создать')); });
+    await act(async () => { fireEvent.press(screen.getByText('Выбрать')); });
+    const created = vault.folderTree[0].children.find((n) => n.folder.name === 'Банки')!;
+    expect(onPick).toHaveBeenCalledWith(created.folder.id);
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+});
+
+describe('генератор', () => {
+  test('показывает пароль и энтропию; длина и наборы меняют результат', async () => {
+    render(<GeneratorPanel />);
+    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(20));
+    const bits20 = screen.getByTestId('entropy').props.children.join('');
+    fireEvent.press(screen.getByLabelText('Длиннее'));
+    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(21));
+    expect(screen.getByTestId('entropy').props.children.join('')).not.toBe(bits20);
+    fireEvent.press(screen.getByLabelText('Набор !@#'));
+    fireEvent.press(screen.getByLabelText('Набор 0–9'));
+    fireEvent.press(screen.getByLabelText('Набор A–Z'));
+    fireEvent.press(screen.getByLabelText('Набор a–z'));   // последний — остаётся включённым
+    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toMatch(/^[a-z]{21}$/));
+  });
+
+  test('копировать → буфер; «Использовать» отдаёт текущий пароль', async () => {
+    const onUse = jest.fn();
+    render(<GeneratorPanel onUse={onUse} />);
+    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(20));
+    const pw = screen.getByLabelText('Сгенерированный пароль').props.children;
+    fireEvent.press(screen.getByText('Копировать'));
+    expect(mockClipboard).toHaveBeenCalledWith(pw);
+    fireEvent.press(screen.getByText('Использовать'));
+    expect(onUse).toHaveBeenCalledWith(pw);
+  });
+
+  test('на вкладке нет «Использовать»', async () => {
+    render(<GeneratorPanel />);
+    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(20));
+    expect(screen.queryByText('Использовать')).toBeNull();
+  });
+});
+
+describe('настройки', () => {
+  test('«Заблокировать»: vault заблокирован, store очищен, переход на старт', () => {
+    render(<SettingsView />);
+    fireEvent.press(screen.getByText('Заблокировать'));
+    expect(useVaultStore.getState().vault).toBeNull();
+    expect(vault.isLocked).toBe(true);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+});

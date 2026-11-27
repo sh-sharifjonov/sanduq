@@ -1,7 +1,8 @@
 // Состояние сессии. Vault живёт только в памяти (без persist): закрыли приложение — заблокировано.
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import {
-  Vault, DEFAULT_KDF, WrongPasswordError, VaultFormatError, type KdfParams, type Sodium,
+  Vault, DEFAULT_KDF, WrongPasswordError, VaultFormatError,
+  type KdfParams, type Sodium, type VaultEntry, type VaultFolder,
 } from '../../../core/src/sanduq';
 import { LocalVaultStore } from '../sync/LocalVaultStore';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
@@ -10,6 +11,16 @@ import { getSodium } from '../services/sodium';
 export type AuthError =
   | 'tooShort' | 'mismatch' | 'notConfirmed' | 'wrongPassword' | 'corrupted' | 'noVault' | 'alreadyExists' | 'busy' | 'failed';
 export type AuthResult = { ok: true } | { ok: false; error: AuthError };
+
+/** Результат правки: текст ошибки — без данных хранилища (только общая формулировка). */
+export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; message: string };
+export type EntryDraft = Partial<Omit<VaultEntry, 'id' | 'createdAt' | 'updatedAt' | 'deleted'>>;
+
+export const SAVE_FAILED_TEXT = 'Не удалось сохранить хранилище на устройстве. Изменение осталось только в памяти — повторите.';
+export const INVALID_VALUE_TEXT =
+  'Недопустимое значение: имя папки — 1–64 символа без «/», вложенность — до 8 уровней, тег — до 32 символов.';
+export const LOCKED_TEXT = 'Хранилище заблокировано.';
+export const MUTATION_FAILED_TEXT = 'Не удалось применить изменение.';
 
 export interface VaultStoreDeps {
   sodium: () => Promise<Sodium>;
@@ -21,11 +32,20 @@ export interface VaultStoreDeps {
 
 export interface VaultState {
   vault: Vault | null;
+  /** Vault изменяется на месте, поэтому подписчикам нужен счётчик версий: растёт после каждой правки. */
+  rev: number;
   busy: boolean;
   /** Создать хранилище: пароль ×2, ≥ 12 символов, подтверждение «пароль не восстановить». */
   createVault(password: string, confirm: string, understood: boolean): Promise<AuthResult>;
   unlock(password: string): Promise<AuthResult>;
   lock(): void;
+  addEntry(draft: EntryDraft): Promise<ActionResult<VaultEntry>>;
+  updateEntry(entry: VaultEntry): Promise<ActionResult<VaultEntry>>;
+  deleteEntry(id: string): Promise<ActionResult>;
+  moveEntry(id: string, folderId: string): Promise<ActionResult<VaultEntry>>;
+  addFolder(name: string, parentId?: string): Promise<ActionResult<VaultFolder>>;
+  renameFolder(id: string, name: string): Promise<ActionResult<VaultFolder>>;
+  deleteFolder(id: string): Promise<ActionResult>;
 }
 
 // Argon2 в react-native-libsodium синхронный (JSI) и блокирует JS-поток на время вычисления.
@@ -56,8 +76,28 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       }
     }
 
+    // Любая правка: мутация в памяти → vault.save() → LocalVaultStore. Единственное место записи на диск.
+    async function mutate<T>(change: (vault: Vault) => T): Promise<ActionResult<T>> {
+      const vault = get().vault;
+      if (!vault || vault.isLocked) return { ok: false, message: LOCKED_TEXT };
+      let value: T;
+      try {
+        value = change(vault);
+      } catch (e) {
+        return { ok: false, message: e instanceof RangeError ? INVALID_VALUE_TEXT : MUTATION_FAILED_TEXT };
+      }
+      set((st) => ({ rev: st.rev + 1 }));
+      try {
+        await deps.files.write(vault.save());
+      } catch {
+        return { ok: false, message: SAVE_FAILED_TEXT };
+      }
+      return { ok: true, value };
+    }
+
     return {
       vault: null,
+      rev: 0,
       busy: false,
 
       createVault: (password, confirm, understood) => {
@@ -90,8 +130,16 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
 
       lock: () => {
         get().vault?.lock();
-        set({ vault: null });
+        set({ vault: null, rev: 0 });
       },
+
+      addEntry: (draft) => mutate((v) => v.add(draft)),
+      updateEntry: (entry) => mutate((v) => v.update(entry)),
+      deleteEntry: (id) => mutate((v) => v.delete(id)),
+      moveEntry: (id, folderId) => mutate((v) => v.moveEntry(id, folderId)),
+      addFolder: (name, parentId = '') => mutate((v) => v.addFolder(name, parentId)),
+      renameFolder: (id, name) => mutate((v) => v.renameFolder(id, name)),
+      deleteFolder: (id) => mutate((v) => v.deleteFolder(id)),
     };
   });
 }
