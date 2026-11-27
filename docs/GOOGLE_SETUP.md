@@ -44,3 +44,10 @@ SHA-1 debug-ключа: `cd mobile/app/android && ./gradlew signingReport` (по
 
 Client secret desktop-клиента секретом не является (Google считает такие клиенты публичными),
 но в публичный репозиторий его всё равно не кладём.
+
+## Релизы (GitHub Actions)
+Workflow `.github/workflows/release.yml` собирает Desktop по тегу `v*` и создаёт GitHub Release.
+OAuth-клиент «Desktop app» в репозиторий не попадает: положите содержимое скачанного JSON
+(`{"installed": {...}}`) в секрет репозитория **`SANDUQ_OAUTH_JSON`**
+(Settings → Secrets and variables → Actions → New repository secret). Без секрета сборка падает с ошибкой.
+Для Desktop-клиента Google не считает client secret конфиденциальным — он поставляется вместе с приложением.

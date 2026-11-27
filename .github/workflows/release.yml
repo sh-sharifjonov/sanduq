@@ -1,0 +1,59 @@
+name: Release
+
+# Тег v* (например v0.1.0) → сборка Desktop для Windows, Linux, macOS → GitHub Release с архивами.
+#   git tag v0.1.0 && git push origin v0.1.0
+# OAuth-клиент «Desktop app» не хранится в репозитории: его содержимое (JSON из Cloud Console)
+# должно лежать в секрете репозитория SANDUQ_OAUTH_JSON (Settings → Secrets and variables → Actions).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test
+        run: dotnet test desktop/Sanduq.sln
+
+      - name: OAuth client
+        env:
+          SANDUQ_OAUTH_JSON: ${{ secrets.SANDUQ_OAUTH_JSON }}
+        run: |
+          if [ -z "$SANDUQ_OAUTH_JSON" ]; then
+            echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md)"; exit 1
+          fi
+          printf '%s' "$SANDUQ_OAUTH_JSON" > desktop/src/Sanduq.App/sanduq.oauth.json
+
+      - name: Publish
+        run: |
+          set -euo pipefail
+          ver="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          for rid in win-x64 linux-x64 osx-arm64 osx-x64; do
+            out="publish/Sanduq-$ver-$rid"
+            dotnet publish desktop/src/Sanduq.App -c Release -r "$rid" --self-contained \
+              -p:Version="$ver" -o "$out"
+            if [[ "$rid" == win-* ]]; then
+              (cd publish && zip -qr "../dist/Sanduq-$ver-$rid.zip" "Sanduq-$ver-$rid")
+            else
+              chmod +x "$out/Sanduq"
+              tar -C publish -czf "dist/Sanduq-$ver-$rid.tar.gz" "Sanduq-$ver-$rid"
+            fi
+          done
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -l dist
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Sanduq $GITHUB_REF_NAME" --generate-notes
