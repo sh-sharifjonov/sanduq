@@ -22,6 +22,9 @@ public sealed class PlatformServices : IDisposable
     /// </summary>
     public required ISessionLockMonitor SessionLockMonitor { get; init; }
 
+    /// <summary>Модификатор горячих клавиш (<c>Ctrl+L</c> / <c>Cmd+L</c>): <c>Cmd</c> на macOS, иначе <c>Ctrl</c>.</summary>
+    public CommandModifierKey CommandModifier { get; init; } = CommandModifierKey.Control;
+
     /// <summary>
     /// Выбрать реализации для текущей ОС и создать каталоги (<c>0700</c> на Unix).
     /// </summary>
@@ -59,6 +62,7 @@ public sealed class PlatformServices : IDisposable
                 Files = new PrivateFileSystem(useUnixModes: true),
                 SecretStore = new KeychainSecretStore(),
                 SessionLockMonitor = (ISessionLockMonitor?)MacSessionLockMonitor.TryCreate() ?? new UnsupportedSessionLockMonitor(),
+                CommandModifier = CommandModifierKey.Meta,
             };
         }
         else if (OperatingSystem.IsLinux())

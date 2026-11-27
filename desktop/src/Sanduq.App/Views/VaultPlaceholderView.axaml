@@ -10,6 +10,7 @@
       <TextBlock Classes="title" HorizontalAlignment="Center" Text="{x:Static res:Strings.VaultOpenedTitle}" />
       <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{x:Static res:Strings.VaultOpenedSubtitle}" />
       <Button HorizontalAlignment="Center" Content="{x:Static res:Strings.LockButton}" Command="{Binding LockCommand}" />
+      <Button x:Name="SettingsButton" HorizontalAlignment="Center" Content="{x:Static res:Strings.SettingsButton}" Command="{Binding OpenSettingsCommand}" />
     </StackPanel>
   </Border>
 </UserControl>

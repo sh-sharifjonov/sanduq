@@ -37,4 +37,45 @@
   <data name="VaultOpenedTitle" xml:space="preserve"><value>Хранилище открыто</value></data>
   <data name="VaultOpenedSubtitle" xml:space="preserve"><value>Главное окно появится в следующей версии.</value></data>
   <data name="LockButton" xml:space="preserve"><value>Заблокировать</value></data>
+  <data name="SettingsButton" xml:space="preserve"><value>Настройки</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Настройки</value></data>
+  <data name="SettingsSecurity" xml:space="preserve"><value>Безопасность</value></data>
+  <data name="SettingsIdleLock" xml:space="preserve"><value>Автоблокировка без действий, мин</value></data>
+  <data name="SettingsIdleLockHint" xml:space="preserve"><value>Хранилище блокируется, если в окне не было ввода. Также — при блокировке экрана и сне, Ctrl+L (Cmd+L на macOS).</value></data>
+  <data name="SettingsClipboardClear" xml:space="preserve"><value>Очистка буфера обмена, с</value></data>
+  <data name="SettingsAppearance" xml:space="preserve"><value>Внешний вид</value></data>
+  <data name="SettingsTheme" xml:space="preserve"><value>Тема</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Системная</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Светлая</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="SettingsChangePassword" xml:space="preserve"><value>Смена мастер-пароля</value></data>
+  <data name="CurrentPassword" xml:space="preserve"><value>Текущий мастер-пароль</value></data>
+  <data name="NewPassword" xml:space="preserve"><value>Новый мастер-пароль</value></data>
+  <data name="ConfirmNewPassword" xml:space="preserve"><value>Повторите новый пароль</value></data>
+  <data name="ChangePasswordButton" xml:space="preserve"><value>Сменить пароль</value></data>
+  <data name="ChangePasswordBusy" xml:space="preserve"><value>Меняем пароль…</value></data>
+  <data name="PasswordChanged" xml:space="preserve"><value>Мастер-пароль изменён. На других устройствах введите новый пароль после синхронизации.</value></data>
+  <data name="ErrorCurrentPasswordRequired" xml:space="preserve"><value>Введите текущий мастер-пароль.</value></data>
+  <data name="ErrorWrongCurrentPassword" xml:space="preserve"><value>Неверный текущий пароль</value></data>
+  <data name="ErrorVaultLocked" xml:space="preserve"><value>Хранилище заблокировано.</value></data>
+  <data name="SettingsAccount" xml:space="preserve"><value>Аккаунт Google</value></data>
+  <data name="SignOutButton" xml:space="preserve"><value>Выйти из Google</value></data>
+  <data name="SignOutHint" xml:space="preserve"><value>Токен входа удаляется с этого устройства. Локальное хранилище остаётся.</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>Вы вышли из Google на этом устройстве.</value></data>
+  <data name="ErrorSignOutFailed" xml:space="preserve"><value>Не удалось удалить токен входа.</value></data>
+  <data name="SettingsExport" xml:space="preserve"><value>Экспорт</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Экспортировать .sanduq</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>Копия зашифрованного файла хранилища. Открывается тем же мастер-паролем.</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Файл сохранён.</value></data>
+  <data name="ErrorExportFailed" xml:space="preserve"><value>Не удалось сохранить файл.</value></data>
+  <data name="ErrorSettingsSaveFailed" xml:space="preserve"><value>Не удалось сохранить настройки.</value></data>
+  <data name="SettingsSupport" xml:space="preserve"><value>Что поддерживается на этом устройстве</value></data>
+  <data name="SupportSecretStore" xml:space="preserve"><value>Хранение входа в Google</value></data>
+  <data name="SupportSecretStoreOs" xml:space="preserve"><value>Системное хранилище секретов</value></data>
+  <data name="SupportSecretStoreFallback" xml:space="preserve"><value>Запасной вариант: токен зашифрован ключом хранилища, синхронизация — только при открытом хранилище</value></data>
+  <data name="SupportSessionLock" xml:space="preserve"><value>Блокировка при блокировке экрана и сне</value></data>
+  <data name="SupportClipboard" xml:space="preserve"><value>Защита буфера обмена от истории</value></data>
+  <data name="SupportYes" xml:space="preserve"><value>Поддерживается</value></data>
+  <data name="SupportNo" xml:space="preserve"><value>Недоступно</value></data>
+  <data name="SupportUnknown" xml:space="preserve"><value>Нет данных</value></data>
 </root>

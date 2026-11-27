@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Sanduq.App.ViewModels;
@@ -40,6 +41,7 @@ public static class AppServices
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().Files);
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SecretStore);
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SessionLockMonitor);
+        services.AddSingleton(sp => new KeyboardShortcuts(sp.GetRequiredService<PlatformServices>().CommandModifier));
         services.AddSingleton<ILocalVaultStore>(sp => CreateLocalStore(
             sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<PrivateFileSystem>()));
         return services;
@@ -58,6 +60,32 @@ public static class AppServices
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
         services.AddTransient<VaultPlaceholderViewModel>();
+        services.AddSanduqSettingsAndAutoLock();
+        return services;
+    }
+
+    /// <summary>
+    /// Настройки (<c>ConfigDir/settings.json</c>), тема, автоблокировка (таймер бездействия + монитор блокировки
+    /// сессии + <c>Ctrl/Cmd+L</c>), экран настроек. Платформенные зависимости без <see cref="AddSanduqPlatform"/>
+    /// (тесты) — честные заглушки через <c>TryAdd</c>.
+    /// </summary>
+    public static IServiceCollection AddSanduqSettingsAndAutoLock(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ISessionLockMonitor, UnsupportedSessionLockMonitor>();
+        services.TryAddSingleton(new KeyboardShortcuts(CommandModifierKey.Control));
+        services.TryAddSingleton<IClipboardSupportInfo, UnknownClipboardSupportInfo>();
+        services.TryAddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
+        services.TryAddSingleton<IThemeService, AvaloniaThemeService>();
+        services.TryAddSingleton<IFileSaveDialog, AvaloniaFileSaveDialog>();
+        services.AddSingleton(sp => JsonSettingsService.ForPaths(
+            sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<PrivateFileSystem>()));
+        services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<JsonSettingsService>());
+        services.AddSingleton<IClipboardSettings>(sp => sp.GetRequiredService<ISettingsService>());
+        services.AddSingleton<AutoLockService>();
+        services.AddSingleton<IVaultLocker>(sp => sp.GetRequiredService<AutoLockService>());
+        services.AddSingleton<GoogleSignOutService>();
+        services.AddTransient<SettingsViewModel>();
         return services;
     }
 

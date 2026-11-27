@@ -10,6 +10,9 @@ public sealed partial class VaultPlaceholderViewModel(INavigationService navigat
     public int EntryCount => session.Current?.Data.Entries.Count ?? 0;
 
     [RelayCommand]
+    private void OpenSettings() => navigation.NavigateTo<SettingsViewModel>();
+
+    [RelayCommand]
     private void Lock()
     {
         session.Lock();

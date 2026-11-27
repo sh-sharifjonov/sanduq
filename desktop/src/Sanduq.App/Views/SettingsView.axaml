@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <!-- Настройки (UI.md §2, экран 7): безопасность, аккаунт, внешний вид, экспорт, что поддерживается. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.ok">
+      <Setter Property="Foreground" Value="{DynamicResource OkBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="panel">
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+        <Button x:Name="BackButton" Content="{x:Static res:Strings.Back}" Command="{Binding BackCommand}" />
+        <TextBlock Grid.Column="1" Classes="title" Margin="16,0,0,0" VerticalAlignment="Center"
+                   Text="{x:Static res:Strings.SettingsTitle}" />
+      </Grid>
+      <ScrollViewer>
+        <StackPanel Spacing="20" MaxWidth="560" HorizontalAlignment="Left">
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{x:Static res:Strings.SettingsSecurity}" />
+            <Grid ColumnDefinitions="*,160" RowDefinitions="Auto,Auto" RowSpacing="8">
+              <TextBlock VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsIdleLock}" />
+              <NumericUpDown x:Name="IdleLockBox" Grid.Column="1" Increment="1" FormatString="0"
+                             Minimum="{Binding MinIdleLockMinutes}" Maximum="{Binding MaxIdleLockMinutes}"
+                             Value="{Binding IdleLockMinutes}" />
+              <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsClipboardClear}" />
+              <NumericUpDown x:Name="ClipboardBox" Grid.Row="1" Grid.Column="1" Increment="5" FormatString="0"
+                             Minimum="{Binding MinClipboardClearSeconds}" Maximum="{Binding MaxClipboardClearSeconds}"
+                             Value="{Binding ClipboardClearSeconds}" />
+            </Grid>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static res:Strings.SettingsIdleLockHint}" />
+            <TextBlock Classes="error" Text="{Binding SettingsError}"
+                       IsVisible="{Binding SettingsError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{x:Static res:Strings.SettingsChangePassword}" />
+            <TextBox x:Name="OldPasswordBox" Classes="revealPasswordButton" PasswordChar="•"
+                     Watermark="{x:Static res:Strings.CurrentPassword}"
+                     Text="{Binding OldPassword}" IsEnabled="{Binding !IsChangingPassword}" />
+            <TextBox x:Name="NewPasswordBox" Classes="revealPasswordButton" PasswordChar="•"
+                     Watermark="{x:Static res:Strings.NewPassword}"
+                     Text="{Binding NewPassword}" IsEnabled="{Binding !IsChangingPassword}" />
+            <TextBox x:Name="ConfirmNewPasswordBox" Classes="revealPasswordButton" PasswordChar="•"
+                     Watermark="{x:Static res:Strings.ConfirmNewPassword}"
+                     Text="{Binding ConfirmNewPassword}" IsEnabled="{Binding !IsChangingPassword}">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding ChangePasswordCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <TextBlock Classes="error" TextWrapping="Wrap" Text="{Binding PasswordError}"
+                       IsVisible="{Binding PasswordError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding PasswordMessage}"
+                       IsVisible="{Binding PasswordMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsChangingPassword}" />
+            <TextBlock Classes="muted" Text="{x:Static res:Strings.ChangePasswordBusy}" IsVisible="{Binding IsChangingPassword}" />
+            <Button x:Name="ChangePasswordButton" Classes="accent" Content="{x:Static res:Strings.ChangePasswordButton}"
+                    Command="{Binding ChangePasswordCommand}" />
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{x:Static res:Strings.SettingsAccount}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static res:Strings.SignOutHint}" />
+            <Button x:Name="SignOutButton" Content="{x:Static res:Strings.SignOutButton}" Command="{Binding SignOutCommand}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding AccountMessage}"
+                       IsVisible="{Binding AccountMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{x:Static res:Strings.SettingsAppearance}" />
+            <Grid ColumnDefinitions="*,160">
+              <TextBlock VerticalAlignment="Center" Text="{x:Static res:Strings.SettingsTheme}" />
+              <ComboBox x:Name="ThemeBox" Grid.Column="1" HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ThemeOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{x:Static res:Strings.SettingsExport}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static res:Strings.ExportHint}" />
+            <Button x:Name="ExportButton" Content="{x:Static res:Strings.ExportButton}" Command="{Binding ExportCommand}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding ExportMessage}"
+                       IsVisible="{Binding ExportMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{x:Static res:Strings.SettingsSupport}" />
+            <ItemsControl x:Name="SupportList" ItemsSource="{Binding SupportItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SupportItem">
+                  <Grid ColumnDefinitions="*,*" Margin="0,4">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Margin="12,0,0,0" TextWrapping="Wrap" Text="{Binding Status}"
+                               Classes.ok="{Binding Supported}" Classes.muted="{Binding !Supported}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

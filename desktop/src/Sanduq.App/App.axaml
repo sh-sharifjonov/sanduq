@@ -11,6 +11,7 @@
     <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
     <DataTemplate DataType="vm:UnlockViewModel"><views:UnlockView /></DataTemplate>
     <DataTemplate DataType="vm:VaultPlaceholderViewModel"><views:VaultPlaceholderView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>

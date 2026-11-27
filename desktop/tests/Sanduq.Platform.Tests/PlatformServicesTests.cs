@@ -27,6 +27,10 @@ public class PlatformServicesTests
         // M3: монитор блокировки по ОС; подробно — SessionLockMonitorTests.
         Assert.Equal(services.SessionLockMonitor is not UnsupportedSessionLockMonitor, services.SessionLockMonitor.IsSupported);
 
+        // Ctrl+L / Cmd+L (UI.md, «Горячие клавиши»): Cmd — только на macOS.
+        Assert.Equal(OperatingSystem.IsMacOS() ? CommandModifierKey.Meta : CommandModifierKey.Control,
+            services.CommandModifier);
+
         if (OperatingSystem.IsWindows())
         {
             Assert.IsType<DpapiSecretStore>(services.SecretStore);
