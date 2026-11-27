@@ -27,6 +27,29 @@ public sealed record VaultEntry
 
     public override int GetHashCode() => HashCode.Combine(Id, Title, UpdatedAt, Deleted, FolderId);
 
+    /// <summary>
+    /// ToString() не раскрывает секреты (SECURITY.md): <see cref="Password"/> и <see cref="Notes"/> всегда
+    /// выводятся маской <see cref="SecretMask"/> — ни значения, ни длины, ни пустоты. Попадает в логи, исключения, сообщения xUnit, отладчик.
+    /// </summary>
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("Id = ").Append(Id)
+            .Append(", Title = ").Append(Title)
+            .Append(", Username = ").Append(Username)
+            .Append(", Password = ").Append(Mask(Password))
+            .Append(", Url = ").Append(Url)
+            .Append(", FolderId = ").Append(FolderId)
+            .Append(", Notes = ").Append(Mask(Notes))
+            .Append(", Tags = [").Append(string.Join(", ", Tags ?? [])).Append(']')
+            .Append(", CreatedAt = ").Append(CreatedAt)
+            .Append(", UpdatedAt = ").Append(UpdatedAt)
+            .Append(", Deleted = ").Append(Deleted);
+        return true;
+    }
+
+    internal const string SecretMask = "***";
+    private static string Mask(string? _) => SecretMask;
+
     /// <summary>Ключ для разрешения ничьей при слиянии (раздел 5, п. 4).</summary>
     internal string TieBreakKey => string.Join('\u0000', Title, Username, Password, Url, Notes, FolderId);
 

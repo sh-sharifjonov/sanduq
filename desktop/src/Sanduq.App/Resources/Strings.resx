@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>Sanduq</value></data>
+  <data name="WelcomeTitle" xml:space="preserve"><value>Добро пожаловать в Sanduq</value></data>
+  <data name="WelcomeSubtitle" xml:space="preserve"><value>Личный менеджер паролей. Данные шифруются на этом устройстве, мастер-пароль никуда не отправляется.</value></data>
+  <data name="WelcomeCreate" xml:space="preserve"><value>Создать новое хранилище</value></data>
+  <data name="WelcomeGoogle" xml:space="preserve"><value>Войти через Google</value></data>
+  <data name="WelcomeGoogleUnavailable" xml:space="preserve"><value>Вход через Google появится вместе с синхронизацией. Пока можно создать хранилище на этом компьютере.</value></data>
+  <data name="CreateTitle" xml:space="preserve"><value>Новое хранилище</value></data>
+  <data name="CreateSubtitle" xml:space="preserve"><value>Придумайте мастер-пароль. Им шифруется всё хранилище.</value></data>
+  <data name="MasterPassword" xml:space="preserve"><value>Мастер-пароль</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>Повторите пароль</value></data>
+  <data name="CreateAcknowledge" xml:space="preserve"><value>Я понимаю, что мастер-пароль нельзя восстановить</value></data>
+  <data name="CreateWarning" xml:space="preserve"><value>Если вы забудете мастер-пароль, данные не сможет восстановить никто — ни вы, ни разработчик.</value></data>
+  <data name="CreateButton" xml:space="preserve"><value>Создать хранилище</value></data>
+  <data name="CreateBusy" xml:space="preserve"><value>Создаём хранилище…</value></data>
+  <data name="Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="ErrorPasswordTooShort" xml:space="preserve"><value>Мастер-пароль должен быть не короче {0} символов.</value></data>
+  <data name="ErrorPasswordsMismatch" xml:space="preserve"><value>Пароли не совпадают.</value></data>
+  <data name="ErrorAcknowledgeRequired" xml:space="preserve"><value>Подтвердите, что понимаете: мастер-пароль нельзя восстановить.</value></data>
+  <data name="ErrorVaultAlreadyExists" xml:space="preserve"><value>На этом компьютере уже есть хранилище.</value></data>
+  <data name="ErrorSaveFailed" xml:space="preserve"><value>Не удалось сохранить хранилище на диск.</value></data>
+  <data name="StrengthWeak" xml:space="preserve"><value>Слабый</value></data>
+  <data name="StrengthMedium" xml:space="preserve"><value>Средний</value></data>
+  <data name="StrengthStrong" xml:space="preserve"><value>Надёжный</value></data>
+  <data name="UnlockTitle" xml:space="preserve"><value>Хранилище заблокировано</value></data>
+  <data name="UnlockSubtitle" xml:space="preserve"><value>Введите мастер-пароль, чтобы открыть хранилище.</value></data>
+  <data name="UnlockButton" xml:space="preserve"><value>Открыть</value></data>
+  <data name="UnlockBusy" xml:space="preserve"><value>Проверяем пароль…</value></data>
+  <data name="ErrorWrongPassword" xml:space="preserve"><value>Неверный пароль</value></data>
+  <data name="ErrorVaultUnreadable" xml:space="preserve"><value>Не удалось открыть файл хранилища.</value></data>
+  <data name="ErrorVaultMissing" xml:space="preserve"><value>Файл хранилища не найден.</value></data>
+  <data name="LockButton" xml:space="preserve"><value>Заблокировать</value></data>
+  <data name="AllEntries" xml:space="preserve"><value>Все записи</value></data>
+  <data name="SearchResultsTitle" xml:space="preserve"><value>Результаты поиска</value></data>
+  <data name="SearchWatermark" xml:space="preserve"><value>Поиск…  Ctrl+F</value></data>
+  <data name="FoldersHeader" xml:space="preserve"><value>Папки</value></data>
+  <data name="TagsHeader" xml:space="preserve"><value>Теги</value></data>
+  <data name="TagsMore" xml:space="preserve"><value>ещё</value></data>
+  <data name="TagsLess" xml:space="preserve"><value>свернуть</value></data>
+  <data name="ClearTags" xml:space="preserve"><value>Сбросить теги</value></data>
+  <data name="NewFolderTooltip" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="NewFolderName" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="MenuNewSubfolder" xml:space="preserve"><value>Новая подпапка</value></data>
+  <data name="MenuRename" xml:space="preserve"><value>Переименовать (F2)</value></data>
+  <data name="MenuMoveTo" xml:space="preserve"><value>Переместить в…</value></data>
+  <data name="MenuDelete" xml:space="preserve"><value>Удалить…</value></data>
+  <data name="FieldLogin" xml:space="preserve"><value>Логин</value></data>
+  <data name="FieldPassword" xml:space="preserve"><value>Пароль</value></data>
+  <data name="FieldUrl" xml:space="preserve"><value>URL</value></data>
+  <data name="FieldTags" xml:space="preserve"><value>Теги</value></data>
+  <data name="FieldNotes" xml:space="preserve"><value>Заметки</value></data>
+  <data name="FieldUpdated" xml:space="preserve"><value>Изменено</value></data>
+  <data name="ShowPassword" xml:space="preserve"><value>Показать</value></data>
+  <data name="HidePassword" xml:space="preserve"><value>Скрыть</value></data>
+  <data name="Copy" xml:space="preserve"><value>Копировать</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Move" xml:space="preserve"><value>Переместить</value></data>
+  <data name="EmptyList" xml:space="preserve"><value>Здесь пока нет записей.</value></data>
+  <data name="NoSelection" xml:space="preserve"><value>Выберите запись, чтобы увидеть подробности.</value></data>
+  <data name="DeleteFolderTitle" xml:space="preserve"><value>Удаление папки</value></data>
+  <data name="DeleteFolderQuestion" xml:space="preserve"><value>Удалить папку «{0}»?</value></data>
+  <data name="DeleteFolderEmpty" xml:space="preserve"><value>Папка пуста.</value></data>
+  <data name="DeleteFolderMovesOne" xml:space="preserve"><value>{0} переместится в «{1}».</value></data>
+  <data name="DeleteFolderMovesMany" xml:space="preserve"><value>{0} переместятся в «{1}».</value></data>
+  <data name="DeleteFolderMovesOneRoot" xml:space="preserve"><value>{0} переместится в корень хранилища.</value></data>
+  <data name="DeleteFolderMovesManyRoot" xml:space="preserve"><value>{0} переместятся в корень хранилища.</value></data>
+  <data name="DeleteFolderNote" xml:space="preserve"><value>Записи никогда не удаляются вместе с папкой.</value></data>
+  <data name="AndJoin" xml:space="preserve"><value>{0} и {1}</value></data>
+  <data name="PluralEntries" xml:space="preserve"><value>{0} запись|{0} записи|{0} записей</value></data>
+  <data name="PluralSubfolders" xml:space="preserve"><value>{0} подпапка|{0} подпапки|{0} подпапок</value></data>
+  <data name="MoveFolderTitle" xml:space="preserve"><value>Переместить папку «{0}» в…</value></data>
+  <data name="MoveEntryTitle" xml:space="preserve"><value>Переместить «{0}» в…</value></data>
+  <data name="RootFolderName" xml:space="preserve"><value>Корень хранилища</value></data>
+  <data name="ErrorMoveIntoDescendant" xml:space="preserve"><value>Нельзя переместить папку в неё саму или в её подпапку.</value></data>
+  <data name="ErrorFolderTooDeep" xml:space="preserve"><value>Папки можно вкладывать не глубже {0} уровней.</value></data>
+  <data name="ErrorFolderName" xml:space="preserve"><value>Имя папки — от 1 до {0} символов, без «/».</value></data>
+  <data name="ErrorFolderNotFound" xml:space="preserve"><value>Папка или запись не найдена — возможно, её удалили на другом устройстве.</value></data>
+  <data name="ToastCopiedPassword" xml:space="preserve"><value>Пароль скопирован</value></data>
+  <data name="ToastCopiedLogin" xml:space="preserve"><value>Логин скопирован</value></data>
+  <data name="ToastCopiedValue" xml:space="preserve"><value>Скопировано</value></data>
+  <data name="ToastClearsIn" xml:space="preserve"><value>очистится через {0} с</value></data>
+  <data name="ToastCopyFailed" xml:space="preserve"><value>Не удалось скопировать: буфер обмена недоступен</value></data>
+  <data name="ClipboardSupportWindows" xml:space="preserve"><value>Скопированное не попадает в журнал буфера обмена (Win+V) и облачный буфер; буфер очищается по таймеру.</value></data>
+  <data name="ClipboardSupportMacOS" xml:space="preserve"><value>Скопированное помечено как скрытое (org.nspasteboard.ConcealedType): менеджеры буфера, которые знают эту метку, его не сохраняют; буфер очищается по таймеру.</value></data>
+  <data name="ClipboardSupportKde" xml:space="preserve"><value>Скопированное помечено как пароль (x-kde-passwordManagerHint): Klipper и совместимые менеджеры его не сохраняют, другие менеджеры истории могут сохранить; буфер очищается по таймеру.</value></data>
+  <data name="ClipboardSupportFallback" xml:space="preserve"><value>Метку «секрет» поставить не удалось: копируется только текст, менеджеры истории буфера могут его сохранить; буфер очищается по таймеру.</value></data>
+  <data name="SettingsButton" xml:space="preserve"><value>Настройки</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Настройки</value></data>
+  <data name="SettingsSecurity" xml:space="preserve"><value>Безопасность</value></data>
+  <data name="SettingsIdleLock" xml:space="preserve"><value>Автоблокировка без действий, мин</value></data>
+  <data name="SettingsIdleLockHint" xml:space="preserve"><value>Хранилище блокируется, если в окне не было ввода. Также — при блокировке экрана и сне, Ctrl+L (Cmd+L на macOS).</value></data>
+  <data name="SettingsClipboardClear" xml:space="preserve"><value>Очистка буфера обмена, с</value></data>
+  <data name="SettingsAppearance" xml:space="preserve"><value>Внешний вид</value></data>
+  <data name="SettingsTheme" xml:space="preserve"><value>Тема</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Системная</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Светлая</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="SettingsChangePassword" xml:space="preserve"><value>Смена мастер-пароля</value></data>
+  <data name="CurrentPassword" xml:space="preserve"><value>Текущий мастер-пароль</value></data>
+  <data name="NewPassword" xml:space="preserve"><value>Новый мастер-пароль</value></data>
+  <data name="ConfirmNewPassword" xml:space="preserve"><value>Повторите новый пароль</value></data>
+  <data name="ChangePasswordButton" xml:space="preserve"><value>Сменить пароль</value></data>
+  <data name="ChangePasswordBusy" xml:space="preserve"><value>Меняем пароль…</value></data>
+  <data name="PasswordChanged" xml:space="preserve"><value>Мастер-пароль изменён. На других устройствах введите новый пароль после синхронизации.</value></data>
+  <data name="ErrorCurrentPasswordRequired" xml:space="preserve"><value>Введите текущий мастер-пароль.</value></data>
+  <data name="ErrorWrongCurrentPassword" xml:space="preserve"><value>Неверный текущий пароль</value></data>
+  <data name="ErrorVaultLocked" xml:space="preserve"><value>Хранилище заблокировано.</value></data>
+  <data name="SettingsAccount" xml:space="preserve"><value>Аккаунт Google</value></data>
+  <data name="SignOutButton" xml:space="preserve"><value>Выйти из Google</value></data>
+  <data name="SignOutHint" xml:space="preserve"><value>Токен входа удаляется с этого устройства. Локальное хранилище остаётся.</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>Вы вышли из Google на этом устройстве.</value></data>
+  <data name="ErrorSignOutFailed" xml:space="preserve"><value>Не удалось удалить токен входа.</value></data>
+  <data name="SettingsExport" xml:space="preserve"><value>Экспорт</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Экспортировать .sanduq</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>Копия зашифрованного файла хранилища. Открывается тем же мастер-паролем.</value></data>
+  <data name="ExportDone" xml:space="preserve"><value>Файл сохранён.</value></data>
+  <data name="ErrorExportFailed" xml:space="preserve"><value>Не удалось сохранить файл.</value></data>
+  <data name="ErrorSettingsSaveFailed" xml:space="preserve"><value>Не удалось сохранить настройки.</value></data>
+  <data name="SettingsSupport" xml:space="preserve"><value>Что поддерживается на этом устройстве</value></data>
+  <data name="SupportSecretStore" xml:space="preserve"><value>Хранение входа в Google</value></data>
+  <data name="SupportSecretStoreOs" xml:space="preserve"><value>Системное хранилище секретов</value></data>
+  <data name="SupportSecretStoreFallback" xml:space="preserve"><value>Запасной вариант: токен зашифрован ключом хранилища, синхронизация — только при открытом хранилище</value></data>
+  <data name="SupportSessionLock" xml:space="preserve"><value>Блокировка при блокировке экрана и сне</value></data>
+  <data name="SupportClipboard" xml:space="preserve"><value>Защита буфера обмена от истории</value></data>
+  <data name="SupportYes" xml:space="preserve"><value>Поддерживается</value></data>
+  <data name="SupportNo" xml:space="preserve"><value>Недоступно</value></data>
+  <data name="NewEntryTooltip" xml:space="preserve"><value>Новая запись (Ctrl+N)</value></data>
+  <data name="EditEntryTooltip" xml:space="preserve"><value>Изменить (Ctrl+E)</value></data>
+  <data name="DeleteEntryTooltip" xml:space="preserve"><value>Удалить запись</value></data>
+  <data name="EditorTitleNew" xml:space="preserve"><value>Новая запись</value></data>
+  <data name="EditorTitleEdit" xml:space="preserve"><value>Правка записи</value></data>
+  <data name="FieldTitle" xml:space="preserve"><value>Название</value></data>
+  <data name="FieldFolder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="GeneratorTooltip" xml:space="preserve"><value>Генератор паролей</value></data>
+  <data name="TagInputWatermark" xml:space="preserve"><value>Добавить тег и нажать Enter</value></data>
+  <data name="RemoveTag" xml:space="preserve"><value>Убрать тег</value></data>
+  <data name="GenLength" xml:space="preserve"><value>Длина</value></data>
+  <data name="GenLower" xml:space="preserve"><value>a–z</value></data>
+  <data name="GenUpper" xml:space="preserve"><value>A–Z</value></data>
+  <data name="GenDigits" xml:space="preserve"><value>0–9</value></data>
+  <data name="GenSymbols" xml:space="preserve"><value>!@#$</value></data>
+  <data name="GenExcludeSimilar" xml:space="preserve"><value>Исключить похожие (Il1O0)</value></data>
+  <data name="GenRegenerate" xml:space="preserve"><value>Сгенерировать заново</value></data>
+  <data name="GenUse" xml:space="preserve"><value>Использовать</value></data>
+  <data name="GenEntropy" xml:space="preserve"><value>Энтропия ≈ {0} бит · {1}</value></data>
+  <data name="GenNoSets" xml:space="preserve"><value>Выберите хотя бы один набор символов.</value></data>
+  <data name="ErrorTitleRequired" xml:space="preserve"><value>Введите название записи.</value></data>
+  <data name="ErrorTagTooLong" xml:space="preserve"><value>Тег не может быть длиннее {0} символов.</value></data>
+  <data name="ErrorEditorFolderNotFound" xml:space="preserve"><value>Выбранная папка не найдена — возможно, её удалили на другом устройстве. Выберите другую.</value></data>
+  <data name="ErrorEntryGone" xml:space="preserve"><value>Запись не найдена — возможно, её удалили на другом устройстве.</value></data>
+  <data name="ErrorEntryInvalid" xml:space="preserve"><value>Не удалось сохранить запись: проверьте значения полей.</value></data>
+  <data name="DeleteEntryTitle" xml:space="preserve"><value>Удалить запись</value></data>
+  <data name="DeleteEntryQuestion" xml:space="preserve"><value>Удалить «{0}»? Это действие синхронизируется на все устройства.</value></data>
+</root>

@@ -1,0 +1,38 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:views="using:Sanduq.App.Views"
+             x:Class="Sanduq.App.App"
+             RequestedThemeVariant="Default">
+  <!-- RequestedThemeVariant="Default" — тема по системе (UI.md §1). -->
+
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:WelcomeViewModel"><views:WelcomeView /></DataTemplate>
+    <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
+    <DataTemplate DataType="vm:UnlockViewModel"><views:UnlockView /></DataTemplate>
+    <DataTemplate DataType="vm:VaultViewModel"><views:VaultView /></DataTemplate>
+    <DataTemplate DataType="vm:ToastViewModel"><views:ToastView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:OpenRemoteViewModel"><views:OpenRemoteView /></DataTemplate>
+    <DataTemplate DataType="vm:StatusBarViewModel"><views:StatusBarView /></DataTemplate>
+    <DataTemplate DataType="vm:SyncPasswordDialogViewModel"><views:SyncPasswordDialogView /></DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Sanduq/Themes/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#0F766E" RegionColor="#FFFFFF" ErrorText="#DC2626" />
+        <ColorPaletteResources x:Key="Dark" Accent="#2DD4BF" RegionColor="#0F1515" ErrorText="#F87171" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://Sanduq/Themes/Styles.axaml" />
+  </Application.Styles>
+</Application>

@@ -21,31 +21,32 @@
   тесты на каждое правило §4.1. После — снять «Статус папок» в шапке `VAULT_FORMAT.md`
 - [x] `Vault.TryMergeFrom(json)` → `MergeOutcome` (без пароля, если kdf+key совпадают) — C# и TS, тесты (`ARCHITECTURE.md` §2)
 - [x] Генератор паролей (`SECURITY.md` §5) — C# и TS, тесты на распределение и гарантию наборов
-- [ ] `VaultEntry.ToString()` / `PrintMembers` не выводит пароль и заметки
-- [ ] Поиск: `VaultData.Search(query)` (регистронезависимо: title, username, url, tags) — C# и TS
-- [ ] Векторы: добавить файл с паролем, сменённым через `ChangePassword`, и с пустым хранилищем
+- [x] `VaultEntry.ToString()` / `PrintMembers` не выводит пароль и заметки
+- [x] Поиск: `VaultData.Search(query)` (регистронезависимо: title, username, url, tags) — C# и TS
+- [x] Векторы: добавить файл с паролем, сменённым через `ChangePassword`, и с пустым хранилищем
 
 ## M2 — Desktop: платформа и синхронизация
-- [ ] `Sanduq.Platform` + `Sanduq.Platform.Tests`: интерфейсы из `ARCHITECTURE.md` §2.2, `PlatformServices.Create()`
-- [ ] `IAppPaths` для Windows / macOS / Linux (XDG), права `0700`/`0600` на Unix
-- [ ] `ISecretStore`: DPAPI (Windows), Keychain (macOS), Secret Service (Linux), запасной вариант на vault key
-- [ ] Проект `Sanduq.Sync` + `Sanduq.Sync.Tests`, интерфейсы из `ARCHITECTURE.md` §2
-- [ ] `FileLocalVaultStore` (атомарная запись tmp → rename; на всех трёх ОС)
-- [ ] `SyncEngine` строго по `SYNC.md` + все 9 обязательных тестов на `FakeRemoteStorage`
-- [ ] `GoogleDriveRemote` (Drive v3, appDataFolder) + обработка ошибок из `SYNC.md`
-- [ ] `SecretStoreDataStore : IDataStore` для токена Google поверх `ISecretStore`
+- [x] `Sanduq.Platform` + `Sanduq.Platform.Tests`: интерфейсы из `ARCHITECTURE.md` §2.2, `PlatformServices.Create()`
+- [x] `IAppPaths` для Windows / macOS / Linux (XDG), права `0700`/`0600` на Unix
+- [x] `ISecretStore`: DPAPI (Windows), Keychain (macOS), Secret Service (Linux), запасной вариант на vault key
+- [x] Проект `Sanduq.Sync` + `Sanduq.Sync.Tests`, интерфейсы из `ARCHITECTURE.md` §2
+- [x] `FileLocalVaultStore` (атомарная запись tmp → rename; на всех трёх ОС)
+- [x] `SyncEngine` строго по `SYNC.md` + все 9 обязательных тестов на `FakeRemoteStorage`
+- [x] `GoogleDriveRemote` (Drive v3, appDataFolder) + обработка ошибок из `SYNC.md`
+- [x] `SecretStoreDataStore : IDataStore` для токена Google поверх `ISecretStore`
 - [ ] Консольная утилита `tools/Sanduq.Cli` (`login`, `init`, `list`, `add`, `sync`) — ручная проверка с реальным Drive на Windows, macOS и Linux
+  - код и автотесты готовы; осталась ручная проверка по `desktop/tools/Sanduq.Cli/README.md`
 
 ## M3 — Desktop: UI (`Sanduq.App`, Avalonia)
-- [ ] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
-- [ ] Welcome / создание / unlock (Argon2 в фоне)
-- [ ] Главное окно: дерево папок, теги, список, поиск, детали (`UI.md` §2)
-- [ ] Папки: создание, переименование, drag & drop, «Переместить в…», удаление с подтверждением
-- [ ] Редактор + генератор
-- [ ] `ISecureClipboard` (маркеры для Windows / macOS / KDE) + очистка, toast
-- [ ] Автоблокировка: общий таймер бездействия + `ISessionLockMonitor` для трёх ОС, `Ctrl/Cmd+L`
-- [ ] Строка статуса синхронизации + все состояния
-- [ ] Настройки: таймауты, тема, смена мастер-пароля, выход из Google, экспорт `.sanduq`, блок «что поддерживается на этом устройстве»
+- [x] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
+- [x] Welcome / создание / unlock (Argon2 в фоне)
+- [x] Главное окно: дерево папок, теги, список, поиск, детали (`UI.md` §2)
+- [x] Папки: создание, переименование, drag & drop, «Переместить в…», удаление с подтверждением
+- [x] Редактор + генератор
+- [x] `ISecureClipboard` (маркеры для Windows / macOS / KDE) + очистка, toast
+- [x] Автоблокировка: общий таймер бездействия + `ISessionLockMonitor` для трёх ОС, `Ctrl/Cmd+L`
+- [x] Строка статуса синхронизации + все состояния
+- [x] Настройки: таймауты, тема, смена мастер-пароля, выход из Google, экспорт `.sanduq`, блок «что поддерживается на этом устройстве»
 - [ ] Горячие клавиши: `Ctrl` на Windows/Linux, `Cmd` на macOS; меню приложения на macOS (`NativeMenu`)
 
 ## M4 — Mobile: основа (`mobile/app`, Android + iOS)

@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.WelcomeView"
+             x:DataType="vm:WelcomeViewModel">
+  <Border Classes="panel" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="16">
+      <TextBlock Classes="title" Text="{x:Static res:Strings.WelcomeTitle}" TextWrapping="Wrap" />
+      <TextBlock Classes="muted" Text="{x:Static res:Strings.WelcomeSubtitle}" />
+      <Button x:Name="GoogleButton" Classes="wide accent" Content="{x:Static res:Strings.WelcomeGoogle}"
+              Command="{Binding SignInWithGoogleCommand}" />
+      <Button x:Name="CreateButton" Classes="wide" Content="{x:Static res:Strings.WelcomeCreate}"
+              Command="{Binding CreateVaultCommand}" />
+      <StackPanel Spacing="8" IsVisible="{Binding IsSigningIn}">
+        <ProgressBar IsIndeterminate="True" />
+        <TextBlock Classes="muted" Text="{x:Static res:SyncStrings.SigningIn}" />
+        <Button x:Name="CancelSignInButton" Classes="wide" Content="{x:Static res:SyncStrings.Cancel}"
+                Command="{Binding CancelSignInCommand}" />
+      </StackPanel>
+      <TextBlock x:Name="InfoText" Classes="muted" Text="{Binding InfoMessage}" IsVisible="{Binding InfoMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -26,6 +26,7 @@ desktop/Sanduq.sln
   src/Sanduq.App           (M3) Avalonia UI
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
+  tools/Sanduq.Cli         (M2) консоль `sanduq`: login/init/list/add/sync — ручная проверка с Drive
 mobile/
   core/                    ядро формата на TS (sanduq.ts) + crosscheck — ГОТОВО
   app/                     (M4) Expo-приложение (Android + iOS), импортирует ../core
@@ -38,7 +39,7 @@ docs/                      дизайн
 dotnet test desktop/Sanduq.sln
 dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
 (cd mobile/core && npm ci && npm run typecheck && npm test)
-dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors/vault-from-js.json test-vectors/vault-from-js.expected.json
+dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 ```
 Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
 Полный набор проверок = то, что делает `.github/workflows/ci.yml`. Перед коммитом — всё зелёное.

@@ -1,0 +1,210 @@
+{
+  "_comment": "Общие векторы поиска (ARCHITECTURE.md §2, VaultData.Search / Vault.search). Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и mobile/core/test/search.ts (TS). Записи загружаются как из файла (с нормализацией); expect — id живых записей в каноническом порядке (createdAt, затем id). Пароль и заметки не ищутся.",
+  "entries": [
+    {
+      "id": "e1",
+      "title": "GitHub",
+      "username": "shuhrat",
+      "password": "needle-in-password",
+      "url": "https://github.com",
+      "notes": "secret-in-notes",
+      "tags": [
+        "dev",
+        "2fa"
+      ],
+      "createdAt": 1,
+      "updatedAt": 1
+    },
+    {
+      "id": "e2",
+      "title": "Банк Душанбе",
+      "username": "+992 900 00 00 00",
+      "password": "Ёжик",
+      "url": "",
+      "notes": "",
+      "tags": [
+        "финансы"
+      ],
+      "createdAt": 2,
+      "updatedAt": 2
+    },
+    {
+      "id": "e3",
+      "title": "Wi-Fi дома",
+      "username": "",
+      "password": "",
+      "url": "http://192.168.0.1",
+      "notes": "",
+      "tags": [
+        "Home"
+      ],
+      "createdAt": 3,
+      "updatedAt": 3
+    },
+    {
+      "id": "e0",
+      "title": "Café de Flore",
+      "username": "Admin@Example.com",
+      "password": "",
+      "url": "",
+      "notes": "",
+      "tags": [],
+      "createdAt": 3,
+      "updatedAt": 3
+    },
+    {
+      "id": "e4",
+      "title": "GitLab (старый)",
+      "username": "",
+      "password": "",
+      "url": "",
+      "notes": "",
+      "tags": [
+        "dev"
+      ],
+      "createdAt": 4,
+      "updatedAt": 5,
+      "deleted": true
+    },
+    {
+      "id": "e5",
+      "title": "Почта",
+      "username": "me@example.com",
+      "password": "",
+      "url": "https://mail.example.com",
+      "notes": "",
+      "tags": [
+        "😀"
+      ],
+      "createdAt": 5,
+      "updatedAt": 5
+    }
+  ],
+  "cases": [
+    {
+      "name": "empty query → all live",
+      "query": "",
+      "expect": [
+        "e1",
+        "e2",
+        "e0",
+        "e3",
+        "e5"
+      ]
+    },
+    {
+      "name": "whitespace query → all live",
+      "query": "  \t ",
+      "expect": [
+        "e1",
+        "e2",
+        "e0",
+        "e3",
+        "e5"
+      ]
+    },
+    {
+      "name": "title, case-insensitive",
+      "query": "GIT",
+      "expect": [
+        "e1"
+      ]
+    },
+    {
+      "name": "deleted entries never match",
+      "query": "gitlab",
+      "expect": []
+    },
+    {
+      "name": "cyrillic case-insensitive",
+      "query": "БАНК",
+      "expect": [
+        "e2"
+      ]
+    },
+    {
+      "name": "username",
+      "query": "admin@",
+      "expect": [
+        "e0"
+      ]
+    },
+    {
+      "name": "url",
+      "query": "192.168",
+      "expect": [
+        "e3"
+      ]
+    },
+    {
+      "name": "tag (normalized to lower case)",
+      "query": "HOME",
+      "expect": [
+        "e3"
+      ]
+    },
+    {
+      "name": "tag, cyrillic",
+      "query": "Финан",
+      "expect": [
+        "e2"
+      ]
+    },
+    {
+      "name": "several fields, canonical order",
+      "query": "example",
+      "expect": [
+        "e0",
+        "e5"
+      ]
+    },
+    {
+      "name": "substring of the middle",
+      "query": "душ",
+      "expect": [
+        "e2"
+      ]
+    },
+    {
+      "name": "query is trimmed",
+      "query": "  github  ",
+      "expect": [
+        "e1"
+      ]
+    },
+    {
+      "name": "NFD query matches NFC title",
+      "query": "Café",
+      "expect": [
+        "e0"
+      ]
+    },
+    {
+      "name": "emoji tag",
+      "query": "😀",
+      "expect": [
+        "e5"
+      ]
+    },
+    {
+      "name": "password is not searched",
+      "query": "needle",
+      "expect": []
+    },
+    {
+      "name": "notes are not searched",
+      "query": "secret-in-notes",
+      "expect": []
+    },
+    {
+      "name": "password of another entry is not searched",
+      "query": "Ёжик",
+      "expect": []
+    },
+    {
+      "name": "no match",
+      "query": "zzz",
+      "expect": []
+    }
+  ]
+}

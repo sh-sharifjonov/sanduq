@@ -1,0 +1,418 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:views="using:Sanduq.App.Views"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.VaultView"
+             x:DataType="vm:VaultViewModel">
+  <!-- Главное окно (UI.md §2): дерево папок и теги | список | детали; внизу — слот строки статуса синка. -->
+  <UserControl.Styles>
+    <Style Selector="Border.pane">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+      <Setter Property="Margin" Value="5" />
+      <Setter Property="Padding" Value="10" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.count">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="8,0,0,0" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.nav.selected">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+    <Style Selector="Button.chip">
+      <Setter Property="Background" Value="{DynamicResource SunkenBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="Button.chip.selected">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="MinWidth" Value="28" />
+    </Style>
+    <Style Selector="Border.avatar">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+    <Style Selector="Border.avatar > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.overlay">
+      <Setter Property="Background" Value="#80000000" />
+    </Style>
+    <Style Selector="Border.dialog">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+      <Setter Property="Padding" Value="24" />
+      <Setter Property="Width" Value="440" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ListBox#MoveTargets ListBoxItem" x:DataType="vm:MoveTargetViewModel">
+      <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+    </Style>
+    <Style Selector="ListBox#MoveTargets ListBoxItem:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="TreeViewItem" x:DataType="vm:FolderNodeViewModel">
+      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid>
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="5">
+      <!-- Верхняя панель: название, поиск по всему хранилищу, настройки, блокировка. -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="10,8">
+        <TextBlock Classes="title" FontSize="18" VerticalAlignment="Center" Text="{x:Static res:Strings.AppTitle}" />
+        <TextBox x:Name="SearchBox" Grid.Column="1" Width="320" Watermark="{x:Static res:Strings.SearchWatermark}"
+                 Text="{Binding SearchQuery}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <!-- 🔒 → IVaultLocker.Lock(): то же, что Ctrl/Cmd+L и автоблокировка. Порядок — как в UI.md §2: 🔒 ⚙. -->
+        <Button x:Name="NewEntryButton" Grid.Column="2" Margin="8,0,0,0" Content="＋"
+                ToolTip.Tip="{x:Static res:Strings.NewEntryTooltip}" Command="{Binding NewEntryCommand}" />
+        <Button x:Name="LockButton" Grid.Column="3" Margin="8,0,0,0" Content="{x:Static res:Strings.LockButton}"
+                ToolTip.Tip="Ctrl+L / ⌘L" Command="{Binding LockCommand}" />
+        <Button x:Name="SettingsButton" Grid.Column="4" Margin="8,0,0,0" Content="⚙"
+                ToolTip.Tip="{x:Static res:Strings.SettingsButton}" Command="{Binding OpenSettingsCommand}" />
+      </Grid>
+
+      <!-- Сообщения об ошибках операций. -->
+      <Border Grid.Row="1" Classes="warning" Margin="5,0,5,5"
+              IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="icon" Content="✕" Command="{Binding DismissMessageCommand}" />
+        </Grid>
+      </Border>
+      <Border Grid.Row="1" Classes="warning" Margin="5,0,5,5"
+              IsVisible="{Binding InfoMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="InfoText" Classes="muted" Text="{Binding InfoMessage}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="icon" Content="✕" Command="{Binding DismissMessageCommand}" />
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="2" ColumnDefinitions="260,*,360">
+        <!-- Левая колонка: «Все записи», дерево папок, теги. -->
+        <Border Classes="pane" Grid.Column="0">
+          <DockPanel x:Name="FolderPane" DragDrop.AllowDrop="True">
+            <Button x:Name="AllEntriesButton" DockPanel.Dock="Top" Classes="nav"
+                    Classes.selected="{Binding IsAllEntriesSelected}" Command="{Binding SelectAllEntriesCommand}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{x:Static res:Strings.AllEntries}" />
+                <TextBlock Grid.Column="1" Classes="count" Text="{Binding AllEntriesCount}" />
+              </Grid>
+            </Button>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,10,0,2">
+              <TextBlock Classes="section" Text="{x:Static res:Strings.FoldersHeader}" />
+              <Button x:Name="NewFolderButton" Grid.Column="1" Classes="icon" Content="+"
+                      ToolTip.Tip="{x:Static res:Strings.NewFolderTooltip}"
+                      Command="{Binding NewFolderCommand}" CommandParameter="{x:Null}" />
+            </Grid>
+
+            <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,8,0,0" IsVisible="{Binding HasTags}">
+              <Grid ColumnDefinitions="*,Auto" Margin="8,0,0,2">
+                <TextBlock Classes="section" Text="{x:Static res:Strings.TagsHeader}" />
+                <Button Grid.Column="1" Classes="icon" Content="✕" ToolTip.Tip="{x:Static res:Strings.ClearTags}"
+                        Command="{Binding ClearTagsCommand}" />
+              </Grid>
+              <ItemsControl x:Name="TagChips" ItemsSource="{Binding VisibleTags}" Margin="6,0,0,0">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TagChipViewModel">
+                    <Button Classes="chip" Classes.selected="{Binding IsSelected}" Content="{Binding Label}"
+                            ToolTip.Tip="{Binding Count}"
+                            Command="{Binding Owner.ToggleTagCommand}" CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="link" Margin="8,0,0,0" Content="{Binding MoreTagsLabel}" IsVisible="{Binding HasMoreTags}"
+                      Command="{Binding ToggleMoreTagsCommand}" />
+            </StackPanel>
+
+            <TreeView x:Name="FolderTree" ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}">
+              <TreeView.KeyBindings>
+                <KeyBinding Gesture="F2" Command="{Binding BeginRenameCommand}" CommandParameter="{x:Null}" />
+                <KeyBinding Gesture="Delete" Command="{Binding RequestDeleteFolderCommand}" CommandParameter="{x:Null}" />
+              </TreeView.KeyBindings>
+              <TreeView.ItemTemplate>
+                <TreeDataTemplate x:DataType="vm:FolderNodeViewModel" ItemsSource="{Binding Children}">
+                  <Grid ColumnDefinitions="*,Auto" Background="Transparent">
+                    <Grid.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="{x:Static res:Strings.MenuNewSubfolder}"
+                                  Command="{Binding Owner.NewFolderCommand}" CommandParameter="{Binding}" />
+                        <MenuItem Header="{x:Static res:Strings.MenuRename}"
+                                  Command="{Binding Owner.BeginRenameCommand}" CommandParameter="{Binding}" />
+                        <MenuItem Header="{x:Static res:Strings.MenuMoveTo}"
+                                  Command="{Binding Owner.RequestMoveFolderCommand}" CommandParameter="{Binding}" />
+                        <Separator />
+                        <MenuItem Header="{x:Static res:Strings.MenuDelete}"
+                                  Command="{Binding Owner.RequestDeleteFolderCommand}" CommandParameter="{Binding}" />
+                      </ContextMenu>
+                    </Grid.ContextMenu>
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding !IsEditing}" />
+                    <TextBox Classes="rename" Text="{Binding EditName}" IsVisible="{Binding IsEditing}" MinWidth="120"
+                             views:FocusBehavior.FocusWhenVisible="True">
+                      <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding Owner.CommitRenameCommand}" CommandParameter="{Binding}" />
+                        <KeyBinding Gesture="Escape" Command="{Binding Owner.CancelRenameCommand}" CommandParameter="{Binding}" />
+                      </TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBlock Grid.Column="1" Classes="count" Text="{Binding TotalEntryCount}" />
+                  </Grid>
+                </TreeDataTemplate>
+              </TreeView.ItemTemplate>
+            </TreeView>
+          </DockPanel>
+        </Border>
+
+        <!-- Центр: записи текущей папки с подпапками или результаты поиска. -->
+        <Border Classes="pane" Grid.Column="1">
+          <DockPanel>
+            <TextBlock x:Name="ListTitle" DockPanel.Dock="Top" Classes="section" Margin="8,2,0,8" Text="{Binding ListTitle}" />
+            <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="8" Text="{x:Static res:Strings.EmptyList}"
+                       IsVisible="{Binding IsListEmpty}" />
+            <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
+                     Background="Transparent">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:EntryItemViewModel">
+                  <Grid ColumnDefinitions="Auto,*" Background="Transparent">
+                    <Grid.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="{x:Static res:Strings.MenuMoveTo}"
+                                  Command="{Binding Owner.RequestMoveEntryCommand}" CommandParameter="{Binding}" />
+                      </ContextMenu>
+                    </Grid.ContextMenu>
+                    <Border Classes="avatar" VerticalAlignment="Center"><TextBlock Text="{Binding Initial}" /></Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="label" FontSize="12" Text="{Binding Username}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="label" FontSize="12" Text="{Binding FolderPath}" IsVisible="{Binding ShowFolderPath}"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
+        <!-- Справа: детали выбранной записи. -->
+        <Border Classes="pane" Grid.Column="2">
+         <Panel>
+          <ContentControl x:Name="EditorHost" Content="{Binding Editor}" IsVisible="{Binding IsEditorOpen}">
+            <ContentControl.DataTemplates>
+              <DataTemplate x:DataType="vm:EntryEditorViewModel"><views:EntryEditorView /></DataTemplate>
+            </ContentControl.DataTemplates>
+          </ContentControl>
+          <Panel IsVisible="{Binding !IsEditorOpen}">
+            <TextBlock Classes="muted" Margin="8" Text="{x:Static res:Strings.NoSelection}"
+                       IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNull}}" />
+            <ContentControl x:Name="DetailsHost" Content="{Binding Details}">
+              <ContentControl.DataTemplates>
+                <DataTemplate x:DataType="vm:EntryDetailsViewModel">
+                  <ScrollViewer>
+                    <StackPanel Spacing="10" Margin="6">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Classes="avatar" Width="40" Height="40">
+                          <TextBlock Text="{Binding Initial}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="10,0,0,0" Classes="title" FontSize="20" VerticalAlignment="Center"
+                                   Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                          <Button x:Name="EditEntryButton" Classes="icon" Content="✎" ToolTip.Tip="{x:Static res:Strings.EditEntryTooltip}"
+                                  Command="{Binding Owner.EditEntryCommand}" />
+                          <Button x:Name="DeleteEntryButton" Classes="icon" Content="🗑" ToolTip.Tip="{x:Static res:Strings.DeleteEntryTooltip}"
+                                  Command="{Binding Owner.RequestDeleteEntryCommand}" />
+                        </StackPanel>
+                      </Grid>
+                      <ItemsControl x:Name="PathSegments" ItemsSource="{Binding Path}" IsVisible="{Binding HasPath}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:PathSegmentViewModel">
+                            <StackPanel Orientation="Horizontal">
+                              <Button Classes="link" Content="{Binding Name}"
+                                      Command="{Binding Owner.OpenFolderCommand}" CommandParameter="{Binding FolderId}" />
+                              <TextBlock Classes="label" Text=" › " IsVisible="{Binding !IsLast}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+
+                      <Grid ColumnDefinitions="80,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,8,0,0">
+                        <TextBlock Grid.Row="0" Classes="label" Text="{x:Static res:Strings.FieldLogin}" IsVisible="{Binding HasUsername}" />
+                        <SelectableTextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Text="{Binding Username}"
+                                             IsVisible="{Binding HasUsername}" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Row="0" Grid.Column="2" Classes="icon" Content="⧉" ToolTip.Tip="{x:Static res:Strings.Copy}"
+                                IsVisible="{Binding HasUsername}" Command="{Binding Owner.CopyUsernameCommand}" />
+
+                        <TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:Strings.FieldPassword}" IsVisible="{Binding HasPassword}" />
+                        <TextBlock x:Name="PasswordText" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" FontFamily="monospace"
+                                   Text="{Binding PasswordDisplay}" IsVisible="{Binding HasPassword}" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" IsVisible="{Binding HasPassword}">
+                          <ToggleButton x:Name="RevealButton" Classes="icon" Content="👁" ToolTip.Tip="{x:Static res:Strings.ShowPassword}"
+                                        IsChecked="{Binding IsPasswordRevealed}" />
+                          <Button Classes="icon" Content="⧉" ToolTip.Tip="{x:Static res:Strings.Copy}"
+                                  Command="{Binding Owner.CopyPasswordCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="2" Classes="label" Text="{x:Static res:Strings.FieldUrl}" IsVisible="{Binding HasUrl}" />
+                        <SelectableTextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Text="{Binding Url}"
+                                             IsVisible="{Binding HasUrl}" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Row="2" Grid.Column="2" Classes="icon" Content="⧉" ToolTip.Tip="{x:Static res:Strings.Copy}"
+                                IsVisible="{Binding HasUrl}" Command="{Binding Owner.CopyUrlCommand}" />
+                      </Grid>
+
+                      <StackPanel IsVisible="{Binding HasTags}" Spacing="4">
+                        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldTags}" />
+                        <ItemsControl ItemsSource="{Binding Tags}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <Border Background="{DynamicResource SunkenBrush}" CornerRadius="10" Padding="8,2" Margin="0,0,6,6">
+                                <TextBlock FontSize="12" Text="{Binding}" />
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+
+                      <StackPanel IsVisible="{Binding HasNotes}" Spacing="4">
+                        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldNotes}" />
+                        <SelectableTextBlock Text="{Binding Notes}" TextWrapping="Wrap" />
+                      </StackPanel>
+
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldUpdated}" />
+                        <TextBlock Classes="label" Text="{Binding UpdatedText}" />
+                      </StackPanel>
+                      <Button HorizontalAlignment="Left" Content="{x:Static res:Strings.MenuMoveTo}"
+                              Command="{Binding Owner.RequestMoveEntryCommand}" CommandParameter="{x:Null}" />
+                    </StackPanel>
+                  </ScrollViewer>
+                </DataTemplate>
+              </ContentControl.DataTemplates>
+            </ContentControl>
+          </Panel>
+         </Panel>
+        </Border>
+      </Grid>
+
+      <!-- Слот строки статуса синхронизации (StatusBarViewModel → StatusBarView через DataTemplate). -->
+      <ContentControl x:Name="StatusBarSlot" Grid.Row="3" Content="{Binding StatusBarContent}" Margin="10,0,10,5" />
+    </Grid>
+
+    <!-- Toast копирования (ToastViewModel → ToastView): поверх экрана над строкой статуса, клики не перехватывает. -->
+    <ContentControl x:Name="ToastSlot" Content="{Binding Toast}" Margin="0,0,0,40"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+
+    <!-- Подтверждение удаления папки. -->
+    <Border x:Name="DeleteDialog" Classes="overlay"
+            IsVisible="{Binding PendingDelete, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="dialog">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" FontSize="18" Text="{x:Static res:Strings.DeleteFolderTitle}" />
+          <TextBlock x:Name="DeleteMessage" TextWrapping="Wrap" Text="{Binding PendingDelete.Message, FallbackValue={x:Null}}" />
+          <TextBlock Classes="muted" Text="{x:Static res:Strings.DeleteFolderNote}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelDeleteCommand}" IsCancel="True" />
+            <Button x:Name="ConfirmDeleteButton" Classes="accent" Content="{x:Static res:Strings.Delete}"
+                    Command="{Binding ConfirmDeleteCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Подтверждение удаления записи. -->
+    <Border x:Name="DeleteEntryDialog" Classes="overlay"
+            IsVisible="{Binding PendingEntryDelete, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="dialog">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" FontSize="18" Text="{x:Static res:Strings.DeleteEntryTitle}" />
+          <TextBlock x:Name="DeleteEntryMessage" TextWrapping="Wrap" Text="{Binding PendingEntryDelete.Message, FallbackValue={x:Null}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelDeleteEntryCommand}" IsCancel="True" />
+            <Button x:Name="ConfirmDeleteEntryButton" Classes="accent" Content="{x:Static res:Strings.Delete}"
+                    Command="{Binding ConfirmDeleteEntryCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- «Переместить в…» с деревом папок. -->
+    <Border x:Name="MoveDialogOverlay" Classes="overlay"
+            IsVisible="{Binding MoveDialog, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Border Classes="dialog" DataContext="{Binding MoveDialog}" x:DataType="vm:MoveToDialogViewModel">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" FontSize="18" TextWrapping="Wrap" Text="{Binding Title}" />
+          <ListBox x:Name="MoveTargets" ItemsSource="{Binding Targets}" SelectedItem="{Binding Selected}" MaxHeight="360">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:MoveTargetViewModel">
+                <TextBlock Margin="{Binding Indent}" Text="{Binding Name}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="{x:Static res:Strings.Cancel}"
+                    Command="{Binding $parent[views:VaultView].((vm:VaultViewModel)DataContext).CancelMoveCommand, FallbackValue={x:Null}}" />
+            <Button x:Name="ConfirmMoveButton" Classes="accent" Content="{x:Static res:Strings.Move}" IsEnabled="{Binding CanConfirm}"
+                    Command="{Binding $parent[views:VaultView].((vm:VaultViewModel)DataContext).ConfirmMoveCommand, FallbackValue={x:Null}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

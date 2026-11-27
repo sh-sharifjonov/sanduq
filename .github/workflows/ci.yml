@@ -54,5 +54,5 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Verify TS vectors in C# (TS -> C#)
-        run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors/vault-from-js.json test-vectors/vault-from-js.expected.json
+      - name: Verify all TS vectors in C# (TS -> C#)
+        run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors

@@ -1,0 +1,52 @@
+<!-- Цветовые токены UI.md §1. Имена: <токен>Brush. Тёмная rgba(...) переведены в #AARRGGBB. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="BgBrush" Color="#EDF1F0" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SunkenBrush" Color="#F3F6F6" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#E2E8E7" />
+      <SolidColorBrush x:Key="TextBrush" Color="#0E1918" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#566866" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#0F766E" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#E1F2EF" />
+      <SolidColorBrush x:Key="OkBrush" Color="#15803D" />
+      <SolidColorBrush x:Key="OkSoftBrush" Color="#E5F5EA" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+
+      <!-- Кнопка-акцент Fluent (Classes="accent") — в цветах токенов. -->
+      <SolidColorBrush x:Key="AccentButtonBackground" Color="#0F766E" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#0D655E" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#0B5550" />
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="BgBrush" Color="#070B0B" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#0F1515" />
+      <SolidColorBrush x:Key="SunkenBrush" Color="#161E1E" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#12FFFFFF" />
+      <SolidColorBrush x:Key="TextBrush" Color="#ECF3F2" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#8EA29F" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#2DD4BF" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="#04201C" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#212DD4BF" />
+      <SolidColorBrush x:Key="OkBrush" Color="#4ADE80" />
+      <SolidColorBrush x:Key="OkSoftBrush" Color="#1F4ADE80" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
+
+      <SolidColorBrush x:Key="AccentButtonBackground" Color="#2DD4BF" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#14B8A6" />
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#04201C" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#04201C" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#04201C" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <CornerRadius x:Key="PanelCornerRadius">16</CornerRadius>
+  <Thickness x:Key="PanelMargin">10</Thickness>
+</ResourceDictionary>

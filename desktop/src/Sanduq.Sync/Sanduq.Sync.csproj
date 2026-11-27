@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Sanduq.Sync</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Core + Google.Apis (ARCHITECTURE.md §2). Не Platform: каталог, хук прав и IDataStore передаёт App/Cli. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Sanduq.Core\Sanduq.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Apis.Drive.v3" Version="1.78.0.4327" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.78.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sanduq.Sync.Tests" />
+  </ItemGroup>
+
+</Project>
