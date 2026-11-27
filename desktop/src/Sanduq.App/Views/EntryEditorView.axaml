@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:views="using:Sanduq.App.Views"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.EntryEditorView"
+             x:DataType="vm:EntryEditorViewModel">
+  <!-- Редактор записи (UI.md §2, п. 5) в правой панели; генератор — popover у поля пароля. -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="6,8,6,0">
+      <Button x:Name="CancelEditButton" Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+      <Button x:Name="SaveEditButton" Classes="accent" Content="{x:Static res:Strings.Save}" Command="{Binding SaveCommand}"
+              ToolTip.Tip="Ctrl+S / ⌘S" />
+    </StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="8" Margin="6">
+        <TextBlock Classes="title" FontSize="18" Text="{Binding Header}" />
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldTitle}" />
+        <TextBox x:Name="TitleBox" Text="{Binding Title}" MaxLength="200" views:FocusBehavior.FocusWhenVisible="True" />
+        <TextBlock x:Name="TitleErrorText" Classes="error" Text="{Binding TitleError}"
+                   IsVisible="{Binding TitleError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldFolder}" />
+        <ComboBox x:Name="FolderBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Folders}"
+                  SelectedItem="{Binding SelectedFolder}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:EditorFolderChoice">
+              <TextBlock Margin="{Binding Indent}" Text="{Binding Name}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldLogin}" />
+        <TextBox x:Name="UsernameBox" Text="{Binding Username}" />
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldPassword}" />
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="{Binding PasswordRevealChar}"
+                   FontFamily="monospace" />
+          <ToggleButton x:Name="EditorRevealButton" Grid.Column="1" Classes="icon" Content="👁" Margin="4,0,0,0"
+                        ToolTip.Tip="{Binding RevealTooltip}" IsChecked="{Binding IsPasswordVisible}" />
+          <Button x:Name="GeneratorButton" Grid.Column="2" Classes="icon" Content="🎲" Margin="4,0,0,0"
+                  ToolTip.Tip="{x:Static res:Strings.GeneratorTooltip}" Command="{Binding ToggleGeneratorCommand}" />
+          <Popup x:Name="GeneratorPopup" PlacementTarget="{Binding #GeneratorButton}" Placement="BottomEdgeAlignedRight"
+                 IsLightDismissEnabled="True" IsOpen="{Binding IsGeneratorOpen, Mode=TwoWay}">
+            <Border Classes="dialog" Width="320" Padding="14" DataContext="{Binding Generator}"
+                    x:DataType="vm:PasswordGeneratorViewModel">
+              <StackPanel Spacing="8">
+                <TextBlock x:Name="GeneratedText" FontFamily="monospace" TextWrapping="Wrap" Text="{Binding Generated}" />
+                <TextBlock x:Name="EntropyLabel" Classes="muted" Text="{Binding EntropyText}" />
+                <ProgressBar Minimum="0" Maximum="160" Value="{Binding EntropyBits}" Height="6" />
+                <TextBlock x:Name="GeneratorError" Classes="error" Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <TextBlock Classes="label" Text="{x:Static res:Strings.GenLength}" Margin="0,0,8,0" />
+                  <Slider x:Name="LengthSlider" Grid.Column="1" Minimum="8" Maximum="128" TickFrequency="1"
+                          IsSnapToTickEnabled="True" Value="{Binding LengthValue}" />
+                  <TextBlock Grid.Column="2" Classes="label" Margin="8,0,0,0" Text="{Binding Length}" />
+                </Grid>
+                <WrapPanel>
+                  <CheckBox x:Name="LowerCheck" Content="{x:Static res:Strings.GenLower}" IsChecked="{Binding Lowercase}" Margin="0,0,12,0" />
+                  <CheckBox x:Name="UpperCheck" Content="{x:Static res:Strings.GenUpper}" IsChecked="{Binding Uppercase}" Margin="0,0,12,0" />
+                  <CheckBox x:Name="DigitsCheck" Content="{x:Static res:Strings.GenDigits}" IsChecked="{Binding Digits}" Margin="0,0,12,0" />
+                  <CheckBox x:Name="SymbolsCheck" Content="{x:Static res:Strings.GenSymbols}" IsChecked="{Binding Symbols}" />
+                </WrapPanel>
+                <CheckBox x:Name="SimilarCheck" Content="{x:Static res:Strings.GenExcludeSimilar}" IsChecked="{Binding ExcludeSimilar}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                  <Button x:Name="RegenerateButton" Content="{x:Static res:Strings.GenRegenerate}" Command="{Binding RegenerateCommand}" />
+                  <Button x:Name="UseGeneratedButton" Classes="accent" Content="{x:Static res:Strings.GenUse}" Command="{Binding UseCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Grid>
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldUrl}" />
+        <TextBox x:Name="UrlBox" Text="{Binding Url}" />
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldTags}" />
+        <ItemsControl x:Name="TagChips" ItemsSource="{Binding Tags}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border Background="{DynamicResource SunkenBrush}" CornerRadius="10" Padding="8,2,2,2" Margin="0,0,6,6">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontSize="12" VerticalAlignment="Center" Text="{Binding}" />
+                  <Button Classes="icon" Padding="4,0" MinWidth="0" Content="✕" ToolTip.Tip="{x:Static res:Strings.RemoveTag}"
+                          Command="{Binding $parent[ItemsControl].((vm:EntryEditorViewModel)DataContext).RemoveTagCommand}"
+                          CommandParameter="{Binding}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBox x:Name="TagInputBox" Text="{Binding TagInput}" Watermark="{x:Static res:Strings.TagInputWatermark}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+
+        <TextBlock Classes="label" Text="{x:Static res:Strings.FieldNotes}" />
+        <TextBox x:Name="NotesBox" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" MaxHeight="200" />
+
+        <Border Classes="warning" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock x:Name="EditorError" Classes="error" TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
