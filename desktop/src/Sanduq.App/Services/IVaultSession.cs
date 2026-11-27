@@ -83,5 +83,8 @@ public sealed class VaultSession : IVaultSession, IDisposable
         Saved?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Сообщить подписчикам <see cref="Saved"/> (вызывает код, который правит хранилище).</summary>
+    public void RaiseSaved() => Saved?.Invoke(this, EventArgs.Empty);
+
     public void Dispose() => Lock();
 }

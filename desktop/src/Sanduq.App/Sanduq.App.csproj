@@ -36,6 +36,19 @@
       <StronglyTypedClassName>Strings</StronglyTypedClassName>
       <PublicClass>true</PublicClass>
     </EmbeddedResource>
+    <EmbeddedResource Update="Resources\SyncStrings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)SyncStrings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>Sanduq.App.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>SyncStrings</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- OAuth-клиент «Desktop app» (GOOGLE_SETUP.md §4): файл не в git, копируется рядом с exe, если есть. -->
+  <ItemGroup>
+    <None Include="sanduq.oauth.json" Condition="Exists('sanduq.oauth.json')" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="sanduq.oauth.example.json" CopyToOutputDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>

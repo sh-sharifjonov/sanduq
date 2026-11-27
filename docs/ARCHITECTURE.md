@@ -163,6 +163,10 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   событие `Locked`, переход на Unlock (уходящий экран стирает состояние в `OnNavigatedFrom`). `Ctrl+L` / `Cmd+L` —
   tunnel-обработчик `KeyDown` окна (работает и из полей ввода); модификатор — `PlatformServices.CommandModifier`
   → `KeyboardShortcuts`, App ОС не проверяет.
+- Синхронизация: `Services/Sync/` — `GoogleAccount` (как `GoogleConnector` в Cli: `sanduq.oauth.json` рядом с exe,
+  токен в `SecretStoreDataStore`), `SyncService` (триггеры SYNC.md поверх единственного `SyncEngine`),
+  `StatusBarViewModel`/`StatusBarView` в слоте внизу главного экрана, `OpenRemoteViewModel` (открыть из Drive).
+  Строки — `Resources/SyncStrings.resx`.
 - `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`);
   автоблокировка — на `FakeTimeProvider`, фейковом мониторе и очереди вместо UI-потока.
 

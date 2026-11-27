@@ -43,12 +43,18 @@ internal sealed class TestApp : IDisposable
         services.AddSingleton(new PrivateFileSystem(useUnixModes: false));
         services.AddSingleton<ISecretStore>(Secrets);
         configure?.Invoke(services);
+        // Синхронизация без сети и без настоящего времени (SyncServiceTests).
+        services.AddSingleton<TimeProvider>(Time);
+        services.AddSingleton<IUiDispatcher>(InlineUiDispatcher.Instance);
+        services.AddSingleton<IGoogleAccount>(Account);
         _provider = services.BuildServiceProvider();
     }
 
     public FileLocalVaultStore Store { get; }
     public TestPaths Paths { get; }
     public InMemorySecretStore Secrets { get; } = new();
+    public Microsoft.Extensions.Time.Testing.FakeTimeProvider Time { get; } = new(DateTimeOffset.Parse("2026-11-27T09:00:00Z"));
+    public FakeGoogleAccount Account { get; } = new();
     public IServiceProvider Services => _provider;
     public INavigationService Navigation => _provider.GetRequiredService<INavigationService>();
     public IVaultSession Session => _provider.GetRequiredService<IVaultSession>();

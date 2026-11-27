@@ -87,6 +87,7 @@ public static class AppServices
         services.AddSingleton<IVaultLocker>(sp => sp.GetRequiredService<AutoLockService>());
         services.AddSingleton<GoogleSignOutService>();
         services.AddTransient<SettingsViewModel>();
+        services.AddSanduqSync();
         return services;
     }
 

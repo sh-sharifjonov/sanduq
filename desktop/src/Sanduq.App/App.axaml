@@ -13,6 +13,9 @@
     <DataTemplate DataType="vm:VaultViewModel"><views:VaultView /></DataTemplate>
     <DataTemplate DataType="vm:ToastViewModel"><views:ToastView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:OpenRemoteViewModel"><views:OpenRemoteView /></DataTemplate>
+    <DataTemplate DataType="vm:StatusBarViewModel"><views:StatusBarView /></DataTemplate>
+    <DataTemplate DataType="vm:SyncPasswordDialogViewModel"><views:SyncPasswordDialogView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>
