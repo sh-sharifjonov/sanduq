@@ -64,12 +64,23 @@ public interface ISyncService
 
     /// <summary>Вход в Google в браузере, затем синк.</summary>
     Task SignInAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Выход из Google (Настройки): удалить сохранённый токен и забыть вход в памяти; текущий прогон отменяется,
+    /// строка статуса — «не выполнен вход». Ошибка хранилища секретов — <see cref="SecretStoreException"/>.
+    /// </summary>
+    Task SignOutAsync();
+
+    /// <summary>
+    /// Синк изменил открытое хранилище (<see cref="SyncStatus.Merged"/>): экран перестраивается. В UI-потоке.
+    /// </summary>
+    event EventHandler? VaultChanged;
 }
 
 /// <summary>
 /// Триггеры SYNC.md поверх <see cref="SyncEngine"/>: после разблокировки (<see cref="StartAsync"/>), после
-/// сохранения (<see cref="IVaultSession.Saved"/> → <see cref="SyncEngine.SaveLocalAsync"/> сразу, синк — через
-/// <see cref="SaveDebounce"/> после последнего сохранения), при активации окна (не чаще
+/// сохранения (<see cref="IVaultSession.SaveAsync"/> пишет через <see cref="SyncEngine.SaveLocalAsync"/>, затем
+/// <see cref="IVaultSession.Saved"/> — синк через <see cref="SaveDebounce"/> после последнего сохранения), при активации окна (не чаще
 /// <see cref="ActivationThrottle"/>), каждые <see cref="PeriodicInterval"/> и по кнопке. Один синк одновременно и
 /// схлопывание повторов — в движке. <see cref="SyncStatus.Offline"/> — повтор через <see cref="SyncResult.RetryAfter"/>
 /// (<see cref="SyncBackoff"/>).
@@ -112,15 +123,16 @@ public sealed class SyncService : ISyncService, IDisposable
         _time = time;
         _ui = ui;
         _session.Saved += OnSaved;
+        _session.Locked += OnLocked;   // любой путь блокировки (таймер, монитор ОС, Ctrl/Cmd+L, кнопка)
     }
 
     public SyncSnapshot Snapshot => _snapshot;
     public event EventHandler? SnapshotChanged;
+    public event EventHandler? VaultChanged;
     public bool IsStarted => _started;
 
-    /// <summary>Последний запущенный прогон и последнее сохранение (тесты ждут их).</summary>
+    /// <summary>Последний запущенный прогон (тесты ждут его).</summary>
     internal Task LastRun { get; private set; } = Task.CompletedTask;
-    internal Task LastSave { get; private set; } = Task.CompletedTask;
 
     public async Task StartAsync()
     {
@@ -208,9 +220,29 @@ public sealed class SyncService : ISyncService, IDisposable
         if (_started) await RunAsync();
     }
 
+    public async Task SignOutAsync()
+    {
+        await _account.SignOutAsync(CancellationToken.None);
+        if (!_started) return;
+        // Прогон со старым входом больше не нужен: отменить его и отбросить итог.
+        _generation++;
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        _running = 0;
+        _debounce?.Dispose();
+        _debounce = null;
+        CancelRetry();
+        _remoteJson = null;
+        _differentVaultJson = null;
+        _indicator = SyncIndicator.NotSignedIn;
+        Publish();
+    }
+
     public void Dispose()
     {
         _session.Saved -= OnSaved;
+        _session.Locked -= OnLocked;
         Stop();
     }
 
@@ -275,6 +307,7 @@ public sealed class SyncService : ISyncService, IDisposable
     private async Task ApplyAsync(SyncResult result, int generation)
     {
         if (result.Status != SyncStatus.Offline) CancelRetry();
+        if (result.Status == SyncStatus.Merged) VaultChanged?.Invoke(this, EventArgs.Empty);
         if (result.IsSuccess)
         {
             _remoteJson = null;
@@ -332,28 +365,21 @@ public sealed class SyncService : ISyncService, IDisposable
         _retryAt = null;
     }
 
-    // ---- сохранения ----
+    // ---- сохранения и блокировка ----
 
-    private void OnSaved(object? sender, EventArgs e) => _ui.Post(() => LastSave = HandleSavedAsync());
+    // Файл уже записан (IVaultSession.SaveAsync → SyncEngine.SaveLocalAsync); здесь — только debounce синка.
+    private void OnSaved(object? sender, EventArgs e) => _ui.Post(ScheduleDebouncedSync);
 
-    private async Task HandleSavedAsync()
+    private void ScheduleDebouncedSync()
     {
-        var vault = _session.Current;
-        if (vault is null || vault.IsLocked) return;
-        if (_started)
-        {
-            // debounce: синк через 2 с после последнего сохранения
-            _debounce?.Dispose();
-            _debounce = _time.CreateTimer(_ => _ui.Post(() => RunAsync()), null, SaveDebounce, Timeout.InfiniteTimeSpan);
-        }
-        try { await _engine.SaveLocalAsync(vault); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            if (!_started) return;
-            _indicator = SyncIndicator.Failed;
-            Publish();
-        }
+        if (!_started || _session.Current is not { IsLocked: false }) return;
+        _debounce?.Dispose();
+        _debounce = _time.CreateTimer(_ => _ui.Post(() => RunAsync()), null, SaveDebounce, Timeout.InfiniteTimeSpan);
     }
+
+    // Блокировка всегда идёт в UI-потоке (AutoLockService переводит туда таймер и монитор ОС): остановить сразу,
+    // чтобы ни один прогон не начался с закрытым хранилищем.
+    private void OnLocked(object? sender, EventArgs e) => Stop();
 
     private void DisposeTimers()
     {

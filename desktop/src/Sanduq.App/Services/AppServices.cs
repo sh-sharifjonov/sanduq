@@ -49,19 +49,20 @@ public static class AppServices
     public static IServiceCollection AddSanduqApp(this IServiceCollection services)
     {
         if (!services.Any(d => d.ServiceType == typeof(AppOptions))) services.AddSingleton(new AppOptions());
-        services.AddSingleton<IVaultSession>(sp => new VaultSession(sp.GetRequiredService<ILocalVaultStore>()));
+        services.AddSingleton<IVaultSession>(sp => new VaultSession(sp.GetRequiredService<SyncEngine>()));
         services.AddSingleton<IVaultFactory, CoreVaultFactory>();
         services.AddSingleton<INavigationService, NavigationService>();
+        // Порядок важен: настройки регистрируют IClipboardClearSettings раньше, чем буфер добавит свой
+        // DefaultClipboardClearSettings через TryAdd, — у интерфейса одна регистрация.
+        services.AddSanduqSettingsAndAutoLock();
         services.AddSanduqClipboard();   // безопасный буфер обмена + toast (Services/Clipboard)
+        services.AddSanduqSync();        // SyncEngine, SyncService, вход в Google, строка статуса
 
         services.AddSingleton<MainWindowViewModel>();
         services.AddTransient<WelcomeViewModel>();
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
         services.AddTransient<VaultViewModel>();
-        // Временная заглушка, пока нет реализации безопасного буфера (TryAdd: настоящая регистрация её заменяет).
-        services.TryAddSingleton<ISecureClipboard, UnavailableSecureClipboard>();
-        services.AddSanduqSettingsAndAutoLock();
         return services;
     }
 
@@ -75,19 +76,17 @@ public static class AppServices
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ISessionLockMonitor, UnsupportedSessionLockMonitor>();
         services.TryAddSingleton(new KeyboardShortcuts(CommandModifierKey.Control));
-        services.TryAddSingleton<IClipboardSupportInfo, UnknownClipboardSupportInfo>();
         services.TryAddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.TryAddSingleton<IThemeService, AvaloniaThemeService>();
         services.TryAddSingleton<IFileSaveDialog, AvaloniaFileSaveDialog>();
         services.AddSingleton(sp => JsonSettingsService.ForPaths(
             sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<PrivateFileSystem>()));
         services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<JsonSettingsService>());
-        services.AddSingleton<IClipboardSettings>(sp => sp.GetRequiredService<ISettingsService>());
+        // TryAdd: заранее зарегистрированная реализация (тесты) остаётся единственной.
+        services.TryAddSingleton<IClipboardClearSettings>(sp => sp.GetRequiredService<ISettingsService>());
         services.AddSingleton<AutoLockService>();
         services.AddSingleton<IVaultLocker>(sp => sp.GetRequiredService<AutoLockService>());
-        services.AddSingleton<GoogleSignOutService>();
         services.AddTransient<SettingsViewModel>();
-        services.AddSanduqSync();
         return services;
     }
 

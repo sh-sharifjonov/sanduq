@@ -74,7 +74,7 @@ public sealed class StatusBarViewModelTests
     }
 
     [Fact]
-    public async Task Attach_StartsSync_Detach_StopsIt()
+    public async Task Attach_StartsSync_Detach_KeepsItRunning_LockStopsIt()
     {
         var (app, sync, bar, _) = await AttachedAsync();
         using var _app = app;
@@ -85,7 +85,11 @@ public sealed class StatusBarViewModelTests
         Assert.Null(bar.ActionText);
         Assert.True(bar.SyncCommand.CanExecute(null));
 
+        // Уход с главного экрана (например, в Настройки) синк не останавливает (SYNC.md: стоп — при блокировке).
         bar.Detach();
+        Assert.True(sync.IsStarted);
+
+        app.Session.Lock();
         Assert.False(sync.IsStarted);
         Assert.Equal(SyncIndicator.Inactive, bar.Indicator);
     }

@@ -104,7 +104,7 @@ public sealed class SettingsServiceTests
     public void Settings_RegisteredAsClipboardSettings()
     {
         using var app = new TestApp();
-        Assert.Same(app.Get<ISettingsService>(), app.Get<IClipboardSettings>());
+        Assert.Same(app.Get<ISettingsService>(), app.Get<Sanduq.App.Services.Clipboard.IClipboardClearSettings>());
         Assert.Equal(Path.Combine(app.Paths.ConfigDir, JsonSettingsService.FileName), app.Get<JsonSettingsService>().FilePath);
     }
 }

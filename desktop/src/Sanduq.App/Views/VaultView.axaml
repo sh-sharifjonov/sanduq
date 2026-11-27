@@ -103,8 +103,8 @@
 
   <Grid>
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="5">
-      <!-- Верхняя панель: название, поиск по всему хранилищу, блокировка. -->
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="10,8">
+      <!-- Верхняя панель: название, поиск по всему хранилищу, настройки, блокировка. -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="10,8">
         <TextBlock Classes="title" FontSize="18" VerticalAlignment="Center" Text="{x:Static res:Strings.AppTitle}" />
         <TextBox x:Name="SearchBox" Grid.Column="1" Width="320" Watermark="{x:Static res:Strings.SearchWatermark}"
                  Text="{Binding SearchQuery}">
@@ -112,8 +112,11 @@
             <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
           </TextBox.KeyBindings>
         </TextBox>
+        <!-- 🔒 → IVaultLocker.Lock(): то же, что Ctrl/Cmd+L и автоблокировка. Порядок — как в UI.md §2: 🔒 ⚙. -->
         <Button x:Name="LockButton" Grid.Column="2" Margin="8,0,0,0" Content="{x:Static res:Strings.LockButton}"
-                Command="{Binding LockCommand}" />
+                ToolTip.Tip="Ctrl+L / ⌘L" Command="{Binding LockCommand}" />
+        <Button x:Name="SettingsButton" Grid.Column="3" Margin="8,0,0,0" Content="⚙"
+                ToolTip.Tip="{x:Static res:Strings.SettingsButton}" Command="{Binding OpenSettingsCommand}" />
       </Grid>
 
       <!-- Сообщения об ошибках операций. -->
@@ -333,9 +336,13 @@
         </Border>
       </Grid>
 
-      <!-- Слот строки статуса синхронизации: заполняет отдельный экран/сервис синка. -->
-      <ContentControl x:Name="StatusBarSlot" Grid.Row="3" Content="{Binding StatusBarContent}" />
+      <!-- Слот строки статуса синхронизации (StatusBarViewModel → StatusBarView через DataTemplate). -->
+      <ContentControl x:Name="StatusBarSlot" Grid.Row="3" Content="{Binding StatusBarContent}" Margin="10,0,10,5" />
     </Grid>
+
+    <!-- Toast копирования (ToastViewModel → ToastView): поверх экрана над строкой статуса, клики не перехватывает. -->
+    <ContentControl x:Name="ToastSlot" Content="{Binding Toast}" Margin="0,0,0,40"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False" />
 
     <!-- Подтверждение удаления папки. -->
     <Border x:Name="DeleteDialog" Classes="overlay"

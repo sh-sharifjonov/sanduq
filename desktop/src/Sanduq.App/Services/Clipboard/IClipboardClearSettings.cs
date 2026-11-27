@@ -1,8 +1,8 @@
 namespace Sanduq.App.Services.Clipboard;
 
 /// <summary>
-/// Через сколько очищать буфер после копирования секрета. Пока — значение по умолчанию;
-/// сервис настроек заменит регистрацию своей реализацией.
+/// Через сколько очищать буфер после копирования секрета. В приложении — <c>ISettingsService</c>
+/// (<c>clipboardClearSeconds</c>); <see cref="DefaultClipboardClearSettings"/> — только без сервиса настроек.
 /// </summary>
 public interface IClipboardClearSettings
 {

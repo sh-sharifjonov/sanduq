@@ -2,6 +2,7 @@ using Google.Apis.Auth.OAuth2.Responses;
 using Microsoft.Extensions.DependencyInjection;
 using Sanduq.App.Resources;
 using Sanduq.App.Services;
+using Sanduq.App.Services.Clipboard;
 using Sanduq.App.ViewModels;
 using Sanduq.Core;
 using Sanduq.Platform;
@@ -31,11 +32,6 @@ public sealed class SettingsViewModelTests
             SuggestedName = suggestedFileName;
             return Task.FromResult<Stream?>(Target);
         }
-    }
-
-    private sealed class FakeClipboardInfo(bool? supported) : IClipboardSupportInfo
-    {
-        public bool? IsSecretMarkerSupported => supported;
     }
 
     private static TestApp CreateApp(FakeTheme? theme = null, FakeSaveDialog? dialog = null,
@@ -210,7 +206,7 @@ public sealed class SettingsViewModelTests
         var reloaded = JsonSettingsService.ForPaths(app.Paths, new PrivateFileSystem(false)).Current;
         Assert.Equal(12, reloaded.IdleLockMinutes);
         Assert.Equal(60, reloaded.ClipboardClearSeconds);
-        Assert.Equal(TimeSpan.FromSeconds(60), app.Get<IClipboardSettings>().ClipboardClearAfter);
+        Assert.Equal(TimeSpan.FromSeconds(60), app.Get<Sanduq.App.Services.Clipboard.IClipboardClearSettings>().ClipboardClearAfter);
         Assert.Equal(TimeSpan.FromMinutes(12), app.Get<AutoLockService>().IdleTimeout);
     }
 
@@ -235,19 +231,29 @@ public sealed class SettingsViewModelTests
     // --- Выход из Google ---
 
     [Fact]
-    public async Task SignOut_DeletesGoogleTokenOnly()
+    public async Task SignOut_ForgetsAccount_AndStatusBarShowsNotSignedIn()
     {
         using var app = CreateApp();
-        var vm = await UnlockedSettingsAsync(app);
-        var store = new SecretStoreDataStore(app.Secrets);
-        await store.StoreAsync(GoogleAuth.UserId, new TokenResponse { RefreshToken = "test-refresh" });
-        await app.Secrets.SetAsync("unrelated", [1, 2, 3]);
+        app.Account.SignedIn = true;
+        await app.SeedVaultAsync();
+        var json = await app.Store.ReadVaultAsync(CancellationToken.None);
+        app.Session.Open(Vault.Open(json!, TestApp.GoodPassword));
+        var main = app.Show<VaultViewModel>();          // строка статуса запускает синк
+        await main.StatusBar.Started;
+        Assert.Equal(SyncIndicator.Synced, main.StatusBar.Indicator);
+        var vm = app.Show<SettingsViewModel>();
 
         await vm.SignOutCommand.ExecuteAsync(null);
 
-        Assert.Null(await store.GetAsync<TokenResponse>(GoogleAuth.UserId));
-        Assert.Equal(["unrelated"], app.Secrets.Keys);   // и индекс SecretStoreDataStore убран
+        Assert.Equal(1, app.Account.SignOutCalls);
+        Assert.Null(app.Account.Remote);
+        Assert.Equal(SyncIndicator.NotSignedIn, app.Get<ISyncService>().Snapshot.Indicator);
         Assert.Equal(Strings.SignedOut, vm.AccountMessage);
+
+        vm.BackCommand.Execute(null);                   // назад — главный экран, «не вошли»
+        var back = Assert.IsType<VaultViewModel>(app.Navigation.Current);
+        Assert.Equal(SyncIndicator.NotSignedIn, back.StatusBar.Indicator);
+        Assert.Equal(SyncStrings.StatusNotSignedIn, back.StatusBar.Text);
     }
 
     // --- Экспорт ---
@@ -284,17 +290,21 @@ public sealed class SettingsViewModelTests
 
     // --- Что поддерживается ---
 
+    private static void UseClipboard(IServiceCollection s, ClipboardSecretMarker marker, FakeClipboardBackend backend) =>
+        s.AddSingleton(sp => new SecureClipboard(backend, marker, sp.GetRequiredService<IVaultSession>(),
+            sp.GetRequiredService<TimeProvider>()));
+
     [Theory]
-    [InlineData(true, true, true)]
-    [InlineData(false, false, false)]
-    [InlineData(true, false, null)]
-    public void SupportItems_ReflectPlatform(bool osBacked, bool lockSupported, bool? clipboard)
+    [InlineData(true, true, ClipboardSecretMarker.Kde)]
+    [InlineData(false, false, ClipboardSecretMarker.Windows)]
+    [InlineData(true, false, ClipboardSecretMarker.MacOS)]
+    public void SupportItems_ReflectPlatform(bool osBacked, bool lockSupported, ClipboardSecretMarker marker)
     {
         using var app = CreateApp(configure: s =>
         {
             s.AddSingleton<ISecretStore>(new InMemorySecretStore(osBacked));
             s.AddSingleton<ISessionLockMonitor>(new FakeSessionLockMonitor(lockSupported));
-            s.AddSingleton<IClipboardSupportInfo>(new FakeClipboardInfo(clipboard));
+            UseClipboard(s, marker, new FakeClipboardBackend());
         });
         var vm = app.Show<SettingsViewModel>();
 
@@ -302,14 +312,30 @@ public sealed class SettingsViewModelTests
         Assert.Equal(osBacked ? Strings.SupportSecretStoreOs : Strings.SupportSecretStoreFallback, vm.SupportItems[0].Status);
         Assert.Equal(osBacked, vm.SupportItems[0].Supported);
         Assert.Equal(lockSupported ? Strings.SupportYes : Strings.SupportNo, vm.SupportItems[1].Status);
-        Assert.Equal(clipboard switch { true => Strings.SupportYes, false => Strings.SupportNo, null => Strings.SupportUnknown },
-            vm.SupportItems[2].Status);
+        var expected = new Services.Clipboard.SecureClipboardSupport(marker, true);
+        Assert.Equal(expected.Description, vm.SupportItems[2].Status);
+        Assert.True(vm.SupportItems[2].Supported);
     }
 
     [Fact]
-    public void ByDefault_ClipboardSupportIsUnknown()
+    public void WithoutPlatformMarker_ClipboardSupportIsFallback()
     {
         using var app = CreateApp();
-        Assert.Equal(Strings.SupportUnknown, app.Show<SettingsViewModel>().SupportItems[2].Status);
+        var item = app.Show<SettingsViewModel>().SupportItems[2];
+        Assert.Equal(Strings.ClipboardSupportFallback, item.Status);
+        Assert.False(item.Supported);
+    }
+
+    [Fact]
+    public async Task ClipboardRejectedMarker_SettingsShowFallback()
+    {
+        var backend = new FakeClipboardBackend { RejectExtraFormats = true };
+        using var app = CreateApp(configure: s => UseClipboard(s, ClipboardSecretMarker.Kde, backend));
+        await app.Get<SecureClipboard>().SetSecretAsync("not a real secret", TimeSpan.FromSeconds(30));
+
+        var item = app.Show<SettingsViewModel>().SupportItems[2];
+
+        Assert.Equal(Strings.ClipboardSupportFallback, item.Status);
+        Assert.False(item.Supported);
     }
 }

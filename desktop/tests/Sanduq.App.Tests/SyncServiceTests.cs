@@ -33,8 +33,7 @@ public sealed class SyncServiceTests
     private static async Task SaveEditAsync(TestApp app, SyncService sync, Vault vault, string title)
     {
         vault.Data.Add(new VaultEntry { Title = title });
-        ((VaultSession)app.Session).RaiseSaved();
-        await sync.LastSave;
+        await app.Session.SaveAsync();   // SyncEngine.SaveLocalAsync (dirty) + Saved → debounce синка
     }
 
     [Fact]

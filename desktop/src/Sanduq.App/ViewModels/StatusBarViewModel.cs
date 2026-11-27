@@ -9,7 +9,9 @@ namespace Sanduq.App.ViewModels;
 
 /// <summary>
 /// Строка статуса синхронизации внизу главного экрана (UI.md §2). <see cref="Attach"/> — экран показан
-/// (хранилище открыто): запускает <see cref="ISyncService"/>; <see cref="Detach"/> — блокировка/уход с экрана.
+/// (хранилище открыто): запускает <see cref="ISyncService"/> (если ещё не запущен); <see cref="Detach"/> — уход с
+/// экрана: отписка и закрытие диалогов. Синк при этом продолжается (например, в Настройках) — его останавливает
+/// блокировка хранилища (<see cref="IVaultSession.Locked"/> → <see cref="ISyncService.Stop"/>).
 /// Текст «N мин назад» / «повтор через N с» обновляется раз в секунду.
 /// </summary>
 public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
@@ -96,7 +98,6 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
         _tick = null;
         _signInCts?.Cancel();
         CloseDialogs();
-        _sync.Stop();
     }
 
     public override void OnNavigatedTo() => Attach();

@@ -90,4 +90,13 @@ internal sealed class FakeGoogleAccount : IGoogleAccount
     }
 
     public Task PersistPendingLoginAsync(CancellationToken ct) { PersistCalls++; return Task.CompletedTask; }
+
+    public int SignOutCalls;
+
+    public Task SignOutAsync(CancellationToken ct)
+    {
+        SignOutCalls++;
+        SignedIn = false;
+        return Task.CompletedTask;
+    }
 }

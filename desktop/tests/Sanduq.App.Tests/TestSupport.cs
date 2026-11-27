@@ -42,11 +42,11 @@ internal sealed class TestApp : IDisposable
         services.AddSingleton<IAppPaths>(Paths);
         services.AddSingleton(new PrivateFileSystem(useUnixModes: false));
         services.AddSingleton<ISecretStore>(Secrets);
-        configure?.Invoke(services);
-        // Синхронизация без сети и без настоящего времени (SyncServiceTests).
+        // Синхронизация без сети и без настоящего времени (SyncServiceTests); configure может заменить.
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<IUiDispatcher>(InlineUiDispatcher.Instance);
         services.AddSingleton<IGoogleAccount>(Account);
+        configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
     }
 

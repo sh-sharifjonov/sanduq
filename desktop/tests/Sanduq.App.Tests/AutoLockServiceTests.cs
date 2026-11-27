@@ -66,11 +66,13 @@ public sealed class AutoLockServiceTests
         h.AutoLock.Locked += (_, _) => locked++;
 
         h.Time.Advance(TimeSpan.FromMinutes(5) - TimeSpan.FromSeconds(1));
-        Assert.Equal(0, h.Ui.Pending);
+        // В очереди UI — только тики строки статуса синка на главном экране; блокировки среди них нет.
+        h.Ui.RunAll();
+        Assert.True(h.App.Session.IsUnlocked);
         h.Time.Advance(TimeSpan.FromSeconds(1));
 
         // Таймер сработал в «своём» потоке — блокировка только после перехода в UI-поток.
-        Assert.Equal(1, h.Ui.Pending);
+        Assert.True(h.Ui.Pending >= 1);
         Assert.True(h.App.Session.IsUnlocked);
         h.Ui.RunAll();
 

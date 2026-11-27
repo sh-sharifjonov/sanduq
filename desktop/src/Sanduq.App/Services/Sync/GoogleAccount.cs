@@ -28,6 +28,15 @@ public interface IGoogleAccount
     /// (запасное хранилище на Linux без Secret Service доступно только при открытом vault).
     /// </summary>
     Task PersistPendingLoginAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Выйти: удалить сохранённый токен из <see cref="ISecretStore"/> (тот же ключ, что пишет
+    /// <see cref="SecretStoreDataStore"/> для <see cref="GoogleAuth.UserId"/>), временный вход в памяти и текущее
+    /// подключение (<see cref="Remote"/> → <c>null</c>). Отзыв на стороне Google не делается (как
+    /// <see cref="GoogleAuth.SignOutAsync"/>). Ошибка хранилища секретов — <see cref="SecretStoreException"/>;
+    /// вход в памяти забывается и тогда.
+    /// </summary>
+    Task SignOutAsync(CancellationToken ct);
 }
 
 /// <summary>
@@ -91,6 +100,16 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
             _pending = null;
         }
         catch (SecretStoreLockedException) { }   // vault снова заблокирован — перенесём при следующей разблокировке
+    }
+
+    public async Task SignOutAsync(CancellationToken ct)
+    {
+        // Сначала — память: даже если хранилище секретов откажет, этот процесс больше не ходит в Drive.
+        _pending = null;
+        _remote?.Dispose();
+        _remote = null;
+        ct.ThrowIfCancellationRequested();
+        await _store.DeleteAsync<TokenResponse>(GoogleAuth.UserId);
     }
 
     public void Dispose() => _remote?.Dispose();

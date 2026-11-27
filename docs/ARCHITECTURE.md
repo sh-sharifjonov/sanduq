@@ -110,7 +110,7 @@ Program.cs            хост (DI, без провайдеров логиров
 App.axaml             FluentTheme + Themes/Tokens.axaml (токены UI.md §1, Light/Dark), тема по системе
 Services/             AppServices (регистрация), INavigationService, IVaultSession, IVaultFactory, AppOptions,
                       PasswordStrength, RussianPlural
-Services/Settings/    ISettingsService (JsonSettingsService), IThemeService, IFileSaveDialog, GoogleSignOutService
+Services/Settings/    ISettingsService (JsonSettingsService, он же IClipboardClearSettings), IThemeService, IFileSaveDialog
 Services/AutoLock/    AutoLockService (IVaultLocker), AutoLockWindowBinding, KeyboardShortcuts, IUiDispatcher
 Services/Clipboard/   SecureClipboard (ISecureClipboard), SecretDataTransfer, IClipboardBackend, SecretCopyService,
                       IClipboardClearSettings — регистрация одной строкой AddSanduqClipboard()
@@ -128,15 +128,20 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   перезаписывается; после создания `sync-state.json` с `dirty: true`. Unlock: ошибка без подробностей.
 - Пароль в ViewModel — `string` (так требует привязка `TextBox`): поля очищаются после каждой попытки и при
   уходе с экрана; затереть память `string` нельзя — известное ограничение .NET.
-- Сохранение: `IVaultSession.SaveAsync()` — `Vault.Save()` (на вызывающем потоке, без KDF) → `ILocalVaultStore`
-  + `sync-state.json` с `dirty: true`; сохранения строго по очереди; после успеха — событие `Saved`
-  (на него подписывается синхронизация). `VaultSession` берёт `ILocalVaultStore` из DI, поэтому
-  `PlatformServices` получает сессию лениво (иначе цикл зависимостей).
+- Сохранение: `IVaultSession.SaveAsync()` — единственный путь записи правки: `SyncEngine.SaveLocalAsync`
+  единственного движка приложения (`Vault.Save()` под его замком на вызывающем потоке, без KDF →
+  `ILocalVaultStore` + `sync-state.json` с `dirty: true`, счётчик сохранений — правка во время загрузки в Drive
+  не теряет `dirty`, SYNC.md); сохранения и прогоны синка — строго по очереди; после успеха — событие `Saved`
+  (по нему `SyncService` ставит синк через 2 с). `VaultSession` берёт `SyncEngine` (→ `ILocalVaultStore`,
+  `IGoogleAccount` → `ISecretStore`) из DI, поэтому `PlatformServices` получает сессию лениво (иначе цикл).
 - Главный экран (`VaultViewModel` / `VaultView`, UI.md §2): дерево `FolderTree` (раскрытие и выбор
   переживают перестроение), «Все записи», теги `Tags` (топ-10 + «ещё»; выбранные — пересечение, поверх
   папки и поверх поиска), список `EntriesIn(папка, recursive: true)`, поиск `Search` по всему хранилищу
   (путь к папке в результатах), детали с кликабельным путём `PathOf` и скрытым паролем (маска
-  фиксированной длины). Копирование — `ISecureClipboard` с очисткой через 30 с.
+  фиксированной длины). Копирование — `ISecretCopyService` (безопасный буфер, таймаут из Настроек, toast
+  `ToastSlot` над строкой статуса). Вверху — ⚙ Настройки и 🔒 «Заблокировать» (`IVaultLocker.Lock()`, как
+  `Ctrl/Cmd+L`). Слияние синком (`ISyncService.VaultChanged`, итог `Merged`) → `Refresh()`: выбранные папка и
+  запись, раскрытие и незавершённое переименование сохраняются, если ещё существуют.
 - Папки: «+» / «Новая подпапка» создают «Новая папка» (уникальное имя) и сразу открывают переименование
   в дереве (двойной клик / F2, Enter/потеря фокуса — сохранить, Esc — отмена); перенос — drag & drop
   (`CanDrop`/`DropAsync` в ViewModel, формат `sanduq-item`: `folder:<id>` / `entry:<id>`) и диалог
@@ -144,23 +149,29 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   Ошибки ядра → сообщения: перенос в потомка проверяется до вызова ядра (у ядра общий
   `InvalidOperationException`), остальной `InvalidOperationException` — глубина > 8,
   `ArgumentException` — имя, `KeyNotFoundException` — папку удалили (экран перестраивается).
-- Внизу главного экрана — слот `StatusBarSlot` (`VaultViewModel.StatusBarContent`) для строки статуса синка.
+- Внизу главного экрана — слот `StatusBarSlot` (`VaultViewModel.StatusBarContent` = `StatusBarViewModel`):
+  `Attach` при показе экрана (запускает синк, если ещё не запущен), `Detach` при уходе (отписка, диалоги
+  закрываются). Синк останавливает блокировка (`IVaultSession.Locked` → `SyncService.Stop`), а не уход в Настройки.
 - **Настройки** (`Services/Settings/`, `SettingsViewModel`): `JsonSettingsService` — `ConfigDir/settings.json`
   (`idleLockMinutes` 1–60, `clipboardClearSeconds` 10–300, `theme` `system|light|dark`; вне пределов —
   ближайшая граница, битый файл — значения по умолчанию; запись атомарная через `PrivateFileSystem`).
-  Буфер обмена читает таймаут через `IClipboardSettings`. Тема — `IThemeService` (`RequestedThemeVariant`),
+  Буфер обмена читает таймаут через `IClipboardClearSettings` — его реализует `ISettingsService` (одна
+  регистрация, раньше `AddSanduqClipboard`, `TryAdd`). Тема — `IThemeService` (`RequestedThemeVariant`),
   применяется при старте и сразу при смене. Смена мастер-пароля: проверка текущего через `Vault.Open` по
   локальному файлу (Argon2id в фоне), затем `Vault.ChangePassword` (параметры KDF прежние) + `Save` в фоне,
   запись файла и `sync-state.json` с `dirty: true`; если хранилище заблокировали во время Argon2 — не пишется.
-  Выход из Google — `GoogleSignOutService`: `SecretStoreDataStore.DeleteAsync<TokenResponse>(GoogleAuth.UserId)`.
-  Экспорт — копия зашифрованного локального файла через `IFileSaveDialog`. «Что поддерживается»:
-  `ISecretStore.IsOsBacked`, `ISessionLockMonitor.IsSupported`, `IClipboardSupportInfo` (заготовка; по
-  умолчанию «нет данных», пока у `ISecureClipboard` нет флага).
+  Выход из Google — `ISyncService.SignOutAsync` → `IGoogleAccount.SignOutAsync`: вход в памяти и подключение к
+  Drive забываются, токен удаляется (`SecretStoreDataStore.DeleteAsync<TokenResponse>(GoogleAuth.UserId)`),
+  текущий прогон отменяется, строка статуса — «не выполнен вход». Экспорт — копия зашифрованного локального
+  файла через `IFileSaveDialog`. «Что поддерживается»: `ISecretStore.IsOsBacked`,
+  `ISessionLockMonitor.IsSupported`, `SecureClipboard.Support` (`Description`, `IsMarkerApplied`).
 - **Автоблокировка** (`Services/AutoLock/`): `AutoLockService` (он же `IVaultLocker`) владеет `IdleLockTimer`;
   `AutoLockWindowBinding` подключает к нему ввод/фокус окна (в `App.CreateMainWindow`). Таймер стартует, когда
   после смены экрана хранилище открыто, и останавливается при закрытии; порог меняется вместе с настройками.
   `IdleTimeout` и `ISessionLockMonitor.Locked` → `IUiDispatcher.Post(Lock)`. `Lock()`: `IVaultSession.Lock()`,
-  событие `Locked`, переход на Unlock (уходящий экран стирает состояние в `OnNavigatedFrom`). `Ctrl+L` / `Cmd+L` —
+  событие `Locked`, переход на Unlock (уходящий экран стирает состояние в `OnNavigatedFrom`). На
+  `IVaultSession.Locked` подписаны буфер (очистка, если там наш текст) и `SyncService` (стоп) — так любой путь
+  блокировки (таймер, монитор ОС, `Ctrl/Cmd+L`, 🔒) делает одно и то же. `Ctrl+L` / `Cmd+L` —
   tunnel-обработчик `KeyDown` окна (работает и из полей ввода); модификатор — `PlatformServices.CommandModifier`
   → `KeyboardShortcuts`, App ОС не проверяет.
 - Синхронизация: `Services/Sync/` — `GoogleAccount` (как `GoogleConnector` в Cli: `sanduq.oauth.json` рядом с exe,
@@ -182,8 +193,8 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   сам текст сервис не хранит). Сразу — по `IVaultSession.Locked` и при выходе
   (`ClipboardServices.ClearOnExit` из `desktop.Exit`, ждёт ≤ 1 с: на Windows/macOS буфер переживает процесс).
   Ошибки чтения/очистки глотаются без логирования. `Released` — секрет больше не отслеживается.
-- Таймаут — `IClipboardClearSettings` (`DefaultClipboardClearSettings` = 30 с, `TryAdd`: сервис настроек
-  регистрирует свою реализацию).
+- Таймаут — `IClipboardClearSettings`: в приложении — `ISettingsService` (`clipboardClearSeconds`);
+  `DefaultClipboardClearSettings` (30 с) — только в контейнере без сервиса настроек (`TryAdd`).
 - `ISecretCopyService.CopyAsync(text, CopiedItem)` — для экранов: буфер + `ToastViewModel.ShowCountdown`
   («Пароль скопирован · очистится через 30 с», полоса 1 → 0, шаг 100 мс); `Released` скрывает toast;
   ошибка буфера — `ShowMessage` без отсчёта (3 с). `ToastView` — через DataTemplate (`ContentControl

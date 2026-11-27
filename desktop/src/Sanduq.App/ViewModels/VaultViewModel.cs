@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sanduq.App.Resources;
 using Sanduq.App.Services;
+using Sanduq.App.Services.Clipboard;
 using Sanduq.Core.Model;
 using Sanduq.Platform;
 
@@ -12,31 +13,44 @@ namespace Sanduq.App.ViewModels;
 /// <summary>
 /// Главный экран после разблокировки (UI.md §2): слева дерево папок и теги, в центре список, справа детали.
 /// Все правки идут через <see cref="VaultData"/> открытого хранилища, затем <see cref="IVaultSession.SaveAsync"/>.
+/// Внизу — строка статуса синка (<see cref="StatusBar"/>) и toast копирования (<see cref="Toast"/>); слияние синком
+/// (<see cref="ISyncService.VaultChanged"/>) перестраивает экран с сохранением выбора.
 /// </summary>
 public sealed partial class VaultViewModel : ViewModelBase
 {
     /// <summary>Сколько тегов видно до «ещё».</summary>
     public const int TopTagCount = 10;
 
-    /// <summary>Через сколько очищается буфер обмена (UI.md §2 «Копирование»).</summary>
-    public static readonly TimeSpan ClipboardClearAfter = TimeSpan.FromSeconds(30);
-
     private const string PathSeparator = " › ";
 
     private readonly INavigationService _navigation;
     private readonly IVaultSession _session;
-    private readonly ISecureClipboard _clipboard;
+    private readonly ISecretCopyService _copy;
+    private readonly IVaultLocker _locker;
+    private readonly ISyncService _sync;
 
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private readonly HashSet<string> _selectedTags = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FolderNodeViewModel> _nodes = new(StringComparer.Ordinal);
     private bool _rebuilding;
 
-    public VaultViewModel(INavigationService navigation, IVaultSession session, ISecureClipboard clipboard)
+    public VaultViewModel(
+        INavigationService navigation,
+        IVaultSession session,
+        ISecretCopyService copy,
+        IVaultLocker locker,
+        ISyncService sync,
+        StatusBarViewModel statusBar,
+        ToastViewModel toast)
     {
         _navigation = navigation;
         _session = session;
-        _clipboard = clipboard;
+        _copy = copy;
+        _locker = locker;
+        _sync = sync;
+        StatusBar = statusBar;
+        Toast = toast;
+        _statusBarContent = statusBar;
     }
 
     private VaultData Data => _session.Current?.Data ?? throw new InvalidOperationException("The vault is locked.");
@@ -93,9 +107,15 @@ public sealed partial class VaultViewModel : ViewModelBase
     [ObservableProperty]
     private MoveToDialogViewModel? _moveDialog;
 
-    /// <summary>Слот строки статуса синхронизации (внизу экрана) — заполняет экран синхронизации.</summary>
+    /// <summary>Слот строки статуса синхронизации (внизу экрана): <see cref="StatusBar"/>.</summary>
     [ObservableProperty]
     private object? _statusBarContent;
+
+    /// <summary>Строка статуса синка: <see cref="StatusBarViewModel.Attach"/> при показе экрана.</summary>
+    public StatusBarViewModel StatusBar { get; }
+
+    /// <summary>Toast «Пароль скопирован · очистится через N с» (общий для приложения).</summary>
+    public ToastViewModel Toast { get; }
 
     public bool IsAllEntriesSelected => SelectedFolder is null;
     public bool IsSearching => !string.IsNullOrWhiteSpace(SearchQuery);
@@ -106,11 +126,18 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     // ---------------- жизненный цикл ----------------
 
-    public override void OnNavigatedTo() => Refresh();
+    public override void OnNavigatedTo()
+    {
+        Refresh();
+        _sync.VaultChanged += OnVaultChangedBySync;
+        StatusBar.Attach();   // запускает синк (повторный показ после Настроек — без нового старта)
+    }
 
-    /// <summary>Уход с экрана (блокировка): забыть детали и списки, чтобы не держать ссылки на данные.</summary>
+    /// <summary>Уход с экрана (блокировка, Настройки): забыть детали и списки, чтобы не держать ссылки на данные.</summary>
     public override void OnNavigatedFrom()
     {
+        _sync.VaultChanged -= OnVaultChangedBySync;
+        StatusBar.Detach();
         _rebuilding = true;
         try
         {
@@ -127,18 +154,30 @@ public sealed partial class VaultViewModel : ViewModelBase
         finally { _rebuilding = false; }
     }
 
-    /// <summary>Перестроить дерево, теги, список и детали из текущего <see cref="VaultData"/> (после правки или синка).</summary>
+    private void OnVaultChangedBySync(object? sender, EventArgs e) => Refresh();
+
+    /// <summary>
+    /// Перестроить дерево, теги, список и детали из текущего <see cref="VaultData"/> (после правки или синка).
+    /// Выбранные папка и запись, раскрытие и незавершённое переименование сохраняются, если они ещё есть.
+    /// </summary>
     public void Refresh()
     {
         if (_session.Current is not { IsLocked: false }) return;
         var selectedFolderId = SelectedFolder?.Id;
         var selectedEntryId = SelectedEntry?.Id;
+        var editing = _nodes.Values.FirstOrDefault(n => n.IsEditing);
+        var (editingId, editingName) = (editing?.Id, editing?.EditName);
         _rebuilding = true;
         try
         {
             RebuildTree();
             SelectedFolder = selectedFolderId is not null && _nodes.TryGetValue(selectedFolderId, out var n) ? n : null;
             RebuildTags();
+            if (editingId is not null && _nodes.TryGetValue(editingId, out var e))
+            {
+                e.EditName = editingName ?? e.Name;
+                e.IsEditing = true;
+            }
         }
         finally { _rebuilding = false; }
         RebuildEntries(selectedEntryId);
@@ -299,35 +338,32 @@ public sealed partial class VaultViewModel : ViewModelBase
         InfoMessage = null;
     }
 
+    /// <summary>🔒: как Ctrl/Cmd+L и автоблокировка — буфер очищается, синк останавливается, экран стирается.</summary>
     [RelayCommand]
-    private void Lock()
-    {
-        _session.Lock();
-        _navigation.NavigateTo<UnlockViewModel>();
-    }
+    private void Lock() => _locker.Lock();
+
+    /// <summary>⚙ Настройки (назад — снова главный экран).</summary>
+    [RelayCommand]
+    private void OpenSettings() => _navigation.NavigateTo<SettingsViewModel>();
 
     // ---------------- копирование ----------------
 
-    [RelayCommand]
-    private Task CopyPasswordAsync() => CopyAsync(Details?.Password);
+    // Безопасный буфер (маркер «секрет», очистка по таймауту из Настроек) + toast с обратным отсчётом;
+    // ошибка буфера — toast без отсчёта.
 
     [RelayCommand]
-    private Task CopyUsernameAsync() => CopyAsync(Details?.Username);
+    private Task CopyPasswordAsync() => CopyAsync(Details?.Password, CopiedItem.Password);
 
     [RelayCommand]
-    private Task CopyUrlAsync() => CopyAsync(Details?.Url);
+    private Task CopyUsernameAsync() => CopyAsync(Details?.Username, CopiedItem.Login);
 
-    private async Task CopyAsync(string? text)
+    [RelayCommand]
+    private Task CopyUrlAsync() => CopyAsync(Details?.Url, CopiedItem.Value);
+
+    private async Task CopyAsync(string? text, CopiedItem item)
     {
         if (string.IsNullOrEmpty(text)) return;
-        try
-        {
-            await _clipboard.SetSecretAsync(text, ClipboardClearAfter);
-        }
-        catch (NotSupportedException)
-        {
-            InfoMessage = Strings.ClipboardUnavailable;
-        }
+        await _copy.CopyAsync(text, item);
     }
 
     // ---------------- папки ----------------

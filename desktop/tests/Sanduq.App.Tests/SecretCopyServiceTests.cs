@@ -96,7 +96,8 @@ public sealed class SecretCopyServiceTests
         // Без PlatformServices (тестовый контейнер) — запасной вариант без маркера.
         Assert.Equal(new SecureClipboardSupport(ClipboardSecretMarker.None, false), app.Get<SecureClipboard>().Support);
         Assert.IsType<AvaloniaClipboardBackend>(app.Get<IClipboardBackend>());
-        Assert.IsType<DefaultClipboardClearSettings>(app.Get<IClipboardClearSettings>());
+        // Таймаут — из настроек (clipboardClearSeconds): одна регистрация, сервис настроек.
+        Assert.Same(app.Get<ISettingsService>(), app.Get<IClipboardClearSettings>());
         Assert.Same(app.Get<ToastViewModel>(), app.Get<ToastViewModel>());
         Assert.IsType<SecretCopyService>(app.Get<ISecretCopyService>());
     }

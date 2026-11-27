@@ -16,13 +16,17 @@ public interface IVaultSession
     void Lock();
 
     /// <summary>
-    /// Зашифровать <see cref="Vault.Data"/> и записать в локальный файл (<see cref="ILocalVaultStore"/>), пометив
-    /// <c>sync-state.json</c> как <c>dirty</c>. Вызывается после каждой правки. Сохранения идут строго по очереди.
-    /// Ошибки диска — <see cref="IOException"/> / <see cref="UnauthorizedAccessException"/>.
+    /// Зашифровать <see cref="Vault.Data"/> и записать в локальный файл, пометив <c>sync-state.json</c> как
+    /// <c>dirty</c>, — через <see cref="SyncEngine.SaveLocalAsync"/> единственного движка приложения: он считает
+    /// сохранения, поэтому правка во время загрузки в Drive не теряет <c>dirty</c> (SYNC.md). Вызывается после
+    /// каждой правки, с UI-потока. Ошибки диска — <see cref="IOException"/> / <see cref="UnauthorizedAccessException"/>.
     /// </summary>
     Task SaveAsync(CancellationToken ct = default);
 
-    /// <summary>Локальный файл обновлён (<see cref="SaveAsync"/> завершился успешно). Поток — тот, что вызвал SaveAsync.</summary>
+    /// <summary>
+    /// Локальный файл обновлён (<see cref="SaveAsync"/> завершился успешно). Поток — тот, что вызвал SaveAsync.
+    /// Подписчик — <c>SyncService</c>: синк через 2 с после последнего сохранения.
+    /// </summary>
     event EventHandler? Saved;
 
     /// <summary>Хранилище заблокировано (после <see cref="Lock"/>, если было открыто). Поток вызывающего.</summary>
@@ -32,14 +36,14 @@ public interface IVaultSession
 public sealed class VaultSession : IVaultSession, IDisposable
 {
     private readonly object _gate = new();
-    private readonly SemaphoreSlim _saveGate = new(1, 1);
-    private readonly ILocalVaultStore? _store;
+    private readonly SyncEngine? _engine;
     private Vault? _current;
 
     /// <summary>Сессия без локального хранилища: <see cref="SaveAsync"/> недоступен.</summary>
     public VaultSession() { }
 
-    public VaultSession(ILocalVaultStore store) => _store = store;
+    /// <param name="engine">Единственный <see cref="SyncEngine"/> приложения (singleton в DI).</param>
+    public VaultSession(SyncEngine engine) => _engine = engine;
 
     public Vault? Current { get { lock (_gate) return _current; } }
     public bool IsUnlocked => Current is { IsLocked: false };
@@ -67,24 +71,14 @@ public sealed class VaultSession : IVaultSession, IDisposable
 
     public async Task SaveAsync(CancellationToken ct = default)
     {
-        var store = _store ?? throw new InvalidOperationException("The session has no local vault store.");
-        await _saveGate.WaitAsync(ct);
-        try
-        {
-            var vault = Current;
-            if (vault is not { IsLocked: false }) throw new InvalidOperationException("The vault is locked.");
-            // Шифрование без KDF — быстрое; на вызывающем (UI) потоке, чтобы VaultData не читался параллельно с правкой.
-            var json = vault.Save();
-            await store.WriteVaultAsync(json, ct);
-            var state = await store.ReadStateAsync(ct);
-            if (!state.Dirty) await store.WriteStateAsync(state with { Dirty = true }, ct);
-        }
-        finally { _saveGate.Release(); }
+        var engine = _engine ?? throw new InvalidOperationException("The session has no sync engine.");
+        var vault = Current;
+        if (vault is not { IsLocked: false }) throw new InvalidOperationException("The vault is locked.");
+        // Движок сериализует сохранения и прогоны синка своим замком; vault.Save() — внутри него, на потоке
+        // вызывающего (движок не использует ConfigureAwait(false)), чтобы VaultData не читался параллельно с правкой.
+        await engine.SaveLocalAsync(vault, ct);
         Saved?.Invoke(this, EventArgs.Empty);
     }
-
-    /// <summary>Сообщить подписчикам <see cref="Saved"/> (вызывает код, который правит хранилище).</summary>
-    public void RaiseSaved() => Saved?.Invoke(this, EventArgs.Empty);
 
     public void Dispose() => Lock();
 }

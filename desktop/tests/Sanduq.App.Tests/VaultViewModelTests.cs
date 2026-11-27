@@ -14,8 +14,12 @@ internal sealed class RecordingClipboard : ISecureClipboard
 {
     public List<(string Text, TimeSpan ClearAfter)> Calls { get; } = [];
 
+    /// <summary>Буфер недоступен (ОС отказала).</summary>
+    public bool Fail { get; set; }
+
     public Task SetSecretAsync(string text, TimeSpan clearAfter)
     {
+        if (Fail) return Task.FromException(new InvalidOperationException("clipboard unavailable"));
         Calls.Add((text, clearAfter));
         return Task.CompletedTask;
     }
@@ -46,11 +50,13 @@ internal sealed class MainScreen : IDisposable
     public string Work = "", Dev = "", Servers = "", Personal = "";
     public string GitHub = "", Staging = "", Jira = "", Prod = "", Bank = "", Wiki = "";
 
-    public MainScreen(Action<IServiceCollection>? configure = null, Action<VaultData>? seed = null, bool useStubClipboard = false)
+    public MainScreen(Action<IServiceCollection>? configure = null, Action<VaultData>? seed = null)
     {
         App = new TestApp(configure: services =>
         {
-            if (!useStubClipboard) services.AddSingleton<ISecureClipboard>(Clipboard);
+            services.AddSingleton<ISecureClipboard>(Clipboard);
+            // Toast без UI-потока: обновления применяются сразу.
+            services.AddSingleton(sp => new ToastViewModel(sp.GetRequiredService<TimeProvider>(), a => a()));
             configure?.Invoke(services);
         });
         Vault = Core.Vault.Create(TestApp.GoodPassword, TestApp.FastKdf);
@@ -421,15 +427,37 @@ public sealed class VaultViewModelDetailsTests
     }
 
     [Fact]
-    public async Task Copy_WithoutClipboardImplementation_ShowsMessage()
+    public async Task Copy_ShowsToastWithCountdown_FromSettingsTimeout()
     {
-        using var s = new MainScreen(useStubClipboard: true);
-        Assert.IsType<UnavailableSecureClipboard>(s.App.Get<ISecureClipboard>());
+        using var s = new MainScreen();
+        await s.App.Get<ISettingsService>().SaveAsync(new AppSettings { ClipboardClearSeconds = 45 });
         s.SelectEntry(s.GitHub);
 
         await s.Vm.CopyPasswordCommand.ExecuteAsync(null);
 
-        Assert.Equal(Strings.ClipboardUnavailable, s.Vm.InfoMessage);
+        Assert.Equal(TimeSpan.FromSeconds(45), s.Clipboard.Calls.Single().ClearAfter);
+        Assert.Same(s.App.Get<ToastViewModel>(), s.Vm.Toast);
+        Assert.True(s.Vm.Toast.IsVisible);
+        Assert.True(s.Vm.Toast.HasCountdown);
+        Assert.Equal(Strings.ToastCopiedPassword, s.Vm.Toast.Message);
+
+        await s.Vm.CopyUsernameCommand.ExecuteAsync(null);
+        Assert.Equal(Strings.ToastCopiedLogin, s.Vm.Toast.Message);
+    }
+
+    [Fact]
+    public async Task Copy_ClipboardFailure_ShowsErrorToast()
+    {
+        using var s = new MainScreen();
+        s.Clipboard.Fail = true;
+        s.SelectEntry(s.GitHub);
+
+        await s.Vm.CopyPasswordCommand.ExecuteAsync(null);
+
+        Assert.True(s.Vm.Toast.IsVisible);
+        Assert.False(s.Vm.Toast.HasCountdown);
+        Assert.Equal(Strings.ToastCopyFailed, s.Vm.Toast.Message);
+        Assert.Null(s.Vm.ErrorMessage);
     }
 
     [Fact]
@@ -671,7 +699,7 @@ public sealed class VaultViewModelFolderTests
     public async Task SaveFailure_ShowsMessage_EditStaysInMemory()
     {
         using var s = new MainScreen(configure: services =>
-            services.AddSingleton<IVaultSession>(new VaultSession(new FailingStore())));
+            services.AddSingleton<IVaultSession>(new VaultSession(new SyncEngine(new FakeRemoteStorage(), new FailingStore()))));
         // Сессия подменена — открыть хранилище в ней и показать экран заново.
         s.App.Session.Open(s.Vault);
         var vm = s.App.Show<VaultViewModel>();

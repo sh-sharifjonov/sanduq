@@ -63,7 +63,6 @@
   <data name="Move" xml:space="preserve"><value>Переместить</value></data>
   <data name="EmptyList" xml:space="preserve"><value>Здесь пока нет записей.</value></data>
   <data name="NoSelection" xml:space="preserve"><value>Выберите запись, чтобы увидеть подробности.</value></data>
-  <data name="ClipboardUnavailable" xml:space="preserve"><value>Копирование пока недоступно в этой версии.</value></data>
   <data name="DeleteFolderTitle" xml:space="preserve"><value>Удаление папки</value></data>
   <data name="DeleteFolderQuestion" xml:space="preserve"><value>Удалить папку «{0}»?</value></data>
   <data name="DeleteFolderEmpty" xml:space="preserve"><value>Папка пуста.</value></data>
@@ -131,5 +130,4 @@
   <data name="SupportClipboard" xml:space="preserve"><value>Защита буфера обмена от истории</value></data>
   <data name="SupportYes" xml:space="preserve"><value>Поддерживается</value></data>
   <data name="SupportNo" xml:space="preserve"><value>Недоступно</value></data>
-  <data name="SupportUnknown" xml:space="preserve"><value>Нет данных</value></data>
 </root>

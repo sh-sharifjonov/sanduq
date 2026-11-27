@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sanduq.App.Resources;
 using Sanduq.App.Services;
+using Sanduq.App.Services.Clipboard;
 using Sanduq.Core;
 using Sanduq.Platform;
 using Sanduq.Sync;
@@ -32,7 +33,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IVaultFactory _factory;
     private readonly ILocalVaultStore _store;
     private readonly IVaultSession _session;
-    private readonly GoogleSignOutService _signOut;
+    private readonly ISyncService _sync;
     private readonly IFileSaveDialog _saveDialog;
     private readonly bool _loading;
     private Task _pendingSave = Task.CompletedTask;
@@ -44,11 +45,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IVaultFactory factory,
         ILocalVaultStore store,
         IVaultSession session,
-        GoogleSignOutService signOut,
+        ISyncService sync,
         IFileSaveDialog saveDialog,
         ISecretStore secrets,
         ISessionLockMonitor lockMonitor,
-        IClipboardSupportInfo clipboard)
+        SecureClipboard clipboard)
     {
         _navigation = navigation;
         _settings = settings;
@@ -56,7 +57,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _factory = factory;
         _store = store;
         _session = session;
-        _signOut = signOut;
+        _sync = sync;
         _saveDialog = saveDialog;
 
         ThemeOptions =
@@ -71,12 +72,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 secrets.IsOsBacked ? Strings.SupportSecretStoreOs : Strings.SupportSecretStoreFallback, secrets.IsOsBacked),
             new(Strings.SupportSessionLock,
                 lockMonitor.IsSupported ? Strings.SupportYes : Strings.SupportNo, lockMonitor.IsSupported),
-            new(Strings.SupportClipboard, clipboard.IsSecretMarkerSupported switch
-            {
-                true => Strings.SupportYes,
-                false => Strings.SupportNo,
-                null => Strings.SupportUnknown,
-            }, clipboard.IsSecretMarkerSupported == true),
+            // Реальное состояние буфера: маркер этой ОС и не отверг ли его буфер (тогда — запасной вариант).
+            new(Strings.SupportClipboard, clipboard.Support.Description, clipboard.Support.IsMarkerApplied),
         ];
 
         _loading = true;
@@ -287,7 +284,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IsSigningOut = true;
         try
         {
-            await _signOut.SignOutAsync();
+            await _sync.SignOutAsync();   // токен в ISecretStore + вход в памяти; строка статуса — «не вошли»
             AccountMessage = Strings.SignedOut;
         }
         catch (SecretStoreException)
