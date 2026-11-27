@@ -25,6 +25,7 @@ public sealed class App : Application
             // но не окно. Закрываем и окно — хранилище блокируется при освобождении контейнера.
             Services.GetService<IHostApplicationLifetime>()?.ApplicationStopping.Register(
                 () => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
+            desktop.Exit += (_, _) => Sanduq.App.Services.Clipboard.ClipboardServices.ClearOnExit(Services);   // наш секрет не переживает процесс
         }
         base.OnFrameworkInitializationCompleted();
     }

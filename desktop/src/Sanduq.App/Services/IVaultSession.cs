@@ -13,6 +13,9 @@ public interface IVaultSession
 
     /// <summary>Затереть ключ и отпустить данные.</summary>
     void Lock();
+
+    /// <summary>Хранилище заблокировано (после <see cref="Lock"/>, если было открыто). Поток вызывающего.</summary>
+    event EventHandler? Locked;
 }
 
 public sealed class VaultSession : IVaultSession, IDisposable
@@ -31,11 +34,15 @@ public sealed class VaultSession : IVaultSession, IDisposable
         if (!ReferenceEquals(previous, vault)) previous?.Dispose();
     }
 
+    public event EventHandler? Locked;
+
     public void Lock()
     {
         Vault? previous;
         lock (_gate) { previous = _current; _current = null; }
-        previous?.Dispose();
+        if (previous is null) return;
+        previous.Dispose();
+        Locked?.Invoke(this, EventArgs.Empty);
     }
 
     public void Dispose() => Lock();

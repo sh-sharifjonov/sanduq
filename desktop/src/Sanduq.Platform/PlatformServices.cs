@@ -22,6 +22,9 @@ public sealed class PlatformServices : IDisposable
     /// </summary>
     public required ISessionLockMonitor SessionLockMonitor { get; init; }
 
+    /// <summary>Маркер «секрет» для буфера обмена этой ОС (<see cref="SecretClipboardFormats.For"/>).</summary>
+    public ClipboardSecretMarker ClipboardMarker { get; init; } = ClipboardSecretMarker.None;
+
     /// <summary>
     /// Выбрать реализации для текущей ОС и создать каталоги (<c>0700</c> на Unix).
     /// </summary>
@@ -49,6 +52,7 @@ public sealed class PlatformServices : IDisposable
                 Paths = paths, Files = files,
                 SecretStore = new DpapiSecretStore(files, Path.Combine(paths.DataDir, DpapiSecretStore.DirectoryName)),
                 SessionLockMonitor = new WindowsSessionLockMonitor(),
+                ClipboardMarker = ClipboardSecretMarker.Windows,
             };
         }
         else if (OperatingSystem.IsMacOS())
@@ -59,6 +63,7 @@ public sealed class PlatformServices : IDisposable
                 Files = new PrivateFileSystem(useUnixModes: true),
                 SecretStore = new KeychainSecretStore(),
                 SessionLockMonitor = (ISessionLockMonitor?)MacSessionLockMonitor.TryCreate() ?? new UnsupportedSessionLockMonitor(),
+                ClipboardMarker = ClipboardSecretMarker.MacOS,
             };
         }
         else if (OperatingSystem.IsLinux())
@@ -73,6 +78,8 @@ public sealed class PlatformServices : IDisposable
                 Paths = paths, Files = files,
                 SecretStore = secretService ?? new VaultKeySecretStore(files, paths, unlockedVault),
                 SessionLockMonitor = lockMonitor ?? new UnsupportedSessionLockMonitor(),
+                // Avalonia 11 на Linux — X11 (на Wayland через XWayland, который передаёт все MIME-типы).
+                ClipboardMarker = ClipboardSecretMarker.Kde,
             };
         }
         else

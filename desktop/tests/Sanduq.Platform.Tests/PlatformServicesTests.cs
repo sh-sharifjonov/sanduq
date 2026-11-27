@@ -26,6 +26,11 @@ public class PlatformServicesTests
         Assert.True(Directory.Exists(services.Paths.ConfigDir));
         // M3: монитор блокировки по ОС; подробно — SessionLockMonitorTests.
         Assert.Equal(services.SessionLockMonitor is not UnsupportedSessionLockMonitor, services.SessionLockMonitor.IsSupported);
+        // M3: маркер «секрет» для буфера обмена по ОС.
+        var expectedMarker = OperatingSystem.IsWindows() ? ClipboardSecretMarker.Windows
+            : OperatingSystem.IsMacOS() ? ClipboardSecretMarker.MacOS
+            : ClipboardSecretMarker.Kde;
+        Assert.Equal(expectedMarker, services.ClipboardMarker);
 
         if (OperatingSystem.IsWindows())
         {

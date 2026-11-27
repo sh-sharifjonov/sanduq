@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             x:Class="Sanduq.App.Views.ToastView"
+             x:DataType="vm:ToastViewModel"
+             HorizontalAlignment="Center" VerticalAlignment="Bottom"
+             IsVisible="{Binding IsVisible}">
+  <!-- UI.md §2 «Копирование»: «Пароль скопирован · очистится через 30 с» + полоса обратного отсчёта. -->
+  <Border Name="ToastBorder" Margin="0,0,0,24" MinWidth="280" CornerRadius="12" ClipToBounds="True"
+          Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+          BoxShadow="0 6 24 0 #33000000">
+    <StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="16,10">
+        <TextBlock Name="MessageText" Text="{Binding Message}" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold" />
+        <TextBlock Text="·" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasCountdown}" />
+        <TextBlock Name="DetailText" Text="{Binding Detail}" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasCountdown}" />
+      </StackPanel>
+      <ProgressBar Name="CountdownBar" Minimum="0" Maximum="1" Value="{Binding Progress}" Height="3" MinHeight="3"
+                   CornerRadius="0" Foreground="{DynamicResource AccentBrush}" Background="Transparent"
+                   IsVisible="{Binding HasCountdown}" />
+    </StackPanel>
+  </Border>
+</UserControl>

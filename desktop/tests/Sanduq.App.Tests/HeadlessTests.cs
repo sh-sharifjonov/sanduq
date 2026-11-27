@@ -83,4 +83,28 @@ public sealed class HeadlessTests
         }
         finally { Application.Current.RequestedThemeVariant = ThemeVariant.Default; }
     }
+
+    [AvaloniaFact]
+    public void ToastView_ShowsCountdown_FromDataTemplate()
+    {
+        using var app = new TestApp();
+        var toast = app.Get<ToastViewModel>();
+        var window = new Window { Content = toast, Width = 600, Height = 400 };
+        window.Show();
+        toast.ShowCountdown("Пароль скопирован", "очистится через {0} с", TimeSpan.FromSeconds(30));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var view = Assert.Single(window.GetVisualDescendants().OfType<ToastView>());
+        Assert.True(view.IsVisible);
+        var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Name is not null).ToDictionary(t => t.Name!, t => t.Text);
+        Assert.Equal("Пароль скопирован", texts["MessageText"]);
+        Assert.Equal("очистится через 30 с", texts["DetailText"]);
+        var bar = view.GetVisualDescendants().OfType<ProgressBar>().Single();
+        Assert.Equal(1.0, bar.Value, 2);
+
+        toast.Hide();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.False(view.IsVisible);
+        window.Close();
+    }
 }

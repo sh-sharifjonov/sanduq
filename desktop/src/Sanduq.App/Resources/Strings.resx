@@ -37,4 +37,13 @@
   <data name="VaultOpenedTitle" xml:space="preserve"><value>Хранилище открыто</value></data>
   <data name="VaultOpenedSubtitle" xml:space="preserve"><value>Главное окно появится в следующей версии.</value></data>
   <data name="LockButton" xml:space="preserve"><value>Заблокировать</value></data>
+  <data name="ToastCopiedPassword" xml:space="preserve"><value>Пароль скопирован</value></data>
+  <data name="ToastCopiedLogin" xml:space="preserve"><value>Логин скопирован</value></data>
+  <data name="ToastCopiedValue" xml:space="preserve"><value>Скопировано</value></data>
+  <data name="ToastClearsIn" xml:space="preserve"><value>очистится через {0} с</value></data>
+  <data name="ToastCopyFailed" xml:space="preserve"><value>Не удалось скопировать: буфер обмена недоступен</value></data>
+  <data name="ClipboardSupportWindows" xml:space="preserve"><value>Скопированное не попадает в журнал буфера обмена (Win+V) и облачный буфер; буфер очищается по таймеру.</value></data>
+  <data name="ClipboardSupportMacOS" xml:space="preserve"><value>Скопированное помечено как скрытое (org.nspasteboard.ConcealedType): менеджеры буфера, которые знают эту метку, его не сохраняют; буфер очищается по таймеру.</value></data>
+  <data name="ClipboardSupportKde" xml:space="preserve"><value>Скопированное помечено как пароль (x-kde-passwordManagerHint): Klipper и совместимые менеджеры его не сохраняют, другие менеджеры истории могут сохранить; буфер очищается по таймеру.</value></data>
+  <data name="ClipboardSupportFallback" xml:space="preserve"><value>Метку «секрет» поставить не удалось: копируется только текст, менеджеры истории буфера могут его сохранить; буфер очищается по таймеру.</value></data>
 </root>

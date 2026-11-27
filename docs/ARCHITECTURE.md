@@ -52,7 +52,7 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
 | `ISecretStore` | DPAPI CurrentUser (`ProtectedData`) | Keychain, generic password (P/Invoke `Security.framework`) | Secret Service API по D-Bus (`Tmds.DBus.Protocol`) — GNOME Keyring / KWallet |
 | Запасной `ISecretStore` | — | — | нет Secret Service → токен шифруется **vault key** (XChaCha20, `Vault.SealLocalSecret`) в `DataDir/google-token.bin`; доступен только после разблокировки (формат и AAD — `SECURITY.md` §4.1) |
 | `ISessionLockMonitor` | `SystemEvents.SessionSwitch` (`SessionLock`, `SessionLogoff`, `ConsoleDisconnect`, `RemoteDisconnect`) + `PowerModeChanged` (`Suspend`) | `NSDistributedNotificationCenter` `com.apple.screenIsLocked` (доставка `DeliverImmediately`) + `NSWorkspace` `WillSleep`, `SessionDidResignActive` (P/Invoke `libobjc`) | D-Bus: `org.freedesktop.login1` (`Session.Lock`, `Session.LockedHint` → `true`, `Manager.PrepareForSleep(true)`), `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver` `ActiveChanged(true)` |
-| `ISecureClipboard` | формат `ExcludeClipboardContentFromMonitorProcessing` (не попадает в историю Win+V и облако) | тип `org.nspasteboard.ConcealedType` | MIME `x-kde-passwordManagerHint: secret` |
+| `ISecureClipboard` | форматы `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0`, `CanUploadToCloudClipboard = 0` (DWORD) — не попадает в историю Win+V и облако | тип `org.nspasteboard.ConcealedType` | MIME `x-kde-passwordManagerHint: secret` (X11; на Wayland — через XWayland, он передаёт все MIME-типы) |
 
 Реализация (`desktop/src/Sanduq.Platform`):
 - `PlatformServices.Create(Func<Vault?> unlockedVault)` — единственное место с `OperatingSystem.IsXxx()`;
@@ -73,7 +73,11 @@ public interface ISecureClipboard    { Task SetSecretAsync(string text, TimeSpan
     `org.freedesktop.ScreenSaver.ActiveChanged`. Сигналы хранителя экрана — на сессионной шине, фильтр только
     по интерфейсу (путь у реализаций разный).
   - macOS: создавать на главном потоке при старте (Avalonia крутит главный `NSRunLoop`).
-- `ISecureClipboard` — только интерфейс; реализация — M3.
+- `ISecureClipboard` — интерфейс здесь, реализация — в `Sanduq.App` (`Services/Clipboard`, §2.3): все три маркера —
+  обычные дополнительные форматы буфера, Avalonia 11.3 ставит их сама (`DataFormat.CreateBytesPlatformFormat`),
+  нативные API не нужны, а Platform не зависит от Avalonia. Здесь — только что ставить:
+  `PlatformServices.ClipboardMarker` (`ClipboardSecretMarker.Windows / MacOS / Kde`, выбор по ОС) и
+  `SecretClipboardFormats.For(marker)` — имена форматов и байты (чистая функция, тесты на любой ОС).
 - `Tmds.DBus.Protocol` закреплён на **0.21.3** — той же версии, от которой зависит Avalonia 11.3
   (`Avalonia.FreeDesktop`): сборка одна на процесс, API 0.9x несовместим, и с ним приложение падает на Linux
   при старте. Поднимать только вместе с Avalonia; страж — `Sanduq.App.Tests/DependencyGuardTests`.
@@ -106,7 +110,9 @@ Program.cs            хост (DI, без провайдеров логиров
 App.axaml             FluentTheme + Themes/Tokens.axaml (токены UI.md §1, Light/Dark), тема по системе
 Services/             AppServices (регистрация), INavigationService, IVaultSession, IVaultFactory, AppOptions,
                       PasswordStrength
-ViewModels/           MainWindow, Welcome, CreateVault, Unlock, VaultPlaceholder (экраны — transient)
+Services/Clipboard/   SecureClipboard (ISecureClipboard), SecretDataTransfer, IClipboardBackend, SecretCopyService,
+                      IClipboardClearSettings — регистрация одной строкой AddSanduqClipboard()
+ViewModels/           MainWindow, Welcome, CreateVault, Unlock, VaultPlaceholder (экраны — transient); Toast (singleton)
 Views/                MainWindow (ContentControl ← Navigation.Current; DataTemplates в App.axaml) + экраны
 Resources/Strings.resx  строки UI (класс Strings генерирует MSBuild)
 ```
@@ -120,6 +126,25 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
 - Пароль в ViewModel — `string` (так требует привязка `TextBox`): поля очищаются после каждой попытки и при
   уходе с экрана; затереть память `string` нельзя — известное ограничение .NET.
 - `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`).
+
+#### Буфер обмена и toast (`Services/Clipboard`)
+- `SecureClipboard.SetSecretAsync(text, clearAfter)` кладёт один элемент: `DataFormat.Text` + маркеры
+  `SecretClipboardFormats.For(PlatformServices.ClipboardMarker)` (`SecretDataTransfer.Create`) через
+  `IClipboardBackend` (`AvaloniaClipboardBackend` — буфер главного окна, вызовы в UI-потоке).
+- Буфер отверг дополнительный формат (исключение) → **запасной вариант**: только текст до конца сессии,
+  `Support.IsMarkerApplied = false` + `SupportChanged`. Без `PlatformServices` (тесты) маркер `None`.
+  `SecureClipboardSupport.Description` — строка для Настроек → Безопасность → «что поддерживается».
+- Очистка: таймер `TimeProvider.CreateTimer` на `clearAfter`; повторное копирование перезапускает его.
+  Очищается, **только если в буфере всё ещё наш текст** (сравнение HMAC-SHA256 со случайным ключом процесса —
+  сам текст сервис не хранит). Сразу — по `IVaultSession.Locked` и при выходе
+  (`ClipboardServices.ClearOnExit` из `desktop.Exit`, ждёт ≤ 1 с: на Windows/macOS буфер переживает процесс).
+  Ошибки чтения/очистки глотаются без логирования. `Released` — секрет больше не отслеживается.
+- Таймаут — `IClipboardClearSettings` (`DefaultClipboardClearSettings` = 30 с, `TryAdd`: сервис настроек
+  регистрирует свою реализацию).
+- `ISecretCopyService.CopyAsync(text, CopiedItem)` — для экранов: буфер + `ToastViewModel.ShowCountdown`
+  («Пароль скопирован · очистится через 30 с», полоса 1 → 0, шаг 100 мс); `Released` скрывает toast;
+  ошибка буфера — `ShowMessage` без отсчёта (3 с). `ToastView` — через DataTemplate (`ContentControl
+  Content="{Binding Toast}"` внизу главного экрана).
 
 ### Ключевые интерфейсы (Sanduq.Sync)
 
