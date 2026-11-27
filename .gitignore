@@ -9,6 +9,9 @@ node_modules/
 sanduq.oauth.json
 .env
 .env.local
+mobile/app/.env
+mobile/app/.env.*
+!mobile/app/.env.example
 
 # Expo
 mobile/app/.expo/

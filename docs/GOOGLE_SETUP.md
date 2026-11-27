@@ -23,12 +23,13 @@
 | Клиент | Тип | Для чего |
 |---|---|---|
 | Desktop | **Desktop app** | `Sanduq.App`, `Sanduq.Cli` — один клиент для Windows, macOS, Linux |
-| Android debug | **Android**: package `tj.sanduq.app` (уточнить при M4) + SHA-1 debug-ключа | dev build |
+| Android debug | **Android**: package `tj.sanduq` + SHA-1 debug-ключа | dev build |
 | Android release | **Android**: тот же package + SHA-1 release-ключа | релиз |
-| iOS | **iOS**: bundle ID `tj.sanduq.app` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
-| Web | **Web application** | `webClientId` для google-signin (если библиотека потребует) |
+| iOS | **iOS**: bundle ID `tj.sanduq` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
+| Web | **Web application** | `webClientId` для google-signin на Android |
 
-SHA-1 debug-ключа: `cd mobile/app/android && ./gradlew signingReport` (после `expo prebuild`).
+Подробности по Android и iOS — в разделах 5 и 6 ниже. **Все клиенты создаются в том же проекте Google Cloud,
+что и Desktop** (иначе `appDataFolder` у устройств разная и они не увидят общий файл).
 
 ## 4. Где хранить идентификаторы (не в git)
 - Desktop: `desktop/src/Sanduq.App/sanduq.oauth.json` и `desktop/tools/Sanduq.Cli/sanduq.oauth.json`
@@ -39,11 +40,39 @@ SHA-1 debug-ключа: `cd mobile/app/android && ./gradlew signingReport` (по
     "redirect_uris": ["http://localhost"] } }
   ```
   (Это формат файла, который скачивается из Console для Desktop-клиента.)
-- Mobile: `mobile/app/.env` → `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=…`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=…`,
-  `GOOGLE_IOS_URL_SCHEME=com.googleusercontent.apps.…` (для config plugin), пример — `.env.example`.
+- Mobile: `mobile/app/.env` (в `.gitignore`) → `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=…`,
+  `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=…`; пример — `mobile/app/.env.example`. URL scheme для config plugin
+  (`app.config.ts`) выводится из iOS client ID; при необходимости его можно задать явно:
+  `GOOGLE_IOS_URL_SCHEME=com.googleusercontent.apps.…`. Переменные `EXPO_PUBLIC_*` подставляются в JS при сборке,
+  поэтому после их изменения приложение нужно пересобрать (`expo prebuild`/`expo run:*`).
+  Без них приложение работает локально, а вместо входа в Google показывает «Вход в Google не настроен».
 
 Client secret desktop-клиента секретом не является (Google считает такие клиенты публичными),
 но в публичный репозиторий его всё равно не кладём.
+
+## 5. Android-клиент
+1. Console → APIs & Services → Credentials → Create credentials → OAuth client ID → **Android**.
+2. Package name: **`tj.sanduq`** (как `android.package` в `mobile/app/app.json`).
+3. SHA-1 certificate fingerprint:
+   - **debug** — берётся из лога CI: job **Android debug APK**, шаг «Debug keystore SHA-1» печатает строку
+     `SHA1: AA:BB:…` (отладочный ключ `androiddebugkey`, пароль `android`). Тот же отпечаток даёт локально
+     `keytool -list -v -keystore mobile/app/android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1`
+     (после `npx expo prebuild --platform android`) или `cd mobile/app/android && ./gradlew signingReport`.
+     Отпечаток публичного ключа секретом не является.
+   - **release** — SHA-1 release-ключа (M6); отдельным Android-клиентом с тем же package.
+4. Создайте также **Web application**-клиент в том же проекте — его ID идёт в `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+   (на Android библиотека входа использует его как `webClientId`). Redirect URI для него не нужны.
+5. Если после входа Google возвращает `DEVELOPER_ERROR` — не совпали package или SHA-1 (проверьте, что debug-APK
+   подписан тем ключом, чей отпечаток внесён в клиент).
+
+## 6. iOS-клиент
+1. Credentials → Create credentials → OAuth client ID → **iOS**, Bundle ID: **`tj.sanduq`**
+   (`ios.bundleIdentifier` в `app.json`).
+2. Скопируйте **Client ID** в `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. Из него config plugin
+   (`@react-native-google-signin/google-signin`, `app.config.ts`) выводит `REVERSED_CLIENT_ID` —
+   `com.googleusercontent.apps.<число-хэш>` — и добавляет его в `Info.plist` как URL scheme. Явно задать его можно
+   через `GOOGLE_IOS_URL_SCHEME`. Если вы скачали `GoogleService-Info.plist`, `REVERSED_CLIENT_ID` лежит в нём.
+3. Scope — только `https://www.googleapis.com/auth/drive.appdata` (задаётся в коде, не расширять).
 
 ## Релизы (GitHub Actions)
 Workflow `.github/workflows/release.yml` собирает Desktop по тегу `v*` и создаёт GitHub Release.
