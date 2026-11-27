@@ -1,0 +1,125 @@
+// Типы синхронизации — зеркало C# Sanduq.Sync (Abstractions.cs, SyncResult.cs). Без React/Expo.
+
+/** Метаданные файла в Drive. `version` монотонно растёт при любом изменении. */
+export interface RemoteFileInfo {
+  fileId: string;
+  version: number;
+  /** Unix ms. */
+  modifiedTime: number;
+}
+
+/** Удалённое хранилище (Drive `appDataFolder/vault.sanduq`). Ошибки — `RemoteStorageError`. */
+export interface RemoteVaultStorage {
+  /** null — файла нет. */
+  getInfo(signal?: AbortSignal): Promise<RemoteFileInfo | null>;
+  download(signal?: AbortSignal): Promise<{ json: string; info: RemoteFileInfo }>;
+  /** Создать (`existing` = null) или обновить файл. */
+  upload(json: string, existing: RemoteFileInfo | null, signal?: AbortSignal): Promise<RemoteFileInfo>;
+  // Лишние файлы vault.sanduq (SYNC.md, «Несколько файлов в Drive»). Реализации с одним файлом
+  // (фейки) могут не определять эти методы.
+  listDuplicates?(signal?: AbortSignal): Promise<RemoteFileInfo[]>;
+  downloadDuplicate?(fileId: string, signal?: AbortSignal): Promise<string>;
+  deleteDuplicate?(fileId: string, signal?: AbortSignal): Promise<void>;
+}
+
+/** Локальная копия: `vault.sanduq` + `sync-state.json`. Запись атомарна. */
+export interface LocalVaultStorage {
+  /** null — локального файла нет. */
+  read(): Promise<string | null>;
+  write(json: string): Promise<void>;
+  /** Нет файла или он испорчен — `EMPTY_SYNC_STATE`. */
+  readState(): Promise<SyncState>;
+  writeState(state: SyncState): Promise<void>;
+}
+
+/** Состояние синхронизации (секретов не содержит). `dirty` — правки, не загруженные в Drive. */
+export interface SyncState {
+  remoteFileId: string | null;
+  lastSyncedVersion: number | null;
+  /** ISO 8601. */
+  lastSyncedAt: string | null;
+  dirty: boolean;
+}
+
+export const EMPTY_SYNC_STATE: SyncState = Object.freeze({
+  remoteFileId: null, lastSyncedVersion: null, lastSyncedAt: null, dirty: false,
+});
+
+/** Классы ошибок удалённого хранилища (SYNC.md, «Ошибки»). */
+export type RemoteErrorKind =
+  /** Нет сети, 5xx, 429, таймаут — повторить позже. */
+  | 'transient'
+  /** 401 и токен не обновился — нужен вход в Google. */
+  | 'unauthorized'
+  /** 403 — доступ к Drive отозван. */
+  | 'forbidden';
+
+export class RemoteStorageError extends Error {
+  constructor(readonly kind: RemoteErrorKind, message: string, readonly cause?: unknown) {
+    super(message);
+    this.name = 'RemoteStorageError';
+  }
+}
+
+/** Отмена вызывающим (`AbortSignal`) — не маппится ни в какой статус. */
+export class SyncAbortError extends Error {
+  constructor() { super('Aborted'); this.name = 'AbortError'; }
+}
+
+export function isAbortError(e: unknown): boolean {
+  return e instanceof Error && e.name === 'AbortError';
+}
+
+export function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new SyncAbortError();
+}
+
+export type SyncStatus =
+  /** Удалённо ничего не менялось, локальных правок нет. */
+  | 'upToDate'
+  /** Локальные правки (или новое хранилище) загружены в Drive. */
+  | 'uploaded'
+  /** Удалённые изменения слиты с локальными; результат записан локально и в Drive. */
+  | 'merged'
+  /** Пароль сменили на другом устройстве (или чужое хранилище): нужен мастер-пароль удалённого файла. */
+  | 'needsPassword'
+  | 'wrongPassword'
+  /** В этом Google-аккаунте другое хранилище (другой vault key). Ничего не изменено. */
+  | 'differentVault'
+  /** Файл был в Drive, а теперь его нет. Загрузить заново — только с подтверждением. */
+  | 'remoteMissing'
+  /** Нет сети / 5xx / 429: dirty сохранён, повтор через `retryAfterMs`. */
+  | 'offline'
+  /** 401 и токен не обновился — нужен вход в Google. */
+  | 'authRequired'
+  /** 403 — доступ к Drive отозван. */
+  | 'accessRevoked'
+  /** Удалённый файл повреждён. Drive не перезаписан. */
+  | 'remoteCorrupted'
+  /** Удалённый файл новее поддерживаемой версии формата. Запись в Drive запрещена. */
+  | 'updateRequired';
+
+export interface SyncResult {
+  status: SyncStatus;
+  /** Для `needsPassword`: удалённый файл (шифротекст) для `mergeWithPassword`. */
+  remoteJson?: string;
+  /** Для `offline`: через сколько мс повторить (экспоненциально, 5 с → 5 мин). */
+  retryAfterMs?: number;
+  /** Исходная ошибка (сообщения не содержат секретов). */
+  error?: unknown;
+}
+
+export const isSuccess = (r: SyncResult): boolean =>
+  r.status === 'upToDate' || r.status === 'uploaded' || r.status === 'merged';
+
+/** Задержка повтора после временных ошибок: 5 с, 10 с, 20 с … не больше 5 минут. */
+export const SyncBackoff = {
+  initialMs: 5_000,
+  maxMs: 5 * 60_000,
+  /** @param consecutiveFailures сколько временных ошибок подряд (≥ 1). */
+  delayMs(consecutiveFailures: number): number {
+    if (!Number.isInteger(consecutiveFailures) || consecutiveFailures < 1) throw new RangeError('consecutiveFailures must be >= 1');
+    const shift = Math.min(consecutiveFailures - 1, 16);
+    return Math.min(SyncBackoff.initialMs * 2 ** shift, SyncBackoff.maxMs);
+  },
+} as const;
