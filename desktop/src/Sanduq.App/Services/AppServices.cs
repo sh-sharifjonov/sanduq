@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Sanduq.App.Services.Clipboard;
 using Sanduq.App.ViewModels;
 using Sanduq.Platform;
 using Sanduq.Sync;
@@ -50,6 +51,7 @@ public static class AppServices
         services.AddSingleton<IVaultSession>(sp => new VaultSession(sp.GetRequiredService<ILocalVaultStore>()));
         services.AddSingleton<IVaultFactory, CoreVaultFactory>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSanduqClipboard();   // безопасный буфер обмена + toast (Services/Clipboard)
 
         services.AddSingleton<MainWindowViewModel>();
         services.AddTransient<WelcomeViewModel>();

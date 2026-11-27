@@ -24,6 +24,9 @@ public interface IVaultSession
 
     /// <summary>Локальный файл обновлён (<see cref="SaveAsync"/> завершился успешно). Поток — тот, что вызвал SaveAsync.</summary>
     event EventHandler? Saved;
+
+    /// <summary>Хранилище заблокировано (после <see cref="Lock"/>, если было открыто). Поток вызывающего.</summary>
+    event EventHandler? Locked;
 }
 
 public sealed class VaultSession : IVaultSession, IDisposable
@@ -51,11 +54,15 @@ public sealed class VaultSession : IVaultSession, IDisposable
         if (!ReferenceEquals(previous, vault)) previous?.Dispose();
     }
 
+    public event EventHandler? Locked;
+
     public void Lock()
     {
         Vault? previous;
         lock (_gate) { previous = _current; _current = null; }
-        previous?.Dispose();
+        if (previous is null) return;
+        previous.Dispose();
+        Locked?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task SaveAsync(CancellationToken ct = default)

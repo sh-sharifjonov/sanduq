@@ -22,6 +22,7 @@
     </PackageReference>
     <!-- Окно без дисплея (CI на трёх ОС). -->
     <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.23" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="8.10.0" />
   </ItemGroup>
 
   <ItemGroup>
