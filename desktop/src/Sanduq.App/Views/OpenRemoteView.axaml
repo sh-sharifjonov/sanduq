@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.OpenRemoteView"
+             x:DataType="vm:OpenRemoteViewModel">
+  <Border Classes="panel" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel Spacing="12">
+      <TextBlock Classes="title" Text="{x:Static res:SyncStrings.OpenRemoteTitle}" />
+      <TextBlock Classes="muted" Text="{x:Static res:SyncStrings.OpenRemoteSubtitle}" />
+      <TextBox x:Name="PasswordBox" Classes="revealPasswordButton" PasswordChar="•"
+               Watermark="{x:Static res:SyncStrings.MasterPassword}"
+               Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding OpenCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding ErrorMessage}"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <TextBlock Classes="muted" Text="{x:Static res:SyncStrings.OpenRemoteBusy}" IsVisible="{Binding IsBusy}" />
+      <Button x:Name="OpenButton" Classes="wide accent" Content="{x:Static res:SyncStrings.OpenRemoteButton}"
+              Command="{Binding OpenCommand}" />
+      <Button Classes="wide" Content="{x:Static res:Strings.Back}" Command="{Binding BackCommand}" />
+    </StackPanel>
+  </Border>
+</UserControl>

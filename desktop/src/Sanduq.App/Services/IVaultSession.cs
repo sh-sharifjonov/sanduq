@@ -13,6 +13,12 @@ public interface IVaultSession
 
     /// <summary>Затереть ключ и отпустить данные.</summary>
     void Lock();
+
+    /// <summary>
+    /// В <see cref="Current"/> сохранена правка. Подписчик — <c>SyncService</c>: записывает vault через
+    /// <c>SyncEngine.SaveLocalAsync</c> (dirty) и запускает синк через 2 с (SYNC.md, «Когда синхронизировать»).
+    /// </summary>
+    event EventHandler? Saved;
 }
 
 public sealed class VaultSession : IVaultSession, IDisposable
@@ -37,6 +43,11 @@ public sealed class VaultSession : IVaultSession, IDisposable
         lock (_gate) { previous = _current; _current = null; }
         previous?.Dispose();
     }
+
+    public event EventHandler? Saved;
+
+    /// <summary>Сообщить подписчикам <see cref="Saved"/> (вызывает код, который правит хранилище).</summary>
+    public void RaiseSaved() => Saved?.Invoke(this, EventArgs.Empty);
 
     public void Dispose() => Lock();
 }

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- Строка статуса синхронизации (UI.md §2). -->
+  <data name="StatusSyncing" xml:space="preserve"><value>⟳ Синхронизация…</value></data>
+  <data name="StatusSyncedJustNow" xml:space="preserve"><value>● Синхронизировано только что</value></data>
+  <data name="StatusSyncedMinutes" xml:space="preserve"><value>● Синхронизировано {0} мин назад</value></data>
+  <data name="StatusSyncedHours" xml:space="preserve"><value>● Синхронизировано {0} ч назад</value></data>
+  <data name="StatusSyncedAt" xml:space="preserve"><value>● Синхронизировано {0:dd.MM.yyyy HH:mm}</value></data>
+  <data name="StatusNeverSynced" xml:space="preserve"><value>○ Ещё не синхронизировано</value></data>
+  <data name="StatusOffline" xml:space="preserve"><value>○ Офлайн — изменения сохранены локально</value></data>
+  <data name="StatusOfflineRetrySeconds" xml:space="preserve"><value>○ Офлайн — изменения сохранены локально · повтор через {0} с</value></data>
+  <data name="StatusOfflineRetryMinutes" xml:space="preserve"><value>○ Офлайн — изменения сохранены локально · повтор через {0} мин</value></data>
+  <data name="StatusNotSignedIn" xml:space="preserve"><value>⚠ Не выполнен вход в Google — изменения хранятся только на этом компьютере</value></data>
+  <data name="StatusAuthRequired" xml:space="preserve"><value>⚠ Нужен вход в Google</value></data>
+  <data name="StatusAccessRevoked" xml:space="preserve"><value>⚠ Доступ к Google Drive отозван</value></data>
+  <data name="StatusNeedsPassword" xml:space="preserve"><value>⚠ Пароль изменён на другом устройстве</value></data>
+  <data name="StatusRemoteMissing" xml:space="preserve"><value>⚠ Файл хранилища пропал из Google Drive</value></data>
+  <data name="StatusDifferentVault" xml:space="preserve"><value>⚠ В этом Google-аккаунте уже есть другое хранилище Sanduq.</value></data>
+  <data name="StatusUpdateRequired" xml:space="preserve"><value>⚠ Хранилище в Drive записано более новой версией Sanduq — обновите приложение</value></data>
+  <data name="StatusRemoteCorrupted" xml:space="preserve"><value>⚠ Файл в Drive повреждён — Drive не перезаписан. Восстановите его из ревизии Drive</value></data>
+  <data name="StatusFailed" xml:space="preserve"><value>⚠ Ошибка синхронизации — изменения сохранены локально</value></data>
+  <data name="ActionSignIn" xml:space="preserve"><value>Войти в Google</value></data>
+  <data name="ActionSignInAgain" xml:space="preserve"><value>Войти снова</value></data>
+  <data name="ActionEnterPassword" xml:space="preserve"><value>Ввести</value></data>
+  <data name="ActionRecreate" xml:space="preserve"><value>Загрузить заново</value></data>
+  <data name="SyncNowTip" xml:space="preserve"><value>Синхронизировать</value></data>
+  <data name="SigningIn" xml:space="preserve"><value>Откройте браузер и войдите в Google…</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <!-- Подтверждение «файл пропал из Drive». -->
+  <data name="RecreateTitle" xml:space="preserve"><value>Загрузить хранилище в Drive заново?</value></data>
+  <data name="RecreateText" xml:space="preserve"><value>Файла хранилища больше нет в Google Drive (его удалили или вы вошли в другой аккаунт). Локальная копия будет загружена как новый файл.</value></data>
+  <data name="RecreateConfirm" xml:space="preserve"><value>Загрузить</value></data>
+  <!-- Диалог пароля (NeedsPassword). -->
+  <data name="PasswordDialogTitle" xml:space="preserve"><value>Пароль изменён на другом устройстве</value></data>
+  <data name="PasswordDialogText" xml:space="preserve"><value>Введите новый мастер-пароль хранилища из Drive. Он станет паролем и на этом компьютере.</value></data>
+  <data name="PasswordDialogSubmit" xml:space="preserve"><value>Применить</value></data>
+  <data name="PasswordDialogBusy" xml:space="preserve"><value>Проверяем пароль…</value></data>
+  <data name="MasterPassword" xml:space="preserve"><value>Мастер-пароль</value></data>
+  <data name="ErrorWrongPassword" xml:space="preserve"><value>Неверный пароль</value></data>
+  <!-- Вход в Google. -->
+  <data name="ErrorOAuthNotConfigured" xml:space="preserve"><value>Вход через Google не настроен: рядом с программой нет корректного файла sanduq.oauth.json. Как его получить — docs/GOOGLE_SETUP.md.</value></data>
+  <data name="ErrorSignInCancelled" xml:space="preserve"><value>Вход в Google отменён.</value></data>
+  <data name="ErrorSignInFailed" xml:space="preserve"><value>Не удалось войти в Google. Попробуйте ещё раз.</value></data>
+  <data name="ErrorOffline" xml:space="preserve"><value>Google Drive недоступен. Проверьте подключение к интернету.</value></data>
+  <data name="ErrorAccessRevoked" xml:space="preserve"><value>Нет доступа к Google Drive. Войдите снова и разрешите доступ.</value></data>
+  <data name="WelcomeNoRemoteVault" xml:space="preserve"><value>Вход выполнен. В Google Drive хранилища ещё нет — создайте новое, оно загрузится в Drive.</value></data>
+  <!-- Открытие хранилища из Drive (SYNC.md, «нет локально, есть в Drive»). -->
+  <data name="OpenRemoteTitle" xml:space="preserve"><value>Хранилище в Google Drive</value></data>
+  <data name="OpenRemoteSubtitle" xml:space="preserve"><value>Введите мастер-пароль, чтобы открыть хранилище из Drive на этом компьютере.</value></data>
+  <data name="OpenRemoteButton" xml:space="preserve"><value>Открыть</value></data>
+  <data name="OpenRemoteBusy" xml:space="preserve"><value>Скачиваем и проверяем пароль…</value></data>
+  <data name="ErrorRemoteVaultGone" xml:space="preserve"><value>В Google Drive хранилища больше нет.</value></data>
+  <data name="ErrorRemoteUnreadable" xml:space="preserve"><value>Файл в Drive не читается: он повреждён или записан более новой версией Sanduq.</value></data>
+  <data name="ErrorLocalVaultExists" xml:space="preserve"><value>На этом компьютере уже есть хранилище — оно не будет перезаписано.</value></data>
+  <data name="ErrorSaveFailed" xml:space="preserve"><value>Не удалось сохранить хранилище на диск.</value></data>
+</root>

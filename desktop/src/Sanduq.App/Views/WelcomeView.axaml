@@ -12,7 +12,13 @@
               Command="{Binding SignInWithGoogleCommand}" />
       <Button x:Name="CreateButton" Classes="wide" Content="{x:Static res:Strings.WelcomeCreate}"
               Command="{Binding CreateVaultCommand}" />
-      <TextBlock Classes="muted" Text="{Binding InfoMessage}" IsVisible="{Binding InfoMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <StackPanel Spacing="8" IsVisible="{Binding IsSigningIn}">
+        <ProgressBar IsIndeterminate="True" />
+        <TextBlock Classes="muted" Text="{x:Static res:SyncStrings.SigningIn}" />
+        <Button x:Name="CancelSignInButton" Classes="wide" Content="{x:Static res:SyncStrings.Cancel}"
+                Command="{Binding CancelSignInCommand}" />
+      </StackPanel>
+      <TextBlock x:Name="InfoText" Classes="muted" Text="{Binding InfoMessage}" IsVisible="{Binding InfoMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>
   </Border>
 </UserControl>

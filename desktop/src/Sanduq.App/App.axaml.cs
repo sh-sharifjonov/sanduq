@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Sanduq.App.Services;
 using Sanduq.App.ViewModels;
 using Sanduq.App.Views;
 
@@ -30,6 +31,11 @@ public sealed class App : Application
     }
 
     /// <summary>Главное окно; первый экран выбирается после открытия (<see cref="MainWindowViewModel.StartAsync"/>).</summary>
-    public static MainWindow CreateMainWindow(IServiceProvider services) =>
-        new() { DataContext = services.GetRequiredService<MainWindowViewModel>() };
+    public static MainWindow CreateMainWindow(IServiceProvider services)
+    {
+        var window = new MainWindow { DataContext = services.GetRequiredService<MainWindowViewModel>() };
+        // SYNC.md: синк при возврате приложения на передний план.
+        window.Activated += (_, _) => services.GetService<ISyncService>()?.NotifyWindowActivated();
+        return window;
+    }
 }

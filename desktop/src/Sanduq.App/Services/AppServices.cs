@@ -58,6 +58,7 @@ public static class AppServices
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
         services.AddTransient<VaultPlaceholderViewModel>();
+        services.AddSanduqSync();
         return services;
     }
 

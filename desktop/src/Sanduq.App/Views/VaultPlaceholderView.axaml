@@ -5,6 +5,9 @@
              x:Class="Sanduq.App.Views.VaultPlaceholderView"
              x:DataType="vm:VaultPlaceholderViewModel">
   <!-- Заглушка главного окна (три колонки UI.md §2 — следующая задача M3). -->
+  <DockPanel>
+  <!-- Слот строки статуса синхронизации внизу главного экрана. -->
+  <ContentControl x:Name="StatusBarSlot" DockPanel.Dock="Bottom" Content="{Binding StatusBar}" Margin="10,0,10,10" />
   <Border Classes="panel">
     <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
       <TextBlock Classes="title" HorizontalAlignment="Center" Text="{x:Static res:Strings.VaultOpenedTitle}" />
@@ -12,4 +15,5 @@
       <Button HorizontalAlignment="Center" Content="{x:Static res:Strings.LockButton}" Command="{Binding LockCommand}" />
     </StackPanel>
   </Border>
+  </DockPanel>
 </UserControl>

@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sanduq.App.ViewModels"
+             xmlns:res="using:Sanduq.App.Resources"
+             x:Class="Sanduq.App.Views.StatusBarView"
+             x:DataType="vm:StatusBarViewModel">
+  <!-- Строка статуса синхронизации (UI.md §2). Над ней — диалог пароля / подтверждение «загрузить заново». -->
+  <StackPanel Spacing="8">
+    <ContentControl x:Name="PasswordDialogHost" Content="{Binding PasswordDialog}"
+                    IsVisible="{Binding PasswordDialog, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Border x:Name="RecreatePanel" Classes="warning" IsVisible="{Binding IsConfirmingRecreate}">
+      <StackPanel Spacing="8">
+        <TextBlock FontWeight="SemiBold" Text="{x:Static res:SyncStrings.RecreateTitle}" />
+        <TextBlock Classes="muted" Text="{x:Static res:SyncStrings.RecreateText}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Content="{x:Static res:SyncStrings.Cancel}" Command="{Binding CancelRecreateCommand}" />
+          <Button x:Name="ConfirmRecreateButton" Classes="accent" Content="{x:Static res:SyncStrings.RecreateConfirm}"
+                  Command="{Binding ConfirmRecreateCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="statusbar">
+      <DockPanel>
+        <Button x:Name="SyncButton" DockPanel.Dock="Right" Content="⟳" Padding="10,4"
+                ToolTip.Tip="{x:Static res:SyncStrings.SyncNowTip}" Command="{Binding SyncCommand}" />
+        <Button x:Name="ActionButton" DockPanel.Dock="Right" Margin="0,0,8,0" Padding="10,4"
+                Content="{Binding ActionText}" Command="{Binding ActionCommand}" IsVisible="{Binding HasAction}" />
+        <Button DockPanel.Dock="Right" Margin="0,0,8,0" Padding="10,4" Content="{x:Static res:SyncStrings.Cancel}"
+                Command="{Binding CancelSignInCommand}" IsVisible="{Binding IsSigningIn}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock x:Name="StatusText" Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                     Classes.ok="{Binding IsOk}" Classes.warning="{Binding IsWarning}" />
+          <TextBlock Classes="muted" Text="{Binding SigningInText}" IsVisible="{Binding IsSigningIn}" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <TextBlock x:Name="StatusError" Classes="error" Text="{Binding ErrorMessage}" Margin="12,0"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

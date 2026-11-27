@@ -119,6 +119,10 @@ Resources/Strings.resx  строки UI (класс Strings генерирует
   перезаписывается; после создания `sync-state.json` с `dirty: true`. Unlock: ошибка без подробностей.
 - Пароль в ViewModel — `string` (так требует привязка `TextBox`): поля очищаются после каждой попытки и при
   уходе с экрана; затереть память `string` нельзя — известное ограничение .NET.
+- Синхронизация: `Services/Sync/` — `GoogleAccount` (как `GoogleConnector` в Cli: `sanduq.oauth.json` рядом с exe,
+  токен в `SecretStoreDataStore`), `SyncService` (триггеры SYNC.md поверх единственного `SyncEngine`),
+  `StatusBarViewModel`/`StatusBarView` в слоте внизу главного экрана, `OpenRemoteViewModel` (открыть из Drive).
+  Строки — `Resources/SyncStrings.resx`.
 - `Sanduq.App.Tests`: ViewModel'и на временном каталоге + headless-окно (`Avalonia.Headless.XUnit`).
 
 ### Ключевые интерфейсы (Sanduq.Sync)

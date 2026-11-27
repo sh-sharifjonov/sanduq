@@ -11,6 +11,9 @@
     <DataTemplate DataType="vm:CreateVaultViewModel"><views:CreateVaultView /></DataTemplate>
     <DataTemplate DataType="vm:UnlockViewModel"><views:UnlockView /></DataTemplate>
     <DataTemplate DataType="vm:VaultPlaceholderViewModel"><views:VaultPlaceholderView /></DataTemplate>
+    <DataTemplate DataType="vm:OpenRemoteViewModel"><views:OpenRemoteView /></DataTemplate>
+    <DataTemplate DataType="vm:StatusBarViewModel"><views:StatusBarView /></DataTemplate>
+    <DataTemplate DataType="vm:SyncPasswordDialogViewModel"><views:SyncPasswordDialogView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Resources>

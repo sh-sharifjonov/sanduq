@@ -22,6 +22,8 @@
     </PackageReference>
     <!-- Окно без дисплея (CI на трёх ОС). -->
     <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.23" />
+    <!-- FakeTimeProvider: debounce, периодический синк и backoff без ожидания (как в Sanduq.Platform.Tests). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="8.10.0" />
   </ItemGroup>
 
   <ItemGroup>
