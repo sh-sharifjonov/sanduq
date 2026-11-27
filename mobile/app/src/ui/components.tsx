@@ -26,6 +26,7 @@ export function Field(props: TextInputProps & { label: string }) {
     <View style={s.field}>
       <Text style={[s.label, { color: t.muted }]}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         placeholderTextColor={t.muted}
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
         style={[s.input, { backgroundColor: t.sunken, color: t.text, borderColor: t.border }]}
