@@ -60,9 +60,10 @@
 
 ## M5 — Mobile: синхронизация
 - [ ] Google Sign-In: Android-клиент и iOS-клиент (`REVERSED_CLIENT_ID`), scope `drive.appdata`, обновление токена
-- [ ] `GoogleDriveRemote.ts` (fetch, multipart)
-- [ ] `SyncEngine.ts` — порт C# 1:1, те же 9 тестов (jest, fake remote)
-- [ ] Триггеры синка: unlock, сохранение (debounce), foreground, таймер, pull-to-refresh
+  - код готов (`GoogleAuth.ts`, только `drive.appdata`); осталось создать OAuth-клиенты в Google Cloud и проверить вход на устройстве
+- [x] `GoogleDriveRemote.ts` (fetch, multipart)
+- [x] `SyncEngine.ts` — порт C# 1:1, те же 9 тестов (jest, fake remote)
+- [x] Триггеры синка: unlock, сохранение (debounce), foreground, таймер, pull-to-refresh
 - [ ] End-to-end: правка на любом из 5 клиентов видна на остальных
 
 ## M6 — Mobile: безопасность
