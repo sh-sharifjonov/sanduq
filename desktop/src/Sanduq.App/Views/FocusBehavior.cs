@@ -14,8 +14,16 @@ public static class FocusBehavior
     {
         FocusWhenVisibleProperty.Changed.AddClassHandler<TextBox>((box, e) =>
         {
-            if (e.NewValue is true) box.PropertyChanged += OnPropertyChanged;
-            else box.PropertyChanged -= OnPropertyChanged;
+            if (e.NewValue is true)
+            {
+                box.PropertyChanged += OnPropertyChanged;
+                box.AttachedToVisualTree += OnAttached;
+            }
+            else
+            {
+                box.PropertyChanged -= OnPropertyChanged;
+                box.AttachedToVisualTree -= OnAttached;
+            }
         });
     }
 
@@ -24,11 +32,24 @@ public static class FocusBehavior
 
     private static void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (sender is not TextBox box || e.Property != Visual.IsVisibleProperty || e.NewValue is not true) return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            box.Focus();
-            box.SelectAll();
-        });
+        if (sender is TextBox box && e.Property == Visual.IsVisibleProperty && e.NewValue is true) FocusLater(box);
     }
+
+    /// <summary>
+    /// Контейнер узла дерева создаётся лениво (новая папка, раскрытый родитель): поле уже видимо к моменту
+    /// появления в визуальном дереве, смены <c>IsVisible</c> нет — фокус нужен и здесь.
+    /// </summary>
+    private static void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is TextBox { IsVisible: true } box) FocusLater(box);
+    }
+
+    // Background — после раскладки и после того, как TreeView/кнопка закончили свою обработку фокуса
+    // (выбор новой папки и клик «+» иначе забирают фокус обратно).
+    private static void FocusLater(TextBox box) => Dispatcher.UIThread.Post(() =>
+    {
+        if (!box.IsVisible || !box.IsEffectivelyVisible) return;
+        box.Focus();
+        box.SelectAll();
+    }, DispatcherPriority.Background);
 }

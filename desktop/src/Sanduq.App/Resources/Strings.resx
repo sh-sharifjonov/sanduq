@@ -130,4 +130,32 @@
   <data name="SupportClipboard" xml:space="preserve"><value>Защита буфера обмена от истории</value></data>
   <data name="SupportYes" xml:space="preserve"><value>Поддерживается</value></data>
   <data name="SupportNo" xml:space="preserve"><value>Недоступно</value></data>
+  <data name="NewEntryTooltip" xml:space="preserve"><value>Новая запись (Ctrl+N)</value></data>
+  <data name="EditEntryTooltip" xml:space="preserve"><value>Изменить (Ctrl+E)</value></data>
+  <data name="DeleteEntryTooltip" xml:space="preserve"><value>Удалить запись</value></data>
+  <data name="EditorTitleNew" xml:space="preserve"><value>Новая запись</value></data>
+  <data name="EditorTitleEdit" xml:space="preserve"><value>Правка записи</value></data>
+  <data name="FieldTitle" xml:space="preserve"><value>Название</value></data>
+  <data name="FieldFolder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="GeneratorTooltip" xml:space="preserve"><value>Генератор паролей</value></data>
+  <data name="TagInputWatermark" xml:space="preserve"><value>Добавить тег и нажать Enter</value></data>
+  <data name="RemoveTag" xml:space="preserve"><value>Убрать тег</value></data>
+  <data name="GenLength" xml:space="preserve"><value>Длина</value></data>
+  <data name="GenLower" xml:space="preserve"><value>a–z</value></data>
+  <data name="GenUpper" xml:space="preserve"><value>A–Z</value></data>
+  <data name="GenDigits" xml:space="preserve"><value>0–9</value></data>
+  <data name="GenSymbols" xml:space="preserve"><value>!@#$</value></data>
+  <data name="GenExcludeSimilar" xml:space="preserve"><value>Исключить похожие (Il1O0)</value></data>
+  <data name="GenRegenerate" xml:space="preserve"><value>Сгенерировать заново</value></data>
+  <data name="GenUse" xml:space="preserve"><value>Использовать</value></data>
+  <data name="GenEntropy" xml:space="preserve"><value>Энтропия ≈ {0} бит · {1}</value></data>
+  <data name="GenNoSets" xml:space="preserve"><value>Выберите хотя бы один набор символов.</value></data>
+  <data name="ErrorTitleRequired" xml:space="preserve"><value>Введите название записи.</value></data>
+  <data name="ErrorTagTooLong" xml:space="preserve"><value>Тег не может быть длиннее {0} символов.</value></data>
+  <data name="ErrorEditorFolderNotFound" xml:space="preserve"><value>Выбранная папка не найдена — возможно, её удалили на другом устройстве. Выберите другую.</value></data>
+  <data name="ErrorEntryGone" xml:space="preserve"><value>Запись не найдена — возможно, её удалили на другом устройстве.</value></data>
+  <data name="ErrorEntryInvalid" xml:space="preserve"><value>Не удалось сохранить запись: проверьте значения полей.</value></data>
+  <data name="DeleteEntryTitle" xml:space="preserve"><value>Удалить запись</value></data>
+  <data name="DeleteEntryQuestion" xml:space="preserve"><value>Удалить «{0}»? Это действие синхронизируется на все устройства.</value></data>
 </root>

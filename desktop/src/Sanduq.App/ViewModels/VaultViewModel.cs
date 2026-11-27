@@ -142,6 +142,8 @@ public sealed partial class VaultViewModel : ViewModelBase
         try
         {
             PendingDelete = null;
+            PendingEntryDelete = null;
+            Editor = null;
             MoveDialog = null;
             Details = null;
             SelectedEntry = null;

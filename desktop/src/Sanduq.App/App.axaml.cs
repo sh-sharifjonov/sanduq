@@ -39,6 +39,8 @@ public sealed class App : Application
         // Автоблокировка: ввод и фокус окна → таймер бездействия, Ctrl/Cmd+L → блокировка.
         AutoLockWindowBinding.Attach(window, services.GetRequiredService<AutoLockService>(),
             services.GetRequiredService<KeyboardShortcuts>());
+        EditorShortcutsBinding.Attach(window, services.GetRequiredService<INavigationService>(),
+            services.GetRequiredService<KeyboardShortcuts>());
         // SYNC.md: синк при возврате приложения на передний план.
         window.Activated += (_, _) => services.GetService<ISyncService>()?.NotifyWindowActivated();
         return window;
