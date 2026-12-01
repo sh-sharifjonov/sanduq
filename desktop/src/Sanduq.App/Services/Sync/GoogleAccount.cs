@@ -14,6 +14,9 @@ public interface IGoogleAccount
     /// <summary>Подключённое хранилище Drive; <c>null</c> — вход не выполнен (или ещё не загружен).</summary>
     IRemoteVaultStorage? Remote { get; }
 
+    /// <summary>Адрес вошедшего аккаунта (строка статуса); <c>null</c> — нет входа или ещё не получен.</summary>
+    string? Email { get; }
+
     /// <summary>Проверить OAuth-клиент до открытия браузера; иначе <see cref="OAuthConfigException"/>.</summary>
     void EnsureConfigured();
 
@@ -51,6 +54,7 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
     private readonly SecretStoreDataStore _store = new(secrets);
     private MemoryDataStore? _pending;
     private GoogleDriveRemote? _remote;
+    private string? _email;
 
     /// <summary><c>sanduq.oauth.json</c> рядом с исполняемым файлом (GOOGLE_SETUP.md §4).</summary>
     public static string DefaultClientSecretsPath =>
@@ -58,11 +62,17 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
 
     public IRemoteVaultStorage? Remote => _remote;
 
+    public string? Email => _email;
+
     public void EnsureConfigured() => GoogleAuth.LoadClientSecrets(clientSecretsPath);
 
     public async Task<bool> TryConnectAsync(CancellationToken ct)
     {
-        if (_remote is not null) return true;
+        if (_remote is not null)
+        {
+            await LoadEmailAsync(ct);   // не получен при подключении (офлайн) — повтор перед следующим синком
+            return true;
+        }
         ClientSecrets clientSecrets;
         try { clientSecrets = GoogleAuth.LoadClientSecrets(clientSecretsPath); }
         catch (OAuthConfigException) { return false; }
@@ -75,6 +85,7 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
         }
         if (credential is null) return false;
         SetRemote(new GoogleDriveRemote(credential));
+        await LoadEmailAsync(ct);
         return true;
     }
 
@@ -87,6 +98,7 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
         catch (SecretStoreLockedException) { store = _pending = new MemoryDataStore(); }
         var credential = await GoogleAuth.AuthorizeInteractiveAsync(clientSecrets, store, ct);
         SetRemote(new GoogleDriveRemote(credential));
+        await LoadEmailAsync(ct);
     }
 
     public async Task PersistPendingLoginAsync(CancellationToken ct)
@@ -108,6 +120,7 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
         _pending = null;
         _remote?.Dispose();
         _remote = null;
+        _email = null;
         ct.ThrowIfCancellationRequested();
         await _store.DeleteAsync<TokenResponse>(GoogleAuth.UserId);
     }
@@ -118,6 +131,15 @@ public sealed class GoogleAccount(string clientSecretsPath, ISecretStore secrets
     {
         _remote?.Dispose();
         _remote = remote;
+        _email = null;
+    }
+
+    /// <summary>Адрес — только для показа: ошибка сети не мешает входу и синку.</summary>
+    private async Task LoadEmailAsync(CancellationToken ct)
+    {
+        if (_email is not null || _remote is null) return;
+        try { _email = await _remote.GetAccountEmailAsync(ct); }
+        catch (RemoteStorageException) { }
     }
 
     /// <summary>Токен только на время процесса (как в <c>Sanduq.Cli</c>).</summary>
@@ -149,6 +171,7 @@ internal sealed class AccountRemoteStorage(IGoogleAccount account) : IRemoteVaul
     public Task<(string Json, RemoteFileInfo Info)> DownloadAsync(CancellationToken ct) => Current.DownloadAsync(ct);
     public Task<RemoteFileInfo> UploadAsync(string json, RemoteFileInfo? existing, CancellationToken ct) =>
         Current.UploadAsync(json, existing, ct);
+    public Task<string?> GetAccountEmailAsync(CancellationToken ct) => Current.GetAccountEmailAsync(ct);
     public Task<IReadOnlyList<RemoteFileInfo>> ListDuplicatesAsync(CancellationToken ct) => Current.ListDuplicatesAsync(ct);
     public Task<string> DownloadDuplicateAsync(string fileId, CancellationToken ct) => Current.DownloadDuplicateAsync(fileId, ct);
     public Task DeleteDuplicateAsync(string fileId, CancellationToken ct) => Current.DeleteDuplicateAsync(fileId, ct);

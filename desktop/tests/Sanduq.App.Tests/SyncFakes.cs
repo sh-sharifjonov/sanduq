@@ -71,6 +71,7 @@ internal sealed class FakeGoogleAccount : IGoogleAccount
     public int SignInCalls, PersistCalls;
 
     public IRemoteVaultStorage? Remote => SignedIn ? Drive : null;
+    public string? Email { get; set; }
 
     public void EnsureConfigured()
     {

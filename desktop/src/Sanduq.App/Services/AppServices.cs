@@ -90,7 +90,6 @@ public static class AppServices
         services.AddSingleton<AutoLockService>();
         services.AddSingleton<IVaultLocker>(sp => sp.GetRequiredService<AutoLockService>());
         services.AddSingleton<IIdleCountdown>(sp => sp.GetRequiredService<AutoLockService>());
-        services.TryAddSingleton<IAccountInfo, UnknownAccountInfo>();
         services.AddTransient<SettingsViewModel>();
         return services;
     }

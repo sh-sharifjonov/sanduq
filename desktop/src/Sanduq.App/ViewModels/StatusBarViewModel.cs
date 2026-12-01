@@ -32,12 +32,12 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
 
     private readonly ToastViewModel? _toast;
     private readonly IIdleCountdown? _idle;
-    private readonly IAccountInfo? _account;
+    private readonly IGoogleAccount? _account;
     private int _visibleEntries, _totalEntries;
     private bool _hasCounts;
 
     public StatusBarViewModel(ISyncService sync, TimeProvider time, IUiDispatcher ui,
-        ToastViewModel? toast = null, IIdleCountdown? idle = null, IAccountInfo? account = null)
+        ToastViewModel? toast = null, IIdleCountdown? idle = null, IGoogleAccount? account = null)
     {
         _sync = sync;
         _time = time;

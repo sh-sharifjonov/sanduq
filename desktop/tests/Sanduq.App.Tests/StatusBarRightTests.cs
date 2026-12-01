@@ -7,7 +7,6 @@ namespace Sanduq.App.Tests;
 public sealed class StatusBarRightTests : IDisposable
 {
     private sealed class Idle : IIdleCountdown { public TimeSpan? IdleRemaining { get; set; } }
-    private sealed class Acc(string? email) : IAccountInfo { public string? Email { get; } = email; }
 
     private readonly TestApp _app = new();
     private FakeTimeProvider Time => _app.Time;
@@ -18,7 +17,7 @@ public sealed class StatusBarRightTests : IDisposable
     {
         var toast = new ToastViewModel(Time, a => a());
         var idle = new Idle { IdleRemaining = TimeSpan.FromSeconds(272) };
-        var bar = new StatusBarViewModel(_app.Get<ISyncService>(), Time, InlineUiDispatcher.Instance, toast, idle, new Acc(email));
+        var bar = new StatusBarViewModel(_app.Get<ISyncService>(), Time, InlineUiDispatcher.Instance, toast, idle, new FakeGoogleAccount { Email = email });
         return (bar, toast, idle);
     }
 

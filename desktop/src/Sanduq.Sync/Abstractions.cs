@@ -12,6 +12,9 @@ public interface IRemoteVaultStorage
     /// <summary>Создать (<paramref name="existing"/> = null) или обновить файл.</summary>
     Task<RemoteFileInfo> UploadAsync(string json, RemoteFileInfo? existing, CancellationToken ct);
 
+    /// <summary>Адрес почты аккаунта хранилища (для строки статуса); <c>null</c> — неизвестен.</summary>
+    Task<string?> GetAccountEmailAsync(CancellationToken ct) => Task.FromResult<string?>(null);
+
     // ---- лишние файлы vault.sanduq (SYNC.md, «Несколько файлов в Drive») ----
     // Основной файл — самый старый по createdTime; Get/Download/Upload работают только с ним.
     // Реализации с единственным файлом (фейки) могут не переопределять эти методы.

@@ -71,6 +71,11 @@ internal sealed class FakeDriveHandler : HttpMessageHandler
         }
 
         if (path == "/drive/v3/files" && request.Method == HttpMethod.Get) return List(query);
+        if (path == "/drive/v3/about" && request.Method == HttpMethod.Get)
+        {
+            Assert.Equal("user/emailAddress", query["fields"]);
+            return Json(HttpStatusCode.OK, new JsonObject { ["user"] = new JsonObject { ["emailAddress"] = AccountEmail } });
+        }
         if (path.StartsWith("/drive/v3/files/", StringComparison.Ordinal))
         {
             var id = path["/drive/v3/files/".Length..];
@@ -94,6 +99,9 @@ internal sealed class FakeDriveHandler : HttpMessageHandler
         }
         return Error(HttpStatusCode.BadRequest, "unexpectedRequest");
     }
+
+    /// <summary>Ответ <c>about.get</c>.</summary>
+    public string? AccountEmail { get; set; } = "user@example.com";
 
     private HttpResponseMessage List(Dictionary<string, string> query)
     {

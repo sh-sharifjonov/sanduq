@@ -63,6 +63,19 @@ public sealed class GoogleDriveRemote : IRemoteVaultStorage, IDisposable
         return files.Count == 0 ? null : files[0];
     }
 
+    /// <summary><c>about.get</c> (<c>fields=user/emailAddress</c>) доступен со scope <c>drive.appdata</c> — scope не расширяется.</summary>
+    public async Task<string?> GetAccountEmailAsync(CancellationToken ct)
+    {
+        try
+        {
+            var request = _service.About.Get();
+            request.Fields = "user/emailAddress";
+            var about = await request.ExecuteAsync(ct);
+            return string.IsNullOrWhiteSpace(about.User?.EmailAddress) ? null : about.User.EmailAddress;
+        }
+        catch (Exception e) when (Map(e, ct) is { } mapped) { throw mapped; }
+    }
+
     public async Task<(string Json, RemoteFileInfo Info)> DownloadAsync(CancellationToken ct)
     {
         // Сначала метаданные, потом содержимое: содержимое может оказаться новее версии, но не старее —

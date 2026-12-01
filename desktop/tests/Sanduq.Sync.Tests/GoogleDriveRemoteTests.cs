@@ -26,6 +26,23 @@ public sealed class GoogleDriveRemoteTests : IDisposable
     }
 
     [Fact]
+    public async Task Account_email_comes_from_about_get()
+    {
+        Assert.Equal("user@example.com", await _remote.GetAccountEmailAsync(default));
+        Assert.Contains(_drive.Requests, r => r.StartsWith("GET /drive/v3/about", StringComparison.Ordinal));
+        _drive.AccountEmail = null;
+        Assert.Null(await _remote.GetAccountEmailAsync(default));
+    }
+
+    [Fact]
+    public async Task Account_email_errors_are_mapped()
+    {
+        _drive.FailNext.Enqueue((HttpStatusCode.Unauthorized, "authError"));
+        var e = await Assert.ThrowsAsync<RemoteStorageException>(() => _remote.GetAccountEmailAsync(default));
+        Assert.Equal(RemoteErrorKind.Unauthorized, e.Kind);
+    }
+
+    [Fact]
     public async Task Info_has_id_version_and_modified_time()
     {
         _drive.Add("abc", "{}", version: 42, T0);
