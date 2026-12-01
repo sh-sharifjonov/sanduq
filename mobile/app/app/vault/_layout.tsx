@@ -13,7 +13,6 @@ export default function VaultLayout() {
         }} />
         <Stack.Screen name="entry/edit" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="pick-folder" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="generator-sheet" options={{ presentation: 'modal' }} />
       </Stack>
       <SyncDialogs />
     </>

@@ -97,7 +97,7 @@ describe('главная', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/vault/settings');
     fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
     fireEvent.press(screen.getByLabelText('Новая запись'));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/vault/entry/edit', params: { folder: ids.work } });
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/vault/entry/edit', params: { folderId: ids.work } });
   });
 
   test('открытие и копирование поднимают запись в «Недавние» (только id)', async () => {

@@ -177,7 +177,7 @@ export function HomeScreen() {
               style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Новая запись"
-            onPress={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folder: view.folderId } : {} })}
+            onPress={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })}
             style={[s.add, { backgroundColor: t.accent }]}>
             <Icon name="plus" color={t.onAccent} size={24} />
           </Pressable>
