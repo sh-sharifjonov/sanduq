@@ -1,11 +1,12 @@
 // Индикатор синхронизации в шапке хранилища и диалоги синка («нужен пароль», «файл пропал»).
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import type { SyncIndicator } from '../sync/SyncController';
 import { SIGN_IN_FAILED_TEXT, syncDetailText, syncStatusText } from './syncText';
 import { PromptModal } from './widgets';
-import { useTheme } from './theme';
+import { Txt } from './components';
+import { radius, useTheme } from './theme';
 
 /** Войти в Google; результат — текст ошибки или null. */
 export async function signInWithMessage(): Promise<string | null> {
@@ -34,20 +35,26 @@ export function onSyncStatusPress(indicator: SyncIndicator, notify: (text: strin
   }
 }
 
+/** Статус синка — pill из макета: точка + короткий текст; ошибки — danger. */
 export function SyncStatusBadge() {
   const t = useTheme();
   const { indicator, lastSyncedAt } = useSyncStatus();
   const bad = indicator !== 'idle' && indicator !== 'syncing' && indicator !== 'synced';
   const text = syncStatusText(indicator, lastSyncedAt, Date.now());
+  const color = bad ? t.danger : indicator === 'synced' ? t.ok : t.muted;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Синхронизация: ${text}`} onPress={() => onSyncStatusPress(indicator)}
-      hitSlop={8}>
-      <Text numberOfLines={1} style={{ color: bad ? t.danger : t.muted, fontSize: 13 }}>
-        {indicator === 'syncing' ? '⟳ ' : indicator === 'synced' ? '✓ ' : bad ? '⚠ ' : ''}{text}
-      </Text>
+      hitSlop={8} style={[s.pill, { backgroundColor: bad ? t.dangerSoft : indicator === 'synced' ? t.okSoft : t.accentSoft }]}>
+      <View style={[s.dot, { backgroundColor: color }]} />
+      <Txt numberOfLines={1} weight="semibold" size={12} style={{ color, flexShrink: 1 }}>{text}</Txt>
     </Pressable>
   );
 }
+
+const s = StyleSheet.create({
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, maxWidth: 190 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+});
 
 /** Диалоги синка; монтируется один раз над экранами разблокированного хранилища. */
 export function SyncDialogs() {

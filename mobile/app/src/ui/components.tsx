@@ -1,7 +1,11 @@
-import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
+  type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from './theme';
+import { AVATAR_TEXT, avatarColor, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
+import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
 
 export function Screen({ children }: { children: React.ReactNode }) {
@@ -9,43 +13,103 @@ export function Screen({ children }: { children: React.ReactNode }) {
   return <SafeAreaView style={[s.screen, { backgroundColor: t.bg }]}>{children}</SafeAreaView>;
 }
 
-export function Title({ children, onLongPress }: { children: string; onLongPress?: () => void }) {
+type Tone = 'text' | 'muted' | 'accent' | 'danger' | 'ok' | 'warn';
+const toneColor = (t: Theme, tone: Tone): string =>
+  ({ text: t.text, muted: t.muted, accent: t.accentText, danger: t.danger, ok: t.ok, warn: t.warn })[tone];
+
+/** Текст темы: семейство Inter по весу, цвет по тону. */
+export function Txt({ weight = 'regular', size = 15, tone = 'text', style, ...rest }:
+  TextProps & { weight?: FontWeight; size?: number; tone?: Tone }) {
   const t = useTheme();
-  return <Text onLongPress={onLongPress} style={[s.title, { color: t.text }]}>{children}</Text>;
+  return <Text {...rest} style={[{ fontFamily: fontFamily[weight], fontSize: size, color: toneColor(t, tone) }, style]} />;
+}
+
+export function Title({ children, onLongPress }: { children: string; onLongPress?: () => void }) {
+  return <Txt accessibilityRole="header" weight="bold" size={28} onLongPress={onLongPress} style={s.title}>{children}</Txt>;
 }
 
 export function Body({ children, muted, danger }: { children: React.ReactNode; muted?: boolean; danger?: boolean }) {
+  return <Txt size={16} tone={danger ? 'danger' : muted ? 'muted' : 'text'} style={s.body}>{children}</Txt>;
+}
+
+/** Карточка-панель: panel + hairline border + радиус 16. */
+export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  return <Text style={[s.body, { color: danger ? t.danger : muted ? t.muted : t.text }]}>{children}</Text>;
+  return <View style={[s.card, { backgroundColor: t.panel, borderColor: t.border }, style]}>{children}</View>;
+}
+
+/** Плитка-аватар: первая буква названия на стабильном цвете. */
+export function Avatar({ title, size = 38 }: { title: string; size?: number }) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.29), alignItems: 'center', justifyContent: 'center', backgroundColor: avatarColor(title) }}>
+      <Text style={{ color: AVATAR_TEXT, fontFamily: fontFamily.bold, fontSize: Math.round(size * 0.42) }}>{initialOf(title)}</Text>
+    </View>
+  );
+}
+
+/** Подпись-«группа» (буква списка, секция). */
+export function SectionLabel({ children }: { children: string }) {
+  return <Txt weight="bold" size={13} tone="accent" style={s.sectionLabel}>{children}</Txt>;
 }
 
 export function Field(props: TextInputProps & { label: string }) {
   const t = useTheme();
-  const { label, ...rest } = props;
+  const { label, style, ...rest } = props;
   return (
     <View style={s.field}>
-      <Text style={[s.label, { color: t.muted }]}>{label}</Text>
+      <Txt size={13} tone="muted">{label}</Txt>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={t.muted}
+        selectionColor={t.accentText}
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
-        style={[s.input, { backgroundColor: t.sunken, color: t.text, borderColor: t.border }]}
+        style={[s.input, { backgroundColor: t.panel, color: t.text, borderColor: t.borderStrong, fontFamily: fontFamily.regular }, style]}
         {...rest}
       />
     </View>
   );
 }
 
-export function Button({ title, onPress, disabled, busy, secondary }:
-  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean }) {
+/** Поле мастер-пароля: ключ слева, «глаз» справа; по умолчанию скрыто. Основное действие экрана разблокировки. */
+export function MasterPasswordField(props: TextInputProps & { label: string }) {
+  const t = useTheme();
+  const { label, style, secureTextEntry: _ignored, ...rest } = props;
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={[s.masterWrap, { backgroundColor: t.panel, borderColor: t.borderStrong }]}>
+      <Icon name="key" color={t.muted} />
+      <TextInput
+        accessibilityLabel={label}
+        placeholder={label} placeholderTextColor={t.muted} selectionColor={t.accentText}
+        autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
+        secureTextEntry={!shown}
+        style={[s.masterInput, { color: t.text, fontFamily: fontFamily.regular }, style]}
+        {...rest}
+      />
+      <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Скрыть мастер-пароль' : 'Показать мастер-пароль'}
+        hitSlop={8} onPress={() => setShown((v) => !v)} style={s.masterEye}>
+        <Icon name={shown ? 'eyeOff' : 'eye'} color={t.text} />
+      </Pressable>
+    </View>
+  );
+}
+
+export function Button({ title, onPress, disabled, busy, secondary, compact, icon }:
+  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName }) {
   const t = useTheme();
   const off = disabled || busy;
+  const fg = secondary ? t.accentText : t.onAccent;
   return (
     <Pressable
-      accessibilityRole="button" disabled={off} onPress={onPress}
-      style={[s.button, { backgroundColor: secondary ? t.accentSoft : t.accent, opacity: off ? 0.5 : 1 }]}>
-      {busy ? <ActivityIndicator color={secondary ? t.accent : t.onAccent} />
-        : <Text style={[s.buttonText, { color: secondary ? t.accent : t.onAccent }]}>{title}</Text>}
+      accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
+      style={[s.button, compact && s.buttonCompact, { backgroundColor: secondary ? t.accentSoft : t.accent, opacity: off ? 0.5 : 1 }]}>
+      {busy ? <ActivityIndicator color={fg} /> : (
+        <>
+          {icon ? <Icon name={icon} color={fg} size={20} strokeWidth={2.2} /> : null}
+          <Text style={[s.buttonText, { color: fg }]}>{title}</Text>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -54,7 +118,7 @@ export function StrengthMeter({ password }: { password: string }) {
   const t = useTheme();
   const score = strengthScore(password);
   const level = strengthLevel(password);
-  const color = level === 'strong' ? t.ok : level === 'medium' ? '#D97706' : t.danger;
+  const color = level === 'strong' ? t.ok : level === 'medium' ? t.warn : t.danger;
   const label = level === 'strong' ? 'Надёжный' : level === 'medium' ? 'Средний' : level === 'weak' ? 'Слабый' : '';
   return (
     <View style={s.meter} accessibilityLabel={label ? `Надёжность пароля: ${label}` : undefined}>
@@ -63,22 +127,27 @@ export function StrengthMeter({ password }: { password: string }) {
           <View key={i} style={[s.segment, { backgroundColor: i <= score && password ? color : t.border }]} />
         ))}
       </View>
-      <Text style={[s.chip, { color }]}>{label}</Text>
+      <Text style={[s.chip, { color, fontFamily: fontFamily.semibold }]}>{label}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 14 },
-  title: { fontSize: 30, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 22 },
+  screen: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 14 },
+  title: { letterSpacing: -0.4 },
+  body: { lineHeight: 22 },
+  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth },
+  sectionLabel: { paddingTop: 10, paddingHorizontal: 4 },
   field: { gap: 6 },
-  label: { fontSize: 13 },
-  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 },
-  button: { borderRadius: 16, paddingVertical: 15, alignItems: 'center', justifyContent: 'center', minHeight: 50 },
-  buttonText: { fontSize: 17, fontWeight: '600' },
+  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  masterWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 16, paddingRight: 6, borderRadius: radius.button, borderWidth: 1 },
+  masterInput: { flex: 1, fontSize: 17, paddingVertical: 0 },
+  masterEye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  button: { borderRadius: radius.button, minHeight: 56, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
+  buttonCompact: { minHeight: 44, borderRadius: radius.field },
+  buttonText: { fontSize: 16, fontFamily: fontFamily.bold },
   meter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   segments: { flex: 1, flexDirection: 'row', gap: 4 },
   segment: { flex: 1, height: 6, borderRadius: 3 },
-  chip: { fontSize: 13, fontWeight: '600', minWidth: 72, textAlign: 'right' },
+  chip: { fontSize: 13, minWidth: 72, textAlign: 'right' },
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useNavigation } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
@@ -7,9 +7,9 @@ import { pathLabel } from '../services/vaultView';
 import {
   addTags, canSave, emptyForm, formFromEntry, isDirty, removeTag, suggestTags, toDraft, type EntryForm,
 } from '../services/entryForm';
-import { Body, Button, Field, Screen, Title } from './components';
+import { Body, Button, Field, Screen, Title, Txt } from './components';
 import { Chip, IconButton, confirmDialog } from './widgets';
-import { useTheme } from './theme';
+import { monoFamily } from './theme';
 
 interface BeforeRemoveEvent { preventDefault(): void; data: { action: unknown } }
 interface GuardedNavigation {
@@ -19,7 +19,6 @@ interface GuardedNavigation {
 
 /** Создание (id нет; folder — папка по умолчанию) и правка записи. */
 export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
-  const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
   useVaultStore((s) => s.rev);
   const navigation = useNavigation() as unknown as GuardedNavigation;
@@ -88,22 +87,22 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   return (
     <Screen>
       <View style={s.header}>
-        <IconButton glyph="✕" label="Отмена" onPress={cancel} />
+        <IconButton icon="close" label="Отмена" onPress={cancel} />
         <View style={{ flex: 1 }}><Title>{existing ? 'Правка' : 'Новая запись'}</Title></View>
-        <Button title="Сохранить" onPress={() => void save()} disabled={!canSave(form)} busy={saving} />
+        <Button compact title="Сохранить" onPress={() => void save()} disabled={!canSave(form)} busy={saving} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Field label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
         <View style={{ gap: 6 }}>
-          <Text style={{ color: t.muted, fontSize: 13 }}>Папка</Text>
+          <Txt size={13} tone="muted">Папка</Txt>
           <Button title={pathLabel(vault, form.folderId)} secondary onPress={pickFolder} />
         </View>
         <Field label="Логин" value={form.username} onChangeText={(v) => set('username', v)} />
         <Field label="Пароль" value={form.password} onChangeText={(v) => set('password', v)}
-          secureTextEntry={!showPassword} />
+          secureTextEntry={!showPassword} style={{ fontFamily: monoFamily }} />
         <View style={s.row}>
           <View style={{ flex: 1 }}><Button title="Сгенерировать" secondary onPress={openGenerator} /></View>
-          <IconButton glyph={showPassword ? '🙈' : '👁'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+          <IconButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
             onPress={() => setShowPassword((v) => !v)} />
         </View>
         <Field label="Адрес (URL)" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" />

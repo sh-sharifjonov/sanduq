@@ -7,9 +7,9 @@ import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, entropyLevel, entropyOf, initialOptions, regenerate, setLength,
   toggleExcludeSimilar, toggleSet,
 } from '../services/generatorModel';
-import { Button } from './components';
+import { Button, Card, Txt } from './components';
 import { Chip, IconButton, Toast, useToast } from './widgets';
-import { useTheme } from './theme';
+import { fontFamily, monoFamily, useTheme } from './theme';
 
 export const COPIED_TEXT = `Пароль скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
@@ -27,25 +27,27 @@ export function GeneratorPanel({ onUse }: { onUse?: (password: string) => void }
 
   const bits = entropyOf(options);
   const level = entropyLevel(bits);
-  const levelColor = level === 'strong' ? t.ok : level === 'medium' ? '#D97706' : t.danger;
+  const levelColor = level === 'strong' ? t.ok : level === 'medium' ? t.warn : t.danger;
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityLabel="Сгенерированный пароль" selectable
-          style={[s.password, { color: t.text, backgroundColor: t.sunken, borderColor: t.border }]}>{password}</Text>
-        <Text testID="entropy" style={{ color: levelColor, fontWeight: '600' }}>
+        <Card style={s.passwordCard}>
+          <Text accessibilityLabel="Сгенерированный пароль" selectable style={[s.password, { color: t.text }]}>{password}</Text>
+          <IconButton icon="refresh" label="Сгенерировать заново" onPress={() => void generate(options)} />
+        </Card>
+        <Text testID="entropy" style={{ color: levelColor, fontFamily: fontFamily.semibold }}>
           Энтропия ≈ {Math.round(bits)} бит
         </Text>
 
         <View style={s.row}>
-          <Text style={{ color: t.text, fontSize: 16, flex: 1 }}>Длина: <Text testID="length">{options.length}</Text></Text>
-          <IconButton glyph="−" label="Короче" onPress={() => setOptions((o) => setLength(o, o.length - 1))} />
-          <IconButton glyph="+" label="Длиннее" onPress={() => setOptions((o) => setLength(o, o.length + 1))} />
+          <Txt size={16} style={{ flex: 1 }}>Длина: <Text testID="length">{options.length}</Text></Txt>
+          <IconButton icon="minus" label="Короче" onPress={() => setOptions((o) => setLength(o, o.length - 1))} />
+          <IconButton icon="plus" label="Длиннее" onPress={() => setOptions((o) => setLength(o, o.length + 1))} />
         </View>
-        <Text style={{ color: t.muted, fontSize: 13 }}>
+        <Txt size={13} tone="muted">
           От {PASSWORD_LIMITS.minLength} до {PASSWORD_LIMITS.maxLength} символов
-        </Text>
+        </Txt>
 
         <View style={s.chips}>
           {CHAR_SET_KEYS.map((k) => (
@@ -57,8 +59,7 @@ export function GeneratorPanel({ onUse }: { onUse?: (password: string) => void }
             onPress={() => setOptions((o) => toggleExcludeSimilar(o))} />
         </View>
 
-        <Button title="Ещё раз" secondary onPress={() => void generate(options)} />
-        <Button title="Копировать" secondary disabled={!password}
+        <Button title="Копировать" icon="copy" secondary disabled={!password}
           onPress={() => { void secretClipboard.copy(password); showToast(COPIED_TEXT); }} />
         {onUse ? <Button title="Использовать" disabled={!password} onPress={() => onUse(password)} /> : null}
       </ScrollView>
@@ -68,8 +69,9 @@ export function GeneratorPanel({ onUse }: { onUse?: (password: string) => void }
 }
 
 const s = StyleSheet.create({
-  content: { gap: 14, paddingBottom: 24 },
-  password: { fontSize: 20, fontFamily: 'monospace', padding: 16, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, minHeight: 64 },
+  content: { gap: 14, paddingBottom: 110 },
+  passwordCard: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, paddingLeft: 16, minHeight: 72 },
+  password: { flex: 1, fontSize: 19, fontFamily: monoFamily, letterSpacing: 0.4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });
