@@ -34,3 +34,42 @@ describe('адаптер sodium', () => {
     expect(adapted.base64_variants.ORIGINAL).toBe(ref.base64_variants.ORIGINAL);
   });
 });
+
+// Поддельная библиотека с контрактом нативной react-native-libsodium 1.7.0: AAD — только строка,
+// нативный код кодирует её в UTF-8. Крипто — из libsodium-wrappers-sumo.
+function nativeLike(s: typeof _sumo) {
+  const aad = (ad: unknown) => {
+    if (typeof ad !== 'string') throw new Error('input type not yet implemented');
+    return s.from_string(ad);
+  };
+  return {
+    ...s,
+    crypto_aead_xchacha20poly1305_ietf_encrypt: (m: Uint8Array, ad: unknown, nsec: null, npub: Uint8Array, key: Uint8Array) =>
+      s.crypto_aead_xchacha20poly1305_ietf_encrypt(m, aad(ad), nsec, npub, key),
+    crypto_aead_xchacha20poly1305_ietf_decrypt: (nsec: null, c: Uint8Array, ad: unknown, npub: Uint8Array, key: Uint8Array) =>
+      s.crypto_aead_xchacha20poly1305_ietf_decrypt(nsec, c, aad(ad), npub, key),
+  };
+}
+
+describe('адаптер sodium с нативным контрактом (AAD — строка)', () => {
+  beforeAll(async () => { await _sumo.ready; });
+  const KDF = { ops: 1, mem: 8 * 1024 * 1024 };
+
+  it('создание и открытие хранилища', () => {
+    const { Vault } = require('../../core/src/sanduq');
+    const s = createSodium(nativeLike(_sumo) as never, _sumo.base64_variants);
+    const v = Vault.create(s, 'пароль-12345', KDF);
+    v.add({ title: 'Почта' });
+    const opened = Vault.open(s, v.save(), 'пароль-12345');
+    expect(opened.entriesList.map((e: { title: string }) => e.title)).toEqual(['Почта']);
+  });
+
+  it('открывает файл, созданный C#, и совместим с ядром на чистом libsodium', () => {
+    const { Vault } = require('../../core/src/sanduq');
+    const s = createSodium(nativeLike(_sumo) as never, _sumo.base64_variants);
+    const json = require('fs').readFileSync(require('path').join(__dirname, '../../../test-vectors/vault-from-csharp.json'), 'utf8');
+    expect(Vault.open(s, json, expected.password).allEntries.length).toBe(expected.entries.length);
+    const fromAdapter = Vault.create(s, 'пароль-12345', KDF).save();
+    expect(() => Vault.open(_sumo as never, fromAdapter, 'пароль-12345')).not.toThrow();
+  });
+});

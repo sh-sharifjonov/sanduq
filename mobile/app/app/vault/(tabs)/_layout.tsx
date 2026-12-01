@@ -1,7 +1,7 @@
-import { Tabs, router } from 'expo-router';
+import { Tabs, router, type Href } from 'expo-router';
 import { BottomBar } from '../../../src/ui/BottomBar';
 
-const PATHS: Record<string, string> = { index: '/vault', generator: '/vault/generator', settings: '/vault/settings' };
+const PATHS: Record<string, Href> = { index: '/vault', generator: '/vault/generator', settings: '/vault/settings' };
 const LABELS: Record<string, string> = { index: 'Хранилище', generator: 'Генератор', settings: 'Настройки' };
 
 export default function TabsLayout() {
