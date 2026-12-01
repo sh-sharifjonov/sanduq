@@ -20,3 +20,14 @@ mobile/app/ios/
 
 # Claude Code: временные worktree агентов
 .claude/worktrees/
+
+# Ключи подписи и их пароли — только в секретах CI (docs/GOOGLE_SETUP.md), никогда в репо
+*.p12
+*.p12.base64
+*.jks
+*.keystore
+!mobile/app/android/app/debug.keystore
+*.pem
+*.p8
+*.mobileprovision
+password.txt
