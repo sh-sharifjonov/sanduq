@@ -27,12 +27,66 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
     private bool _attached;
     private CancellationTokenSource? _signInCts;
 
-    public StatusBarViewModel(ISyncService sync, TimeProvider time, IUiDispatcher ui)
+    /// <summary>Длиннее — адрес обрезается с «…».</summary>
+    public const int MaxEmailLength = 24;
+
+    private readonly ToastViewModel? _toast;
+    private readonly IIdleCountdown? _idle;
+    private readonly IAccountInfo? _account;
+    private int _visibleEntries, _totalEntries;
+    private bool _hasCounts;
+
+    public StatusBarViewModel(ISyncService sync, TimeProvider time, IUiDispatcher ui,
+        ToastViewModel? toast = null, IIdleCountdown? idle = null, IAccountInfo? account = null)
     {
         _sync = sync;
         _time = time;
         _ui = ui;
+        _toast = toast;
+        _idle = idle;
+        _account = account;
     }
+
+    /// <summary>Число записей в списке (после фильтра) и всего; вызывает <see cref="VaultViewModel"/>.</summary>
+    public void SetEntryCounts(int visible, int total)
+    {
+        _visibleEntries = visible;
+        _totalEntries = total;
+        _hasCounts = true;
+        OnPropertyChanged(nameof(RightText));
+    }
+
+    /// <summary>
+    /// Правая часть: «X из Y записей · аккаунт · Автоблок m:ss»; недоступные части пропускаются.
+    /// </summary>
+    public string RightText
+    {
+        get
+        {
+            var culture = CultureInfo.CurrentCulture;
+            var parts = new List<string>(3);
+            if (_hasCounts) parts.Add(string.Format(culture, SyncStrings.StatusEntriesCount, _visibleEntries, _totalEntries));
+            if (ShortEmail(_account?.Email) is { } email) parts.Add(email);
+            if (_idle?.IdleRemaining is { } left)
+            {
+                var secs = (int)Math.Ceiling(left.TotalSeconds);
+                parts.Add(string.Format(culture, SyncStrings.StatusAutoLock, secs / 60, secs % 60));
+            }
+            return string.Join(SyncStrings.StatusRightSeparator, parts);
+        }
+    }
+
+    public bool HasRightText => RightText.Length > 0;
+
+    internal static string? ShortEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return null;
+        email = email.Trim();
+        return email.Length <= MaxEmailLength ? email : email[..(MaxEmailLength - 1)] + "…";
+    }
+
+    /// <summary>Идёт ли показ сообщения о копировании вместо статуса синка.</summary>
+    public bool IsCopyMessage => _toast is { IsVisible: true } && !string.IsNullOrEmpty(_toast.Message);
 
     [ObservableProperty]
     private SyncPasswordDialogViewModel? _passwordDialog;
@@ -59,7 +113,11 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
     public bool IsWarning => !IsSyncing && Indicator is not (SyncIndicator.Synced or SyncIndicator.Offline
         or SyncIndicator.NeverSynced or SyncIndicator.Inactive);
 
-    public string Text => Format(Snapshot, _time.GetUtcNow());
+    public string Text => IsCopyMessage ? CopyText(_toast!) : Format(Snapshot, _time.GetUtcNow());
+
+    private static string CopyText(ToastViewModel toast) => toast.HasCountdown && !string.IsNullOrEmpty(toast.Detail)
+        ? string.Format(CultureInfo.CurrentCulture, SyncStrings.StatusCopyMessage, toast.Message, toast.Detail)
+        : toast.Message;
 
     /// <summary>Текст кнопки действия для состояния; <c>null</c> — кнопки нет.</summary>
     public string? ActionText => Indicator switch
@@ -85,6 +143,7 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
         _attached = true;
         _sync.SnapshotChanged += OnSnapshotChanged;
         _tick = _time.CreateTimer(_ => _ui.Post(RefreshText), null, Tick, Tick);
+        if (_toast is not null) _toast.PropertyChanged += OnToastChanged;
         Refresh();
         Started = _sync.StartAsync();
     }
@@ -96,6 +155,7 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
         _sync.SnapshotChanged -= OnSnapshotChanged;
         _tick?.Dispose();
         _tick = null;
+        if (_toast is not null) _toast.PropertyChanged -= OnToastChanged;
         _signInCts?.Cancel();
         CloseDialogs();
     }
@@ -216,7 +276,15 @@ public sealed partial class StatusBarViewModel : ViewModelBase, IDisposable
         IsConfirmingRecreate = false;
     }
 
-    private void RefreshText() => OnPropertyChanged(nameof(Text));
+    private void RefreshText()
+    {
+        OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(IsCopyMessage));
+        OnPropertyChanged(nameof(RightText));
+        OnPropertyChanged(nameof(HasRightText));
+    }
+
+    private void OnToastChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => RefreshText();
 
     private void Refresh()
     {

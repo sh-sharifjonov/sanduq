@@ -34,6 +34,11 @@
   <data name="RecreateTitle" xml:space="preserve"><value>Загрузить хранилище в Drive заново?</value></data>
   <data name="RecreateText" xml:space="preserve"><value>Файла хранилища больше нет в Google Drive (его удалили или вы вошли в другой аккаунт). Локальная копия будет загружена как новый файл.</value></data>
   <data name="RecreateConfirm" xml:space="preserve"><value>Загрузить</value></data>
+  <!-- Правая часть и сообщения копирования строки статуса. -->
+  <data name="StatusEntriesCount" xml:space="preserve"><value>{0} из {1} записей</value></data>
+  <data name="StatusAutoLock" xml:space="preserve"><value>Автоблок {0}:{1:00}</value></data>
+  <data name="StatusCopyMessage" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="StatusRightSeparator" xml:space="preserve"><value> · </value></data>
   <!-- Диалог пароля (NeedsPassword). -->
   <data name="PasswordDialogTitle" xml:space="preserve"><value>Пароль изменён на другом устройстве</value></data>
   <data name="PasswordDialogText" xml:space="preserve"><value>Введите новый мастер-пароль хранилища из Drive. Он станет паролем и на этом компьютере.</value></data>

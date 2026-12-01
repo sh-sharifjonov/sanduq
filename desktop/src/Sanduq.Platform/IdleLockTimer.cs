@@ -67,6 +67,20 @@ public sealed class IdleLockTimer : IDisposable
 
     public bool IsRunning { get { lock (_gate) return _running; } }
 
+    /// <summary>Сколько осталось до <see cref="IdleTimeout"/>; <c>null</c> — отсчёт не идёт.</summary>
+    public TimeSpan? Remaining
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (!_running) return null;
+                var left = _timeout - _time.GetElapsedTime(_lastActivity);
+                return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+            }
+        }
+    }
+
     public bool IsFocused { get { lock (_gate) return _focused; } }
 
     /// <summary>Начать отсчёт (после разблокировки). Отсчёт идёт от текущего момента.</summary>

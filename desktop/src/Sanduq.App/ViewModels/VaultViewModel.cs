@@ -230,6 +230,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     {
         var data = Data;
         AllEntriesCount = data.Entries.Count;
+        StatusBar.SetEntryCounts(Entries.Count, AllEntriesCount);
         _nodes.Clear();
         Folders.Clear();
         _expanded.IntersectWith(data.Folders.Select(f => f.Id));
@@ -292,6 +293,7 @@ public sealed partial class VaultViewModel : ViewModelBase
         }
         finally { _rebuilding = false; }
         IsListEmpty = Entries.Count == 0;
+        StatusBar.SetEntryCounts(Entries.Count, AllEntriesCount);
         RebuildDetails();
     }
 

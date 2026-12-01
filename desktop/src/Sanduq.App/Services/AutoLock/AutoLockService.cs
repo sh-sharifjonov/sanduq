@@ -12,7 +12,7 @@ namespace Sanduq.App.Services;
 /// <para>Таймер запускается, когда после смены экрана хранилище открыто, и останавливается, когда закрыто;
 /// порог берётся из <see cref="ISettingsService"/> и меняется на ходу.</para>
 /// </summary>
-public sealed class AutoLockService : IVaultLocker, IDisposable
+public sealed class AutoLockService : IVaultLocker, IIdleCountdown, IDisposable
 {
     private readonly IVaultSession _session;
     private readonly INavigationService _navigation;
@@ -44,6 +44,9 @@ public sealed class AutoLockService : IVaultLocker, IDisposable
     }
 
     public event EventHandler? Locked;
+
+    /// <inheritdoc />
+    public TimeSpan? IdleRemaining => _timer.Remaining;
 
     /// <summary>Идёт ли отсчёт бездействия (хранилище открыто).</summary>
     public bool IsIdleTimerRunning => _timer.IsRunning;
