@@ -4,8 +4,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Vault, type KdfParams } from '../../core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { useUiStore } from '../src/store/uiStore';
+import { useRecents } from '../src/store/recentsStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
-import { FolderListScreen } from '../src/ui/FolderListScreen';
+import { HomeScreen } from '../src/ui/HomeScreen';
 import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { GeneratorPanel } from '../src/ui/GeneratorPanel';
@@ -33,6 +34,7 @@ let ids: { work: string; dev: string; gh: string; bank: string };
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  useRecents.setState({ ids: [], loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
   defaultDeps.files = new LocalVaultStore(new MemFs());
@@ -45,19 +47,32 @@ beforeEach(async () => {
   act(() => { useVaultStore.setState({ vault, rev: 1 }); });
 });
 
-describe('список', () => {
-  test('корень: подпапка с числом записей и запись; тап по папке открывает её', () => {
-    render(<FolderListScreen folderId="" />);
-    expect(screen.getByText('Работа')).toBeTruthy();
+describe('главная', () => {
+  test('чипы: «Все», корневая папка; записи всех папок в списке, подпапки скрыты до выбора', () => {
+    render(<HomeScreen />);
+    expect(screen.getByLabelText('Все папки')).toBeTruthy();
     expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();
     expect(screen.getByText('Банк')).toBeTruthy();
-    expect(screen.queryByText('GitHub')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/folder/[id]', params: { id: ids.work } });
+    expect(screen.getByText('GitHub')).toBeTruthy();
+    expect(screen.queryByLabelText('Папка Разработка, записей: 1')).toBeNull();
   });
 
-  test('поиск идёт по всему хранилищу и показывает путь папки', () => {
-    render(<FolderListScreen folderId="" />);
+  test('чип папки фильтрует, открывает ряд подпапок и снимается повторным нажатием; экраны не открываются', () => {
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
+    expect(screen.queryByText('Банк')).toBeNull();
+    expect(screen.getByText('GitHub')).toBeTruthy();
+    expect(screen.getByLabelText('Папка Разработка, записей: 1')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
+    expect(screen.getByText('Банк')).toBeTruthy();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  test('поиск идёт по всему хранилищу поверх фильтра и показывает путь папки', () => {
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
+    fireEvent.changeText(screen.getByLabelText('Поиск'), 'банк');
+    expect(screen.getByText('Банк')).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText('Поиск'), 'git');
     expect(screen.getByText('GitHub')).toBeTruthy();
     expect(screen.getByText('Работа › Разработка')).toBeTruthy();
@@ -66,52 +81,51 @@ describe('список', () => {
     expect(screen.getByText('Ничего не найдено.')).toBeTruthy();
   });
 
-  test('тег-чип фильтрует и снимается повторным нажатием', () => {
-    render(<FolderListScreen folderId="" />);
-    fireEvent.press(screen.getByLabelText('Тег 2fa'));
-    expect(screen.getByText('Банк')).toBeTruthy();
-    expect(screen.queryByText('Работа')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Тег 2fa'));
-    expect(screen.getByText('Работа')).toBeTruthy();
-  });
-
-  test('копирование пароля из строки — через буфер с автоочисткой, пароль не показывается', () => {
-    render(<FolderListScreen folderId="" />);
+  test('копирование пароля одним касанием — через буфер с автоочисткой, пароль не показывается', () => {
+    render(<HomeScreen />);
     fireEvent.press(screen.getByLabelText('Копировать пароль: Банк'));
     expect(mockClipboard).toHaveBeenCalledWith('bank-pass');
     expect(screen.getByText(/очистится через 30 с/)).toBeTruthy();
     expect(screen.queryByText('bank-pass')).toBeNull();
   });
 
-  test('удаление папки: подтверждение называет, куда переедет содержимое', () => {
+  test('«+» открывает создание записи (в выбранной папке), аватар — настройки', () => {
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByLabelText('Новая запись'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/edit', params: {} });
+    fireEvent.press(screen.getByLabelText('Настройки'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/vault/settings');
+    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
+    fireEvent.press(screen.getByLabelText('Новая запись'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/vault/entry/edit', params: { folder: ids.work } });
+  });
+
+  test('открытие и копирование поднимают запись в «Недавние» (только id)', async () => {
+    render(<HomeScreen />);
+    expect(screen.queryByText('Недавние')).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Банк')); });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/[id]', params: { id: ids.bank } });
+    expect(useRecents.getState().ids).toEqual([ids.bank]);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Копировать пароль: GitHub')); });
+    expect(useRecents.getState().ids).toEqual([ids.gh, ids.bank]);
+    expect(screen.getByText('Недавние')).toBeTruthy();
+    expect(screen.getByLabelText('Недавняя запись GitHub')).toBeTruthy();
+  });
+
+  test('долгое нажатие на запись: «Изменить / Переместить / Удалить»', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<FolderListScreen folderId={ids.dev} />);
-    fireEvent.press(screen.getByLabelText('Меню папки'));
-    const menu = alert.mock.calls[0][2]!;
-    menu.find((b) => b.text === 'Удалить')!.onPress!();
-    expect(alert.mock.calls[1][0]).toBe('Удалить папку «Разработка»?');
-    expect(alert.mock.calls[1][1]).toContain('«Работа»');
+    render(<HomeScreen />);
+    fireEvent(screen.getByLabelText('Банк'), 'longPress');
+    expect(alert.mock.calls[0][2]!.map((b) => b.text)).toEqual(expect.arrayContaining(['Изменить', 'Переместить', 'Удалить']));
     alert.mockRestore();
   });
 
-  test('подтверждённое удаление папки ведёт назад и переносит записи к родителю', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<FolderListScreen folderId={ids.dev} />);
-    fireEvent.press(screen.getByLabelText('Меню папки'));
-    alert.mock.calls[0][2]!.find((b) => b.text === 'Удалить')!.onPress!();
-    await act(async () => { await alert.mock.calls[1][2]!.find((b) => b.text === 'Удалить')!.onPress!(); });
-    expect(mockRouter.back).toHaveBeenCalled();
-    expect(vault.find(ids.gh)!.folderId).toBe(ids.dev);                 // в файле ссылка прежняя…
-    expect(vault.entriesIn(ids.work, false).map((e) => e.id)).toEqual([ids.gh]);   // …эффективно — у «Работа»
-    alert.mockRestore();
-  });
-
-  test('«Новая папка» создаёт вложенную папку', async () => {
-    render(<FolderListScreen folderId={ids.work} />);
-    fireEvent.press(screen.getByText('＋ Новая папка'));
+  test('«＋» в ряду чипов создаёт папку', async () => {
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByLabelText('Новая папка'));
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Серверы');
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
-    await waitFor(() => expect(vault.folderTree[0].children.map((n) => n.folder.name)).toContain('Серверы'));
+    await waitFor(() => expect(vault.folderTree.map((n) => n.folder.name)).toContain('Серверы'));
   });
 });
 

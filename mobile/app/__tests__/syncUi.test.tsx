@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SyncDialogs, SyncStatusBadge, onSyncStatusPress } from '../src/ui/SyncStatus';
 import { agoText, syncStatusText } from '../src/ui/syncText';
 import { syncController, useSyncStatus } from '../src/sync/runtime';
-import { FolderListScreen } from '../src/ui/FolderListScreen';
+import { HomeScreen } from '../src/ui/HomeScreen';
+import { useRecents } from '../src/store/recentsStore';
 import { SettingsView } from '../src/ui/SettingsView';
 import { useVaultStore } from '../src/store/vaultStore';
 import { Vault } from '../../core/src/sanduq';
@@ -26,6 +27,7 @@ const setUi = (patch: Partial<ReturnType<typeof useSyncStatus.getState>>) => act
 
 beforeEach(() => {
   jest.restoreAllMocks();
+  useRecents.setState({ ids: [], loaded: true });
   act(() => { useSyncStatus.setState({
     indicator: 'idle', lastSyncedAt: null, passwordPrompt: false, passwordWrong: false, passwordBusy: false,
     missingPrompt: false, retryInMs: null,
@@ -123,7 +125,7 @@ describe('экраны', () => {
     await unlocked();
     const refresh = jest.spyOn(syncController, 'refresh').mockResolvedValue(null);
     setUi({ indicator: 'synced', lastSyncedAt: Date.now() });
-    render(<FolderListScreen folderId="" />);
+    render(<HomeScreen />);
     expect(screen.getByText(/Синхронизировано/)).toBeTruthy();
     await act(async () => { screen.UNSAFE_getByProps({ refreshing: false }).props.onRefresh(); });
     expect(refresh).toHaveBeenCalledTimes(1);

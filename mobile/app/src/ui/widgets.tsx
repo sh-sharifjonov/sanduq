@@ -5,13 +5,13 @@ import { Button, MasterPasswordField, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 
 /** Чип (тег-фильтр, набор символов, выбранный тег): pill; активный — accent, иначе panel с рамкой. */
-export function Chip({ label, active, onPress, accessibilityLabel }:
-  { label: string; active?: boolean; onPress?: () => void; accessibilityLabel?: string }) {
+export function Chip({ label, active, onPress, onLongPress, accessibilityLabel }:
+  { label: string; active?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string }) {
   const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ selected: !!active }} accessibilityLabel={accessibilityLabel ?? label}
-      onPress={onPress}
+      onPress={onPress} onLongPress={onLongPress}
       style={[w.chip, active ? { backgroundColor: t.accent, borderColor: t.accent } : { backgroundColor: t.panel, borderColor: t.border }]}>
       <Txt weight={active ? 'semibold' : 'regular'} size={13} style={{ color: active ? t.onAccent : t.text }}>{label}</Txt>
     </Pressable>

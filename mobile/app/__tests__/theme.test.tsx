@@ -6,7 +6,8 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
-import { FolderListScreen } from '../src/ui/FolderListScreen';
+import { HomeScreen } from '../src/ui/HomeScreen';
+import { useRecents } from '../src/store/recentsStore';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { GeneratorPanel } from '../src/ui/GeneratorPanel';
@@ -33,6 +34,7 @@ let entryId = '';
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  useRecents.setState({ ids: [], loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
   defaultDeps.files = new LocalVaultStore(new MemFs());
@@ -91,11 +93,11 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
   beforeEach(() => { setScheme(scheme); });
 
   test('список: логотип, группы с буквой, плитки-аватары, фон темы', () => {
-    const { toJSON } = render(<FolderListScreen folderId="" />);
+    const { toJSON } = render(<HomeScreen />);
     expect(screen.getByText('sanduq')).toBeTruthy();
     expect(screen.getByText('Б')).toBeTruthy();          // буква группы
     expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(2);   // буква группы + плитка (скрыта от скринридера)
-    expect(screen.getByText('Работа')).toBeTruthy();
+    expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();   // чип папки
     expect(screen.getByLabelText('Копировать пароль: Банк')).toBeTruthy();
     expect(bgOf((toJSON() as { props: { style?: unknown } }))).toBe(t.bg);
   });

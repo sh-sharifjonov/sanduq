@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Screen, SectionLabel, Title, Txt } from './components';
+import { IconButton } from './widgets';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
 
@@ -16,7 +17,10 @@ export function SettingsView() {
 
   return (
     <Screen>
-      <Title>Настройки</Title>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <IconButton icon="back" label="Назад" onPress={() => router.back()} />
+        <Title>Настройки</Title>
+      </View>
       <SectionLabel>Google Drive</SectionLabel>
       <Card style={{ padding: 16, gap: 12 }}>
         <Txt tone="muted">{syncStatusText(indicator, lastSyncedAt, Date.now())}</Txt>
