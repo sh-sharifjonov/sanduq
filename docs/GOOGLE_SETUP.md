@@ -81,3 +81,12 @@ OAuth-клиент «Desktop app» в репозиторий не попадае
 (`{"installed": {...}}`) в секрет репозитория **`SANDUQ_OAUTH_JSON`**
 (Settings → Secrets and variables → Actions → New repository secret). Без секрета сборка падает с ошибкой.
 Для Desktop-клиента Google не считает client secret конфиденциальным — он поставляется вместе с приложением.
+
+### Android release APK
+Release-сборка подписывается своим ключом (PKCS12), не отладочным: отладочный ключ шаблона React Native
+публичный, им может подписать «обновление» кто угодно. Ключ хранится вне репозитория, у владельца;
+**потеря ключа = нельзя выпустить обновление поверх установленного приложения** — держите резервную копию.
+- Секреты репозитория: `SANDUQ_ANDROID_KEYSTORE` — содержимое `release.p12` в base64,
+  `SANDUQ_ANDROID_KEYSTORE_PASSWORD` — пароль.
+- У release-ключа свой SHA-1 → отдельный OAuth-клиент типа Android (package `tj.sanduq`, SHA-1 release-ключа)
+  в том же проекте Google Cloud. Клиент для отладочного SHA-1 оставьте — он нужен dev build.
