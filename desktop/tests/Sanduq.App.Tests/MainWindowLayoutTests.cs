@@ -374,6 +374,42 @@ public sealed class MainWindowLayoutHeadlessTests
     }
 
     [AvaloniaFact]
+    public void UncheckedRevealToggle_UsesButtonToken_NotFluentGrey()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        s.SelectEntry(s.GitHub);
+        Dispatcher.UIThread.RunJobs();
+        var toggle = Named<ToggleButton>(view, "RevealButton");
+        Assert.False(toggle.IsChecked);
+
+        var presenter = toggle.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
+        var button = (ISolidColorBrush)view.FindResource(view.ActualThemeVariant, "ButtonBackground")!;
+        Assert.Equal(button.Color, ((ISolidColorBrush)presenter.Background!).Color);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TableCells_LineUpWithColumnHeaders()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        Dispatcher.UIThread.RunJobs();
+        var headers = Named<StackPanel>(view, "ColumnHeaders").Children.Where(c => c.IsVisible).ToList();
+        var row = Named<ListBox>(view, "EntryList").GetVisualDescendants().OfType<ListBoxItem>().First();
+        var cells = row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("cell") && t.IsVisible).ToList();
+
+        Assert.Equal(headers.Count, cells.Count);
+        for (var i = 0; i < cells.Count; i++)
+        {
+            var h = headers[i].TranslatePoint(default, view)!.Value.X;
+            var c = cells[i].TranslatePoint(default, view)!.Value.X;
+            Assert.InRange(c - h, -3, 3);   // рамка заголовка (2 px) — допустимо; накопленного сдвига быть не должно
+        }
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void About_ShowsOverlayWithVersion_AndPrimaryButtonIsSemiBold()
     {
         using var s = new MainScreen();

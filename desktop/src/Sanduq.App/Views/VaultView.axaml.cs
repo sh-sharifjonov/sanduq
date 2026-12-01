@@ -89,7 +89,7 @@ public partial class VaultView : UserControl
 
     // ---------------- панель просмотра: высота и скрытие ----------------
 
-    private GridLength _detailsHeight = new(240);
+    private GridLength _detailsHeight = new(280);
     private VaultViewModel? _subscribed;
 
     private void RememberDetailsHeight()

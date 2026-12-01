@@ -99,10 +99,10 @@ public static class EntryColumnKeys
 
     public static double DefaultWidth(string key) => key switch
     {
-        Title => 220,
-        Username => 170,
+        Title => 200,
+        Username => 160,
         Password => 100,
-        Url => 220,
+        Url => 200,
         _ => 110,
     };
 }

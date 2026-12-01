@@ -20,6 +20,9 @@
       <SolidColorBrush x:Key="SelTextBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="RowAltBrush" Color="#F9F9FD" />
       <!-- Переключатели (👁 пароля): включённое состояние — AccentSoft/AccentText, без серого Fluent. -->
+      <SolidColorBrush x:Key="ToggleButtonBackground" Color="#F4F4FA" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#E3E3EE" />
+      <SolidColorBrush x:Key="ToggleButtonForeground" Color="#16163A" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#E8E8FB" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#DCDCF6" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#CFCFF0" />
@@ -91,6 +94,9 @@
       <SolidColorBrush x:Key="SelTextBrush" Color="#0E0E1A" />
       <SolidColorBrush x:Key="RowAltBrush" Color="#191932" />
       <!-- Переключатели (👁 пароля): включённое состояние — AccentSoft/AccentText, без серого Fluent. -->
+      <SolidColorBrush x:Key="ToggleButtonBackground" Color="#1B1B33" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#1F8E8EFF" />
+      <SolidColorBrush x:Key="ToggleButtonForeground" Color="#EDEDF7" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#298E8EFF" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#378E8EFF" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#468E8EFF" />
