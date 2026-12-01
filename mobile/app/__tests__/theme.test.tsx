@@ -111,7 +111,7 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     render(<EntryEditor />);
     expect(screen.getByText('Новая запись')).toBeTruthy();
     expect(screen.getByLabelText('Название *')).toBeTruthy();
-    expect(screen.getByText('Сгенерировать')).toBeTruthy();
+    expect(screen.getByText('Сгенерировать заново')).toBeTruthy();
   });
 
   test('разблокировка: поле мастер-пароля — основное действие; биометрии нет', () => {

@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
-import { secretClipboard } from '../services/clipboard';
+import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
-import { Avatar, Body, Button, Card, Screen, Txt } from './components';
+import { modifiedLabel, webUrl } from '../services/entryDetail';
+import { Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
 import { Chip, IconButton, Toast, useToast } from './widgets';
 import { COPIED_TEXT } from './GeneratorPanel';
 import { monoFamily, useTheme } from './theme';
 
 export const HIDDEN_PASSWORD = '••••••••••••';
-export const isWebUrl = (u: string) => /^https?:\/\//i.test(u.trim());
+export const isWebUrl = (u: string) => webUrl(u) !== null;
+const copiedText = (what: string) => `${what} скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
+/** Карточка записи: открывается маршрутом-листом (formSheet) поверх списка, закрывается свайпом вниз. */
 export function EntryView({ id }: { id: string }) {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
@@ -23,13 +26,16 @@ export function EntryView({ id }: { id: string }) {
   if (!vault || !entry) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
 
   const copy = (text: string, msg: string) => { void secretClipboard.copy(text); showToast(msg); };
+  const site = webUrl(entry.url);
+  const openSite = () => { if (site) void Linking.openURL(site); };
 
-  const field = (label: string, value: string, extra?: React.ReactNode) => (value ? (
+  const field = (label: string, value: string, onCopy: (() => void) | null, extra?: React.ReactNode) => (value ? (
     <Card style={s.card}>
-      <View style={{ flex: 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Копировать поле «${label}»`}
+        disabled={!onCopy} onPress={onCopy ?? undefined} style={{ flex: 1, paddingVertical: 2 }}>
         <Txt size={12} tone="muted">{label}</Txt>
-        <Txt selectable size={16}>{value}</Txt>
-      </View>
+        <Txt size={16}>{value}</Txt>
+      </Pressable>
       {extra}
     </Card>
   ) : null);
@@ -37,33 +43,43 @@ export function EntryView({ id }: { id: string }) {
   return (
     <Screen>
       <View style={s.header}>
-        <IconButton icon="back" label="Назад" onPress={() => router.back()} />
         <Avatar title={entry.title} size={52} />
         <View style={{ flex: 1 }}>
           <Txt accessibilityRole="header" weight="bold" size={20} numberOfLines={2}>{entry.title}</Txt>
           <Txt size={13} tone="muted">{pathLabelOfEntry(vault, entry)}</Txt>
         </View>
+        <Button compact secondary title="Изменить"
+          onPress={() => router.push({ pathname: '/vault/entry/edit', params: { id: entry.id } })} />
       </View>
-      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 100 }}>
+      <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 40 }}>
         <Button title="Копировать пароль" icon="key" onPress={() => copy(entry.password, COPIED_TEXT)} />
-        {field('Логин', entry.username,
-          <IconButton icon="copy" soft={false} label="Копировать логин" onPress={() => copy(entry.username, 'Логин скопирован · очистится через 30 с')} />)}
-        <Card style={s.card}>
+        <View style={s.row}>
           <View style={{ flex: 1 }}>
+            <Button title="Копировать логин" secondary icon="copy" disabled={!entry.username}
+              onPress={() => copy(entry.username, copiedText('Логин'))} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title="Открыть сайт" secondary icon="external" disabled={!site} onPress={openSite} />
+          </View>
+        </View>
+        {field('Логин', entry.username, () => copy(entry.username, copiedText('Логин')))}
+        <Card style={s.card}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Копировать поле «Пароль»"
+            onPress={() => copy(entry.password, COPIED_TEXT)} style={{ flex: 1, paddingVertical: 2 }}>
             <Txt size={12} tone="muted">Пароль</Txt>
-            <Text testID="password-value" selectable={shown} style={[s.password, { color: t.text }]}>
+            <Text testID="password-value" style={[s.password, { color: t.text }]}>
               {shown ? entry.password : HIDDEN_PASSWORD}
             </Text>
-          </View>
+          </Pressable>
           <IconButton icon={shown ? 'eyeOff' : 'eye'} soft={false} label={shown ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setShown((v) => !v)} />
         </Card>
-        {field('Адрес', entry.url, isWebUrl(entry.url)
-          ? <IconButton icon="external" soft={false} label="Открыть в браузере" onPress={() => void Linking.openURL(entry.url.trim())} /> : undefined)}
+        {entry.password ? <StrengthMeter password={entry.password} /> : null}
+        {field('Адрес', entry.url, () => copy(entry.url.trim(), copiedText('Адрес')))}
         {entry.tags.length > 0 ? (
           <View style={s.tags}>{entry.tags.map((x) => <Chip key={x} label={`#${x}`} />)}</View>
         ) : null}
-        {field('Заметки', entry.notes)}
-        <Button title="Изменить" secondary onPress={() => router.push({ pathname: '/vault/entry/edit', params: { id: entry.id } })} />
+        {field('Заметки', entry.notes, () => copy(entry.notes, copiedText('Заметки')))}
+        {entry.updatedAt > 0 ? <Txt size={12} tone="muted">{modifiedLabel(entry.updatedAt)}</Txt> : null}
       </ScrollView>
       <Toast text={toast} />
     </Screen>
@@ -72,6 +88,7 @@ export function EntryView({ id }: { id: string }) {
 
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10, paddingLeft: 16, paddingRight: 6 },
   password: { fontFamily: monoFamily, fontSize: 17, letterSpacing: 0.5 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },

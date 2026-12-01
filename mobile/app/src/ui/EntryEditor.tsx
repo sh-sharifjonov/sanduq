@@ -7,7 +7,12 @@ import { pathLabel } from '../services/vaultView';
 import {
   addTags, canSave, emptyForm, formFromEntry, isDirty, removeTag, suggestTags, toDraft, type EntryForm,
 } from '../services/entryForm';
-import { Body, Button, Field, Screen, Title, Txt } from './components';
+import { PASSWORD_LIMITS, type PasswordOptions } from '../../../core/src/sanduq';
+import { getSodium } from '../services/sodium';
+import {
+  CHAR_SET_KEYS, CHAR_SET_LABELS, initialOptions, regenerate, setLength, toggleSet,
+} from '../services/generatorModel';
+import { Body, Button, Field, Screen, StrengthMeter, Title, Txt } from './components';
 import { Chip, IconButton, confirmDialog } from './widgets';
 import { monoFamily } from './theme';
 
@@ -33,6 +38,8 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [options, setOptions] = useState<PasswordOptions>(initialOptions);   // 20 символов, все наборы
+  const typedOwn = useRef(false);   // пользователь сам правил пароль — автогенерация не должна его затирать
   const leaving = useRef(false);   // сохранили/удалили/подтвердили выход — предупреждение не нужно
 
   const dirty = initial.current !== null && (isDirty(form, initial.current) || tagInput.trim() !== '');
@@ -46,6 +53,21 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
       });
     });
   }, [navigation, dirty]);
+
+  // Создание: пароль генерируется сразу (существующий CSPRNG ядра). Он же — «исходное» значение формы,
+  // чтобы автогенерация сама по себе не считалась несохранёнными правками.
+  const creating = !id;
+  useEffect(() => {
+    if (!creating) return;
+    let cancelled = false;
+    void getSodium().then((sodium) => {
+      if (cancelled || typedOwn.current) return;
+      const pw = regenerate(sodium, initialOptions());
+      if (initial.current) initial.current = { ...initial.current, password: pw };
+      setForm((f) => (typedOwn.current || f.password ? f : { ...f, password: pw }));
+    });
+    return () => { cancelled = true; };
+  }, [creating]);
 
   if (!vault || (id && !existing)) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
 
@@ -76,9 +98,10 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     useUiStore.getState().requestFolderPick({ selected: form.folderId, onPick: (fid) => set('folderId', fid) });
     router.push('/vault/pick-folder');
   };
-  const openGenerator = () => {
-    useUiStore.getState().requestGenerator({ onUse: (pw) => { set('password', pw); setShowPassword(true); } });
-    router.push('/vault/generator-sheet');
+  const generateWith = async (o: PasswordOptions) => {
+    setOptions(o);
+    typedOwn.current = false;
+    set('password', regenerate(await getSodium(), o));
   };
   const cancel = () => router.back();   // beforeRemove спросит подтверждение, если есть правки
 
@@ -87,25 +110,41 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   return (
     <Screen>
       <View style={s.header}>
-        <IconButton icon="close" label="Отмена" onPress={cancel} />
+        <Button compact secondary title="Отмена" onPress={cancel} />
         <View style={{ flex: 1 }}><Title>{existing ? 'Правка' : 'Новая запись'}</Title></View>
         <Button compact title="Сохранить" onPress={() => void save()} disabled={!canSave(form)} busy={saving} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Field label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
+        <Field label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />
+        <Field label="Адрес (URL)" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
+        <Field label="Пароль" value={form.password}
+          onChangeText={(v) => { typedOwn.current = true; set('password', v); }}
+          secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} style={{ fontFamily: monoFamily }} />
+        <StrengthMeter password={form.password} />
+        <View style={s.row}>
+          <View style={{ flex: 1 }}>
+            <Button title="Сгенерировать заново" secondary icon="refresh" onPress={() => void generateWith(options)} />
+          </View>
+          <IconButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+            onPress={() => setShowPassword((v) => !v)} />
+        </View>
+        <View style={s.row}>
+          <Txt size={15} style={{ flex: 1 }}>Длина: <Txt testID="gen-length" size={15}>{options.length}</Txt></Txt>
+          <IconButton icon="minus" label="Короче" onPress={() => void generateWith(setLength(options, options.length - 1))} />
+          <IconButton icon="plus" label="Длиннее" onPress={() => void generateWith(setLength(options, options.length + 1))} />
+        </View>
+        <Txt size={12} tone="muted">От {PASSWORD_LIMITS.minLength} до {PASSWORD_LIMITS.maxLength} символов</Txt>
+        <View style={s.tags}>
+          {CHAR_SET_KEYS.map((k) => (
+            <Chip key={k} label={CHAR_SET_LABELS[k]} active={options[k]} accessibilityLabel={`Набор ${CHAR_SET_LABELS[k]}`}
+              onPress={() => void generateWith(toggleSet(options, k))} />
+          ))}
+        </View>
         <View style={{ gap: 6 }}>
           <Txt size={13} tone="muted">Папка</Txt>
           <Button title={pathLabel(vault, form.folderId)} secondary onPress={pickFolder} />
         </View>
-        <Field label="Логин" value={form.username} onChangeText={(v) => set('username', v)} />
-        <Field label="Пароль" value={form.password} onChangeText={(v) => set('password', v)}
-          secureTextEntry={!showPassword} style={{ fontFamily: monoFamily }} />
-        <View style={s.row}>
-          <View style={{ flex: 1 }}><Button title="Сгенерировать" secondary onPress={openGenerator} /></View>
-          <IconButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
-            onPress={() => setShowPassword((v) => !v)} />
-        </View>
-        <Field label="Адрес (URL)" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" />
         <View style={{ gap: 8 }}>
           <View style={s.tags}>
             {form.tags.map((x) => (

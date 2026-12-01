@@ -8,6 +8,10 @@ export default function VaultLayout() {
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="entry/[id]" options={{
+          presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: [0.92], sheetCornerRadius: 28,
+        }} />
+        <Stack.Screen name="entry/edit" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="pick-folder" options={{ presentation: 'modal' }} />
         <Stack.Screen name="generator-sheet" options={{ presentation: 'modal' }} />
       </Stack>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
@@ -126,6 +126,28 @@ describe('просмотр записи', () => {
     expect(mockClipboard).toHaveBeenCalledWith('hunter2-secret');
     expect(screen.getByText('Работа › Разработка')).toBeTruthy();
   });
+
+  test('касание поля копирует его; «Копировать логин»; «Открыть сайт» открывает https', () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    render(<EntryView id={ids.gh} />);
+    fireEvent.press(screen.getByLabelText('Копировать поле «Логин»'));
+    expect(mockClipboard).toHaveBeenLastCalledWith('shuhrat');
+    fireEvent.press(screen.getByLabelText('Копировать поле «Пароль»'));
+    expect(mockClipboard).toHaveBeenLastCalledWith('hunter2-secret');
+    fireEvent.press(screen.getByLabelText('Копировать логин'));
+    expect(mockClipboard).toHaveBeenLastCalledWith('shuhrat');
+    fireEvent.press(screen.getByLabelText('Открыть сайт'));
+    expect(open).toHaveBeenCalledWith('https://github.com');
+    fireEvent.press(screen.getByLabelText('Изменить'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/edit', params: { id: ids.gh } });
+    open.mockRestore();
+  });
+
+  test('без сайта «Открыть сайт» недоступно; есть индикатор надёжности', () => {
+    render(<EntryView id={ids.bank} />);
+    expect(screen.getByLabelText('Открыть сайт').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText(/Надёжность пароля/)).toBeTruthy();
+  });
 });
 
 describe('редактор', () => {
@@ -154,12 +176,38 @@ describe('редактор', () => {
     expect(vault.find(ids.bank)!.username).toBe('new-login');
   });
 
-  test('«Использовать» из генератора подставляет пароль в форму', () => {
+  test('создание: пароль генерируется сразу (20 символов), «заново», длина и наборы', async () => {
     render(<EntryEditor />);
-    fireEvent.press(screen.getByText('Сгенерировать'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/vault/generator-sheet');
-    act(() => { useUiStore.getState().generator!.onUse('gen-pass-123'); });
-    expect(screen.getByLabelText('Пароль').props.value).toBe('gen-pass-123');
+    const pw = () => screen.getByLabelText('Пароль').props.value as string;
+    await waitFor(() => expect(pw()).toHaveLength(20));
+    const first = pw();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Сгенерировать заново')); });
+    await waitFor(() => expect(pw()).not.toBe(first));
+    expect(pw()).toHaveLength(20);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Длиннее')); });
+    await waitFor(() => expect(pw()).toHaveLength(21));
+    await act(async () => { fireEvent.press(screen.getByLabelText('Набор A–Z')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Набор !@#')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Набор 0–9')); });
+    await waitFor(() => expect(pw()).toMatch(/^[a-z]{21}$/));
+    // последний набор выключить нельзя
+    await act(async () => { fireEvent.press(screen.getByLabelText('Набор a–z')); });
+    expect(pw()).toMatch(/^[a-z]{21}$/);
+  });
+
+  test('свой пароль не затирается автогенерацией; сохранение пишет его', async () => {
+    render(<EntryEditor />);
+    await waitFor(() => expect((screen.getByLabelText('Пароль').props.value as string).length).toBe(20));
+    fireEvent.changeText(screen.getByLabelText('Пароль'), 'my-own-pass');
+    fireEvent.changeText(screen.getByLabelText('Название *'), 'Свой');
+    await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
+    expect(vault.entriesList.find((e) => e.title === 'Свой')!.password).toBe('my-own-pass');
+  });
+
+  test('правка: пароль не перегенерируется сам', async () => {
+    render(<EntryEditor id={ids.bank} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByLabelText('Пароль').props.value).toBe('bank-pass');
   });
 
   test('выбор папки идёт через модальный экран', () => {
