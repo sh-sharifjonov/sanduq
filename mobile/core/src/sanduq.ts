@@ -442,6 +442,27 @@ export class Vault {
     } catch (e) { s.memzero(vaultKey); throw e; }
   }
 
+  /**
+   * Открыть уже полученным vault key (биометрическая разблокировка, SECURITY.md §4): пароль и KDF не нужны.
+   * Это не изменение формата — ключ тот же, что раскрывает `open`. Ключ копируется (владелец затирает свой буфер сам);
+   * неверный ключ → `VaultFormatError` (данные не проходят проверку AEAD).
+   */
+  static openWithKey(s: Sodium, json: string, key: Uint8Array, now: () => number = Date.now): Vault {
+    if (key.length !== KEY_BYTES) throw new VaultFormatError('Invalid vault key length.');
+    const env = Vault.parse(s, json);
+    const vaultKey = new Uint8Array(key);
+    try {
+      const { entries, folders } = Vault.decryptData(s, env, vaultKey);
+      return new Vault(s, vaultKey, env, entries, folders, now);
+    } catch (e) { s.memzero(vaultKey); throw e; }
+  }
+
+  /** Копия vault key для защищённого хранилища ОС. Вызывающий обязан затереть её (`memzero`) после использования. */
+  exportVaultKey(): Uint8Array {
+    this.assertUnlocked();
+    return new Uint8Array(this.vaultKey);
+  }
+
   private static decryptData(s: Sodium, env: VaultEnvelope, vaultKey: Uint8Array):
     { entries: Map<string, VaultEntry>; folders: Map<string, VaultFolder> } {
     let plain: Uint8Array;
