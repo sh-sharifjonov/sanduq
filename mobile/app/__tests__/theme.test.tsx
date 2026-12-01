@@ -27,7 +27,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../src/services/sodium', () => ({ getSodium: jest.fn() }));
-jest.mock('../src/services/clipboard', () => ({ CLIPBOARD_CLEAR_MS: 30000, secretClipboard: { copy: jest.fn() } }));
+jest.mock('../src/services/clipboard', () => ({ ...jest.requireActual('../src/services/clipboard'), secretClipboard: { copy: jest.fn() } }));
 
 const KDF: KdfParams = { ops: 1, mem: 8 * 1024 * 1024 };
 let entryId = '';

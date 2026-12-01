@@ -24,7 +24,7 @@ jest.mock('expo-router', () => ({
 jest.mock('../src/services/sodium', () => ({ getSodium: jest.fn() }));
 const mockClipboard = jest.fn();
 jest.mock('../src/services/clipboard', () => ({
-  CLIPBOARD_CLEAR_MS: 30000,
+  ...jest.requireActual('../src/services/clipboard'),
   secretClipboard: { copy: (...a: unknown[]) => mockClipboard(...a) },
 }));
 

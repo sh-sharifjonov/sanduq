@@ -4,6 +4,9 @@ import * as ExpoClipboard from 'expo-clipboard';
 
 export const CLIPBOARD_CLEAR_MS = 30_000;
 
+/** Текст toast после копирования пароля (UI.md: «Пароль скопирован · очистится через 30 с»). */
+export const COPIED_TEXT = `Пароль скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
+
 export interface ClipboardApi {
   get(): Promise<string>;
   set(text: string): Promise<void>;

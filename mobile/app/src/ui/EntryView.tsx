@@ -7,7 +7,7 @@ import { pathLabelOfEntry } from '../services/vaultView';
 import { modifiedLabel, webUrl } from '../services/entryDetail';
 import { Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
 import { Chip, IconButton, Toast, useToast } from './widgets';
-import { COPIED_TEXT } from './GeneratorPanel';
+import { COPIED_TEXT } from '../services/clipboard';
 import { monoFamily, useTheme } from './theme';
 
 export const HIDDEN_PASSWORD = '••••••••••••';

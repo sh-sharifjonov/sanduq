@@ -12,7 +12,7 @@ import { Avatar, Body, Screen, SectionLabel, Txt } from './components';
 import { Icon } from './Icon';
 import { Wordmark } from './Brand';
 import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
-import { COPIED_TEXT } from './GeneratorPanel';
+import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';

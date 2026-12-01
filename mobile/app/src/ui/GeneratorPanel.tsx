@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PASSWORD_LIMITS, type PasswordOptions } from '../../../core/src/sanduq';
 import { getSodium } from '../services/sodium';
-import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
+import { secretClipboard, COPIED_TEXT } from '../services/clipboard';
 import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, entropyLevel, entropyOf, initialOptions, regenerate, setLength,
   toggleExcludeSimilar, toggleSet,
@@ -10,8 +10,6 @@ import {
 import { Button, Card, Txt } from './components';
 import { Chip, IconButton, Toast, useToast } from './widgets';
 import { fontFamily, monoFamily, useTheme } from './theme';
-
-export const COPIED_TEXT = `Пароль скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
 /** Генератор: вкладка (без onUse) и bottom sheet из редактора (с onUse). История не хранится. */
 export function GeneratorPanel({ onUse }: { onUse?: (password: string) => void }) {
