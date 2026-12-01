@@ -1,18 +1,48 @@
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Screen, SectionLabel, Title, Txt } from './components';
-import { IconButton } from './widgets';
+import { Chip, IconButton } from './widgets';
+import { AUTOLOCK_OPTIONS_SECONDS, useSettings } from '../store/settingsStore';
+import { biometric } from '../services/biometricRuntime';
+import { getSodium } from '../services/sodium';
+import { sensitiveClipboardAvailable } from '../services/clipboard';
+import { screenGuard } from '../services/screenGuard';
+import { buildSupportLines } from '../services/supportInfo';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
 
-// Настройки: пока — Google Drive и блокировка. Биометрия, автоблокировка, «что поддерживается» — следующие задачи.
+// Настройки: Google Drive, безопасность (автоблокировка, биометрия, «что поддерживается»).
+const autolockLabel = (s: number) => (s === 0 ? 'Сразу' : s < 60 ? `${s} с` : `${s / 60} мин`);
 export function SettingsView() {
   const lock = useVaultStore((s) => s.lock);
   const { indicator, lastSyncedAt } = useSyncStatus();
   const [message, setMessage] = useState<string | null>(null);
+  const autolockSeconds = useSettings((s) => s.autolockSeconds);
+  const setAutolockSeconds = useSettings((s) => s.setAutolockSeconds);
+  const exportVaultKey = useVaultStore((s) => s.exportVaultKey);
+  const [bio, setBio] = useState<{ available: boolean; enabled: boolean }>({ available: false, enabled: false });
+  const [bioMessage, setBioMessage] = useState<string | null>(null);
+  const os = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'other';
+
+  const refreshBio = async () => setBio({ available: await biometric.isAvailable(), enabled: await biometric.isEnabled() });
+  useEffect(() => { void refreshBio(); }, []);
+
+  const toggleBio = async () => {
+    setBioMessage(null);
+    if (bio.enabled) { await biometric.disable(); await refreshBio(); return; }
+    const key = exportVaultKey();
+    if (!key) return;
+    try {
+      const ok = await biometric.enable(key);
+      setBioMessage(ok ? null : 'Не удалось включить биометрию.');
+    } finally {
+      (await getSodium()).memzero(key);
+    }
+    await refreshBio();
+  };
   const signedIn = indicator !== 'signedOut' && indicator !== 'notConfigured' && indicator !== 'authRequired';
 
   return (
@@ -37,6 +67,36 @@ export function SettingsView() {
         </View>
       </Card>
       <SectionLabel>Безопасность</SectionLabel>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Txt weight="semibold">Автоблокировка</Txt>
+        <Txt tone="muted" size={13}>Через сколько после ухода в фон блокировать хранилище.</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {AUTOLOCK_OPTIONS_SECONDS.map((s) => (
+            <Chip key={s} label={autolockLabel(s)} active={autolockSeconds === s} onPress={() => { void setAutolockSeconds(s); }}
+              accessibilityLabel={`Автоблокировка: ${autolockLabel(s)}`} />
+          ))}
+        </View>
+      </Card>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Txt weight="semibold">Быстрая разблокировка</Txt>
+        <Txt tone="muted" size={13}>{bio.available
+          ? 'Вместо мастер-пароля — биометрия. Мастер-пароль потребуется снова через 7 дней или после смены биометрии.'
+          : 'Биометрия недоступна: на устройстве она не настроена.'}</Txt>
+        {bioMessage ? <Body danger>{bioMessage}</Body> : null}
+        {bio.available || bio.enabled ? (
+          <Button title={bio.enabled ? 'Отключить' : os === 'ios' ? 'Включить Face ID' : 'Включить по отпечатку'}
+            secondary onPress={() => { void toggleBio(); }} />
+        ) : null}
+      </Card>
+      <Card style={{ padding: 16, gap: 10 }}>
+        <Txt weight="semibold">Что поддерживается на этом устройстве</Txt>
+        {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, os }).map((l) => (
+          <View key={l.title}>
+            <Txt weight="semibold" size={13}>{l.title}</Txt>
+            <Txt tone="muted" size={13}>{l.text}</Txt>
+          </View>
+        ))}
+      </Card>
       <Button title="Заблокировать" icon="lock" onPress={() => { lock(); router.replace('/'); }} />
     </Screen>
   );

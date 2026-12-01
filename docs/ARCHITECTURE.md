@@ -369,6 +369,8 @@ mobile/app/
   app/                      Expo Router: (auth)/welcome, (auth)/unlock, (vault)/index, entry/[id], entry/edit, settings
   src/sync/                 SyncEngine, GoogleDriveRemote, LocalVaultStore — зеркало Sanduq.Sync
   src/services/             sodium.ts, clipboard.ts, biometric.ts, autolock.ts
+                            + screenGuard(.android|.ios).ts, supportInfo.ts; modules/sanduq-clipboard — локальный Expo-модуль
+                            (Kotlin/Swift: IS_SENSITIVE / localOnly+expirationDate; без него — запасной expo-clipboard)
   src/store/                vaultStore.ts (zustand)
   src/ui/                   компоненты и тема
 ```

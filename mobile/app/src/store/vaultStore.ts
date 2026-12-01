@@ -37,6 +37,8 @@ export interface VaultStoreDeps {
   onUnlocked?: (vault: Vault, notifyChanged: () => void) => void;
   /** Блокировка: остановить синк, очистить буфер. Вызывается до очистки vault. */
   onLock?: () => void;
+  /** Мастер-пароль только что введён и принят (создание / разблокировка / из Drive) — не вызывается при биометрии. */
+  onMasterPasswordEntered?: () => void;
 }
 
 export interface VaultState {
@@ -47,6 +49,10 @@ export interface VaultState {
   /** Создать хранилище: пароль ×2, ≥ 12 символов, подтверждение «пароль не восстановить». */
   createVault(password: string, confirm: string, understood: boolean): Promise<AuthResult>;
   unlock(password: string): Promise<AuthResult>;
+  /** Биометрическая разблокировка: уже полученный vault key. Буфер ключа затирается внутри (даже при ошибке). */
+  unlockWithKey(key: Uint8Array): Promise<AuthResult>;
+  /** Копия vault key для хранилища ОС (включение биометрии). Вызывающий затирает её сам. null — заблокировано. */
+  exportVaultKey(): Uint8Array | null;
   /** Первый запуск на устройстве: хранилище уже есть в Drive (вход в Google выполнен). */
   openFromDrive(password: string): Promise<AuthResult>;
   lock(): void;
@@ -89,7 +95,11 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
 
     const saveLocal = (vault: Vault) => deps.saveLocal ? deps.saveLocal(vault) : deps.files.write(vault.save());
     const notifyChanged = () => set((st) => ({ rev: st.rev + 1 }));
-    const opened = (vault: Vault) => { set({ vault }); deps.onUnlocked?.(vault, notifyChanged); };
+    const opened = (vault: Vault, byPassword = true) => {
+      set({ vault });
+      if (byPassword) deps.onMasterPasswordEntered?.();
+      deps.onUnlocked?.(vault, notifyChanged);
+    };
 
     // Любая правка: мутация в памяти → vault.save() → LocalVaultStore. Единственное место записи на диск.
     async function mutate<T>(change: (vault: Vault) => T): Promise<ActionResult<T>> {
@@ -142,6 +152,26 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
           throw e;
         }
       }),
+
+      unlockWithKey: (key) => guarded(async () => {
+        const s = await deps.sodium();
+        try {
+          const json = await deps.files.read();
+          if (json === null) return { ok: false, error: 'noVault' };
+          opened(Vault.openWithKey(s, json, key), false);
+          return { ok: true };
+        } catch (e) {
+          if (e instanceof VaultFormatError) return { ok: false, error: 'corrupted' };   // ключ не подошёл
+          throw e;
+        } finally {
+          s.memzero(key);
+        }
+      }),
+
+      exportVaultKey: () => {
+        const v = get().vault;
+        return v && !v.isLocked ? v.exportVaultKey() : null;
+      },
 
       openFromDrive: (password) => guarded(async () => {
         if (!deps.openRemote) return { ok: false, error: 'failed' };

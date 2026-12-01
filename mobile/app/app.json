@@ -14,6 +14,14 @@
       "expo-status-bar",
       "expo-font",
       "expo-system-ui",
+      "expo-secure-store",
+      "expo-screen-capture",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Sanduq использует Face ID, чтобы быстро разблокировать хранилище без ввода мастер-пароля."
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -29,7 +37,10 @@
     },
     "ios": {
       "bundleIdentifier": "tj.sanduq",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Sanduq использует Face ID, чтобы быстро разблокировать хранилище без ввода мастер-пароля."
+      }
     },
     "android": {
       "package": "tj.sanduq",

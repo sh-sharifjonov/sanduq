@@ -3,7 +3,10 @@
 import { AppState } from 'react-native';
 import { getSodium } from '../services/sodium';
 import { secretClipboard } from '../services/clipboard';
-import { defaultDeps } from '../store/vaultStore';
+import { biometric } from '../services/biometricRuntime';
+import { createAutolock } from '../services/autolock';
+import { useSettings } from '../store/settingsStore';
+import { defaultDeps, useVaultStore } from '../store/vaultStore';
 import { GoogleAccount, configFromEnv, nativeGoogleSdk } from './GoogleAuth';
 import { GoogleDriveRemote } from './GoogleDriveRemote';
 import { LocalVaultStore } from './LocalVaultStore';
@@ -17,12 +20,26 @@ export const syncEngine = new SyncEngine({ remote, local, sodium: getSodium });
 export const syncController = new SyncController({ engine: syncEngine, remote, account: googleAccount, appState: AppState });
 export const useSyncStatus = syncController.useStatus;
 
+/** Автоблокировка по AppState (SECURITY.md §4): таймаут берётся из Настроек в момент ухода в фон. */
+export function installAutolock(): () => void {
+  const autolock = createAutolock({
+    appState: AppState,
+    now: Date.now,
+    getTimeoutSeconds: () => useSettings.getState().autolockSeconds,
+    isUnlocked: () => useVaultStore.getState().vault !== null,
+    lock: () => useVaultStore.getState().lock(),
+  });
+  autolock.start();
+  return () => autolock.stop();
+}
+
 /** Подключить синк к хранилищу: сохранения идут через движок (dirty), разблокировка запускает синк, блокировка — гасит. */
 export function installSync(): void {
   defaultDeps.files = local;
   defaultDeps.saveLocal = (vault) => syncController.saveLocal(vault);
   defaultDeps.openRemote = (password) => syncEngine.openRemote(password);
   defaultDeps.onUnlocked = (vault, notifyChanged) => syncController.start(vault, notifyChanged);
+  defaultDeps.onMasterPasswordEntered = () => { void biometric.notePasswordEntered(); };
   defaultDeps.onLock = () => {
     syncController.stop();
     // Буфер: если там ещё наш текст — очищаем сразу, не дожидаясь 30 с.

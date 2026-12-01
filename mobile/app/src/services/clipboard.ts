@@ -1,6 +1,8 @@
 // Буфер обмена с автоочисткой (SECURITY.md): через 30 с очищаем, но только если там всё ещё наш текст.
-// Платформенные маркеры «конфиденциально» (Android/iOS) — задача M6, здесь их нет.
+// Маркеры «конфиденциально» (Android 13+ IS_SENSITIVE, iOS localOnly + expirationDate) ставит локальный модуль
+// sanduq-clipboard; без него (jest, Expo Go) — обычный expo-clipboard.
 import * as ExpoClipboard from 'expo-clipboard';
+import { SanduqClipboardNative, type SensitiveClipboardNative } from '../../modules/sanduq-clipboard';
 
 export const CLIPBOARD_CLEAR_MS = 30_000;
 
@@ -12,10 +14,22 @@ export interface ClipboardApi {
   set(text: string): Promise<void>;
 }
 
-export const expoClipboard: ClipboardApi = {
-  get: () => ExpoClipboard.getStringAsync(),
-  set: async (text) => { await ExpoClipboard.setStringAsync(text); },
-};
+/** Запись с пометкой «секрет»; при отсутствии/сбое нативного модуля — обычная запись expo-clipboard. */
+export function createClipboardApi(native: SensitiveClipboardNative | null, expiresInMs = CLIPBOARD_CLEAR_MS): ClipboardApi {
+  return {
+    get: () => ExpoClipboard.getStringAsync(),
+    set: async (text) => {
+      if (native) {
+        try { await native.setSensitiveStringAsync(text, expiresInMs); return; } catch { /* запасной вариант ниже */ }
+      }
+      await ExpoClipboard.setStringAsync(text);
+    },
+  };
+}
+
+export const expoClipboard: ClipboardApi = createClipboardApi(SanduqClipboardNative);
+/** Метка секрета реально ставится (нативный модуль собран в приложение) — для Настроек → «что поддерживается». */
+export const sensitiveClipboardAvailable = SanduqClipboardNative !== null;
 
 export interface SecretClipboard {
   /** Положить текст в буфер и запланировать очистку; новое копирование отменяет прежний таймер. */

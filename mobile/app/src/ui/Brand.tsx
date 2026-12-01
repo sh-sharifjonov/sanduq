@@ -4,7 +4,7 @@ import Svg, { G, Path, Rect, Circle } from 'react-native-svg';
 import { logoFamily, useTheme } from './theme';
 
 /** Знак приложения: белый сундук на индиго — как assets/brand/sanduq-icon.svg. Цвета знака фиксированы брендом. */
-const MARK_BG = '#3B3BD6';
+export const MARK_BG = '#3B3BD6';
 const MARK_FG = '#FFFFFF';
 
 export function Logo({ size = 30 }: { size?: number }) {
