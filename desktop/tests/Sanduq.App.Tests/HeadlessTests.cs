@@ -71,8 +71,8 @@ public sealed class HeadlessTests
     }
 
     [AvaloniaTheory]
-    [InlineData("Light", "#FFEFEBE2")]
-    [InlineData("Dark", "#FF061A18")]
+    [InlineData("Light", "#FFF2F2F8")]
+    [InlineData("Dark", "#FF0E0E1A")]
     public async Task ThemeTokens_ApplyToWindowBackground(string variant, string expected)
     {
         using var app = new TestApp();
@@ -88,8 +88,8 @@ public sealed class HeadlessTests
     }
 
     [AvaloniaTheory]
-    [InlineData("Light", "#FF0B2F2C", "#FF5EEAD4")]
-    [InlineData("Dark", "#FF5EEAD4", "#FF0B2F2C")]
+    [InlineData("Light", "#FF3B3BD6", "#FFFFFFFF")]
+    [InlineData("Dark", "#FF8E8EFF", "#FF0E0E1A")]
     public async Task DesignTokens_ResolveInBothThemes(string variant, string accentButton, string accentButtonText)
     {
         using var app = new TestApp();
@@ -240,7 +240,7 @@ public sealed class AutoLockHeadlessTests
 
                 Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
                 var brush = Assert.IsAssignableFrom<ISolidColorBrush>(window.Background);
-                Assert.Equal(Color.Parse("#FF061A18"), brush.Color);
+                Assert.Equal(Color.Parse("#FF0E0E1A"), brush.Color);
                 window.Close();
             }
             finally { Application.Current!.RequestedThemeVariant = ThemeVariant.Default; }

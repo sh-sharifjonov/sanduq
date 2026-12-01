@@ -39,6 +39,8 @@ public static class AppServices
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().Files);
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SecretStore);
         services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().SessionLockMonitor);
+        services.AddSingleton(sp => sp.GetRequiredService<PlatformServices>().UrlLauncher);
+        services.AddSingleton(sp => new AppShellInfo(sp.GetRequiredService<PlatformServices>().UsesNativeMenuBar));
         services.AddSingleton(sp => new KeyboardShortcuts(sp.GetRequiredService<PlatformServices>().CommandModifier));
         services.AddSingleton<ILocalVaultStore>(sp => CreateLocalStore(
             sp.GetRequiredService<IAppPaths>(), sp.GetRequiredService<PrivateFileSystem>()));
@@ -49,6 +51,7 @@ public static class AppServices
     public static IServiceCollection AddSanduqApp(this IServiceCollection services)
     {
         if (!services.Any(d => d.ServiceType == typeof(AppOptions))) services.AddSingleton(new AppOptions());
+        services.TryAddSingleton(new AppShellInfo(UsesNativeMenuBar: false));
         services.AddSingleton<IVaultSession>(sp => new VaultSession(sp.GetRequiredService<SyncEngine>()));
         services.AddSingleton<IVaultFactory, CoreVaultFactory>();
         services.AddSingleton<INavigationService, NavigationService>();

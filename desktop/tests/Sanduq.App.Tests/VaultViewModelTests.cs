@@ -981,3 +981,96 @@ internal static class FolderNodeTestExtensions
             foreach (var d in c.SelfAndDescendantsForTest()) yield return d;
     }
 }
+
+/// <summary>Открытие URL выбранной записи (↗ / Ctrl+U): только через <see cref="IUrlLauncher"/>.</summary>
+public sealed class VaultViewModelOpenUrlTests
+{
+    private sealed class RecordingUrlLauncher(bool result) : IUrlLauncher
+    {
+        public List<string> Opened { get; } = [];
+        public Task<bool> OpenAsync(string url) { Opened.Add(url); return Task.FromResult(result); }
+    }
+
+    [Fact]
+    public async Task OpenUrl_OpensSelectedEntryUrl()
+    {
+        var launcher = new RecordingUrlLauncher(result: true);
+        using var s = new MainScreen(
+            c => c.AddSingleton<IUrlLauncher>(launcher),
+            d => d.Add(new VaultEntry { Title = "Site", Username = "u", Password = "p", Url = "https://example.com" }));
+
+        s.Vm.SelectedEntry = s.Vm.Entries.Single(e => e.Title == "Site");
+        await s.Vm.OpenUrlCommand.ExecuteAsync(null);
+
+        Assert.Equal(["https://example.com"], launcher.Opened);
+        Assert.Null(s.Vm.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task OpenUrl_Failure_ShowsError()
+    {
+        var launcher = new RecordingUrlLauncher(result: false);
+        using var s = new MainScreen(
+            c => c.AddSingleton<IUrlLauncher>(launcher),
+            d => d.Add(new VaultEntry { Title = "Site", Username = "u", Password = "p", Url = "https://example.com" }));
+
+        s.Vm.SelectedEntry = s.Vm.Entries.Single(e => e.Title == "Site");
+        await s.Vm.OpenUrlCommand.ExecuteAsync(null);
+
+        Assert.Equal(Strings.ErrorOpenUrlFailed, s.Vm.ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("file:///etc/passwd")]
+    [InlineData("not a url")]
+    [InlineData("")]
+    [InlineData("ftp://example.com")]
+    public async Task ShellUrlLauncher_RejectsNonHttpUrls(string url)
+    {
+        Assert.Null(ShellUrlLauncher.Normalize(url));
+        Assert.False(await new ShellUrlLauncher().OpenAsync(url));
+    }
+
+    [Theory]
+    [InlineData("github.com", "https://github.com/")]
+    [InlineData("  github.com/login ", "https://github.com/login")]
+    [InlineData("http://intranet.local", "http://intranet.local/")]
+    [InlineData("HTTPS://Example.com/a?b=1", "https://example.com/a?b=1")]
+    public void ShellUrlLauncher_Normalize_AddsHttpsToBareHost(string url, string expected)
+    {
+        Assert.Equal(expected, ShellUrlLauncher.Normalize(url)?.AbsoluteUri);
+    }
+}
+
+/// <summary>Сортировка таблицы записей кликом по заголовку (UI.md §2).</summary>
+public sealed class VaultViewModelSortTests
+{
+    [Fact]
+    public void SortByColumn_OrdersAndTogglesDirection()
+    {
+        using var s = new MainScreen();
+
+        s.Vm.SortByCommand.Execute(EntrySortColumn.Username);
+        Assert.False(s.Vm.SortDescending);
+        Assert.Equal(["Staging", "Wiki", "Bank", "Prod", "Jira", "GitHub"], s.ListTitles());
+
+        s.Vm.SortByCommand.Execute(EntrySortColumn.Username);
+        Assert.True(s.Vm.SortDescending);
+        Assert.Equal(["GitHub", "Jira", "Prod", "Bank", "Wiki", "Staging"], s.ListTitles());
+    }
+
+    [Fact]
+    public void SortByOtherColumn_StartsAscending_AndHeaderShowsMark()
+    {
+        using var s = new MainScreen();
+
+        s.Vm.SortByCommand.Execute(EntrySortColumn.Url);
+        Assert.False(s.Vm.SortDescending);
+        Assert.Equal(Strings.ColumnTitle, s.Vm.TitleHeader);
+        Assert.Equal(Strings.ColumnUrl + " ▲", s.Vm.UrlHeader);
+
+        s.Vm.SortByCommand.Execute(EntrySortColumn.Title);
+        Assert.Equal(Strings.ColumnTitle + " ▲", s.Vm.TitleHeader);
+    }
+}

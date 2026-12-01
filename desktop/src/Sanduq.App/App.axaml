@@ -29,8 +29,8 @@
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#0B2F2C" RegionColor="#FFFDF8" ErrorText="#DC2626" />
-        <ColorPaletteResources x:Key="Dark" Accent="#5EEAD4" RegionColor="#0B2522" ErrorText="#F87171" />
+        <ColorPaletteResources x:Key="Light" Accent="#3B3BD6" RegionColor="#FFFFFF" ErrorText="#DC2626" />
+        <ColorPaletteResources x:Key="Dark" Accent="#8E8EFF" RegionColor="#15152A" ErrorText="#F87171" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://Sanduq/Themes/Styles.axaml" />

@@ -46,6 +46,7 @@ internal sealed class TestApp : IDisposable
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<IUiDispatcher>(InlineUiDispatcher.Instance);
         services.AddSingleton<IGoogleAccount>(Account);
+        services.AddSingleton<IUrlLauncher>(Urls);   // тесты не открывают браузер
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
     }
@@ -55,6 +56,7 @@ internal sealed class TestApp : IDisposable
     public InMemorySecretStore Secrets { get; } = new();
     public Microsoft.Extensions.Time.Testing.FakeTimeProvider Time { get; } = new(DateTimeOffset.Parse("2026-11-27T09:00:00Z"));
     public FakeGoogleAccount Account { get; } = new();
+    public RecordingUrlLauncher Urls { get; } = new();
     public IServiceProvider Services => _provider;
     public INavigationService Navigation => _provider.GetRequiredService<INavigationService>();
     public IVaultSession Session => _provider.GetRequiredService<IVaultSession>();
@@ -165,4 +167,11 @@ internal sealed class QueueDispatcher : IUiDispatcher
             next();
         }
     }
+}
+
+/// <summary><see cref="IUrlLauncher"/> без ОС: запоминает адреса, браузер не открывает.</summary>
+internal sealed class RecordingUrlLauncher : IUrlLauncher
+{
+    public List<string> Opened { get; } = [];
+    public Task<bool> OpenAsync(string url) { Opened.Add(url); return Task.FromResult(true); }
 }

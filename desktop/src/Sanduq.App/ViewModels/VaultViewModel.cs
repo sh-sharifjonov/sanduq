@@ -28,6 +28,8 @@ public sealed partial class VaultViewModel : ViewModelBase
     private readonly ISecretCopyService _copy;
     private readonly IVaultLocker _locker;
     private readonly ISyncService _sync;
+    private readonly IUrlLauncher _urls;
+    private readonly bool _usesNativeMenuBar;
 
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private readonly HashSet<string> _selectedTags = new(StringComparer.Ordinal);
@@ -40,6 +42,8 @@ public sealed partial class VaultViewModel : ViewModelBase
         ISecretCopyService copy,
         IVaultLocker locker,
         ISyncService sync,
+        IUrlLauncher urls,
+        AppShellInfo shell,
         StatusBarViewModel statusBar,
         ToastViewModel toast)
     {
@@ -48,12 +52,17 @@ public sealed partial class VaultViewModel : ViewModelBase
         _copy = copy;
         _locker = locker;
         _sync = sync;
+        _urls = urls;
+        _usesNativeMenuBar = shell.UsesNativeMenuBar;
         StatusBar = statusBar;
         Toast = toast;
         _statusBarContent = statusBar;
     }
 
     private VaultData Data => _session.Current?.Data ?? throw new InvalidOperationException("The vault is locked.");
+
+    /// <summary><c>false</c> на macOS: меню там системное, строка меню в окне не нужна.</summary>
+    public bool ShowInWindowMenu => !_usesNativeMenuBar;
 
     // ---------------- состояние ----------------
 
@@ -93,6 +102,38 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _isListEmpty = true;
+
+    /// <summary>Колонка сортировки таблицы; повторный клик по той же колонке меняет направление.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TitleHeader), nameof(UsernameHeader), nameof(UrlHeader), nameof(UpdatedHeader))]
+    private EntrySortColumn _sortColumn = EntrySortColumn.Title;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TitleHeader), nameof(UsernameHeader), nameof(UrlHeader), nameof(UpdatedHeader))]
+    private bool _sortDescending;
+
+    /// <summary>Вкладка нижней панели просмотра.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGeneralTabSelected), nameof(IsInfoTabSelected))]
+    private EntryDetailsTab _detailsTab = EntryDetailsTab.General;
+
+    /// <summary>Панель просмотра видна; скрывается через «Вид» и кнопку ✕ на панели.</summary>
+    [ObservableProperty]
+    private bool _isDetailsPanelVisible = true;
+
+    public bool IsGeneralTabSelected => DetailsTab == EntryDetailsTab.General;
+    public bool IsInfoTabSelected => DetailsTab == EntryDetailsTab.Info;
+
+    [RelayCommand]
+    private void ShowDetailsTab(EntryDetailsTab tab) => DetailsTab = tab;
+
+    [RelayCommand]
+    private void ToggleDetailsPanel() => IsDetailsPanelVisible = !IsDetailsPanelVisible;
+
+    public string TitleHeader => ColumnHeader(Strings.ColumnTitle, EntrySortColumn.Title);
+    public string UsernameHeader => ColumnHeader(Strings.ColumnUsername, EntrySortColumn.Username);
+    public string UrlHeader => ColumnHeader(Strings.ColumnUrl, EntrySortColumn.Url);
+    public string UpdatedHeader => ColumnHeader(Strings.ColumnUpdated, EntrySortColumn.Updated);
 
     /// <summary>Понятное сообщение об ошибке последней операции.</summary>
     [ObservableProperty]
@@ -230,8 +271,14 @@ public sealed partial class VaultViewModel : ViewModelBase
         if (_selectedTags.Count > 0)
             source = source.Where(e => _selectedTags.All(t => e.Tags.Contains(t, StringComparer.Ordinal)));
 
-        var items = source
-            .OrderBy(e => e.Title, StringComparer.CurrentCultureIgnoreCase)
+        var ordered = SortColumn switch
+        {
+            EntrySortColumn.Username => OrderBy(source, e => e.Username, StringComparer.CurrentCultureIgnoreCase),
+            EntrySortColumn.Url => OrderBy(source, e => e.Url, StringComparer.CurrentCultureIgnoreCase),
+            EntrySortColumn.Updated => OrderBy(source, e => e.UpdatedAt, Comparer<long>.Default),
+            _ => OrderBy(source, e => e.Title, StringComparer.CurrentCultureIgnoreCase),
+        };
+        var items = ordered
             .ThenBy(e => e.Id, StringComparer.Ordinal)
             .Select(e => new EntryItemViewModel(this, e, PathText(resolved, data, e.FolderId), IsSearching))
             .ToList();
@@ -247,6 +294,26 @@ public sealed partial class VaultViewModel : ViewModelBase
         IsListEmpty = Entries.Count == 0;
         RebuildDetails();
     }
+
+    private IOrderedEnumerable<VaultEntry> OrderBy<TKey>(
+        IEnumerable<VaultEntry> source, Func<VaultEntry, TKey> key, IComparer<TKey> comparer) =>
+        SortDescending ? source.OrderByDescending(key, comparer) : source.OrderBy(key, comparer);
+
+    private string ColumnHeader(string label, EntrySortColumn column) =>
+        column != SortColumn ? label : label + (SortDescending ? " ▼" : " ▲");
+
+    /// <summary>Клик по заголовку: та же колонка — развернуть порядок, другая — начать по возрастанию.</summary>
+    [RelayCommand]
+    private void SortBy(EntrySortColumn column)
+    {
+        if (SortColumn == column) { SortDescending = !SortDescending; return; }
+        SortColumn = column;
+        if (SortDescending) SortDescending = false;
+    }
+
+    partial void OnSortColumnChanged(EntrySortColumn value) => RebuildEntries(SelectedEntry?.Id);
+
+    partial void OnSortDescendingChanged(bool value) => RebuildEntries(SelectedEntry?.Id);
 
     private void RebuildDetails()
     {
@@ -361,6 +428,15 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     [RelayCommand]
     private Task CopyUrlAsync() => CopyAsync(Details?.Url, CopiedItem.Value);
+
+    /// <summary>↗ / Ctrl+U: открыть URL выбранной записи в браузере (только http/https).</summary>
+    [RelayCommand]
+    private async Task OpenUrlAsync()
+    {
+        var url = Details?.Url;
+        if (string.IsNullOrWhiteSpace(url)) return;
+        if (!await _urls.OpenAsync(url)) ErrorMessage = Strings.ErrorOpenUrlFailed;
+    }
 
     private async Task CopyAsync(string? text, CopiedItem item)
     {

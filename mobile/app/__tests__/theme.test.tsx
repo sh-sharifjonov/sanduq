@@ -58,11 +58,13 @@ describe('тема', () => {
     expect(screen.getByTestId('bg').props.children).toBe((scheme === 'dark' ? dark : light).bg);
   });
 
-  test('токены UI.md: акцент — не цвет текста на светлом (accentText ≠ мята), оба набора с одинаковыми ключами', () => {
+  test('токены UI.md: палитра индиго, accentText ≠ accent, оба набора с одинаковыми ключами', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-    expect(light.accent).toBe('#0B2F2C');
-    expect(light.accentText).not.toBe('#5EEAD4');
-    expect(dark.accentSoft).toBe('rgba(94,234,212,0.14)');
+    expect(light.accent).toBe('#3B3BD6');
+    expect(dark.accent).toBe('#8E8EFF');
+    expect(light.accentText).toBe('#3434C2');
+    expect(light.accentText).not.toBe(light.accent);
+    expect(dark.accentSoft).toBe('rgba(142,142,255,0.16)');
   });
 
   test('аватар: цвет стабилен по названию, из палитры; инициал — первая буква заглавной', () => {

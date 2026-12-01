@@ -27,8 +27,9 @@ public sealed partial class EntryDetailsViewModel : ObservableObject
         Tags = entry.Tags.Select(t => "#" + t).ToList();
         _password = entry.Password;
         Path = path.Select((f, i) => new PathSegmentViewModel(owner, f.Id, f.Name, i == path.Count - 1)).ToList();
-        UpdatedText = DateTimeOffset.FromUnixTimeMilliseconds(entry.UpdatedAt).ToLocalTime()
-            .ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+        FolderText = path.Count == 0 ? "" : string.Join(" › ", path.Select(f => f.Name));
+        CreatedText = FormatTime(entry.CreatedAt);
+        UpdatedText = FormatTime(entry.UpdatedAt);
         _isPasswordRevealed = revealed;
     }
 
@@ -47,7 +48,12 @@ public sealed partial class EntryDetailsViewModel : ObservableObject
     public bool HasUrl => Url.Length > 0;
     public bool HasNotes => Notes.Length > 0;
     public bool HasTags => Tags.Count > 0;
+    public string FolderText { get; }
+    public string CreatedText { get; }
     public string UpdatedText { get; }
+
+    private static string FormatTime(long unixMs) =>
+        DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PasswordDisplay))]

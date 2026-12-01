@@ -26,4 +26,19 @@ public sealed class KeyboardShortcuts(CommandModifierKey modifier)
 
     /// <summary><c>Ctrl+S</c> / <c>Cmd+S</c> — сохранить запись в редакторе.</summary>
     public bool IsSave(Key key, KeyModifiers modifiers) => key == Key.S && modifiers == CommandModifiers;
+
+    /// <summary><c>Ctrl+B</c> / <c>Cmd+B</c> — копировать логин.</summary>
+    public bool IsCopyLogin(Key key, KeyModifiers modifiers) => key == Key.B && modifiers == CommandModifiers;
+
+    /// <summary><c>Ctrl+C</c> / <c>Cmd+C</c> — копировать пароль.</summary>
+    public bool IsCopyPassword(Key key, KeyModifiers modifiers) => key == Key.C && modifiers == CommandModifiers;
+
+    /// <summary><c>Ctrl+U</c> / <c>Cmd+U</c> — открыть URL.</summary>
+    public bool IsOpenUrl(Key key, KeyModifiers modifiers) => key == Key.U && modifiers == CommandModifiers;
+
+    /// <summary><c>Del</c> — удалить выбранную запись (с подтверждением).</summary>
+    public bool IsDeleteEntry(Key key, KeyModifiers modifiers) => key == Key.Delete && modifiers == KeyModifiers.None;
+
+    /// <summary><c>Ctrl+G</c> / <c>Cmd+G</c> — генератор.</summary>
+    public bool IsGenerator(Key key, KeyModifiers modifiers) => key == Key.G && modifiers == CommandModifiers;
 }

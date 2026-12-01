@@ -3,21 +3,19 @@ import { Text, View } from 'react-native';
 import Svg, { G, Path, Rect, Circle } from 'react-native-svg';
 import { logoFamily, useTheme } from './theme';
 
-/** Знак приложения (концепт «a», сундук): плитка #0B2F2C + мятный контур — как assets/icon/icon.svg. Цвета знака фиксированы брендом. */
-const MARK_BG = '#0B2F2C';
-const MARK_FG = '#5EEAD4';
+/** Знак приложения: белый сундук на индиго — как assets/brand/sanduq-icon.svg. Цвета знака фиксированы брендом. */
+const MARK_BG = '#3B3BD6';
+const MARK_FG = '#FFFFFF';
 
 export function Logo({ size = 30 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 1024 1024" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Rect width={1024} height={1024} rx={230} fill={MARK_BG} />
-      <G transform="translate(0 -24)" fill="none" stroke={MARK_FG} strokeLinecap="round" strokeLinejoin="round">
-        <Path d="M232 474 V430 C232 330 362 282 512 282 C662 282 792 330 792 430 V474 Z" strokeWidth={44} />
-        <Path d="M232 474 H792 V748 Q792 790 750 790 H274 Q232 790 232 748 Z" strokeWidth={44} />
-        <Path d="M290 560 V532 H318 M734 560 V532 H706 M290 704 V732 H318 M734 704 V732 H706" strokeWidth={32} />
-        <Rect x={458} y={420} width={108} height={128} rx={26} fill={MARK_BG} strokeWidth={38} />
-        <Circle cx={512} cy={476} r={14} fill={MARK_FG} stroke="none" />
-        <Rect x={504} y={482} width={16} height={34} rx={8} fill={MARK_FG} stroke="none" />
+      <G transform="translate(0 -20)">
+        <Path fill={MARK_FG} d="M262 760 V470 C262 360 372 300 512 300 C652 300 762 360 762 470 V760 Q762 800 722 800 H302 Q262 800 262 760 Z" />
+        <Rect x={240} y={500} width={544} height={26} fill={MARK_BG} />
+        <Circle cx={512} cy={600} r={30} fill={MARK_BG} />
+        <Rect x={498} y={610} width={28} height={64} rx={14} fill={MARK_BG} />
       </G>
     </Svg>
   );

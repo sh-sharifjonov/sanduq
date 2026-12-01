@@ -20,10 +20,16 @@ public static class EditorShortcutsBinding
         window.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Handled || navigation.Current is not VaultViewModel vault) return;
-            if (shortcuts.IsNewEntry(e.Key, e.KeyModifiers)) Run(vault.NewEntryCommand, e);
-            else if (shortcuts.IsEditEntry(e.Key, e.KeyModifiers)) Run(vault.EditEntryCommand, e);
-            else if (shortcuts.IsSave(e.Key, e.KeyModifiers) && vault.Editor is { } editor)
-                Run(editor.SaveCommand, e);
+            if (shortcuts.IsNewEntry(e.Key, e.KeyModifiers)) { Run(vault.NewEntryCommand, e); return; }
+            if (shortcuts.IsEditEntry(e.Key, e.KeyModifiers)) { Run(vault.EditEntryCommand, e); return; }
+            if (shortcuts.IsSave(e.Key, e.KeyModifiers) && vault.Editor is { } editor) { Run(editor.SaveCommand, e); return; }
+
+            // Копирование/открытие — только когда фокус не в поле ввода и редактор закрыт:
+            // иначе Ctrl+C должен копировать выделенный текст, а не пароль записи.
+            if (vault.Editor is not null || window.FocusManager?.GetFocusedElement() is TextBox) return;
+            if (shortcuts.IsCopyLogin(e.Key, e.KeyModifiers)) Run(vault.CopyUsernameCommand, e);
+            else if (shortcuts.IsCopyPassword(e.Key, e.KeyModifiers)) Run(vault.CopyPasswordCommand, e);
+            else if (shortcuts.IsOpenUrl(e.Key, e.KeyModifiers)) Run(vault.OpenUrlCommand, e);
         }, RoutingStrategies.Tunnel);
     }
 

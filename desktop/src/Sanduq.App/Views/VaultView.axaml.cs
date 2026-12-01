@@ -1,8 +1,10 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Sanduq.App.Resources;
 using Sanduq.App.ViewModels;
 
 namespace Sanduq.App.Views;
@@ -42,6 +44,59 @@ public partial class VaultView : UserControl
     }
 
     private VaultViewModel? ViewModel => DataContext as VaultViewModel;
+
+    /// <summary>macOS: меню в системной строке (<c>NativeMenu</c>); в окне оно скрыто (<see cref="VaultViewModel.ShowInWindowMenu"/>).</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (ViewModel is { ShowInWindowMenu: false } vm && TopLevel.GetTopLevel(this) is { } top)
+            NativeMenu.SetMenu(top, BuildNativeMenu(vm));
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is { } top) NativeMenu.SetMenu(top, null);
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private static NativeMenu BuildNativeMenu(VaultViewModel vm)
+    {
+        var menu = new NativeMenu();
+        menu.Items.Add(Group(Strings.MenuVault,
+            Item(SyncStrings.SyncNowTip, vm.StatusBar.SyncCommand),
+            Separator(),
+            Item(Strings.MenuChangePassword, vm.OpenSettingsCommand),
+            Item(Strings.MenuExport, vm.OpenSettingsCommand),
+            Separator(),
+            Item(Strings.LockButton, vm.LockCommand)));
+        menu.Items.Add(Group(Strings.MenuEdit,
+            Item(Strings.MenuCopyLogin, vm.CopyUsernameCommand),
+            Item(Strings.MenuCopyPassword, vm.CopyPasswordCommand),
+            Item(Strings.MenuOpenUrl, vm.OpenUrlCommand)));
+        menu.Items.Add(Group(Strings.MenuEntry,
+            Item(Strings.MenuNewEntry, vm.NewEntryCommand),
+            Item(Strings.MenuEditEntry, vm.EditEntryCommand),
+            Separator(),
+            Item(Strings.MenuDeleteEntry, vm.RequestDeleteEntryCommand)));
+        // Переименование/перенос/удаление папки требуют параметра (выбранный узел): в NativeMenu пункт
+        // создаётся один раз и параметр не обновляется, поэтому эти действия остаются в контексте дерева.
+        menu.Items.Add(Group(Strings.MenuFolders, Item(Strings.MenuNewFolder, vm.NewFolderCommand)));
+        menu.Items.Add(Group(Strings.MenuService, Item(Strings.MenuSettings, vm.OpenSettingsCommand)));
+        return menu;
+    }
+
+    private static NativeMenuItem Group(string header, params NativeMenuItemBase[] items)
+    {
+        var item = new NativeMenuItem(header);
+        var submenu = new NativeMenu();
+        foreach (var child in items) submenu.Items.Add(child);
+        item.Menu = submenu;
+        return item;
+    }
+
+    private static NativeMenuItem Item(string header, ICommand command) => new(header) { Command = command };
+
+    private static NativeMenuItemSeparator Separator() => new();
 
     /// <summary>Ctrl/Cmd+F — до дочерних элементов (туннель), чтобы список или дерево не перехватили.</summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)

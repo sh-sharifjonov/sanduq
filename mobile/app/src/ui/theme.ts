@@ -1,23 +1,23 @@
 import { useColorScheme } from 'react-native';
 
-// Единственный источник цветов, шрифтов и радиусов. Токены — docs/UI.md §1; экраны не содержат цветовых литералов.
-// «Мята — не цвет текста на светлом»: ссылки и акценты-текст на светлом — accentText (#0B6B62).
+// Единственный источник цветов, шрифтов и радиусов. Токены — docs/UI.md §1 (палитра индиго); экраны не содержат цветовых литералов.
+// Ссылки и акцент-текст — accentText (контраст ≥ 4.5:1 на panel), а не accent.
 export const light = {
-  bg: '#EFEBE2', panel: '#FFFDF8', sunken: '#F4F1EA', border: '#E4DED1', borderStrong: '#CFC7B6',
-  text: '#0B2F2C', muted: '#55625E',
-  accent: '#0B2F2C', onAccent: '#5EEAD4', accentSoft: '#DCF5EF', accentText: '#0B6B62',
+  bg: '#F2F2F8', panel: '#FFFFFF', sunken: '#F4F4FA', border: '#E3E3EE', borderStrong: '#C9C9DA',
+  text: '#16163A', muted: '#5E5E7A',
+  accent: '#3B3BD6', onAccent: '#FFFFFF', accentSoft: '#E8E8FB', accentText: '#3434C2',
   ok: '#15803D', okSoft: '#E3F4E6', warn: '#B45309', danger: '#DC2626', dangerSoft: '#FDE8E8',
-  scrim: 'rgba(11,47,44,0.30)', handle: '#CFC7B6', sheet: '#F7F4EE',
-  toast: '#0B2F2C', toastText: '#EAF7F3', toastIcon: '#5EEAD4', shadow: '#0B2F2C',
+  scrim: 'rgba(22,22,58,0.30)', handle: '#C9C9DA', sheet: '#F6F6FB',
+  toast: '#16163A', toastText: '#EDEDF7', toastIcon: '#8E8EFF', shadow: '#16163A',
 };
 export type Theme = typeof light;
 export const dark: Theme = {
-  bg: '#061A18', panel: '#0B2522', sunken: '#10302C', border: 'rgba(94,234,212,0.10)', borderStrong: 'rgba(94,234,212,0.22)',
-  text: '#EAF2EF', muted: '#93B1AB',
-  accent: '#5EEAD4', onAccent: '#0B2F2C', accentSoft: 'rgba(94,234,212,0.14)', accentText: '#5EEAD4',
+  bg: '#0E0E1A', panel: '#15152A', sunken: '#1B1B33', border: 'rgba(142,142,255,0.12)', borderStrong: 'rgba(142,142,255,0.26)',
+  text: '#EDEDF7', muted: '#9A9AB8',
+  accent: '#8E8EFF', onAccent: '#0E0E1A', accentSoft: 'rgba(142,142,255,0.16)', accentText: '#A9A9FF',
   ok: '#4ADE80', okSoft: 'rgba(74,222,128,0.12)', warn: '#FBBF24', danger: '#F87171', dangerSoft: 'rgba(248,113,113,0.14)',
-  scrim: 'rgba(0,0,0,0.45)', handle: 'rgba(234,242,239,0.25)', sheet: '#0B2522',
-  toast: '#EAF2EF', toastText: '#0B2F2C', toastIcon: '#0B6B62', shadow: '#000000',
+  scrim: 'rgba(0,0,0,0.45)', handle: 'rgba(237,237,247,0.25)', sheet: '#15152A',
+  toast: '#EDEDF7', toastText: '#16163A', toastIcon: '#3434C2', shadow: '#000000',
 };
 
 export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);

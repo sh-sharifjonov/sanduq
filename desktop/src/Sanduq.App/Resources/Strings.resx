@@ -158,4 +158,39 @@
   <data name="ErrorEntryInvalid" xml:space="preserve"><value>Не удалось сохранить запись: проверьте значения полей.</value></data>
   <data name="DeleteEntryTitle" xml:space="preserve"><value>Удалить запись</value></data>
   <data name="DeleteEntryQuestion" xml:space="preserve"><value>Удалить «{0}»? Это действие синхронизируется на все устройства.</value></data>
+  <data name="MenuVault" xml:space="preserve"><value>Хранилище</value></data>
+  <data name="MenuEdit" xml:space="preserve"><value>Правка</value></data>
+  <data name="MenuEntry" xml:space="preserve"><value>Запись</value></data>
+  <data name="MenuFolders" xml:space="preserve"><value>Папки</value></data>
+  <data name="MenuService" xml:space="preserve"><value>Сервис</value></data>
+  <data name="MenuChangePassword" xml:space="preserve"><value>Сменить мастер-пароль…</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Экспорт…</value></data>
+  <data name="MenuNewEntry" xml:space="preserve"><value>Новая запись</value></data>
+  <data name="MenuEditEntry" xml:space="preserve"><value>Изменить запись</value></data>
+  <data name="MenuDeleteEntry" xml:space="preserve"><value>Удалить запись…</value></data>
+  <data name="MenuCopyLogin" xml:space="preserve"><value>Копировать логин</value></data>
+  <data name="MenuCopyPassword" xml:space="preserve"><value>Копировать пароль</value></data>
+  <data name="MenuOpenUrl" xml:space="preserve"><value>Открыть URL</value></data>
+  <data name="MenuNewFolder" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="MenuRenameFolder" xml:space="preserve"><value>Переименовать папку</value></data>
+  <data name="MenuMoveFolder" xml:space="preserve"><value>Переместить папку в…</value></data>
+  <data name="MenuDeleteFolder" xml:space="preserve"><value>Удалить папку…</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
+  <data name="CopyLoginTooltip" xml:space="preserve"><value>Копировать логин (Ctrl+B)</value></data>
+  <data name="CopyPasswordTooltip" xml:space="preserve"><value>Копировать пароль (Ctrl+C)</value></data>
+  <data name="OpenUrlTooltip" xml:space="preserve"><value>Открыть URL (Ctrl+U)</value></data>
+  <data name="SyncTooltip" xml:space="preserve"><value>Синхронизировать</value></data>
+  <data name="ErrorOpenUrlFailed" xml:space="preserve"><value>Не удалось открыть ссылку в браузере.</value></data>
+  <data name="MenuView" xml:space="preserve"><value>Вид</value></data>
+  <data name="MenuDetailsPanel" xml:space="preserve"><value>Панель просмотра</value></data>
+  <data name="HideDetailsPanel" xml:space="preserve"><value>Скрыть панель просмотра</value></data>
+  <data name="TabGeneral" xml:space="preserve"><value>Общие</value></data>
+  <data name="TabInfo" xml:space="preserve"><value>Сведения</value></data>
+  <data name="FieldCreated" xml:space="preserve"><value>Создано</value></data>
+  <data name="FieldId" xml:space="preserve"><value>ID</value></data>
+  <data name="ColumnTitle" xml:space="preserve"><value>Название</value></data>
+  <data name="ColumnUsername" xml:space="preserve"><value>Логин</value></data>
+  <data name="ColumnPassword" xml:space="preserve"><value>Пароль</value></data>
+  <data name="ColumnUrl" xml:space="preserve"><value>URL</value></data>
+  <data name="ColumnUpdated" xml:space="preserve"><value>Изменено</value></data>
 </root>
