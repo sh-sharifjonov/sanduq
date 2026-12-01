@@ -127,6 +127,45 @@ describe('главная', () => {
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
     await waitFor(() => expect(vault.folderTree.map((n) => n.folder.name)).toContain('Серверы'));
   });
+
+  test('меню чипа → «Новая подпапка» создаёт вложенную папку', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<HomeScreen />);
+    fireEvent(screen.getByLabelText('Папка Работа, записей: 1'), 'longPress');
+    act(() => { alert.mock.calls[0][2]!.find((b) => b.text === 'Новая подпапка')!.onPress!(); });
+    fireEvent.changeText(screen.getByLabelText('Название папки'), 'Серверы');
+    await act(async () => { fireEvent.press(screen.getByText('Создать')); });
+    await waitFor(() => expect(vault.folderTree[0].children.map((n) => n.folder.name)).toContain('Серверы'));
+    alert.mockRestore();
+  });
+
+  test('меню чипа → «Переименовать»', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<HomeScreen />);
+    fireEvent(screen.getByLabelText('Папка Работа, записей: 1'), 'longPress');
+    act(() => { alert.mock.calls[0][2]!.find((b) => b.text === 'Переименовать')!.onPress!(); });
+    fireEvent.changeText(screen.getByLabelText('Название папки'), 'Офис');
+    await act(async () => { fireEvent.press(screen.getByText('Переименовать')); });
+    await waitFor(() => expect(vault.folderTree[0].folder.name).toBe('Офис'));
+    alert.mockRestore();
+  });
+
+  test('удаление папки: подтверждение называет, куда переедут записи; после — записи у родителя, фильтр сброшен на «Все»', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
+    fireEvent.press(screen.getByLabelText('Папка Разработка, записей: 1'));
+    expect(screen.queryByText('Банк')).toBeNull();
+    fireEvent(screen.getByLabelText('Папка Разработка, записей: 1'), 'longPress');
+    alert.mock.calls[0][2]!.find((b) => b.text === 'Удалить')!.onPress!();
+    expect(alert.mock.calls[1][0]).toBe('Удалить папку «Разработка»?');
+    expect(alert.mock.calls[1][1]).toContain('«Работа»');
+    await act(async () => { await alert.mock.calls[1][2]!.find((b) => b.text === 'Удалить')!.onPress!(); });
+    expect(vault.find(ids.gh)!.folderId).toBe(ids.dev);                                   // в файле ссылка прежняя…
+    expect(vault.entriesIn(ids.work, false).map((e) => e.id)).toEqual([ids.gh]);          // …эффективно — у «Работа»
+    expect(screen.getByText('Банк')).toBeTruthy();
+    alert.mockRestore();
+  });
 });
 
 describe('просмотр записи', () => {
