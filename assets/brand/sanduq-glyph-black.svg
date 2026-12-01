@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Sanduq</title>
+  <g transform="translate(0 -20)">
+    <path fill="#16163A" fill-rule="evenodd" d="M262 760 V470 C262 360 372 300 512 300 C652 300 762 360 762 470 V760 Q762 800 722 800 H302 Q262 800 262 760 Z M262 500 V526 H762 V500 Z M498 626.5 A30 30 0 1 1 526 626.5 V660 A14 14 0 0 1 498 660 Z"/>
+  </g>
+</svg>
