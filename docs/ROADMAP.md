@@ -70,10 +70,10 @@
   - Linux ↔ Android: правки видны в обе стороны, общий файл в Drive (2026-12-01)
 
 ## M6 — Mobile: безопасность
-- [ ] Автоблокировка по `AppState`
-- [ ] Android: `FLAG_SECURE`; iOS: оверлей при `inactive`
-- [ ] Буфер обмена: Android `IS_SENSITIVE`, iOS `localOnly` + `expirationDate` (при необходимости — Expo-модуль)
-- [ ] Биометрия (`expo-secure-store` + `expo-local-authentication`), `NSFaceIDUsageDescription`, правила сброса из `SECURITY.md` §4
+- [x] Автоблокировка по `AppState`
+- [x] Android: `FLAG_SECURE`; iOS: оверлей при `inactive`
+- [x] Буфер обмена: Android `IS_SENSITIVE`, iOS `localOnly` + `expirationDate` (при необходимости — Expo-модуль)
+- [x] Биометрия (`expo-secure-store` + `expo-local-authentication`), `NSFaceIDUsageDescription`, правила сброса из `SECURITY.md` §4
 - [ ] Release-сборки: Android (подпись, SHA-1 release в Google Cloud), iOS (EAS, bundle ID, TestFlight)
 
 ## M6.5 — UX 2.0 (редизайн по макетам, `UI.md` §2–3)

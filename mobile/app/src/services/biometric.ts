@@ -43,8 +43,12 @@ export interface Biometric {
   isAvailable(): Promise<boolean>;
   /** Включена ли (с учётом срока 7 дней и доступности; просроченное/недоступное сразу сбрасывается). */
   isEnabled(): Promise<boolean>;
-  /** Включить после разблокировки мастер-паролем: key копируется, буфер вызывающего остаётся за ним. */
-  enable(key: Uint8Array): Promise<boolean>;
+  /**
+   * Включить после разблокировки мастер-паролем: key копируется, буфер вызывающего остаётся за ним.
+   * `passwordEnteredAt` — когда пароль был введён (сессия хранилища); срок 7 дней считается от него, а не от «сейчас»,
+   * иначе выключение/включение в сессии, открытой биометрией, продлевало бы срок без пароля.
+   */
+  enable(key: Uint8Array, passwordEnteredAt: number): Promise<boolean>;
   /** Запросить биометрию и прочитать ключ. Вызывающий обязан затереть `key`. */
   unlock(promptMessage: string): Promise<BiometricUnlockResult>;
   /** Мастер-пароль только что введён: срок 7 дней отсчитывается заново. */
@@ -87,7 +91,9 @@ export function createBiometric(deps: BiometricDeps): Biometric {
       return true;
     },
 
-    async enable(key) {
+    async enable(key, passwordEnteredAt) {
+      const age = deps.now() - passwordEnteredAt;
+      if (!Number.isFinite(age) || age < 0 || age >= BIOMETRIC_MAX_AGE_MS) return false;
       if (!(await api.isAvailable())) return false;
       const s = await deps.sodium();
       try {
@@ -96,7 +102,7 @@ export function createBiometric(deps: BiometricDeps): Biometric {
           requireAuthentication: true,
           keychainAccessible: secure.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
         });
-        await writeMeta(deps.now());
+        await writeMeta(passwordEnteredAt);
         return true;
       } catch {
         await api.disable();

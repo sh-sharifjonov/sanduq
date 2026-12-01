@@ -44,6 +44,8 @@ Android — `FLAG_SECURE` через `expo-screen-capture`; iOS — заглуш
 vault key (base64) в `expo-secure-store` с `requireAuthentication` и `WHEN_PASSCODE_SET_THIS_DEVICE_ONLY`, отметка времени
 последнего ввода мастер-пароля в нём же; ключ открывает файл через `Vault.openWithKey` (формат не меняется), буферы
 ключа затираются `memzero`. Ошибка чтения из-за смены биометрии или возраст > 7 дней — ключ удаляется, остаётся пароль.
+Срок 7 дней считается от момента ввода мастер-пароля в сессии (`passwordEnteredAt` в `vaultStore`), а не от
+включения: в сессии, открытой биометрией, включить её заново нельзя — иначе выкл/вкл продлевали бы срок без пароля.
 
 ### 4.1 Хранение токена Google на Desktop (`ISecretStore`, `Sanduq.Platform`)
 | ОС | Где | Детали |

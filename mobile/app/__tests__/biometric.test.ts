@@ -34,17 +34,20 @@ async function setup(hw = true, enrolled = true, os: 'ios' | 'android' = 'androi
   const sodium = await testSodium();
   const secure = fakeSecure();
   const auth: LocalAuthLike = { hasHardwareAsync: async () => hw, isEnrolledAsync: async () => enrolled };
-  const clock = { t: 1_000_000_000 };
+  const clock = { t: T0 };
   const bio = createBiometric({ secure, auth, sodium: async () => sodium, now: () => clock.t, os });
   return { sodium, secure, bio, clock };
 }
+
+/** Начальное время часов setup(): мастер-пароль «введён» в этот момент. */
+const T0 = 1_000_000_000;
 
 const KEY = () => new Uint8Array(32).map((_, i) => i + 1);
 
 describe('включение', () => {
   test('ключ хранится с requireAuthentication и WhenPasscodeSetThisDeviceOnly; мастер-пароля там нет', async () => {
     const { bio, secure } = await setup();
-    expect(await bio.enable(KEY())).toBe(true);
+    expect(await bio.enable(KEY(), T0)).toBe(true);
     const keyCall = secure.calls.find((c) => c.key === BIOMETRIC_KEY_NAME)!;
     expect(keyCall.options).toEqual({ requireAuthentication: true, keychainAccessible: PASSCODE });
     expect(await bio.isEnabled()).toBe(true);
@@ -53,10 +56,10 @@ describe('включение', () => {
   test('нет биометрии на устройстве — не включается и ничего не пишет', async () => {
     const a = await setup(true, false);
     expect(await a.bio.isAvailable()).toBe(false);
-    expect(await a.bio.enable(KEY())).toBe(false);
+    expect(await a.bio.enable(KEY(), T0)).toBe(false);
     expect(a.secure.items.size).toBe(0);
     const b = await setup(false, false);
-    expect(await b.bio.enable(KEY())).toBe(false);
+    expect(await b.bio.enable(KEY(), T0)).toBe(false);
   });
 
   test('подписи кнопки', async () => {
@@ -68,7 +71,7 @@ describe('включение', () => {
 describe('разблокировка', () => {
   test('успех возвращает исходный ключ', async () => {
     const { bio } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     const r = await bio.unlock('p');
     expect(r.ok && [...r.key]).toEqual([...KEY()]);
   });
@@ -80,7 +83,7 @@ describe('разблокировка', () => {
 
   test('биометрия изменилась (null) → ключ удалён, нужен пароль', async () => {
     const { bio, secure } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     secure.items.delete(BIOMETRIC_KEY_NAME);   // ОС инвалидировала ключ
     expect(await bio.unlock('p')).toEqual({ ok: false, reason: 'invalidated' });
     expect(secure.items.size).toBe(0);
@@ -89,7 +92,7 @@ describe('разблокировка', () => {
 
   test('ошибка чтения (инвалидация) → ключ удалён', async () => {
     const { bio, secure } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     secure.getFails = new Error('Key permanently invalidated');
     expect(await bio.unlock('p')).toEqual({ ok: false, reason: 'invalidated' });
     expect(secure.items.size).toBe(0);
@@ -97,7 +100,7 @@ describe('разблокировка', () => {
 
   test('отмена диалога — ключ остаётся', async () => {
     const { bio, secure } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     secure.getFails = new Error('User canceled the authentication');
     expect(await bio.unlock('p')).toEqual({ ok: false, reason: 'canceled' });
     expect(secure.items.has(BIOMETRIC_KEY_NAME)).toBe(true);
@@ -107,7 +110,7 @@ describe('разблокировка', () => {
 describe('срок 7 дней без мастер-пароля', () => {
   test('6 дней — работает, 7 — сброс', async () => {
     const { bio, secure, clock } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     clock.t += BIOMETRIC_MAX_AGE_MS - 1;
     expect(await bio.isEnabled()).toBe(true);
     clock.t += 1;
@@ -117,7 +120,7 @@ describe('срок 7 дней без мастер-пароля', () => {
 
   test('ввод мастер-пароля продлевает срок', async () => {
     const { bio, clock } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     clock.t += BIOMETRIC_MAX_AGE_MS - 1000;
     await bio.notePasswordEntered();
     clock.t += BIOMETRIC_MAX_AGE_MS - 1000;
@@ -132,7 +135,7 @@ describe('срок 7 дней без мастер-пароля', () => {
 
   test('биометрию убрали из системы — isEnabled сбрасывает', async () => {
     const { bio, secure } = await setup();
-    await bio.enable(KEY());
+    await bio.enable(KEY(), T0);
     const auth = createBiometric({ secure, auth: { hasHardwareAsync: async () => true, isEnrolledAsync: async () => false },
       sodium: async () => testSodium(), now: () => 0, os: 'android' });
     secure.items.set(BIOMETRIC_META_NAME, JSON.stringify({ lastPasswordAt: 0 }));
@@ -146,7 +149,7 @@ describe('склейка с хранилищем', () => {
     const a = await setup();
     const fs = new MemFs();
     const files = new LocalVaultStore(fs);
-    const store = createVaultStore({ sodium: async () => a.sodium, files, kdf: FAST_KDF, yieldToUi: async () => undefined });
+    const store = createVaultStore({ sodium: async () => a.sodium, files, kdf: FAST_KDF, yieldToUi: async () => undefined, now: () => a.clock.t });
     await files.write(Vault.create(a.sodium, 'correct horse battery staple', FAST_KDF).save());
     return { ...a, store };
   }
@@ -156,7 +159,7 @@ describe('склейка с хранилищем', () => {
     expect((await store.getState().unlock('correct horse battery staple')).ok).toBe(true);
     const exported = store.getState().exportVaultKey()!;
     expect(exported.length).toBe(32);
-    await bio.enable(exported);
+    await bio.enable(exported, store.getState().passwordEnteredAt!);
     sodium.memzero(exported);
     store.getState().lock();
     expect(store.getState().exportVaultKey()).toBeNull();
@@ -168,11 +171,40 @@ describe('склейка с хранилищем', () => {
     expect([...seen!].every((b) => b === 0)).toBe(true);   // буфер ключа затёрт
   });
 
+  test('сессия по биометрии не продлевает 7 дней: выкл → вкл без пароля невозможно', async () => {
+    const { store, bio, sodium, clock, secure } = await vaultSetup();
+    await store.getState().unlock('correct horse battery staple');
+    const k = store.getState().exportVaultKey()!;
+    expect(await bio.enable(k, store.getState().passwordEnteredAt!)).toBe(true);
+    sodium.memzero(k);
+    store.getState().lock();
+    expect(store.getState().passwordEnteredAt).toBeNull();
+
+    clock.t += 6 * 24 * 60 * 60 * 1000;   // 6 дней спустя — вход по биометрии
+    expect(await unlockWithBiometric(bio, (key) => store.getState().unlockWithKey(key), async () => sodium)).toBe('ok');
+    expect(store.getState().passwordEnteredAt).toBeNull();   // пароль в этой сессии не вводился
+
+    // Даже если отключить и включить заново с меткой исходного ввода пароля, срок не сдвигается.
+    await bio.disable();
+    const k2 = store.getState().exportVaultKey()!;
+    expect(await bio.enable(k2, T0)).toBe(true);
+    clock.t += 2 * 24 * 60 * 60 * 1000;   // итого 8 дней с ввода пароля
+    expect(await bio.isEnabled()).toBe(false);
+    expect(secure.items.has(BIOMETRIC_KEY_NAME)).toBe(false);
+  });
+
+  test('включение с меткой пароля старше 7 дней отклоняется', async () => {
+    const { bio, clock } = await setup();
+    clock.t = T0 + BIOMETRIC_MAX_AGE_MS;
+    expect(await bio.enable(KEY(), T0)).toBe(false);
+    expect(await bio.isEnabled()).toBe(false);
+  });
+
   test('отмена биометрии — vault остаётся заблокированным', async () => {
     const { store, bio, secure, sodium } = await vaultSetup();
     await store.getState().unlock('correct horse battery staple');
     const k = store.getState().exportVaultKey()!;
-    await bio.enable(k);
+    await bio.enable(k, store.getState().passwordEnteredAt!);
     store.getState().lock();
     secure.getFails = new Error('User canceled the operation.');
     expect(await unlockWithBiometric(bio, store.getState().unlockWithKey, async () => sodium)).toBe('canceled');

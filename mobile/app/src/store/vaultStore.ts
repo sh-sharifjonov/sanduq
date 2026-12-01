@@ -39,6 +39,8 @@ export interface VaultStoreDeps {
   onLock?: () => void;
   /** Мастер-пароль только что введён и принят (создание / разблокировка / из Drive) — не вызывается при биометрии. */
   onMasterPasswordEntered?: () => void;
+  /** Часы для `passwordEnteredAt` (тесты). */
+  now?: () => number;
 }
 
 export interface VaultState {
@@ -46,6 +48,11 @@ export interface VaultState {
   /** Vault изменяется на месте, поэтому подписчикам нужен счётчик версий: растёт после каждой правки. */
   rev: number;
   busy: boolean;
+  /**
+   * Когда в этой сессии был введён мастер-пароль; null — сессия открыта биометрией (или заблокировано).
+   * Срок биометрии (7 дней) считается от этой метки: войдя по биометрии, его нельзя продлить, не введя пароль.
+   */
+  passwordEnteredAt: number | null;
   /** Создать хранилище: пароль ×2, ≥ 12 символов, подтверждение «пароль не восстановить». */
   createVault(password: string, confirm: string, understood: boolean): Promise<AuthResult>;
   unlock(password: string): Promise<AuthResult>;
@@ -96,7 +103,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
     const saveLocal = (vault: Vault) => deps.saveLocal ? deps.saveLocal(vault) : deps.files.write(vault.save());
     const notifyChanged = () => set((st) => ({ rev: st.rev + 1 }));
     const opened = (vault: Vault, byPassword = true) => {
-      set({ vault });
+      set({ vault, passwordEnteredAt: byPassword ? (deps.now ?? Date.now)() : null });
       if (byPassword) deps.onMasterPasswordEntered?.();
       deps.onUnlocked?.(vault, notifyChanged);
     };
@@ -122,6 +129,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
 
     return {
       vault: null,
+      passwordEnteredAt: null,
       rev: 0,
       busy: false,
 
@@ -192,7 +200,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       lock: () => {
         deps.onLock?.();
         get().vault?.lock();
-        set({ vault: null, rev: 0 });
+        set({ vault: null, rev: 0, passwordEnteredAt: null });
       },
 
       addEntry: (draft) => mutate((v) => v.add(draft)),

@@ -16,6 +16,9 @@ import { syncStatusText } from './syncText';
 
 // Настройки: Google Drive, безопасность (автоблокировка, биометрия, «что поддерживается»).
 const autolockLabel = (s: number) => (s === 0 ? 'Сразу' : s < 60 ? `${s} с` : `${s / 60} мин`);
+/** Включение биометрии — только в сессии, открытой мастер-паролем (SECURITY.md §4, срок 7 дней). */
+export const BIO_NEEDS_PASSWORD_TEXT = 'Чтобы включить быструю разблокировку, заблокируйте и войдите мастер-паролем.';
+
 export function SettingsView() {
   const lock = useVaultStore((s) => s.lock);
   const { indicator, lastSyncedAt } = useSyncStatus();
@@ -23,6 +26,7 @@ export function SettingsView() {
   const autolockSeconds = useSettings((s) => s.autolockSeconds);
   const setAutolockSeconds = useSettings((s) => s.setAutolockSeconds);
   const exportVaultKey = useVaultStore((s) => s.exportVaultKey);
+  const passwordEnteredAt = useVaultStore((s) => s.passwordEnteredAt);
   const [bio, setBio] = useState<{ available: boolean; enabled: boolean }>({ available: false, enabled: false });
   const [bioMessage, setBioMessage] = useState<string | null>(null);
   const os = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'other';
@@ -33,10 +37,11 @@ export function SettingsView() {
   const toggleBio = async () => {
     setBioMessage(null);
     if (bio.enabled) { await biometric.disable(); await refreshBio(); return; }
+    if (passwordEnteredAt === null) { setBioMessage(BIO_NEEDS_PASSWORD_TEXT); return; }
     const key = exportVaultKey();
     if (!key) return;
     try {
-      const ok = await biometric.enable(key);
+      const ok = await biometric.enable(key, passwordEnteredAt);
       setBioMessage(ok ? null : 'Не удалось включить биометрию.');
     } finally {
       (await getSodium()).memzero(key);
