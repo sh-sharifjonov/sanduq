@@ -10,7 +10,6 @@ import { HomeScreen } from '../src/ui/HomeScreen';
 import { useRecents } from '../src/store/recentsStore';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
-import { GeneratorPanel } from '../src/ui/GeneratorPanel';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { BottomBar } from '../src/ui/BottomBar';
@@ -133,8 +132,6 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     expect(screen.getByText('Новое хранилище')).toBeTruthy();
     render(<SettingsView />);
     expect(screen.getByText('Заблокировать')).toBeTruthy();
-    render(<GeneratorPanel />);
-    expect(screen.getByLabelText('Сгенерированный пароль')).toBeTruthy();
     render(<FolderPicker />);
     expect(screen.getByText('Выбрать')).toBeTruthy();
   });

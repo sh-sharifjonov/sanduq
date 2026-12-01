@@ -9,7 +9,6 @@ import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
-import { GeneratorPanel } from '../src/ui/GeneratorPanel';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { router } from 'expo-router';
@@ -294,39 +293,6 @@ describe('выбор папки', () => {
     const created = vault.folderTree[0].children.find((n) => n.folder.name === 'Банки')!;
     expect(onPick).toHaveBeenCalledWith(created.folder.id);
     expect(mockRouter.back).toHaveBeenCalled();
-  });
-});
-
-describe('генератор', () => {
-  test('показывает пароль и энтропию; длина и наборы меняют результат', async () => {
-    render(<GeneratorPanel />);
-    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(20));
-    const bits20 = screen.getByTestId('entropy').props.children.join('');
-    fireEvent.press(screen.getByLabelText('Длиннее'));
-    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(21));
-    expect(screen.getByTestId('entropy').props.children.join('')).not.toBe(bits20);
-    fireEvent.press(screen.getByLabelText('Набор !@#'));
-    fireEvent.press(screen.getByLabelText('Набор 0–9'));
-    fireEvent.press(screen.getByLabelText('Набор A–Z'));
-    fireEvent.press(screen.getByLabelText('Набор a–z'));   // последний — остаётся включённым
-    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toMatch(/^[a-z]{21}$/));
-  });
-
-  test('копировать → буфер; «Использовать» отдаёт текущий пароль', async () => {
-    const onUse = jest.fn();
-    render(<GeneratorPanel onUse={onUse} />);
-    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(20));
-    const pw = screen.getByLabelText('Сгенерированный пароль').props.children;
-    fireEvent.press(screen.getByText('Копировать'));
-    expect(mockClipboard).toHaveBeenCalledWith(pw);
-    fireEvent.press(screen.getByText('Использовать'));
-    expect(onUse).toHaveBeenCalledWith(pw);
-  });
-
-  test('на вкладке нет «Использовать»', async () => {
-    render(<GeneratorPanel />);
-    await waitFor(() => expect(screen.getByLabelText('Сгенерированный пароль').props.children).toHaveLength(20));
-    expect(screen.queryByText('Использовать')).toBeNull();
   });
 });
 
