@@ -13,7 +13,7 @@
               ToolTip.Tip="Ctrl+S / ⌘S" />
     </StackPanel>
     <ScrollViewer>
-      <StackPanel Spacing="8" Margin="6">
+      <StackPanel Spacing="8" Margin="6,6,18,6"><!-- справа — место под полосу прокрутки -->
         <TextBlock Classes="title" FontSize="18" Text="{Binding Header}" />
 
         <TextBlock Classes="label" Text="{x:Static res:Strings.FieldTitle}" />
