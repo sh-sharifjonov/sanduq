@@ -3,6 +3,7 @@
              xmlns:vm="using:Sanduq.App.ViewModels"
              xmlns:views="using:Sanduq.App.Views"
              xmlns:res="using:Sanduq.App.Resources"
+             xmlns:svc="using:Sanduq.App.Services"
              x:Class="Sanduq.App.Views.VaultView"
              x:DataType="vm:VaultViewModel">
   <!-- Главное окно (UI.md §2): дерево папок и теги | список | детали; внизу — слот строки статуса синка. -->
@@ -166,8 +167,41 @@
             <Separator />
             <MenuItem Header="{x:Static res:Strings.MenuDeleteFolder}" Command="{Binding RequestDeleteFolderCommand}" CommandParameter="{Binding SelectedFolder}" />
           </MenuItem>
+          <MenuItem x:Name="ViewMenu" Header="{x:Static res:Strings.MenuView}">
+            <MenuItem Header="{x:Static res:Strings.MenuTheme}">
+              <MenuItem x:Name="ThemeLightItem" Header="{x:Static res:Strings.ThemeLight}"
+                        Command="{Binding SetThemeCommand}" CommandParameter="{x:Static svc:AppTheme.Light}">
+                <MenuItem.Icon><TextBlock Text="✓" IsVisible="{Binding IsThemeLight}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem x:Name="ThemeDarkItem" Header="{x:Static res:Strings.ThemeDark}"
+                        Command="{Binding SetThemeCommand}" CommandParameter="{x:Static svc:AppTheme.Dark}">
+                <MenuItem.Icon><TextBlock Text="✓" IsVisible="{Binding IsThemeDark}" /></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem x:Name="ThemeSystemItem" Header="{x:Static res:Strings.ThemeSystem}"
+                        Command="{Binding SetThemeCommand}" CommandParameter="{x:Static svc:AppTheme.System}">
+                <MenuItem.Icon><TextBlock Text="✓" IsVisible="{Binding IsThemeSystem}" /></MenuItem.Icon>
+              </MenuItem>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.MenuColumns}">
+              <MenuItem x:Name="ColUsernameItem" Header="{x:Static res:Strings.ColumnUsername}" ToggleType="CheckBox"
+                        IsChecked="{Binding UsernameColumn.IsVisible, Mode=TwoWay}" />
+              <MenuItem x:Name="ColPasswordItem" Header="{x:Static res:Strings.ColumnPassword}" ToggleType="CheckBox"
+                        IsChecked="{Binding PasswordColumn.IsVisible, Mode=TwoWay}" />
+              <MenuItem x:Name="ColUrlItem" Header="{x:Static res:Strings.ColumnUrl}" ToggleType="CheckBox"
+                        IsChecked="{Binding UrlColumn.IsVisible, Mode=TwoWay}" />
+              <MenuItem x:Name="ColUpdatedItem" Header="{x:Static res:Strings.ColumnUpdated}" ToggleType="CheckBox"
+                        IsChecked="{Binding UpdatedColumn.IsVisible, Mode=TwoWay}" />
+            </MenuItem>
+            <MenuItem x:Name="DetailsPanelMenuItem" Header="{x:Static res:Strings.MenuDetailsPanel}" ToggleType="CheckBox"
+                      IsChecked="{Binding IsDetailsPanelVisible, Mode=TwoWay}" />
+          </MenuItem>
           <MenuItem Header="{x:Static res:Strings.MenuService}">
+            <MenuItem x:Name="GeneratorMenuItem" Header="{x:Static res:Strings.MenuGenerator}" InputGesture="Ctrl+G"
+                      Command="{Binding OpenGeneratorCommand}" />
             <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding OpenSettingsCommand}" />
+          </MenuItem>
+          <MenuItem Header="{x:Static res:Strings.MenuHelp}">
+            <MenuItem x:Name="AboutMenuItem" Header="{x:Static res:Strings.MenuAbout}" Command="{Binding ShowAboutCommand}" />
           </MenuItem>
         </Menu>
 
@@ -193,6 +227,8 @@
             <Button x:Name="OpenUrlButton" Content="↗" ToolTip.Tip="{x:Static res:Strings.OpenUrlTooltip}"
                     Command="{Binding OpenUrlCommand}" />
             <Rectangle Width="1" Height="20" Margin="6,0" Fill="{DynamicResource BorderBrush}" />
+            <Button x:Name="GeneratorButton" Content="🎲" ToolTip.Tip="{x:Static res:Strings.GeneratorTooltipShortcut}"
+                    Command="{Binding OpenGeneratorCommand}" />
             <Button x:Name="ToolSyncButton" Content="⟳" ToolTip.Tip="{x:Static res:Strings.SyncTooltip}"
                     Command="{Binding StatusBar.SyncCommand}" />
             <!-- 🔒 → IVaultLocker.Lock(): то же, что Ctrl/Cmd+L и автоблокировка. -->
@@ -299,39 +335,63 @@
         </Border>
 
         <!-- Правая область: таблица сверху, панель просмотра снизу (UI.md §2). -->
-        <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto">
+        <Grid x:Name="RightGrid" Grid.Column="1" RowDefinitions="*,Auto,240">
 
         <!-- Центр: таблица записей текущей папки (с подпапками) или результаты поиска. -->
-        <Border Classes="pane" Grid.Column="0" Grid.Row="0">
+        <Border Classes="pane" Grid.Column="0" Grid.Row="0" MinHeight="140">
           <DockPanel>
             <TextBlock x:Name="ListTitle" DockPanel.Dock="Top" Classes="section" Margin="8,2,0,8" Text="{Binding ListTitle}" />
             <!-- Заголовки колонок: клик — сортировка, повторный — направление (UI.md §2). -->
             <Border DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}" CornerRadius="4" Padding="2,0">
-              <Grid ColumnDefinitions="2*,1.4*,0.9*,1.4*,1*">
-                <Button Classes="column" Content="{Binding TitleHeader}" Command="{Binding SortByCommand}"
-                        CommandParameter="{x:Static vm:EntrySortColumn.Title}" />
-                <Button Grid.Column="1" Classes="column" Content="{Binding UsernameHeader}" Command="{Binding SortByCommand}"
-                        CommandParameter="{x:Static vm:EntrySortColumn.Username}" />
-                <TextBlock Grid.Column="2" Classes="section cell" Text="{x:Static res:Strings.ColumnPassword}" />
-                <Button Grid.Column="3" Classes="column" Content="{Binding UrlHeader}" Command="{Binding SortByCommand}"
-                        CommandParameter="{x:Static vm:EntrySortColumn.Url}" />
-                <Button Grid.Column="4" Classes="column" Content="{Binding UpdatedHeader}" Command="{Binding SortByCommand}"
-                        CommandParameter="{x:Static vm:EntrySortColumn.Updated}" />
-              </Grid>
+              <StackPanel x:Name="ColumnHeaders" Orientation="Horizontal">
+                <Grid Width="{Binding TitleColumn.Width}">
+                  <Button Classes="column" Content="{Binding TitleColumn.Header}" Command="{Binding SortByCommand}"
+                          CommandParameter="{x:Static vm:EntrySortColumn.Title}" />
+                  <Thumb x:Name="TitleGrip" Classes="grip" Tag="title" />
+                </Grid>
+                <Grid Width="{Binding UsernameColumn.Width}" IsVisible="{Binding UsernameColumn.IsVisible}">
+                  <Button Classes="column" Content="{Binding UsernameColumn.Header}" Command="{Binding SortByCommand}"
+                          CommandParameter="{x:Static vm:EntrySortColumn.Username}" />
+                  <Thumb x:Name="UsernameGrip" Classes="grip" Tag="username" />
+                </Grid>
+                <Grid Width="{Binding PasswordColumn.Width}" IsVisible="{Binding PasswordColumn.IsVisible}">
+                  <TextBlock Classes="section cell" Text="{Binding PasswordColumn.Header}" />
+                  <Thumb x:Name="PasswordGrip" Classes="grip" Tag="password" />
+                </Grid>
+                <Grid Width="{Binding UrlColumn.Width}" IsVisible="{Binding UrlColumn.IsVisible}">
+                  <Button Classes="column" Content="{Binding UrlColumn.Header}" Command="{Binding SortByCommand}"
+                          CommandParameter="{x:Static vm:EntrySortColumn.Url}" />
+                  <Thumb x:Name="UrlGrip" Classes="grip" Tag="url" />
+                </Grid>
+                <Grid Width="{Binding UpdatedColumn.Width}" IsVisible="{Binding UpdatedColumn.IsVisible}">
+                  <Button Classes="column" Content="{Binding UpdatedColumn.Header}" Command="{Binding SortByCommand}"
+                          CommandParameter="{x:Static vm:EntrySortColumn.Updated}" />
+                  <Thumb x:Name="UpdatedGrip" Classes="grip" Tag="updated" />
+                </Grid>
+              </StackPanel>
             </Border>
             <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="8" Text="{x:Static res:Strings.EmptyList}"
                        IsVisible="{Binding IsListEmpty}" />
             <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
-                     Background="Transparent">
+                     SelectionMode="Multiple" Background="Transparent">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="vm:EntryItemViewModel">
+                  <Setter Property="Padding" Value="0" />
+                  <Setter Property="MinHeight" Value="30" />
+                  <Setter Property="CornerRadius" Value="6" />
+                </Style>
+              </ListBox.Styles>
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:EntryItemViewModel">
-                  <Grid ColumnDefinitions="2*,1.4*,0.9*,1.4*,1*" Background="Transparent">
-                    <Grid.ContextMenu>
+                  <StackPanel Orientation="Horizontal" Background="Transparent" Classes.alt="{Binding IsAlternate}">
+                    <StackPanel.ContextMenu>
                       <ContextMenu>
                         <MenuItem Header="{x:Static res:Strings.MenuCopyLogin}"
                                   Command="{Binding Owner.CopyUsernameCommand}" />
                         <MenuItem Header="{x:Static res:Strings.MenuCopyPassword}"
                                   Command="{Binding Owner.CopyPasswordCommand}" />
+                        <MenuItem Header="{x:Static res:Strings.MenuCopyUrl}"
+                                  Command="{Binding Owner.CopyUrlCommand}" />
                         <MenuItem Header="{x:Static res:Strings.MenuOpenUrl}"
                                   Command="{Binding Owner.OpenUrlCommand}" />
                         <Separator />
@@ -343,13 +403,18 @@
                         <MenuItem Header="{x:Static res:Strings.MenuDeleteEntry}"
                                   Command="{Binding Owner.RequestDeleteEntryCommand}" />
                       </ContextMenu>
-                    </Grid.ContextMenu>
-                    <TextBlock Classes="cell" Text="{Binding Title}" FontWeight="SemiBold" ToolTip.Tip="{Binding FolderPath}" />
-                    <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Username}" />
-                    <TextBlock Grid.Column="2" Classes="cell" Text="{Binding PasswordMask}" />
-                    <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Url}" />
-                    <TextBlock Grid.Column="4" Classes="cell" Text="{Binding ModifiedAt}" />
-                  </Grid>
+                    </StackPanel.ContextMenu>
+                    <TextBlock Classes="cell" Width="{Binding Owner.TitleColumn.Width}" Text="{Binding Title}"
+                               FontWeight="SemiBold" ToolTip.Tip="{Binding FolderPath}" />
+                    <TextBlock Classes="cell" Width="{Binding Owner.UsernameColumn.Width}" Text="{Binding Username}"
+                               IsVisible="{Binding Owner.UsernameColumn.IsVisible}" />
+                    <TextBlock Classes="cell" Width="{Binding Owner.PasswordColumn.Width}" Text="{Binding PasswordMask}"
+                               IsVisible="{Binding Owner.PasswordColumn.IsVisible}" />
+                    <TextBlock Classes="cell" Width="{Binding Owner.UrlColumn.Width}" Text="{Binding Url}"
+                               IsVisible="{Binding Owner.UrlColumn.IsVisible}" />
+                    <TextBlock Classes="cell" Width="{Binding Owner.UpdatedColumn.Width}" Text="{Binding ModifiedAt}"
+                               IsVisible="{Binding Owner.UpdatedColumn.IsVisible}" />
+                  </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
@@ -357,9 +422,9 @@
         </Border>
 
         <!-- Панель просмотра снизу: вкладки «Общие» / «Сведения», высота — разделителем, скрытие — «Вид». -->
-        <GridSplitter Grid.Row="1" Height="6" ResizeDirection="Rows" Background="Transparent"
-                      IsVisible="{Binding IsDetailsPanelVisible}" />
-        <Border Classes="pane" Grid.Row="2" Height="240" IsVisible="{Binding IsDetailsPanelVisible}">
+        <GridSplitter x:Name="DetailsSplitter" Grid.Row="1" Height="6" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                      Background="Transparent" Cursor="SizeNorthSouth" IsVisible="{Binding IsDetailsPanelVisible}" />
+        <Border x:Name="DetailsPane" Classes="pane" Grid.Row="2" MinHeight="120" IsVisible="{Binding IsDetailsPanelVisible}">
           <DockPanel>
             <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
               <Border Classes="avatar" Width="28" Height="28" VerticalAlignment="Center">
@@ -386,13 +451,13 @@
                       Content="{x:Static res:Strings.TabInfo}" Command="{Binding ShowDetailsTabCommand}"
                       CommandParameter="{x:Static vm:EntryDetailsTab.Info}" />
             </StackPanel>
-            <TextBlock Classes="muted" Margin="8" Text="{x:Static res:Strings.NoSelection}"
+            <TextBlock x:Name="NoSelectionText" Classes="muted" Margin="8" TextWrapping="Wrap" Text="{Binding NoSelectionText}"
                        IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNull}}" />
             <ContentControl x:Name="DetailsHost" Content="{Binding Details}">
               <ContentControl.DataTemplates>
                 <DataTemplate x:DataType="vm:EntryDetailsViewModel">
                   <Panel>
-                    <ScrollViewer IsVisible="{Binding Owner.IsGeneralTabSelected}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Owner.IsGeneralTabSelected}">
                       <StackPanel Spacing="10" Margin="2">
                         <ItemsControl x:Name="PathSegments" ItemsSource="{Binding Path}" IsVisible="{Binding HasPath}">
                           <ItemsControl.ItemsPanel>
@@ -441,7 +506,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                               <DataTemplate x:DataType="x:String">
-                                <Border Background="{DynamicResource SunkenBrush}" CornerRadius="10" Padding="8,2" Margin="0,0,6,6">
+                                <Border Classes="tagchip" Margin="0,0,6,6">
                                   <TextBlock FontSize="12" Text="{Binding}" />
                                 </Border>
                               </DataTemplate>
@@ -458,8 +523,8 @@
                                 Command="{Binding Owner.RequestMoveEntryCommand}" CommandParameter="{x:Null}" />
                       </StackPanel>
                     </ScrollViewer>
-                    <ScrollViewer IsVisible="{Binding Owner.IsInfoTabSelected}">
-                      <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="2">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Owner.IsInfoTabSelected}">
+                      <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="2">
                         <TextBlock Classes="label" Text="{x:Static res:Strings.FieldFolder}" />
                         <TextBlock Grid.Column="1" Text="{Binding FolderText}" TextWrapping="Wrap" />
                         <TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:Strings.FieldCreated}" />
@@ -541,6 +606,19 @@
             <Button x:Name="ConfirmMoveButton" Classes="accent" Content="{x:Static res:Strings.Move}" IsEnabled="{Binding CanConfirm}"
                     Command="{Binding $parent[views:VaultView].((vm:VaultViewModel)DataContext).ConfirmMoveCommand, FallbackValue={x:Null}}" />
           </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- «О программе» (Справка): версия, без сети. -->
+    <Border x:Name="AboutOverlay" Classes="overlay" IsVisible="{Binding IsAboutOpen}">
+      <Border Classes="dialog">
+        <StackPanel Spacing="10" MinWidth="320" MaxWidth="420">
+          <TextBlock Classes="title" Text="{x:Static res:Strings.AboutTitle}" />
+          <TextBlock x:Name="AboutVersionText" Text="{Binding VersionText}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static res:Strings.AboutDescription}" />
+          <Button x:Name="CloseAboutButton" Classes="accent" HorizontalAlignment="Right"
+                  Content="{x:Static res:Strings.Close}" Command="{Binding CloseAboutCommand}" />
         </StackPanel>
       </Border>
     </Border>

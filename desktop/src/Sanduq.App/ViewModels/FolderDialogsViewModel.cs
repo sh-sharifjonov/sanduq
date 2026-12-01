@@ -43,14 +43,19 @@ public sealed class MoveTargetViewModel(string folderId, string name, int depth,
 /// <summary>Диалог «Переместить в…» с деревом папок.</summary>
 public sealed partial class MoveToDialogViewModel : ObservableObject
 {
-    internal MoveToDialogViewModel(DragPayload item, string title, IReadOnlyList<MoveTargetViewModel> targets)
+    internal MoveToDialogViewModel(DragPayload item, string title, IReadOnlyList<MoveTargetViewModel> targets,
+        IReadOnlyList<string>? entryIds = null)
     {
         Item = item;
+        EntryIds = entryIds;
         Title = title;
         Targets = targets;
     }
 
     public DragPayload Item { get; }
+
+    /// <summary>Несколько записей, переносимых разом (множественный выбор); иначе <c>null</c>.</summary>
+    public IReadOnlyList<string>? EntryIds { get; }
     public string Title { get; }
     public IReadOnlyList<MoveTargetViewModel> Targets { get; }
 

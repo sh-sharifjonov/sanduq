@@ -35,7 +35,7 @@
   <data name="ErrorVaultUnreadable" xml:space="preserve"><value>Не удалось открыть файл хранилища.</value></data>
   <data name="ErrorVaultMissing" xml:space="preserve"><value>Файл хранилища не найден.</value></data>
   <data name="LockButton" xml:space="preserve"><value>Заблокировать</value></data>
-  <data name="AllEntries" xml:space="preserve"><value>Все записи</value></data>
+  <data name="AllEntries" xml:space="preserve"><value>Sanduq</value></data>
   <data name="SearchResultsTitle" xml:space="preserve"><value>Результаты поиска</value></data>
   <data name="SearchWatermark" xml:space="preserve"><value>Поиск…  Ctrl+F</value></data>
   <data name="FoldersHeader" xml:space="preserve"><value>Папки</value></data>
@@ -196,4 +196,17 @@
   <data name="ColumnPassword" xml:space="preserve"><value>Пароль</value></data>
   <data name="ColumnUrl" xml:space="preserve"><value>URL</value></data>
   <data name="ColumnUpdated" xml:space="preserve"><value>Изменено</value></data>
+  <data name="MenuColumns" xml:space="preserve"><value>Колонки</value></data>
+  <data name="MenuTheme" xml:space="preserve"><value>Тема</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>Справка</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>О программе</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>Sanduq</value></data>
+  <data name="AboutVersion" xml:space="preserve"><value>Версия {0}</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Личный менеджер паролей с нулевым разглашением: хранилище шифруется на вашем устройстве.</value></data>
+  <data name="Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="SelectedEntriesSummary" xml:space="preserve"><value>Выбрано: {0}. Выбранные записи можно переместить или удалить.</value></data>
+  <data name="DeleteEntriesQuestion" xml:space="preserve"><value>Удалить выбранные записи ({0})? Это действие синхронизируется на все устройства.</value></data>
+  <data name="MoveEntriesTitle" xml:space="preserve"><value>Переместить {0} в…</value></data>
+  <data name="GeneratorTooltipShortcut" xml:space="preserve"><value>Генератор паролей (Ctrl+G)</value></data>
+  <data name="MenuCopyUrl" xml:space="preserve"><value>Копировать URL</value></data>
 </root>

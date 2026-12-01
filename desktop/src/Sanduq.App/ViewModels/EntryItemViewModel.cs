@@ -4,8 +4,11 @@ using Sanduq.Core.Model;
 namespace Sanduq.App.ViewModels;
 
 /// <summary>Строка таблицы записей. Пароля не содержит — только маска.</summary>
-public sealed class EntryItemViewModel(VaultViewModel owner, VaultEntry entry, string folderPath, bool showPath)
+public sealed class EntryItemViewModel(VaultViewModel owner, VaultEntry entry, string folderPath, bool showPath, bool isAlternate = false)
 {
+    /// <summary>Чётная по счёту строка — полосатый фон таблицы (токен <c>RowAltBrush</c>).</summary>
+    public bool IsAlternate { get; } = isAlternate;
+
     public VaultViewModel Owner { get; } = owner;
     public string Id { get; } = entry.Id;
     public string Title { get; } = entry.Title;

@@ -20,6 +20,12 @@ public sealed record AppSettings
 
     public AppTheme Theme { get; init; } = AppTheme.System;
 
+    /// <summary>
+    /// Колонки таблицы записей (UI.md §2): порядок, видимость, ширина в пикселях. Пусто — набор по умолчанию;
+    /// недостающие колонки дополняются, неизвестные отбрасываются (<see cref="Normalize"/>).
+    /// </summary>
+    public IReadOnlyList<EntryColumnSetting> EntryColumns { get; init; } = [];
+
     public static readonly int DefaultIdleLockMinutes = (int)IdleLockTimer.DefaultTimeout.TotalMinutes;
     public static readonly int MinIdleLockMinutes = (int)IdleLockTimer.MinTimeout.TotalMinutes;
     public static readonly int MaxIdleLockMinutes = (int)IdleLockTimer.MaxTimeout.TotalMinutes;
@@ -41,5 +47,62 @@ public sealed record AppSettings
         IdleLockMinutes = Math.Clamp(IdleLockMinutes, MinIdleLockMinutes, MaxIdleLockMinutes),
         ClipboardClearSeconds = Math.Clamp(ClipboardClearSeconds, MinClipboardClearSeconds, MaxClipboardClearSeconds),
         Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,
+        EntryColumns = NormalizeColumns(EntryColumns),
+    };
+
+    /// <summary>Равенство по значению, включая колонки поэлементно (по умолчанию record сравнивает список по ссылке).</summary>
+    public bool Equals(AppSettings? other) =>
+        other is not null && IdleLockMinutes == other.IdleLockMinutes && ClipboardClearSeconds == other.ClipboardClearSeconds
+        && Theme == other.Theme && (EntryColumns ?? []).SequenceEqual(other.EntryColumns ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(IdleLockMinutes, ClipboardClearSeconds, Theme, (EntryColumns ?? []).Count);
+
+    /// <summary>Отбрасывает неизвестные и повторные колонки, ограничивает ширину. Пустой список остаётся пустым (= по умолчанию).</summary>
+    private static List<EntryColumnSetting> NormalizeColumns(IReadOnlyList<EntryColumnSetting>? saved)
+    {
+        var result = new List<EntryColumnSetting>();
+        foreach (var column in saved ?? [])
+        {
+            if (column is null || !EntryColumnKeys.All.Contains(column.Key) || result.Any(c => c.Key == column.Key)) continue;
+            var width = double.IsFinite(column.Width) ? column.Width : EntryColumnKeys.DefaultWidth(column.Key);
+            result.Add(column with
+            {
+                Visible = column.Visible || column.Key == EntryColumnKeys.Title,   // «Название» скрыть нельзя
+                Width = Math.Clamp(width, EntryColumnKeys.MinWidth, EntryColumnKeys.MaxWidth),
+            });
+        }
+        return result;
+    }
+}
+
+/// <summary>Колонка таблицы записей в настройках: ключ, видимость, ширина.</summary>
+public sealed record EntryColumnSetting(string Key, bool Visible, double Width);
+
+/// <summary>Ключи колонок таблицы записей и их ширины по умолчанию.</summary>
+public static class EntryColumnKeys
+{
+    public const string Title = "title";
+    public const string Username = "username";
+    public const string Password = "password";
+    public const string Url = "url";
+    public const string Updated = "updated";
+
+    public const double MinWidth = 48;
+    public const double MaxWidth = 1200;
+
+    /// <summary>Порядок колонок слева направо.</summary>
+    public static IReadOnlyList<string> All { get; } = [Title, Username, Password, Url, Updated];
+
+    /// <summary>Полный набор колонок в порядке <see cref="All"/>: сохранённые значения, недостающие — по умолчанию.</summary>
+    public static IReadOnlyList<EntryColumnSetting> Resolve(IReadOnlyList<EntryColumnSetting>? saved) =>
+        All.Select(k => saved?.FirstOrDefault(c => c.Key == k) ?? new EntryColumnSetting(k, true, DefaultWidth(k))).ToList();
+
+    public static double DefaultWidth(string key) => key switch
+    {
+        Title => 220,
+        Username => 170,
+        Password => 100,
+        Url => 220,
+        _ => 110,
     };
 }

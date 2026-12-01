@@ -1,10 +1,13 @@
+using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Sanduq.App.Resources;
+using Sanduq.App.Services;
 using Sanduq.App.ViewModels;
 
 namespace Sanduq.App.Views;
@@ -41,6 +44,83 @@ public partial class VaultView : UserControl
         FolderPane.AddHandler(DragDrop.DropEvent, OnDrop);
         FolderTree.AddHandler(DoubleTappedEvent, OnTreeDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
         FolderTree.AddHandler(LostFocusEvent, OnTreeLostFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        EntryList.SelectionChanged += OnEntrySelectionChanged;
+        EntryList.AddHandler(DoubleTappedEvent, OnEntryDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+        foreach (var grip in FindGrips()) WireGrip(grip);
+        DetailsSplitter.AddHandler(PointerReleasedEvent, (_, _) => RememberDetailsHeight(), RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private IEnumerable<Thumb> FindGrips() => new[] { TitleGrip, UsernameGrip, PasswordGrip, UrlGrip, UpdatedGrip };
+
+    private void WireGrip(Thumb grip)
+    {
+        grip.DragDelta += OnGripDragDelta;
+        grip.DragCompleted += OnGripDragCompleted;
+    }
+
+    // ---------------- таблица: колонки, выбор, двойной клик ----------------
+
+    private EntryColumnViewModel? ColumnOf(object? sender) =>
+        sender is Thumb { Tag: string key } ? ViewModel?.Columns.FirstOrDefault(c => c.Key == key) : null;
+
+    private void OnGripDragDelta(object? sender, VectorEventArgs e)
+    {
+        if (ColumnOf(sender) is { } column) column.Width += e.Vector.X;
+    }
+
+    private async void OnGripDragCompleted(object? sender, VectorEventArgs e)   // обработчик события UI
+    {
+        if (ViewModel is { } vm) await vm.SaveColumnsAsync();
+    }
+
+    private void OnEntrySelectionChanged(object? sender, SelectionChangedEventArgs e) =>
+        ViewModel?.UpdateSelection(EntryList.SelectedItems?.OfType<EntryItemViewModel>().ToList() ?? []);
+
+    /// <summary>Двойной клик по строке — диалог записи (как «Изменить»).</summary>
+    private void OnEntryDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (ContextOf<EntryItemViewModel>(e.Source) is { } entry && ViewModel is { } vm)
+        {
+            vm.SelectedEntry = entry;
+            vm.EditEntryCommand.Execute(null);
+        }
+    }
+
+    // ---------------- панель просмотра: высота и скрытие ----------------
+
+    private GridLength _detailsHeight = new(240);
+    private VaultViewModel? _subscribed;
+
+    private void RememberDetailsHeight()
+    {
+        var row = RightGrid.RowDefinitions[2];
+        if (row.Height.Value > 0) _detailsHeight = row.Height;
+    }
+
+    private void ApplyDetailsVisibility()
+    {
+        var row = RightGrid.RowDefinitions[2];
+        if (ViewModel is { IsDetailsPanelVisible: false })
+        {
+            RememberDetailsHeight();
+            row.Height = new GridLength(0);
+        }
+        else row.Height = _detailsHeight;
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_subscribed is not null) _subscribed.PropertyChanged -= OnViewModelPropertyChanged;
+        _subscribed = ViewModel;
+        if (_subscribed is not null) _subscribed.PropertyChanged += OnViewModelPropertyChanged;
+        ApplyDetailsVisibility();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(VaultViewModel.IsDetailsPanelVisible)) ApplyDetailsVisibility();
     }
 
     private VaultViewModel? ViewModel => DataContext as VaultViewModel;
@@ -59,7 +139,7 @@ public partial class VaultView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private static NativeMenu BuildNativeMenu(VaultViewModel vm)
+    internal static NativeMenu BuildNativeMenu(VaultViewModel vm)
     {
         var menu = new NativeMenu();
         menu.Items.Add(Group(Strings.MenuVault,
@@ -81,8 +161,57 @@ public partial class VaultView : UserControl
         // Переименование/перенос/удаление папки требуют параметра (выбранный узел): в NativeMenu пункт
         // создаётся один раз и параметр не обновляется, поэтому эти действия остаются в контексте дерева.
         menu.Items.Add(Group(Strings.MenuFolders, Item(Strings.MenuNewFolder, vm.NewFolderCommand)));
-        menu.Items.Add(Group(Strings.MenuService, Item(Strings.MenuSettings, vm.OpenSettingsCommand)));
+        menu.Items.Add(Group(Strings.MenuView,
+            Group(Strings.MenuTheme,
+                ThemeItem(Strings.ThemeLight, vm, AppTheme.Light),
+                ThemeItem(Strings.ThemeDark, vm, AppTheme.Dark),
+                ThemeItem(Strings.ThemeSystem, vm, AppTheme.System)),
+            Group(Strings.MenuColumns,
+                ColumnItem(Strings.ColumnUsername, vm.UsernameColumn),
+                ColumnItem(Strings.ColumnPassword, vm.PasswordColumn),
+                ColumnItem(Strings.ColumnUrl, vm.UrlColumn),
+                ColumnItem(Strings.ColumnUpdated, vm.UpdatedColumn)),
+            DetailsPanelItem(vm)));
+        menu.Items.Add(Group(Strings.MenuService,
+            new NativeMenuItem(Strings.MenuGenerator) { Command = vm.OpenGeneratorCommand, Gesture = new KeyGesture(Key.G, KeyModifiers.Control) },
+            Item(Strings.MenuSettings, vm.OpenSettingsCommand)));
+        menu.Items.Add(Group(Strings.MenuHelp, Item(Strings.MenuAbout, vm.ShowAboutCommand)));
         return menu;
+    }
+
+    private static NativeMenuItem ThemeItem(string header, VaultViewModel vm, AppTheme theme)
+    {
+        var item = new NativeMenuItem(header)
+        {
+            ToggleType = NativeMenuItemToggleType.Radio,
+            Command = vm.SetThemeCommand,
+            CommandParameter = theme,
+        };
+        void Sync() => item.IsChecked = theme switch
+        {
+            AppTheme.Light => vm.IsThemeLight,
+            AppTheme.Dark => vm.IsThemeDark,
+            _ => vm.IsThemeSystem,
+        };
+        Sync();
+        vm.PropertyChanged += (_, _) => Sync();
+        return item;
+    }
+
+    private static NativeMenuItem ColumnItem(string header, EntryColumnViewModel column)
+    {
+        var item = new NativeMenuItem(header) { ToggleType = NativeMenuItemToggleType.CheckBox, IsChecked = column.IsVisible };
+        item.Click += (_, _) => column.IsVisible = !column.IsVisible;
+        column.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(column.IsVisible)) item.IsChecked = column.IsVisible; };
+        return item;
+    }
+
+    private static NativeMenuItem DetailsPanelItem(VaultViewModel vm)
+    {
+        var item = new NativeMenuItem(Strings.MenuDetailsPanel) { ToggleType = NativeMenuItemToggleType.CheckBox, IsChecked = vm.IsDetailsPanelVisible };
+        item.Click += (_, _) => vm.ToggleDetailsPanelCommand.Execute(null);
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.IsDetailsPanelVisible)) item.IsChecked = vm.IsDetailsPanelVisible; };
+        return item;
     }
 
     private static NativeMenuItem Group(string header, params NativeMenuItemBase[] items)

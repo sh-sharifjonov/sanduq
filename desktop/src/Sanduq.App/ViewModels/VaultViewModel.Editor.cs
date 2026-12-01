@@ -2,14 +2,17 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sanduq.App.Resources;
+using Sanduq.App.Services;
 using Sanduq.Core.Model;
 
 namespace Sanduq.App.ViewModels;
 
 /// <summary>Подтверждение удаления записи (UI.md §4).</summary>
-public sealed class ConfirmDeleteEntryViewModel(string entryId, string title, string message)
+public sealed class ConfirmDeleteEntryViewModel(string entryId, string title, string message, IReadOnlyList<string>? entryIds = null)
 {
     public string EntryId { get; } = entryId;
+    /// <summary>Все удаляемые записи (при множественном выборе — несколько; иначе одна).</summary>
+    public IReadOnlyList<string> EntryIds { get; } = entryIds ?? [entryId];
     public string EntryTitle { get; } = title;
     public string Message { get; } = message;
 }
@@ -155,6 +158,15 @@ public sealed partial class VaultViewModel
     private void RequestDeleteEntry()
     {
         if (_session.Current is not { IsLocked: false } || SelectedEntry is not { } item) return;
+        var selected = SelectedEntries;
+        if (selected.Count > 1)
+        {
+            PendingEntryDelete = new ConfirmDeleteEntryViewModel(item.Id, item.Title,
+                string.Format(CultureInfo.CurrentCulture, Strings.DeleteEntriesQuestion,
+                    RussianPlural.Format(selected.Count, Strings.PluralEntries)),
+                selected.Select(e => e.Id).ToList());
+            return;
+        }
         PendingEntryDelete = new ConfirmDeleteEntryViewModel(item.Id, item.Title,
             string.Format(CultureInfo.CurrentCulture, Strings.DeleteEntryQuestion, item.Title));
     }
@@ -167,8 +179,11 @@ public sealed partial class VaultViewModel
         PendingEntryDelete = null;
         if (_session.Current is not { IsLocked: false }) return;
         ErrorMessage = null;
-        Data.Delete(pending.EntryId);   // уже удалённая (синком) — молча ничего
-        if (Editor?.EntryId == pending.EntryId) Editor = null;
+        foreach (var id in pending.EntryIds)
+        {
+            Data.Delete(id);   // уже удалённая (синком) — молча ничего
+            if (Editor?.EntryId == id) Editor = null;
+        }
         Refresh();
         await SaveSessionAsync();
     }

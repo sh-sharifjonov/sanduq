@@ -13,6 +13,60 @@
     <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     <Setter Property="FontWeight" Value="Medium" />
   </Style>
+  <!-- Основная кнопка (Classes="accent") везде одинакова: вес шрифта задан и на кнопке, и на её содержимом. -->
+  <Style Selector="Button.accent">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Выбранная строка списка и дерева — SelBrush/SelTextBrush и в фокусе, и без фокуса (иначе Fluent красит её
+       в сиреневый «неактивный» цвет). Селекторы идут парами: обычное, под курсором, нажатое, без фокуса. -->
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SelBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SelTextBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SelTextBrush}" />
+  </Style>
+  <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot, TreeView:not(:focus-within) TreeViewItem:selected /template/ Border#PART_LayoutRoot, TreeViewItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource SelBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource SelTextBrush}" />
+  </Style>
+
+  <!-- Полосатые строки таблицы (UI.md §2). Выбранная строка (SelBrush) перекрывает полосу. -->
+  <Style Selector="ListBoxItem:not(:selected) StackPanel.alt">
+    <Setter Property="Background" Value="{DynamicResource RowAltBrush}" />
+  </Style>
+  <Style Selector="Border.tagchip">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.tagchip > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="Thumb.grip">
+    <Setter Property="Width" Value="6" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="SizeWestEast" />
+  </Style>
+
+  <!-- Переключатель 👁 (пароль): включён — AccentSoft/AccentText (значения — токены ToggleButton* в Tokens.axaml). -->
+  <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ToggleButton.icon:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundCheckedPointerOver}" />
+  </Style>
+  <Style Selector="ToggleButton.icon:pointerover:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundPointerOver}" />
+  </Style>
+
   <Style Selector="TextBox">
     <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     <Setter Property="Background" Value="{DynamicResource PanelBrush}" />

@@ -47,8 +47,13 @@ public sealed partial class VaultViewModel : ViewModelBase
         AppShellInfo shell,
         StatusBarViewModel statusBar,
         ToastViewModel toast,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        ISettingsService settings,
+        IThemeService theme)
     {
+        _settings = settings;
+        _themeService = theme;
+        InitializeColumns();
         _navigation = navigation;
         _session = session;
         _copy = copy;
@@ -285,7 +290,7 @@ public sealed partial class VaultViewModel : ViewModelBase
         };
         var items = ordered
             .ThenBy(e => e.Id, StringComparer.Ordinal)
-            .Select(e => new EntryItemViewModel(this, e, PathText(resolved, data, e.FolderId), IsSearching))
+            .Select((e, i) => new EntryItemViewModel(this, e, PathText(resolved, data, e.FolderId), IsSearching, i % 2 == 1))
             .ToList();
 
         _rebuilding = true;
@@ -293,6 +298,7 @@ public sealed partial class VaultViewModel : ViewModelBase
         {
             Entries.Clear();
             foreach (var item in items) Entries.Add(item);
+            _multiSelection = [];
             SelectedEntry = keepSelectedId is null ? null : items.FirstOrDefault(i => i.Id == keepSelectedId);
         }
         finally { _rebuilding = false; }
@@ -317,13 +323,13 @@ public sealed partial class VaultViewModel : ViewModelBase
         if (SortDescending) SortDescending = false;
     }
 
-    partial void OnSortColumnChanged(EntrySortColumn value) => RebuildEntries(SelectedEntry?.Id);
+    partial void OnSortColumnChanged(EntrySortColumn value) { RefreshColumnHeaders(); RebuildEntries(SelectedEntry?.Id); }
 
-    partial void OnSortDescendingChanged(bool value) => RebuildEntries(SelectedEntry?.Id);
+    partial void OnSortDescendingChanged(bool value) { RefreshColumnHeaders(); RebuildEntries(SelectedEntry?.Id); }
 
     private void RebuildDetails()
     {
-        var entry = SelectedEntry is null ? null : Data.Find(SelectedEntry.Id);
+        var entry = SelectedEntry is null || HasMultiSelection ? null : Data.Find(SelectedEntry.Id);
         if (entry is null) { Details = null; return; }
         var revealed = Details?.Id == entry.Id && Details.IsPasswordRevealed;
         Details = new EntryDetailsViewModel(this, entry, Data.PathOf(entry.FolderId), revealed);
@@ -347,6 +353,11 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     partial void OnSelectedEntryChanged(EntryItemViewModel? value)
     {
+        if (value is null || !_multiSelection.Contains(value)) _multiSelection = value is null ? [] : [value];
+        OnPropertyChanged(nameof(SelectedEntries));
+        OnPropertyChanged(nameof(HasMultiSelection));
+        OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(NoSelectionText));
         if (_rebuilding) return;
         RebuildDetails();
     }
@@ -594,17 +605,43 @@ public sealed partial class VaultViewModel : ViewModelBase
         entry ??= SelectedEntry;
         if (entry is null) return;
         var item = new DragPayload(DragKind.Entry, entry.Id);
+        // Строка внутри множественного выбора — переносим весь выбор (UI.md §2).
+        if (SelectedEntries.Count > 1 && SelectedEntries.Contains(entry))
+        {
+            var ids = SelectedEntries.Select(e => e.Id).ToList();
+            MoveDialog = new MoveToDialogViewModel(item,
+                string.Format(CultureInfo.CurrentCulture, Strings.MoveEntriesTitle,
+                    RussianPlural.Format(ids.Count, Strings.PluralEntries)),
+                MoveTargets(item, ids), ids);
+            return;
+        }
         MoveDialog = new MoveToDialogViewModel(item,
             string.Format(CultureInfo.CurrentCulture, Strings.MoveEntryTitle, entry.Title), MoveTargets(item));
     }
 
-    private List<MoveTargetViewModel> MoveTargets(DragPayload item)
+    private List<MoveTargetViewModel> MoveTargets(DragPayload item, IReadOnlyList<string>? entryIds = null)
     {
-        var targets = new List<MoveTargetViewModel> { new("", Strings.RootFolderName, 0, CanDrop(item, null)) };
+        bool Can(string? target) => entryIds is null ? CanDrop(item, target) : CanMoveEntries(entryIds, target);
+        var targets = new List<MoveTargetViewModel> { new("", Strings.RootFolderName, 0, Can(null)) };
         foreach (var root in Folders)
             foreach (var n in root.SelfAndDescendants())
-                targets.Add(new MoveTargetViewModel(n.Id, n.Name, n.Depth, CanDrop(item, n.Id)));
+                targets.Add(new MoveTargetViewModel(n.Id, n.Name, n.Depth, Can(n.Id)));
         return targets;
+    }
+
+    /// <summary>Хотя бы одну из записей имеет смысл переносить в <paramref name="targetFolderId"/>.</summary>
+    private bool CanMoveEntries(IReadOnlyList<string> ids, string? targetFolderId) =>
+        ids.Any(id => CanDrop(new DragPayload(DragKind.Entry, id), targetFolderId));
+
+    /// <summary>Перенос нескольких записей разом; уже лежащие в целевой папке пропускаются. Одно сохранение.</summary>
+    public async Task<bool> MoveEntriesAsync(IReadOnlyList<string> ids, string? targetFolderId)
+    {
+        var target = targetFolderId ?? "";
+        if (_session.Current is not { IsLocked: false }) return false;
+        var resolved = Data.Resolve();
+        var movable = ids.Where(id => Data.Find(id) is { } e && resolved.FolderOf(e.FolderId) != target).ToList();
+        if (movable.Count == 0) return false;
+        return await ApplyAsync(() => { foreach (var id in movable) Data.MoveEntry(id, target); });
     }
 
     [RelayCommand]
@@ -613,7 +650,8 @@ public sealed partial class VaultViewModel : ViewModelBase
         var dialog = MoveDialog;
         if (dialog is not { CanConfirm: true }) return;
         MoveDialog = null;
-        await DropAsync(dialog.Item, dialog.Selected!.FolderId);
+        if (dialog.EntryIds is { Count: > 1 } ids) await MoveEntriesAsync(ids, dialog.Selected!.FolderId);
+        else await DropAsync(dialog.Item, dialog.Selected!.FolderId);
     }
 
     [RelayCommand]
