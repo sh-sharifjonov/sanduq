@@ -48,7 +48,7 @@ public sealed class SettingsViewModelTests
         await app.SeedVaultAsync();
         var json = await app.Store.ReadVaultAsync(CancellationToken.None);
         app.Session.Open(Vault.Open(json!, TestApp.GoodPassword));
-        return app.Show<SettingsViewModel>();
+        return app.Get<SettingsViewModel>();
     }
 
     private static void FillPasswords(SettingsViewModel vm, string old, string @new, string confirm)
@@ -177,15 +177,14 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public async Task NavigatingAway_ClearsPasswords()
+    public async Task ClosingWindow_ClearsPasswords()
     {
         using var app = CreateApp();
         var vm = await UnlockedSettingsAsync(app);
         FillPasswords(vm, "a", "b", "c");
 
-        vm.BackCommand.Execute(null);
+        vm.OnNavigatedFrom();   // окно закрыто (в том числе блокировкой)
 
-        Assert.IsType<VaultViewModel>(app.Navigation.Current);
         Assert.Equal("", vm.OldPassword);
         Assert.Equal("", vm.NewPassword);
         Assert.Equal("", vm.ConfirmNewPassword);
@@ -224,7 +223,7 @@ public sealed class SettingsViewModelTests
         await vm.PendingSave;
 
         Assert.Equal(AppTheme.Dark, app.Get<ISettingsService>().Current.Theme);
-        var reopened = app.Show<SettingsViewModel>();
+        var reopened = app.Get<SettingsViewModel>();
         Assert.Equal(AppTheme.Dark, reopened.SelectedTheme!.Value);
     }
 
@@ -241,7 +240,7 @@ public sealed class SettingsViewModelTests
         var main = app.Show<VaultViewModel>();          // строка статуса запускает синк
         await main.StatusBar.Started;
         Assert.Equal(SyncIndicator.Synced, main.StatusBar.Indicator);
-        var vm = app.Show<SettingsViewModel>();
+        var vm = app.Get<SettingsViewModel>();
 
         await vm.SignOutCommand.ExecuteAsync(null);
 
@@ -250,8 +249,7 @@ public sealed class SettingsViewModelTests
         Assert.Equal(SyncIndicator.NotSignedIn, app.Get<ISyncService>().Snapshot.Indicator);
         Assert.Equal(Strings.SignedOut, vm.AccountMessage);
 
-        vm.BackCommand.Execute(null);                   // назад — главный экран, «не вошли»
-        var back = Assert.IsType<VaultViewModel>(app.Navigation.Current);
+        var back = main;                                // главный экран за окном настроек: «не вошли»
         Assert.Equal(SyncIndicator.NotSignedIn, back.StatusBar.Indicator);
         Assert.Equal(SyncStrings.StatusNotSignedIn, back.StatusBar.Text);
     }
@@ -306,7 +304,7 @@ public sealed class SettingsViewModelTests
             s.AddSingleton<ISessionLockMonitor>(new FakeSessionLockMonitor(lockSupported));
             UseClipboard(s, marker, new FakeClipboardBackend());
         });
-        var vm = app.Show<SettingsViewModel>();
+        var vm = app.Get<SettingsViewModel>();
 
         Assert.Equal(3, vm.SupportItems.Count);
         Assert.Equal(osBacked ? Strings.SupportSecretStoreOs : Strings.SupportSecretStoreFallback, vm.SupportItems[0].Status);
@@ -321,7 +319,7 @@ public sealed class SettingsViewModelTests
     public void WithoutPlatformMarker_ClipboardSupportIsFallback()
     {
         using var app = CreateApp();
-        var item = app.Show<SettingsViewModel>().SupportItems[2];
+        var item = app.Get<SettingsViewModel>().SupportItems[2];
         Assert.Equal(Strings.ClipboardSupportFallback, item.Status);
         Assert.False(item.Supported);
     }
@@ -333,7 +331,7 @@ public sealed class SettingsViewModelTests
         using var app = CreateApp(configure: s => UseClipboard(s, ClipboardSecretMarker.Kde, backend));
         await app.Get<SecureClipboard>().SetSecretAsync("not a real secret", TimeSpan.FromSeconds(30));
 
-        var item = app.Show<SettingsViewModel>().SupportItems[2];
+        var item = app.Get<SettingsViewModel>().SupportItems[2];
 
         Assert.Equal(Strings.ClipboardSupportFallback, item.Status);
         Assert.False(item.Supported);

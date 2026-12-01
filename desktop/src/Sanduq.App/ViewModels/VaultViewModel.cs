@@ -23,7 +23,6 @@ public sealed partial class VaultViewModel : ViewModelBase
 
     private const string PathSeparator = " › ";
 
-    private readonly INavigationService _navigation;
     private readonly IVaultSession _session;
     private readonly ISecretCopyService _copy;
     private readonly IVaultLocker _locker;
@@ -38,7 +37,6 @@ public sealed partial class VaultViewModel : ViewModelBase
     private bool _rebuilding;
 
     public VaultViewModel(
-        INavigationService navigation,
         IVaultSession session,
         ISecretCopyService copy,
         IVaultLocker locker,
@@ -54,7 +52,6 @@ public sealed partial class VaultViewModel : ViewModelBase
         _settings = settings;
         _themeService = theme;
         InitializeColumns();
-        _navigation = navigation;
         _session = session;
         _copy = copy;
         _locker = locker;
@@ -194,6 +191,7 @@ public sealed partial class VaultViewModel : ViewModelBase
             PendingEntryDelete = null;
             Editor = null;
             _dialogs.CloseGenerator();
+            _dialogs.CloseSettings();
             MoveDialog = null;
             Details = null;
             SelectedEntry = null;
@@ -428,9 +426,13 @@ public sealed partial class VaultViewModel : ViewModelBase
     [RelayCommand]
     private void Lock() => _locker.Lock();
 
-    /// <summary>⚙ Настройки (назад — снова главный экран).</summary>
+    /// <summary>⚙ Настройки: отдельное немодальное окно, хранилище за ним остаётся доступным.</summary>
     [RelayCommand]
-    private void OpenSettings() => _navigation.NavigateTo<SettingsViewModel>();
+    private void OpenSettings()
+    {
+        if (_session.Current is not { IsLocked: false }) return;
+        _dialogs.ShowSettings();
+    }
 
     // ---------------- копирование ----------------
 

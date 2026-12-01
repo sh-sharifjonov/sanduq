@@ -15,6 +15,7 @@ public sealed class AvaloniaDialogService(IServiceProvider services) : IDialogSe
     private Window? _owner;
     private Window? _editorWindow;
     private Window? _generatorWindow;
+    private Window? _settingsWindow;
 
     /// <summary>Открытое окно редактора (для тестов); <c>null</c> — закрыто.</summary>
     public Window? EditorWindow => _editorWindow;
@@ -22,11 +23,14 @@ public sealed class AvaloniaDialogService(IServiceProvider services) : IDialogSe
     /// <summary>Открытое окно генератора (для тестов); <c>null</c> — закрыто.</summary>
     public Window? GeneratorWindow => _generatorWindow;
 
+    /// <summary>Открытое окно настроек (для тестов); <c>null</c> — закрыто.</summary>
+    public Window? SettingsWindow => _settingsWindow;
+
     public void SetOwner(Window owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
         _owner = owner;
-        owner.Closed += (_, _) => { CloseEntryEditor(); CloseGenerator(); };
+        owner.Closed += (_, _) => { CloseEntryEditor(); CloseGenerator(); CloseSettings(); };
     }
 
     public void ShowEntryEditor(EntryEditorViewModel editor)
@@ -79,6 +83,34 @@ public sealed class AvaloniaDialogService(IServiceProvider services) : IDialogSe
     {
         var window = _generatorWindow;
         _generatorWindow = null;
+        window?.Close();
+    }
+
+    public void ShowSettings()
+    {
+        if (_owner is null) return;
+        if (_settingsWindow is { } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
+        var settings = services.GetRequiredService<SettingsViewModel>();
+        var window = new SettingsWindow { DataContext = settings };
+        Prepare(window);
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_settingsWindow, window)) _settingsWindow = null;
+            settings.OnNavigatedFrom();   // введённые пароли не переживают окно
+        };
+        _settingsWindow = window;
+        window.Show(_owner);
+    }
+
+    public void CloseSettings()
+    {
+        var window = _settingsWindow;
+        _settingsWindow = null;
         window?.Close();
     }
 

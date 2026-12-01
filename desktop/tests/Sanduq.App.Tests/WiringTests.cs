@@ -74,19 +74,28 @@ public sealed class WiringTests
 
     // ---------- b. кнопки главного экрана, строка статуса ----------
 
-    [Fact]
-    public void MainScreen_OpenSettings_AndBackReturnsToMainScreen()
+    [AvaloniaFact]
+    public void MainScreen_OpenSettings_ShowsWindow_VaultStaysCurrent()
     {
         using var s = new MainScreen();
+        var window = App.CreateMainWindow(s.App.Services);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
         Assert.Same(s.Vm.StatusBar, s.Vm.StatusBarContent);
+        var dialogs = (AvaloniaDialogService)s.App.Get<IDialogService>();
 
         s.Vm.OpenSettingsCommand.Execute(null);
-        var settings = Assert.IsType<SettingsViewModel>(s.App.Navigation.Current);
-        Assert.True(s.App.Get<ISyncService>().IsStarted);   // синк не останавливается в Настройках
+        Dispatcher.UIThread.RunJobs();
 
-        settings.BackCommand.Execute(null);
-        Assert.IsType<VaultViewModel>(s.App.Navigation.Current);
+        Assert.IsType<SettingsViewModel>(dialogs.SettingsWindow!.DataContext);
+        Assert.Same(s.Vm, s.App.Navigation.Current);          // хранилище остаётся на экране
+        Assert.True(s.App.Get<ISyncService>().IsStarted);     // синк не останавливается в Настройках
+
+        dialogs.SettingsWindow.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(dialogs.SettingsWindow);
         Assert.True(s.App.Session.IsUnlocked);
+        window.Close();
     }
 
     [Fact]
@@ -118,7 +127,7 @@ public sealed class WiringTests
 
         buttons.Single(b => b.Name == "SettingsButton").Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.Single(window.GetVisualDescendants().OfType<SettingsView>());
+        Assert.IsType<SettingsWindow>(((AvaloniaDialogService)s.App.Get<IDialogService>()).SettingsWindow);
         window.Close();
     }
 

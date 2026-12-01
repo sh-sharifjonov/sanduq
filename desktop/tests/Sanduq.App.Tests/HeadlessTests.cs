@@ -199,48 +199,112 @@ public sealed class AutoLockHeadlessTests
         }
     }
 
+    private static SettingsWindow OpenSettings(TestApp app)
+    {
+        var vault = Assert.IsType<VaultViewModel>(app.Navigation.Current);
+        vault.OpenSettingsCommand.Execute(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        return Assert.IsType<SettingsWindow>(((Services.AvaloniaDialogService)app.Get<Services.IDialogService>()).SettingsWindow);
+    }
+
     [AvaloniaFact]
     public async Task CtrlL_FromSettingsPasswordBox_Locks()
     {
         var (app, window) = await StartUnlockedAsync();
         using (app)
         {
-            app.Navigation.NavigateTo<SettingsViewModel>();
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            var box = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "OldPasswordBox");
+            var settings = OpenSettings(app);
+            var box = settings.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "OldPasswordBox");
             box.Focus();
-            window.KeyTextInput("abc");
-            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            settings.KeyTextInput("abc");
+            settings.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
             Assert.False(app.Session.IsUnlocked);
             Assert.Single(window.GetVisualDescendants().OfType<UnlockView>());
+            Assert.Null(((Services.AvaloniaDialogService)app.Get<Services.IDialogService>()).SettingsWindow);
             window.Close();
         }
     }
 
     [AvaloniaFact]
-    public async Task SettingsScreen_Renders_AndThemeSwitchAppliesToWindow()
+    public async Task Settings_IsSeparateWindow_SingleInstance_VaultStaysUsable()
+    {
+        var (app, window) = await StartUnlockedAsync();
+        using (app)
+        {
+            var dialogs = (Services.AvaloniaDialogService)app.Get<Services.IDialogService>();
+            var settings = OpenSettings(app);
+
+            Assert.NotSame(window, settings);
+            Assert.True(settings.IsVisible);
+            Assert.Equal("Настройки", settings.Title);
+            Assert.True(settings.CanResize);
+            Assert.Single(window.GetVisualDescendants().OfType<VaultView>());   // хранилище на месте
+            Assert.Empty(window.GetVisualDescendants().OfType<TextBox>().Where(t => t.Name == "OldPasswordBox"));
+
+            // Повторное открытие не плодит окон; кнопки «Назад» нет.
+            Assert.IsType<VaultViewModel>(app.Navigation.Current).OpenSettingsCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Same(settings, dialogs.SettingsWindow);
+            Assert.DoesNotContain(settings.GetVisualDescendants().OfType<Button>(), b => b.Name == "BackButton");
+
+            settings.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Null(dialogs.SettingsWindow);
+            Assert.True(app.Session.IsUnlocked);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Lock_ClosesSettingsWindow_AndClearsTypedPasswords()
+    {
+        var (app, window) = await StartUnlockedAsync();
+        using (app)
+        {
+            var settings = OpenSettings(app);
+            var vm = Assert.IsType<SettingsViewModel>(settings.DataContext);
+            vm.OldPassword = "old typed";
+            vm.NewPassword = "new typed";
+            vm.ConfirmNewPassword = "new typed";
+
+            app.Get<Services.IVaultLocker>().Lock();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Assert.False(app.Session.IsUnlocked);
+            Assert.Null(((Services.AvaloniaDialogService)app.Get<Services.IDialogService>()).SettingsWindow);
+            Assert.False(settings.IsVisible);
+            Assert.Equal("", vm.OldPassword);
+            Assert.Equal("", vm.NewPassword);
+            Assert.Equal("", vm.ConfirmNewPassword);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SettingsWindow_Renders_AndThemeSwitchAppliesToBothWindows()
     {
         var (app, window) = await StartUnlockedAsync();
         using (app)
         {
             try
             {
-                app.Navigation.NavigateTo<SettingsViewModel>();
-                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                Assert.Single(window.GetVisualDescendants().OfType<SettingsView>());
-                var support = window.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "SupportList");
+                var settings = OpenSettings(app);
+                var support = settings.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "SupportList");
                 Assert.Equal(3, support.ItemCount);
 
-                var vm = (SettingsViewModel)app.Navigation.Current!;
+                var vm = (SettingsViewModel)settings.DataContext!;
                 vm.SelectedTheme = vm.ThemeOptions.Single(o => o.Value == Services.AppTheme.Dark);
                 Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                 await vm.PendingSave;
 
                 Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
-                var brush = Assert.IsAssignableFrom<ISolidColorBrush>(window.Background);
-                Assert.Equal(Color.Parse("#FF0E0E1A"), brush.Color);
+                foreach (var w in new Window[] { window, settings })
+                {
+                    var brush = Assert.IsAssignableFrom<ISolidColorBrush>(w.Background);
+                    Assert.Equal(Color.Parse("#FF0E0E1A"), brush.Color);
+                }
                 window.Close();
             }
             finally { Application.Current!.RequestedThemeVariant = ThemeVariant.Default; }

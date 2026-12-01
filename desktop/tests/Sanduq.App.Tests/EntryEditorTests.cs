@@ -202,7 +202,7 @@ public sealed class EntryEditorViewModelTests
     {
         using var s = new MainScreen();
         OpenNew(s);
-        s.Vm.OpenSettingsCommand.Execute(null);
+        s.Vm.OnNavigatedFrom();   // блокировка / уход с экрана хранилища
         Assert.Null(s.Vm.Editor);
     }
 }

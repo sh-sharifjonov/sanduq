@@ -27,7 +27,6 @@ public sealed record SupportItem(string Title, string Status, bool Supported);
 /// </summary>
 public sealed partial class SettingsViewModel : ViewModelBase
 {
-    private readonly INavigationService _navigation;
     private readonly ISettingsService _settings;
     private readonly IThemeService _theme;
     private readonly IVaultFactory _factory;
@@ -39,7 +38,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private Task _pendingSave = Task.CompletedTask;
 
     public SettingsViewModel(
-        INavigationService navigation,
         ISettingsService settings,
         IThemeService theme,
         IVaultFactory factory,
@@ -51,7 +49,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ISessionLockMonitor lockMonitor,
         SecureClipboard clipboard)
     {
-        _navigation = navigation;
         _settings = settings;
         _theme = theme;
         _factory = factory;
@@ -339,11 +336,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public IReadOnlyList<SupportItem> SupportItems { get; }
 
-    // --- Навигация ---
+    // --- Окно ---
 
-    /// <summary>Назад к хранилищу (главный экран после разблокировки).</summary>
-    [RelayCommand]
-    private void Back() => _navigation.NavigateTo<VaultViewModel>();
-
+    /// <summary>Закрытие окна (в том числе блокировкой): стереть введённые пароли.</summary>
     public override void OnNavigatedFrom() => ClearPasswords();
 }

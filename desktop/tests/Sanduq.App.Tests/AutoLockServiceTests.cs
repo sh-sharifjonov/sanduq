@@ -10,6 +10,18 @@ namespace Sanduq.App.Tests;
 
 public sealed class AutoLockServiceTests
 {
+    /// <summary>Диалоги без окон: помнит, открыты ли настройки (окно в этих тестах не создаётся).</summary>
+    private sealed class RecordingDialogs : IDialogService
+    {
+        public bool SettingsOpen { get; private set; }
+        public void ShowEntryEditor(EntryEditorViewModel editor) { }
+        public void CloseEntryEditor() { }
+        public void ShowGenerator(PasswordGeneratorViewModel generator) { }
+        public void CloseGenerator() { }
+        public void ShowSettings() => SettingsOpen = true;
+        public void CloseSettings() => SettingsOpen = false;
+    }
+
     private sealed class Harness : IDisposable
     {
         public FakeTimeProvider Time { get; } = new();
@@ -17,10 +29,13 @@ public sealed class AutoLockServiceTests
         public QueueDispatcher Ui { get; } = new();
         public TestApp App { get; }
 
+        public RecordingDialogs Dialogs { get; } = new();
+
         public Harness()
         {
             App = new TestApp(configure: s =>
             {
+                s.AddSingleton<IDialogService>(Dialogs);
                 s.AddSingleton<TimeProvider>(Time);
                 s.AddSingleton<ISessionLockMonitor>(Monitor);
                 s.AddSingleton<IUiDispatcher>(Ui);
@@ -149,12 +164,13 @@ public sealed class AutoLockServiceTests
     {
         using var h = new Harness();
         await h.UnlockAsync();
-        var settings = h.App.Show<SettingsViewModel>();
-        settings.OldPassword = "typed but not submitted";
+        var vault = Assert.IsType<VaultViewModel>(h.App.Navigation.Current);
+        vault.OpenSettingsCommand.Execute(null);
+        Assert.True(h.Dialogs.SettingsOpen);
 
         h.AutoLock.Lock();
 
-        Assert.Equal("", settings.OldPassword);
+        Assert.False(h.Dialogs.SettingsOpen);   // окно настроек закрывается (оно же стирает пароли)
         Assert.IsType<UnlockViewModel>(h.App.Navigation.Current);
     }
 
