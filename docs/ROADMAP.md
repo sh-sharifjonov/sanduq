@@ -51,20 +51,23 @@
 
 ## M4 — Mobile: основа (`mobile/app`, Android + iOS)
 - [x] Expo-приложение (TypeScript, Expo Router, dev build), подключение `../core` через metro `watchFolders`
-- [ ] `react-native-libsodium`; на устройстве прогнать — подключено, экран самопроверки (долгое нажатие на «Sanduq»); осталось прогнать на устройстве — open/save векторов `test-vectors/` — Android и iOS
+- [ ] `react-native-libsodium`; на устройстве прогнать open/save векторов `test-vectors/` — Android и iOS
+  - Android: самопроверка OK (2026-12-01); осталось iOS
 - [ ] Замер Argon2id 64 MiB на реальных телефонах (цель < 1,5 с; если медленнее — ADR о параметрах)
+  - Android: 129 мс (2026-12-01); осталось iOS
 - [x] Локальное хранилище (`expo-file-system`), создание / unlock
 - [x] Навигация по папкам, список, поиск, теги, просмотр, редактор (с выбором папки), генератор (`UI.md` §3)
-- [ ] CI: сборка Android
-  - job `android-build` добавлен; закрыть после первого зелёного прогона (`expo prebuild` + `gradlew assembleDebug`)
+- [x] CI: сборка Android
+  - job `android-build` (`expo prebuild` + `gradlew assembleDebug`)
 
 ## M5 — Mobile: синхронизация
 - [ ] Google Sign-In: Android-клиент и iOS-клиент (`REVERSED_CLIENT_ID`), scope `drive.appdata`, обновление токена
-  - код готов (`GoogleAuth.ts`, только `drive.appdata`); осталось создать OAuth-клиенты в Google Cloud и проверить вход на устройстве
+  - Android: клиент создан, вход и обновление токена работают на устройстве (2026-12-01); осталось iOS
 - [x] `GoogleDriveRemote.ts` (fetch, multipart)
 - [x] `SyncEngine.ts` — порт C# 1:1, те же 9 тестов (jest, fake remote)
 - [x] Триггеры синка: unlock, сохранение (debounce), foreground, таймер, pull-to-refresh
 - [ ] End-to-end: правка на любом из 5 клиентов видна на остальных
+  - Linux ↔ Android: правки видны в обе стороны, общий файл в Drive (2026-12-01)
 
 ## M6 — Mobile: безопасность
 - [ ] Автоблокировка по `AppState`
