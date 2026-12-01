@@ -6,9 +6,9 @@
              HorizontalAlignment="Center" VerticalAlignment="Bottom"
              IsVisible="{Binding IsVisible}">
   <!-- UI.md §2 «Копирование»: «Пароль скопирован · очистится через 30 с» + полоса обратного отсчёта. -->
-  <Border Name="ToastBorder" Margin="0,0,0,24" MinWidth="280" CornerRadius="12" ClipToBounds="True"
+  <Border Name="ToastBorder" Margin="0,0,0,24" MinWidth="280" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True"
           Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-          BoxShadow="0 6 24 0 #33000000">
+          BoxShadow="{DynamicResource PanelShadow}">
     <StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="6" Margin="16,10">
         <TextBlock Name="MessageText" Text="{Binding Message}" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold" />

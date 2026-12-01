@@ -27,6 +27,10 @@
     <ProjectReference Include="..\Sanduq.Sync\Sanduq.Sync.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
   <!-- Строки интерфейса (UI.md: «строки в ресурсах»). Класс Sanduq.App.Resources.Strings генерирует MSBuild. -->
   <ItemGroup>
     <EmbeddedResource Update="Resources\Strings.resx">

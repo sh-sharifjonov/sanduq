@@ -6,6 +6,7 @@
         x:DataType="vm:MainWindowViewModel"
         Title="{x:Static res:Strings.AppTitle}"
         Width="1100" Height="720" MinWidth="720" MinHeight="520"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://Sanduq/Assets/sanduq.ico">
   <ContentControl x:Name="Screen" Content="{Binding Current}" />
 </Window>

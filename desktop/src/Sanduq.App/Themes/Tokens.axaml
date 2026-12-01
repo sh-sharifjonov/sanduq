@@ -1,52 +1,130 @@
-<!-- Цветовые токены UI.md §1. Имена: <токен>Brush. Тёмная rgba(...) переведены в #AARRGGBB. -->
+<!-- Токены UI.md §1 (палитра бренда). Имена: <токен>Brush. Тёмная rgba(...) переведены в #AARRGGBB.
+     Мята (#5EEAD4) как цвет текста на светлом не используется: ссылки — AccentTextBrush. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="BgBrush" Color="#EDF1F0" />
-      <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="SunkenBrush" Color="#F3F6F6" />
-      <SolidColorBrush x:Key="BorderBrush" Color="#E2E8E7" />
-      <SolidColorBrush x:Key="TextBrush" Color="#0E1918" />
-      <SolidColorBrush x:Key="MutedBrush" Color="#566866" />
-      <SolidColorBrush x:Key="AccentBrush" Color="#0F766E" />
-      <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="AccentSoftBrush" Color="#E1F2EF" />
+      <SolidColorBrush x:Key="BgBrush" Color="#EFEBE2" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#FFFDF8" />
+      <SolidColorBrush x:Key="SunkenBrush" Color="#F4F1EA" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#E4DED1" />
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="#CFC7B6" />
+      <SolidColorBrush x:Key="TextBrush" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#55625E" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#DCF5EF" />
+      <SolidColorBrush x:Key="AccentTextBrush" Color="#0B6B62" />
       <SolidColorBrush x:Key="OkBrush" Color="#15803D" />
-      <SolidColorBrush x:Key="OkSoftBrush" Color="#E5F5EA" />
+      <SolidColorBrush x:Key="OkSoftBrush" Color="#E3F4E6" />
       <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#800B2F2C" />
+      <BoxShadows x:Key="FocusRing">0 0 0 3 #DCF5EF</BoxShadows>
+      <BoxShadows x:Key="PanelShadow">0 6 24 0 #330B2F2C</BoxShadows>
 
-      <!-- Кнопка-акцент Fluent (Classes="accent") — в цветах токенов. -->
-      <SolidColorBrush x:Key="AccentButtonBackground" Color="#0F766E" />
-      <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#0D655E" />
-      <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#0B5550" />
-      <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
+      <!-- Кнопка-акцент Fluent (Classes="accent"): глубокий бирюзовый с мятной надписью. -->
+      <SolidColorBrush x:Key="AccentButtonBackground" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#134540" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#071F1D" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundDisabled" Color="#8A9C98" />
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#FFFDF8" />
+
+      <!-- Выделение в списках и дереве. -->
+      <!-- Обычные кнопки и поля Fluent — в цветах токенов. -->
+      <SolidColorBrush x:Key="ButtonBackground" Color="#F4F1EA" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#EBE6DA" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E2DCCD" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#E4DED1" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#E4DED1" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#E4DED1" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#FFFDF8" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFDF8" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFDF8" />
+
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#DCF5EF" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#CFEFE8" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#CFEFE8" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#F4F1EA" />
+      <SolidColorBrush x:Key="ListBoxItemForegroundSelected" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="ListBoxItemForegroundSelectedPointerOver" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="ListBoxItemForegroundSelectedPressed" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#DCF5EF" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#CFEFE8" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#CFEFE8" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="#F4F1EA" />
+      <SolidColorBrush x:Key="TreeViewItemForegroundSelected" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPointerOver" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPressed" Color="#0B2F2C" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
-      <SolidColorBrush x:Key="BgBrush" Color="#070B0B" />
-      <SolidColorBrush x:Key="PanelBrush" Color="#0F1515" />
-      <SolidColorBrush x:Key="SunkenBrush" Color="#161E1E" />
-      <SolidColorBrush x:Key="BorderBrush" Color="#12FFFFFF" />
-      <SolidColorBrush x:Key="TextBrush" Color="#ECF3F2" />
-      <SolidColorBrush x:Key="MutedBrush" Color="#8EA29F" />
-      <SolidColorBrush x:Key="AccentBrush" Color="#2DD4BF" />
-      <SolidColorBrush x:Key="OnAccentBrush" Color="#04201C" />
-      <SolidColorBrush x:Key="AccentSoftBrush" Color="#212DD4BF" />
+      <SolidColorBrush x:Key="BgBrush" Color="#061A18" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#0B2522" />
+      <SolidColorBrush x:Key="SunkenBrush" Color="#10302C" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#1A5EEAD4" />
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="#385EEAD4" />
+      <SolidColorBrush x:Key="TextBrush" Color="#EAF2EF" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#93B1AB" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#245EEAD4" />
+      <SolidColorBrush x:Key="AccentTextBrush" Color="#5EEAD4" />
       <SolidColorBrush x:Key="OkBrush" Color="#4ADE80" />
       <SolidColorBrush x:Key="OkSoftBrush" Color="#1F4ADE80" />
       <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#99000000" />
+      <BoxShadows x:Key="FocusRing">0 0 0 3 #245EEAD4</BoxShadows>
+      <BoxShadows x:Key="PanelShadow">0 6 24 0 #66000000</BoxShadows>
 
-      <SolidColorBrush x:Key="AccentButtonBackground" Color="#2DD4BF" />
-      <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#5EEAD4" />
-      <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#14B8A6" />
-      <SolidColorBrush x:Key="AccentButtonForeground" Color="#04201C" />
-      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#04201C" />
-      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#04201C" />
+      <SolidColorBrush x:Key="AccentButtonBackground" Color="#5EEAD4" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#7FF0DF" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#43D3BD" />
+      <SolidColorBrush x:Key="AccentButtonBackgroundDisabled" Color="#305A54" />
+      <SolidColorBrush x:Key="AccentButtonForeground" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#0B2F2C" />
+      <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#93B1AB" />
+
+      <!-- Обычные кнопки и поля Fluent — в цветах токенов. -->
+      <SolidColorBrush x:Key="ButtonBackground" Color="#10302C" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#164039" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1B4A43" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#1A5EEAD4" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#1A5EEAD4" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#1A5EEAD4" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#0B2522" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#0B2522" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0B2522" />
+
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#245EEAD4" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#325EEAD4" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#325EEAD4" />
+      <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#0F5EEAD4" />
+      <SolidColorBrush x:Key="ListBoxItemForegroundSelected" Color="#EAF2EF" />
+      <SolidColorBrush x:Key="ListBoxItemForegroundSelectedPointerOver" Color="#EAF2EF" />
+      <SolidColorBrush x:Key="ListBoxItemForegroundSelectedPressed" Color="#EAF2EF" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#245EEAD4" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#325EEAD4" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#325EEAD4" />
+      <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="#0F5EEAD4" />
+      <SolidColorBrush x:Key="TreeViewItemForegroundSelected" Color="#EAF2EF" />
+      <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPointerOver" Color="#EAF2EF" />
+      <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPressed" Color="#EAF2EF" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
+  <!-- Радиусы: панель 16, диалог/карточка 16, поле/кнопка 10, плитка 9 (~30%), чип 999. -->
   <CornerRadius x:Key="PanelCornerRadius">16</CornerRadius>
+  <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+  <CornerRadius x:Key="TileCornerRadius">9</CornerRadius>
+  <CornerRadius x:Key="ChipCornerRadius">999</CornerRadius>
   <Thickness x:Key="PanelMargin">10</Thickness>
+
+  <!-- Шрифты (OFL, файлы в Assets/Fonts). Fluent берёт FontFamily из ContentControlThemeFontFamily. -->
+  <FontFamily x:Key="UiFont">avares://Sanduq/Assets/Fonts#Inter</FontFamily>
+  <FontFamily x:Key="MonoFont">avares://Sanduq/Assets/Fonts#JetBrains Mono</FontFamily>
+  <FontFamily x:Key="LogoFont">avares://Sanduq/Assets/Fonts#Unbounded</FontFamily>
+  <FontFamily x:Key="ContentControlThemeFontFamily">avares://Sanduq/Assets/Fonts#Inter</FontFamily>
 </ResourceDictionary>
