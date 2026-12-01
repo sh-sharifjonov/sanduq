@@ -1026,6 +1026,13 @@ public sealed class VaultViewModelOpenUrlTests
     [InlineData("not a url")]
     [InlineData("")]
     [InlineData("ftp://example.com")]
+    [InlineData("mailto:me@example.com")]
+    [InlineData("ms-settings:")]
+    [InlineData("data:text/html,x")]
+    [InlineData("//evil.com")]
+    [InlineData("my bank")]
+    [InlineData("bank")]
+    [InlineData("https://")]
     public async Task ShellUrlLauncher_RejectsNonHttpUrls(string url)
     {
         Assert.Null(ShellUrlLauncher.Normalize(url));
@@ -1037,6 +1044,8 @@ public sealed class VaultViewModelOpenUrlTests
     [InlineData("  github.com/login ", "https://github.com/login")]
     [InlineData("http://intranet.local", "http://intranet.local/")]
     [InlineData("HTTPS://Example.com/a?b=1", "https://example.com/a?b=1")]
+    [InlineData("localhost:8080", "https://localhost:8080/")]
+    [InlineData("mail.local:8443/x", "https://mail.local:8443/x")]
     public void ShellUrlLauncher_Normalize_AddsHttpsToBareHost(string url, string expected)
     {
         Assert.Equal(expected, ShellUrlLauncher.Normalize(url)?.AbsoluteUri);

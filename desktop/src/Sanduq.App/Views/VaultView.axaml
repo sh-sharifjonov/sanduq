@@ -428,7 +428,9 @@
         <Border x:Name="DetailsPane" Classes="pane" Grid.Row="2" MinHeight="120" IsVisible="{Binding IsDetailsPanelVisible}">
           <DockPanel>
             <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
-              <Border Classes="avatar" Width="28" Height="28" VerticalAlignment="Center">
+              <!-- Аватар, заголовок и вкладки — только когда показана одна запись (нет выбора / выбрано несколько — сводка). -->
+              <Border x:Name="DetailsAvatar" Classes="avatar" Width="28" Height="28" VerticalAlignment="Center"
+                      IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBlock Text="{Binding Details.Initial}" />
               </Border>
               <TextBlock Grid.Column="1" Margin="8,0,0,0" Classes="title" FontSize="16" VerticalAlignment="Center"
@@ -444,7 +446,8 @@
                         Command="{Binding ToggleDetailsPanelCommand}" />
               </StackPanel>
             </Grid>
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,6">
+            <StackPanel x:Name="DetailsTabs" DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,6"
+                        IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
               <Button Classes="tab" Classes.selected="{Binding IsGeneralTabSelected}"
                       Content="{x:Static res:Strings.TabGeneral}" Command="{Binding ShowDetailsTabCommand}"
                       CommandParameter="{x:Static vm:EntryDetailsTab.General}" />

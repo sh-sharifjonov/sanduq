@@ -374,6 +374,25 @@ public sealed class MainWindowLayoutHeadlessTests
     }
 
     [AvaloniaFact]
+    public void DetailsPane_WithoutSingleEntry_ShowsOnlySummary()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        s.SelectEntry(s.GitHub);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Named<Border>(view, "DetailsAvatar").IsVisible);
+        Assert.True(Named<StackPanel>(view, "DetailsTabs").IsVisible);
+
+        s.Vm.UpdateSelection(s.Vm.Entries.Take(3).ToList());
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(Named<Border>(view, "DetailsAvatar").IsVisible);
+        Assert.False(Named<StackPanel>(view, "DetailsTabs").IsVisible);
+        Assert.True(Named<TextBlock>(view, "NoSelectionText").IsVisible);
+        Assert.Equal(s.Vm.SelectionSummary, Named<TextBlock>(view, "NoSelectionText").Text);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void UncheckedRevealToggle_UsesButtonToken_NotFluentGrey()
     {
         using var s = new MainScreen();
