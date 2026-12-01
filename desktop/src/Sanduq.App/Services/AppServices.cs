@@ -55,6 +55,7 @@ public static class AppServices
         services.AddSingleton<IVaultSession>(sp => new VaultSession(sp.GetRequiredService<SyncEngine>()));
         services.AddSingleton<IVaultFactory, CoreVaultFactory>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.TryAddSingleton<IDialogService>(sp => new AvaloniaDialogService(sp));
         // Порядок важен: настройки регистрируют IClipboardClearSettings раньше, чем буфер добавит свой
         // DefaultClipboardClearSettings через TryAdd, — у интерфейса одна регистрация.
         services.AddSanduqSettingsAndAutoLock();

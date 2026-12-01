@@ -6,7 +6,7 @@ using Sanduq.App.ViewModels;
 namespace Sanduq.App.Services;
 
 /// <summary>
-/// Ctrl/Cmd+N (новая запись), +E (правка), +S (сохранить в редакторе) — только на главном экране.
+/// Ctrl/Cmd+N (новая запись), +E (правка), +S (сохранить в редакторе), +G (генератор) — только на главном экране.
 /// Модификатор выбирает <see cref="KeyboardShortcuts"/>, как для Ctrl/Cmd+L. Tunnel — работает и из полей ввода.
 /// </summary>
 public static class EditorShortcutsBinding
@@ -23,6 +23,7 @@ public static class EditorShortcutsBinding
             if (shortcuts.IsNewEntry(e.Key, e.KeyModifiers)) { Run(vault.NewEntryCommand, e); return; }
             if (shortcuts.IsEditEntry(e.Key, e.KeyModifiers)) { Run(vault.EditEntryCommand, e); return; }
             if (shortcuts.IsSave(e.Key, e.KeyModifiers) && vault.Editor is { } editor) { Run(editor.SaveCommand, e); return; }
+            if (shortcuts.IsGenerator(e.Key, e.KeyModifiers)) { Run(vault.OpenGeneratorCommand, e); return; }
 
             // Копирование/открытие — только когда фокус не в поле ввода и редактор закрыт:
             // иначе Ctrl+C должен копировать выделенный текст, а не пароль записи.
@@ -30,6 +31,23 @@ public static class EditorShortcutsBinding
             if (shortcuts.IsCopyLogin(e.Key, e.KeyModifiers)) Run(vault.CopyUsernameCommand, e);
             else if (shortcuts.IsCopyPassword(e.Key, e.KeyModifiers)) Run(vault.CopyPasswordCommand, e);
             else if (shortcuts.IsOpenUrl(e.Key, e.KeyModifiers)) Run(vault.OpenUrlCommand, e);
+        }, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>
+    /// Окна-диалоги (редактор, генератор): <c>Ctrl+S</c> сохраняет открытую запись, <c>Ctrl+G</c> открывает генератор.
+    /// </summary>
+    public static void AttachDialog(Window window, INavigationService navigation, KeyboardShortcuts shortcuts)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(shortcuts);
+
+        window.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
+        {
+            if (e.Handled || navigation.Current is not VaultViewModel vault) return;
+            if (shortcuts.IsGenerator(e.Key, e.KeyModifiers)) Run(vault.OpenGeneratorCommand, e);
+            else if (shortcuts.IsSave(e.Key, e.KeyModifiers) && vault.Editor is { } editor) Run(editor.SaveCommand, e);
         }, RoutingStrategies.Tunnel);
     }
 

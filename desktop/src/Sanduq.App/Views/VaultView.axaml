@@ -478,14 +478,7 @@
           </DockPanel>
         </Border>
 
-        <!-- До следующей задачи редактор показывается поверх правой области; затем станет отдельным диалогом. -->
-        <Border Grid.Row="0" Grid.RowSpan="3" Classes="pane" IsVisible="{Binding IsEditorOpen}">
-          <ContentControl x:Name="EditorHost" Content="{Binding Editor}" IsVisible="{Binding IsEditorOpen}">
-            <ContentControl.DataTemplates>
-              <DataTemplate x:DataType="vm:EntryEditorViewModel"><views:EntryEditorView /></DataTemplate>
-            </ContentControl.DataTemplates>
-          </ContentControl>
-        </Border>
+        <!-- Редактор записи — модальное окно (EntryEditorWindow через IDialogService), здесь его нет. -->
       </Grid>
       </Grid>
       <!-- Слот строки статуса синхронизации (StatusBarViewModel → StatusBarView через DataTemplate). -->

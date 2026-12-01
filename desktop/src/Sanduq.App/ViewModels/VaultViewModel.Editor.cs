@@ -28,6 +28,24 @@ public sealed partial class VaultViewModel
 
     public bool IsEditorOpen => Editor is not null;
 
+    // Редактор — модальное окно (IDialogService): открывается и закрывается вместе со свойством Editor.
+    partial void OnEditorChanged(EntryEditorViewModel? oldValue, EntryEditorViewModel? newValue)
+    {
+        if (newValue is null) _dialogs.CloseEntryEditor();
+        else _dialogs.ShowEntryEditor(newValue);
+    }
+
+    /// <summary>Меню/панель «Генератор» и Ctrl/Cmd+G: окно-утилита, результат копируется в безопасный буфер.</summary>
+    [RelayCommand]
+    private void OpenGenerator()
+    {
+        if (_session.Current is not { IsLocked: false }) return;
+        // Копирование — тот же путь, что и у паролей записей (ISecureClipboard + автоочистка + toast).
+        var generator = new PasswordGeneratorViewModel(text => _ = _copy.CopyAsync(text));
+        generator.RegenerateCommand.Execute(null);
+        _dialogs.ShowGenerator(generator);
+    }
+
     /// <summary>«+» на экране и Ctrl/Cmd+N: новая запись в текущей папке.</summary>
     [RelayCommand]
     private void NewEntry()

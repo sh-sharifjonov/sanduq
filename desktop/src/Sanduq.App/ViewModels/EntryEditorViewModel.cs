@@ -35,6 +35,7 @@ public sealed partial class EntryEditorViewModel : ObservableObject
         foreach (var tag in entry?.Tags ?? []) Tags.Add(tag);
         _selectedFolder = folders.FirstOrDefault(f => f.Id == folderId) ?? folders[0];
         Generator = new PasswordGeneratorViewModel(UseGenerated);
+        if (IsNew) GenerateInitialPassword();
     }
 
     /// <summary>Id редактируемой записи; <c>null</c> — новая.</summary>
@@ -84,6 +85,20 @@ public sealed partial class EntryEditorViewModel : ObservableObject
     {
         if (value) Generator.RegenerateCommand.Execute(null);
         else Generator.Reset();
+    }
+
+    /// <summary>Новая запись сразу получает сгенерированный пароль (по умолчанию: 20 символов, все наборы).</summary>
+    private void GenerateInitialPassword()
+    {
+        Generator.RegenerateCommand.Execute(null);
+        if (Generator.HasPassword) Password = Generator.Generated;
+        Generator.Reset();
+    }
+
+    /// <summary>Окно закрыто пользователем (крестик): если редактор ещё открыт — это «Отмена».</summary>
+    internal void NotifyDialogClosed()
+    {
+        if (ReferenceEquals(_owner.Editor, this)) _owner.CloseEditor();
     }
 
     [RelayCommand]

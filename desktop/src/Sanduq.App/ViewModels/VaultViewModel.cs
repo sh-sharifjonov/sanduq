@@ -28,6 +28,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     private readonly ISecretCopyService _copy;
     private readonly IVaultLocker _locker;
     private readonly ISyncService _sync;
+    private readonly IDialogService _dialogs;
     private readonly IUrlLauncher _urls;
     private readonly bool _usesNativeMenuBar;
 
@@ -45,13 +46,15 @@ public sealed partial class VaultViewModel : ViewModelBase
         IUrlLauncher urls,
         AppShellInfo shell,
         StatusBarViewModel statusBar,
-        ToastViewModel toast)
+        ToastViewModel toast,
+        IDialogService dialogs)
     {
         _navigation = navigation;
         _session = session;
         _copy = copy;
         _locker = locker;
         _sync = sync;
+        _dialogs = dialogs;
         _urls = urls;
         _usesNativeMenuBar = shell.UsesNativeMenuBar;
         StatusBar = statusBar;
@@ -185,6 +188,7 @@ public sealed partial class VaultViewModel : ViewModelBase
             PendingDelete = null;
             PendingEntryDelete = null;
             Editor = null;
+            _dialogs.CloseGenerator();
             MoveDialog = null;
             Details = null;
             SelectedEntry = null;

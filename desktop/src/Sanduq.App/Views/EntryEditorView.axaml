@@ -5,7 +5,7 @@
              xmlns:res="using:Sanduq.App.Resources"
              x:Class="Sanduq.App.Views.EntryEditorView"
              x:DataType="vm:EntryEditorViewModel">
-  <!-- Редактор записи (UI.md §2, п. 5) в правой панели; генератор — popover у поля пароля. -->
+  <!-- Редактор записи (UI.md §2, п. 5) в модальном окне; генератор — встроенная панель под полем пароля. -->
   <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="6,8,6,0">
       <Button x:Name="CancelEditButton" Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
@@ -42,9 +42,10 @@
                         ToolTip.Tip="{Binding RevealTooltip}" IsChecked="{Binding IsPasswordVisible}" />
           <Button x:Name="GeneratorButton" Grid.Column="2" Classes="icon" Content="🎲" Margin="4,0,0,0"
                   ToolTip.Tip="{x:Static res:Strings.GeneratorTooltip}" Command="{Binding ToggleGeneratorCommand}" />
-          <Popup x:Name="GeneratorPopup" PlacementTarget="{Binding #GeneratorButton}" Placement="BottomEdgeAlignedRight"
-                 IsLightDismissEnabled="True" IsOpen="{Binding IsGeneratorOpen, Mode=TwoWay}">
-            <Border Classes="dialog" Width="320" Padding="14" DataContext="{Binding Generator}"
+        </Grid>
+        <!-- Встроенный генератор: открывается кнопкой 🎲, «Использовать» подставляет пароль в поле. -->
+            <Border x:Name="GeneratorPanel" Classes="dialog" Padding="14" DataContext="{Binding Generator}"
+                    IsVisible="{Binding $parent[views:EntryEditorView].((vm:EntryEditorViewModel)DataContext).IsGeneratorOpen, FallbackValue=False}"
                     x:DataType="vm:PasswordGeneratorViewModel">
               <StackPanel Spacing="8">
                 <TextBlock x:Name="GeneratedText" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" Text="{Binding Generated}" />
@@ -71,8 +72,6 @@
                 </StackPanel>
               </StackPanel>
             </Border>
-          </Popup>
-        </Grid>
 
         <TextBlock Classes="label" Text="{x:Static res:Strings.FieldUrl}" />
         <TextBox x:Name="UrlBox" Text="{Binding Url}" />

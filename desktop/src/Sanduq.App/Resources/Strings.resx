@@ -148,6 +148,9 @@
   <data name="GenSymbols" xml:space="preserve"><value>!@#$</value></data>
   <data name="GenExcludeSimilar" xml:space="preserve"><value>Исключить похожие (Il1O0)</value></data>
   <data name="GenRegenerate" xml:space="preserve"><value>Сгенерировать заново</value></data>
+  <data name="GenCopy" xml:space="preserve"><value>Копировать</value></data>
+  <data name="GeneratorWindowTitle" xml:space="preserve"><value>Генератор паролей</value></data>
+  <data name="MenuGenerator" xml:space="preserve"><value>Генератор</value></data>
   <data name="GenUse" xml:space="preserve"><value>Использовать</value></data>
   <data name="GenEntropy" xml:space="preserve"><value>Энтропия ≈ {0} бит · {1}</value></data>
   <data name="GenNoSets" xml:space="preserve"><value>Выберите хотя бы один набор символов.</value></data>

@@ -310,6 +310,143 @@ public sealed class EditorShortcutsTests
 
 public sealed class EntryEditorHeadlessTests
 {
+    private static Window? GeneratorWindow(MainScreen s) => ((AvaloniaDialogService)s.App.Get<IDialogService>()).GeneratorWindow;
+
+    [AvaloniaFact]
+    public void EditorDialog_OpensAsWindow_AndEscClosesIt()
+    {
+        using var s = new MainScreen();
+        var (window, _) = Show(s);
+        s.Vm.NewEntryCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var dialog = Assert.IsType<EntryEditorWindow>(EditorWindow(s));
+        Assert.True(dialog.IsVisible);
+        Assert.Same(s.Vm.Editor, dialog.DataContext);
+        Assert.Empty(window.GetVisualDescendants().OfType<EntryEditorView>());   // поверх экрана ничего нет
+
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(s.Vm.Editor);
+        Assert.Null(EditorWindow(s));
+    }
+
+    [AvaloniaFact]
+    public void ClosingDialogWindow_CancelsEditor()
+    {
+        using var s = new MainScreen();
+        Show(s);
+        s.Vm.NewEntryCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        EditorWindow(s)!.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(s.Vm.Editor);
+    }
+
+    [AvaloniaFact]
+    public async Task CtrlS_InDialog_Saves()
+    {
+        using var s = new MainScreen();
+        Show(s);
+        s.Vm.NewEntryCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = EditorWindow(s)!;
+        Named<TextBox>(dialog, "TitleBox").Text = "Ctrl+S";
+
+        dialog.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
+        for (var i = 0; i < 50 && s.Vm.Editor is not null; i++)
+        {
+            await Task.Delay(20);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Null(s.Vm.Editor);
+        Assert.Contains(s.Vault.Data.Entries, e => e.Title == "Ctrl+S");
+    }
+
+    [Fact]
+    public void NewEntry_GetsGeneratedPassword_EditExistingKeepsOwn()
+    {
+        using var s = new MainScreen();
+        s.Vm.NewEntryCommand.Execute(null);
+        var editor = s.Vm.Editor!;
+        Assert.Equal(20, editor.Password.Length);
+        Assert.False(editor.Generator.HasPassword);   // сгенерированное не остаётся в панели
+
+        editor.CancelCommand.Execute(null);
+        s.SelectEntry(s.GitHub);
+        s.Vm.EditEntryCommand.Execute(null);
+        Assert.Equal(MainScreen.SecretPassword, s.Vm.Editor!.Password);
+    }
+
+    [Fact]
+    public void EmbeddedGenerator_RespectsOptions()
+    {
+        using var s = new MainScreen();
+        s.Vm.NewEntryCommand.Execute(null);
+        var editor = s.Vm.Editor!;
+        var gen = editor.Generator;
+        gen.Symbols = false;
+        gen.Uppercase = false;
+        gen.Digits = false;
+        gen.LengthValue = 32;
+        gen.RegenerateCommand.Execute(null);
+
+        Assert.Equal(32, gen.Generated.Length);
+        Assert.All(gen.Generated, c => Assert.InRange(c, 'a', 'z'));
+        Assert.True(gen.EntropyBits > 100);
+        gen.UseCommand.Execute(null);
+        Assert.Equal(gen.Generated, editor.Password);
+    }
+
+    [AvaloniaFact]
+    public void CtrlG_OpensGeneratorWindow_CopyGoesThroughSecureClipboard()
+    {
+        using var s = new MainScreen();
+        var (window, _) = Show(s);
+        Assert.Null(GeneratorWindow(s));
+
+        window.KeyPressQwerty(PhysicalKey.G, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        var gw = Assert.IsType<GeneratorWindow>(GeneratorWindow(s));
+        var gen = Assert.IsType<PasswordGeneratorViewModel>(gw.DataContext);
+        Assert.True(gen.HasPassword);
+        Assert.Equal(gen.Generated, Named<TextBlock>(gw, "GeneratedText").Text);
+
+        Named<CheckBox>(gw, "SymbolsCheck").IsChecked = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain(gen.Generated, c => !char.IsLetterOrDigit(c));
+
+        var expected = gen.Generated;
+        Named<Button>(gw, "CopyGeneratedButton").Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        var call = Assert.Single(s.Clipboard.Calls);
+        Assert.Equal(expected, call.Text);
+        Assert.True(call.ClearAfter > TimeSpan.Zero);
+
+        // Повторный Ctrl+G не плодит окна; Esc закрывает.
+        window.KeyPressQwerty(PhysicalKey.G, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(gw, GeneratorWindow(s));
+        gw.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(GeneratorWindow(s));
+    }
+
+    [AvaloniaFact]
+    public void OpenGeneratorCommand_OpensWindow_AndClosesWhenLeavingVault()
+    {
+        using var s = new MainScreen();
+        Show(s);
+        s.Vm.OpenGeneratorCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(GeneratorWindow(s));
+
+        s.Vm.OnNavigatedFrom();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(GeneratorWindow(s));
+    }
+
     private static (Window Window, VaultView View) Show(MainScreen s)
     {
         var window = App.CreateMainWindow(s.App.Services);
@@ -321,22 +458,26 @@ public sealed class EntryEditorHeadlessTests
     private static T Named<T>(Visual root, string name) where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 
+    /// <summary>Окно редактора (модальный диалог); <c>null</c> — закрыто.</summary>
+    private static Window? EditorWindow(MainScreen s) => ((AvaloniaDialogService)s.App.Get<IDialogService>()).EditorWindow;
+
     [AvaloniaFact]
     public void CtrlN_OpensEditor_WithFocusedTitle()
     {
         using var s = new MainScreen();
         var (window, view) = Show(s);
-        Assert.False(Named<ContentControl>(view, "EditorHost").IsVisible);
+        Assert.Null(EditorWindow(s));
 
         window.KeyPressQwerty(PhysicalKey.N, RawInputModifiers.Control);
         window.KeyReleaseQwerty(PhysicalKey.N, RawInputModifiers.Control);
         Dispatcher.UIThread.RunJobs();
 
         Assert.NotNull(s.Vm.Editor);
-        Assert.True(Named<ContentControl>(view, "EditorHost").IsVisible);
-        var title = Named<TextBox>(view, "TitleBox");
+        var dialog = Assert.IsType<EntryEditorWindow>(EditorWindow(s));
+        Assert.True(dialog.IsVisible);
+        var title = Named<TextBox>(dialog, "TitleBox");
         Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
-        Assert.Same(title, TopLevel.GetTopLevel(view)!.FocusManager!.GetFocusedElement());
+        Assert.Same(title, TopLevel.GetTopLevel(dialog)!.FocusManager!.GetFocusedElement());
         window.Close();
     }
 
@@ -365,14 +506,15 @@ public sealed class EntryEditorHeadlessTests
 
         await editor.SaveCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(Strings.ErrorTitleRequired, Named<TextBlock>(view, "TitleErrorText").Text);
-        Assert.True(Named<TextBlock>(view, "TitleErrorText").IsVisible);
+        var dialog = Assert.IsType<EntryEditorWindow>(EditorWindow(s));
+        Assert.Equal(Strings.ErrorTitleRequired, Named<TextBlock>(dialog, "TitleErrorText").Text);
+        Assert.True(Named<TextBlock>(dialog, "TitleErrorText").IsVisible);
 
-        Named<TextBox>(view, "TitleBox").Text = "Через UI";
+        Named<TextBox>(dialog, "TitleBox").Text = "Через UI";
         await editor.SaveCommand.ExecuteAsync(null);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.False(Named<ContentControl>(view, "EditorHost").IsVisible);
+        Assert.Null(EditorWindow(s));
         Assert.Equal("Через UI", s.Vm.SelectedEntry?.Title);
         window.Close();
     }
@@ -387,7 +529,7 @@ public sealed class EntryEditorHeadlessTests
 
         Named<Button>(view, "EditEntryButton").Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("GitHub", Named<TextBox>(view, "TitleBox").Text);
+        Assert.Equal("GitHub", Named<TextBox>(EditorWindow(s)!, "TitleBox").Text);
         s.Vm.Editor!.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
@@ -400,18 +542,20 @@ public sealed class EntryEditorHeadlessTests
     }
 
     [AvaloniaFact]
-    public void GeneratorButton_TogglesPopover()
+    public void GeneratorButton_TogglesInlinePanel()
     {
         using var s = new MainScreen();
         var (window, view) = Show(s);
         s.Vm.NewEntryCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
-        Named<Button>(view, "GeneratorButton").Command!.Execute(null);
+        var dialog = EditorWindow(s)!;
+        Assert.False(Named<Border>(dialog, "GeneratorPanel").IsVisible);
+        Named<Button>(dialog, "GeneratorButton").Command!.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(s.Vm.Editor!.IsGeneratorOpen);
-        Assert.True(Named<Avalonia.Controls.Primitives.Popup>(view, "GeneratorPopup").IsOpen);
+        Assert.True(Named<Border>(dialog, "GeneratorPanel").IsVisible);
         Assert.NotEmpty(s.Vm.Editor.Generator.Generated);
         window.Close();
     }

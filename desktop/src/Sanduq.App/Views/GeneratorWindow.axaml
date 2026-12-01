@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Sanduq.App.ViewModels"
+        xmlns:res="using:Sanduq.App.Resources"
+        x:Class="Sanduq.App.Views.GeneratorWindow"
+        x:DataType="vm:PasswordGeneratorViewModel"
+        Title="{x:Static res:Strings.GeneratorWindowTitle}"
+        Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- Окно-утилита (UI.md, Ctrl+G): результат копируется в безопасный буфер с автоочисткой. -->
+  <StackPanel Spacing="8" Margin="16">
+    <TextBlock x:Name="GeneratedText" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" Text="{Binding Generated}" />
+    <TextBlock x:Name="EntropyLabel" Classes="muted" Text="{Binding EntropyText}" />
+    <ProgressBar x:Name="StrengthBar" Minimum="0" Maximum="160" Value="{Binding EntropyBits}" Height="6" />
+    <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <TextBlock Classes="label" Text="{x:Static res:Strings.GenLength}" Margin="0,0,8,0" />
+      <Slider x:Name="LengthSlider" Grid.Column="1" Minimum="8" Maximum="128" TickFrequency="1"
+              IsSnapToTickEnabled="True" Value="{Binding LengthValue}" />
+      <TextBlock Grid.Column="2" Classes="label" Margin="8,0,0,0" Text="{Binding Length}" />
+    </Grid>
+    <WrapPanel>
+      <CheckBox x:Name="LowerCheck" Content="{x:Static res:Strings.GenLower}" IsChecked="{Binding Lowercase}" Margin="0,0,12,0" />
+      <CheckBox x:Name="UpperCheck" Content="{x:Static res:Strings.GenUpper}" IsChecked="{Binding Uppercase}" Margin="0,0,12,0" />
+      <CheckBox x:Name="DigitsCheck" Content="{x:Static res:Strings.GenDigits}" IsChecked="{Binding Digits}" Margin="0,0,12,0" />
+      <CheckBox x:Name="SymbolsCheck" Content="{x:Static res:Strings.GenSymbols}" IsChecked="{Binding Symbols}" />
+    </WrapPanel>
+    <CheckBox x:Name="SimilarCheck" Content="{x:Static res:Strings.GenExcludeSimilar}" IsChecked="{Binding ExcludeSimilar}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="RegenerateButton" Content="{x:Static res:Strings.GenRegenerate}" Command="{Binding RegenerateCommand}" />
+      <Button x:Name="CopyGeneratedButton" Classes="accent" Content="{x:Static res:Strings.GenCopy}" Command="{Binding UseCommand}" />
+    </StackPanel>
+  </StackPanel>
+</Window>

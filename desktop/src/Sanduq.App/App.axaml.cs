@@ -41,8 +41,15 @@ public sealed class App : Application
             services.GetRequiredService<KeyboardShortcuts>());
         EditorShortcutsBinding.Attach(window, services.GetRequiredService<INavigationService>(),
             services.GetRequiredService<KeyboardShortcuts>());
+        (services.GetService<IDialogService>() as AvaloniaDialogService)?.SetOwner(window);
         // SYNC.md: синк при возврате приложения на передний план.
-        window.Activated += (_, _) => services.GetService<ISyncService>()?.NotifyWindowActivated();
+        // Закрытое окно (и контейнер вместе с ним) активацию уже не обрабатывает: она может прийти от закрытия диалога.
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+        window.Activated += (_, _) =>
+        {
+            if (!closed) services.GetService<ISyncService>()?.NotifyWindowActivated();
+        };
         return window;
     }
 

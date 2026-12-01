@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Sanduq.App.ViewModels"
+        xmlns:views="using:Sanduq.App.Views"
+        x:Class="Sanduq.App.Views.EntryEditorWindow"
+        x:DataType="vm:EntryEditorViewModel"
+        Title="{Binding Header}"
+        Width="560" Height="780" MinWidth="440" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+  <!-- Модальный диалог записи (UI.md §2, п. 5): поля и встроенный генератор. Ctrl+S — сохранить, Esc — отмена. -->
+  <views:EntryEditorView Margin="12" />
+</Window>
