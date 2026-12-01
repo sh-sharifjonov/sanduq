@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
-import { Body, Button, Field, Screen, StrengthMeter, Title } from '../../src/ui/components';
+import { Body, Button, MasterPasswordField, Screen, StrengthMeter, Title, Txt } from '../../src/ui/components';
+import { useTheme } from '../../src/ui/theme';
 import { authErrorText, NO_RECOVERY_WARNING } from '../../src/ui/messages';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../src/services/passwordStrength';
 
 export default function Create() {
+  const t = useTheme();
   const busy = useVaultStore((s) => s.busy);
   const createVault = useVaultStore((s) => s.createVault);
   const [password, setPassword] = useState('');
@@ -24,16 +26,17 @@ export default function Create() {
     <Screen>
       <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
         <Title>Новое хранилище</Title>
-        <Field label={`Мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`} secureTextEntry
+        <MasterPasswordField label={`Мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
           value={password} onChangeText={setPassword} editable={!busy} textContentType="newPassword" />
         <StrengthMeter password={password} />
-        <Field label="Повторите пароль" secureTextEntry value={confirm} onChangeText={setConfirm}
+        <MasterPasswordField label="Повторите пароль" value={confirm} onChangeText={setConfirm}
           editable={!busy} onSubmitEditing={submit} textContentType="newPassword" />
         <Body danger>{NO_RECOVERY_WARNING}</Body>
         <Pressable onPress={() => !busy && setUnderstood(!understood)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Switch value={understood} onValueChange={setUnderstood} disabled={busy} />
-          <View style={{ flex: 1 }}><Text style={{ fontSize: 15 }}>Я понимаю, что пароль нельзя восстановить</Text></View>
+          <Switch value={understood} onValueChange={setUnderstood} disabled={busy}
+            trackColor={{ false: t.border, true: t.accent }} thumbColor={t.panel} />
+          <View style={{ flex: 1 }}><Txt>Я понимаю, что пароль нельзя восстановить</Txt></View>
         </Pressable>
         {error && <Body danger>{error}</Body>}
         <Button title="Создать" onPress={submit} busy={busy} />

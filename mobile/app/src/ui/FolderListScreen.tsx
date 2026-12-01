@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import type { FolderNode, VaultEntry } from '../../../core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { buildListView, pathLabelOfEntry } from '../services/vaultView';
 import { secretClipboard } from '../services/clipboard';
 import { useUiStore } from '../store/uiStore';
-import { Body, Field, Screen, Title } from './components';
+import { Avatar, Body, Card, Screen, SectionLabel, Title, Txt } from './components';
+import { Icon } from './Icon';
+import { Wordmark } from './Brand';
 import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from './GeneratorPanel';
-import { useTheme } from './theme';
+import { fontFamily, initialOf, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
 import { syncDetailText } from './syncText';
@@ -31,6 +33,7 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
   const rev = useVaultStore((s) => s.rev);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const view = useMemo(() => (vault ? buildListView(vault, folderId, query, tag) : null), [vault, folderId, query, tag, rev]);
+  const rows = useMemo(() => (view ? listRows(view.entries, view.searching) : []), [view]);
   if (!vault || !view) return <Screen><Body muted>Папка не найдена.</Body></Screen>;
 
   const isRoot = folderId === '';
@@ -86,17 +89,23 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
   const header = (
     <View style={{ gap: 12 }}>
       <View style={s.headerRow}>
-        {!isRoot ? <IconButton glyph="‹" label="Назад" onPress={() => router.back()} /> : null}
-        <View style={{ flex: 1 }}>
-          <Title>{view.title}</Title>
-          {isRoot ? <SyncStatusBadge /> : null}
+        {!isRoot ? <IconButton icon="back" label="Назад" onPress={() => router.back()} /> : null}
+        <View style={{ flex: 1, alignItems: 'flex-start', gap: 4 }}>
+          {isRoot ? <Wordmark /> : <Title>{view.title}</Title>}
         </View>
-        {!isRoot ? <IconButton glyph="⋯" label="Меню папки" onPress={folderMenu} /> : null}
-        {!isRoot ? <IconButton glyph="+" label="Новая запись"
+        {isRoot ? <SyncStatusBadge /> : null}
+        {!isRoot ? <IconButton icon="more" label="Меню папки" onPress={folderMenu} /> : null}
+        {!isRoot ? <IconButton icon="plus" label="Новая запись"
           onPress={() => router.push({ pathname: '/vault/entry/edit', params: { folder: folderId } })} /> : null}
       </View>
-      <Field label="Поиск" placeholder="Поиск по всему хранилищу" value={query} onChangeText={setQuery}
-        accessibilityLabel="Поиск" returnKeyType="search" />
+      <View style={[s.search, { backgroundColor: t.panel, borderColor: t.borderStrong }]}>
+        <Icon name="search" color={t.muted} />
+        <TextInput
+          accessibilityLabel="Поиск" placeholder="Поиск по всему хранилищу" placeholderTextColor={t.muted}
+          selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
+          autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
+          style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
+      </View>
       {view.tags.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {view.tags.map((x) => (
@@ -108,7 +117,7 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
       {view.subfolders.map((n) => <FolderRow key={n.folder.id} node={n} />)}
       {!view.searching && tag === null ? (
         <Pressable accessibilityRole="button" onPress={() => { setPromptError(null); setPrompt({ kind: 'new' }); }}>
-          <Text style={{ color: t.accent, fontSize: 16, fontWeight: '600', paddingVertical: 6 }}>＋ Новая папка</Text>
+          <Txt weight="semibold" size={16} tone="accent" style={{ paddingVertical: 6 }}>＋ Новая папка</Txt>
         </Pressable>
       ) : null}
     </View>
@@ -117,27 +126,20 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
   return (
     <Screen>
       <FlatList
-        data={view.entries}
-        keyExtractor={(e) => e.id}
+        data={rows}
+        keyExtractor={(r) => (r.kind === 'letter' ? `letter:${r.letter}` : r.entry.id)}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         refreshing={refreshing}
         onRefresh={() => void onRefresh()}
-        contentContainerStyle={{ gap: 10, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 110 }}
         ListEmptyComponent={<Body muted>{view.searching || tag !== null ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button" accessibilityLabel={item.title}
-            onPress={() => router.push({ pathname: '/vault/entry/[id]', params: { id: item.id } })}
-            onLongPress={() => entryMenu(item)}
-            style={[s.entry, { backgroundColor: t.panel }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontSize: 17, fontWeight: '600' }}>{item.title}</Text>
-              {view.searching ? <Text style={{ color: t.muted, fontSize: 13 }}>{pathLabelOfEntry(vault, item)}</Text> : null}
-              {item.username ? <Text style={{ color: t.muted, fontSize: 14 }}>{item.username}</Text> : null}
-            </View>
-            <IconButton glyph="⧉" label={`Копировать пароль: ${item.title}`} onPress={() => copy(item)} />
-          </Pressable>
+        renderItem={({ item: r }) => r.kind === 'letter' ? <SectionLabel>{r.letter}</SectionLabel> : (
+          <EntryRow
+            entry={r.entry} first={r.first} last={r.last}
+            path={view.searching ? pathLabelOfEntry(vault, r.entry) : null}
+            onOpen={() => router.push({ pathname: '/vault/entry/[id]', params: { id: r.entry.id } })}
+            onMenu={() => entryMenu(r.entry)} onCopy={() => copy(r.entry)} />
         )}
       />
       <Toast text={toast} />
@@ -153,21 +155,68 @@ export function FolderListScreen({ folderId }: { folderId: string }) {
   );
 }
 
+type Row = { kind: 'letter'; letter: string } | { kind: 'entry'; entry: VaultEntry; first: boolean; last: boolean };
+
+/** Записи списка: без поиска — по алфавиту с буквами-группами; в поиске — плоско, порядок поиска сохраняется. */
+function listRows(entries: VaultEntry[], searching: boolean): Row[] {
+  if (searching) return entries.map((entry, i) => ({ kind: 'entry', entry, first: i === 0, last: i === entries.length - 1 }));
+  const sorted = [...entries].sort((a, b) => a.title.localeCompare(b.title, 'ru', { sensitivity: 'base' }));
+  const rows: Row[] = [];
+  sorted.forEach((entry, i) => {
+    const letter = initialOf(entry.title);
+    const first = i === 0 || initialOf(sorted[i - 1]!.title) !== letter;
+    const last = i === sorted.length - 1 || initialOf(sorted[i + 1]!.title) !== letter;
+    if (first) rows.push({ kind: 'letter', letter });
+    rows.push({ kind: 'entry', entry, first, last });
+  });
+  return rows;
+}
+
+function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
+  { entry: VaultEntry; first: boolean; last: boolean; path: string | null; onOpen: () => void; onMenu: () => void; onCopy: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={[s.entry, { backgroundColor: t.panel, borderColor: t.border },
+      first && s.entryFirst, last ? s.entryLast : { borderBottomColor: t.border }]}>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={entry.title} onPress={onOpen} onLongPress={onMenu}
+        style={s.entryMain}>
+        <Avatar title={entry.title} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt weight="semibold" size={16} numberOfLines={1}>{entry.title}</Txt>
+          {path !== null ? <Txt size={13} tone="muted" numberOfLines={1}>{path}</Txt> : null}
+          {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
+        </View>
+      </Pressable>
+      <IconButton icon="key" soft={false} label={`Копировать пароль: ${entry.title}`} onPress={onCopy} />
+    </View>
+  );
+}
+
 function FolderRow({ node }: { node: FolderNode }) {
   const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={`Папка ${node.folder.name}, записей: ${node.totalEntryCount}`}
-      onPress={() => router.push({ pathname: '/vault/folder/[id]', params: { id: node.folder.id } })}
-      style={[s.entry, { backgroundColor: t.panel }]}>
-      <Text style={{ fontSize: 18 }}>📁</Text>
-      <Text style={{ color: t.text, fontSize: 17, flex: 1 }}>{node.folder.name}</Text>
-      <Text style={{ color: t.muted, fontSize: 15 }}>{node.totalEntryCount}  ›</Text>
+      onPress={() => router.push({ pathname: '/vault/folder/[id]', params: { id: node.folder.id } })}>
+      <Card style={s.folder}>
+        <View style={[s.folderIcon, { backgroundColor: t.accentSoft }]}><Icon name="folder" color={t.accentText} /></View>
+        <Txt weight="medium" size={16} style={{ flex: 1 }} numberOfLines={1}>{node.folder.name}</Txt>
+        <Txt size={14} tone="muted">{node.totalEntryCount}</Txt>
+        <Icon name="chevron" color={t.muted} size={18} />
+      </Card>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 14 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, borderRadius: radius.sheet, borderWidth: 1 },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 0 },
+  folder: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  folderIcon: { width: 38, height: 38, borderRadius: radius.tileSm, alignItems: 'center', justifyContent: 'center' },
+  entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 12, paddingRight: 6, borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  entryFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
 });

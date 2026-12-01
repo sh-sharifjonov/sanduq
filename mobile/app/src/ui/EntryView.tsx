@@ -4,10 +4,10 @@ import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { secretClipboard } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
-import { Body, Button, Screen, Title } from './components';
+import { Avatar, Body, Button, Card, Screen, Txt } from './components';
 import { Chip, IconButton, Toast, useToast } from './widgets';
 import { COPIED_TEXT } from './GeneratorPanel';
-import { useTheme } from './theme';
+import { monoFamily, useTheme } from './theme';
 
 export const HIDDEN_PASSWORD = '••••••••••••';
 export const isWebUrl = (u: string) => /^https?:\/\//i.test(u.trim());
@@ -25,42 +25,45 @@ export function EntryView({ id }: { id: string }) {
   const copy = (text: string, msg: string) => { void secretClipboard.copy(text); showToast(msg); };
 
   const field = (label: string, value: string, extra?: React.ReactNode) => (value ? (
-    <View style={[s.card, { backgroundColor: t.panel }]}>
+    <Card style={s.card}>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.muted, fontSize: 13 }}>{label}</Text>
-        <Text selectable style={{ color: t.text, fontSize: 17 }}>{value}</Text>
+        <Txt size={12} tone="muted">{label}</Txt>
+        <Txt selectable size={16}>{value}</Txt>
       </View>
       {extra}
-    </View>
+    </Card>
   ) : null);
 
   return (
     <Screen>
       <View style={s.header}>
-        <IconButton glyph="‹" label="Назад" onPress={() => router.back()} />
-        <View style={{ flex: 1 }}><Title>{entry.title}</Title></View>
+        <IconButton icon="back" label="Назад" onPress={() => router.back()} />
+        <Avatar title={entry.title} size={52} />
+        <View style={{ flex: 1 }}>
+          <Txt accessibilityRole="header" weight="bold" size={20} numberOfLines={2}>{entry.title}</Txt>
+          <Txt size={13} tone="muted">{pathLabelOfEntry(vault, entry)}</Txt>
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 100 }}>
-        <Text style={{ color: t.muted }}>{pathLabelOfEntry(vault, entry)}</Text>
+        <Button title="Копировать пароль" icon="key" onPress={() => copy(entry.password, COPIED_TEXT)} />
         {field('Логин', entry.username,
-          <IconButton glyph="⧉" label="Копировать логин" onPress={() => copy(entry.username, 'Логин скопирован · очистится через 30 с')} />)}
-        <View style={[s.card, { backgroundColor: t.panel }]}>
+          <IconButton icon="copy" soft={false} label="Копировать логин" onPress={() => copy(entry.username, 'Логин скопирован · очистится через 30 с')} />)}
+        <Card style={s.card}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: t.muted, fontSize: 13 }}>Пароль</Text>
-            <Text testID="password-value" selectable={shown} style={{ color: t.text, fontSize: 17, fontFamily: 'monospace' }}>
+            <Txt size={12} tone="muted">Пароль</Txt>
+            <Text testID="password-value" selectable={shown} style={[s.password, { color: t.text }]}>
               {shown ? entry.password : HIDDEN_PASSWORD}
             </Text>
           </View>
-          <IconButton glyph={shown ? '🙈' : '👁'} label={shown ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setShown((v) => !v)} />
-          <IconButton glyph="⧉" label="Копировать пароль" onPress={() => copy(entry.password, COPIED_TEXT)} />
-        </View>
+          <IconButton icon={shown ? 'eyeOff' : 'eye'} soft={false} label={shown ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setShown((v) => !v)} />
+        </Card>
         {field('Адрес', entry.url, isWebUrl(entry.url)
-          ? <IconButton glyph="↗" label="Открыть в браузере" onPress={() => void Linking.openURL(entry.url.trim())} /> : undefined)}
+          ? <IconButton icon="external" soft={false} label="Открыть в браузере" onPress={() => void Linking.openURL(entry.url.trim())} /> : undefined)}
         {entry.tags.length > 0 ? (
           <View style={s.tags}>{entry.tags.map((x) => <Chip key={x} label={`#${x}`} />)}</View>
         ) : null}
         {field('Заметки', entry.notes)}
-        <Button title="Изменить" onPress={() => router.push({ pathname: '/vault/entry/edit', params: { id: entry.id } })} />
+        <Button title="Изменить" secondary onPress={() => router.push({ pathname: '/vault/entry/edit', params: { id: entry.id } })} />
       </ScrollView>
       <Toast text={toast} />
     </Screen>
@@ -68,7 +71,8 @@ export function EntryView({ id }: { id: string }) {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10, paddingLeft: 16, paddingRight: 6 },
+  password: { fontFamily: monoFamily, fontSize: 17, letterSpacing: 0.5 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

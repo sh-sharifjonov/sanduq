@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import type { FolderNode } from '../../../core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel, ROOT_LABEL } from '../services/vaultView';
-import { Body, Button, Screen, Title } from './components';
+import { Body, Button, Screen, Title, Txt } from './components';
+import { Icon } from './Icon';
 import { PromptModal } from './widgets';
-import { useTheme } from './theme';
+import { radius, useTheme } from './theme';
 
 function flatten(nodes: FolderNode[], out: FolderNode[] = []): FolderNode[] {
   for (const n of nodes) { out.push(n); flatten(n.children, out); }
@@ -43,10 +44,11 @@ export function FolderPicker() {
     <Pressable key={id || 'root'} accessibilityRole="button" accessibilityState={{ selected: current === id }}
       accessibilityLabel={label}
       onPress={() => setSelected(id)}
-      style={{ paddingVertical: 12, paddingLeft: depth * 18, flexDirection: 'row', gap: 8 }}>
-      <Text style={{ color: current === id ? t.accent : t.text, fontSize: 17, fontWeight: current === id ? '700' : '400' }}>
-        {current === id ? '✓ ' : ''}{label}
-      </Text>
+      style={[{ paddingVertical: 12, paddingLeft: 12 + depth * 18, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.field },
+        current === id ? { backgroundColor: t.accentSoft } : null]}>
+      <Icon name="folder" color={current === id ? t.accentText : t.muted} />
+      <Txt weight={current === id ? 'bold' : 'regular'} size={16} tone={current === id ? 'accent' : 'text'} style={{ flex: 1 }}>{label}</Txt>
+      {current === id ? <Icon name="check" color={t.accentText} /> : null}
     </Pressable>
   );
 
