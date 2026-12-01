@@ -37,7 +37,7 @@
         <TextBlock Classes="label" Text="{x:Static res:Strings.FieldPassword}" />
         <Grid ColumnDefinitions="*,Auto,Auto">
           <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="{Binding PasswordRevealChar}"
-                   FontFamily="monospace" />
+                   FontFamily="{DynamicResource MonoFont}" />
           <ToggleButton x:Name="EditorRevealButton" Grid.Column="1" Classes="icon" Content="👁" Margin="4,0,0,0"
                         ToolTip.Tip="{Binding RevealTooltip}" IsChecked="{Binding IsPasswordVisible}" />
           <Button x:Name="GeneratorButton" Grid.Column="2" Classes="icon" Content="🎲" Margin="4,0,0,0"
@@ -47,7 +47,7 @@
             <Border Classes="dialog" Width="320" Padding="14" DataContext="{Binding Generator}"
                     x:DataType="vm:PasswordGeneratorViewModel">
               <StackPanel Spacing="8">
-                <TextBlock x:Name="GeneratedText" FontFamily="monospace" TextWrapping="Wrap" Text="{Binding Generated}" />
+                <TextBlock x:Name="GeneratedText" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap" Text="{Binding Generated}" />
                 <TextBlock x:Name="EntropyLabel" Classes="muted" Text="{Binding EntropyText}" />
                 <ProgressBar Minimum="0" Maximum="160" Value="{Binding EntropyBits}" Height="6" />
                 <TextBlock x:Name="GeneratorError" Classes="error" Text="{Binding ErrorMessage}"

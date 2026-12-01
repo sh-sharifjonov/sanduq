@@ -36,7 +36,7 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="8,6" />
-      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     </Style>
     <Style Selector="Button.nav.selected">
       <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
@@ -47,7 +47,7 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="8,3" />
       <Setter Property="Margin" Value="0,0,6,6" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="CornerRadius" Value="{DynamicResource ChipCornerRadius}" />
     </Style>
     <Style Selector="Button.chip.selected">
       <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
@@ -55,7 +55,7 @@
     </Style>
     <Style Selector="Button.link">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Cursor" Value="Hand" />
@@ -68,17 +68,17 @@
     <Style Selector="Border.avatar">
       <Setter Property="Width" Value="32" />
       <Setter Property="Height" Value="32" />
-      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="CornerRadius" Value="{DynamicResource TileCornerRadius}" />
       <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
     </Style>
     <Style Selector="Border.avatar > TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.overlay">
-      <Setter Property="Background" Value="#80000000" />
+      <Setter Property="Background" Value="{DynamicResource ScrimBrush}" />
     </Style>
     <Style Selector="Border.dialog">
       <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
@@ -298,7 +298,7 @@
                                 IsVisible="{Binding HasUsername}" Command="{Binding Owner.CopyUsernameCommand}" />
 
                         <TextBlock Grid.Row="1" Classes="label" Text="{x:Static res:Strings.FieldPassword}" IsVisible="{Binding HasPassword}" />
-                        <TextBlock x:Name="PasswordText" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" FontFamily="monospace"
+                        <TextBlock x:Name="PasswordText" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" FontFamily="{DynamicResource MonoFont}"
                                    Text="{Binding PasswordDisplay}" IsVisible="{Binding HasPassword}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" IsVisible="{Binding HasPassword}">
                           <ToggleButton x:Name="RevealButton" Classes="icon" Content="👁" ToolTip.Tip="{x:Static res:Strings.ShowPassword}"

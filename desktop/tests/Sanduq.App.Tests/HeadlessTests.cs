@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Skia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,7 @@ namespace Sanduq.App.Tests;
 public static class HeadlessTestApp
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 public sealed class HeadlessTests
@@ -70,8 +71,8 @@ public sealed class HeadlessTests
     }
 
     [AvaloniaTheory]
-    [InlineData("Light", "#FFEDF1F0")]
-    [InlineData("Dark", "#FF070B0B")]
+    [InlineData("Light", "#FFEFEBE2")]
+    [InlineData("Dark", "#FF061A18")]
     public async Task ThemeTokens_ApplyToWindowBackground(string variant, string expected)
     {
         using var app = new TestApp();
@@ -84,6 +85,43 @@ public sealed class HeadlessTests
             window.Close();
         }
         finally { Application.Current.RequestedThemeVariant = ThemeVariant.Default; }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Light", "#FF0B2F2C", "#FF5EEAD4")]
+    [InlineData("Dark", "#FF5EEAD4", "#FF0B2F2C")]
+    public async Task DesignTokens_ResolveInBothThemes(string variant, string accentButton, string accentButtonText)
+    {
+        using var app = new TestApp();
+        var theme = variant == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        Application.Current!.RequestedThemeVariant = theme;
+        try
+        {
+            var window = await StartAsync(app);
+            var res = Application.Current.Resources;
+            foreach (var key in new[] { "BgBrush", "PanelBrush", "SunkenBrush", "BorderBrush", "BorderStrongBrush", "TextBrush",
+                "MutedBrush", "AccentBrush", "OnAccentBrush", "AccentSoftBrush", "AccentTextBrush", "OkBrush", "OkSoftBrush",
+                "DangerBrush", "ScrimBrush", "FocusRing", "PanelShadow" })
+                Assert.True(res.TryGetResource(key, theme, out var v) && v is not null, $"{variant}: нет токена {key}");
+            Assert.True(res.TryGetResource("AccentButtonBackground", theme, out var bg));
+            Assert.Equal(Color.Parse(accentButton), ((ISolidColorBrush)bg!).Color);
+            Assert.True(res.TryGetResource("AccentButtonForeground", theme, out var fg));
+            Assert.Equal(Color.Parse(accentButtonText), ((ISolidColorBrush)fg!).Color);
+            foreach (var key in new[] { "UiFont", "MonoFont", "LogoFont" })
+                Assert.True(res.TryGetResource(key, theme, out var f) && f is FontFamily, $"нет шрифта {key}");
+            window.Close();
+        }
+        finally { Application.Current.RequestedThemeVariant = ThemeVariant.Default; }
+    }
+
+    [AvaloniaFact]
+    public async Task Welcome_ShowsLogo_AndWindowHasIcon()
+    {
+        using var app = new TestApp();
+        var window = await StartAsync(app);
+        Assert.NotNull(window.Icon);
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("logotype") && t.Text == "sanduq");
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -202,7 +240,7 @@ public sealed class AutoLockHeadlessTests
 
                 Assert.Equal(ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
                 var brush = Assert.IsAssignableFrom<ISolidColorBrush>(window.Background);
-                Assert.Equal(Color.Parse("#FF070B0B"), brush.Color);
+                Assert.Equal(Color.Parse("#FF061A18"), brush.Color);
                 window.Close();
             }
             finally { Application.Current!.RequestedThemeVariant = ThemeVariant.Default; }

@@ -6,7 +6,11 @@
              x:DataType="vm:WelcomeViewModel">
   <Border Classes="panel" Width="460" HorizontalAlignment="Center" VerticalAlignment="Center">
     <StackPanel Spacing="16">
-      <TextBlock Classes="title" Text="{x:Static res:Strings.WelcomeTitle}" TextWrapping="Wrap" />
+      <StackPanel Classes="logo" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+          <Image Source="avares://Sanduq/Assets/sanduq-icon-256.png" Width="40" Height="40" />
+          <TextBlock Classes="logotype" Text="sanduq" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Classes="title" Text="{x:Static res:Strings.WelcomeTitle}" TextWrapping="Wrap" />
       <TextBlock Classes="muted" Text="{x:Static res:Strings.WelcomeSubtitle}" />
       <Button x:Name="GoogleButton" Classes="wide accent" Content="{x:Static res:Strings.WelcomeGoogle}"
               Command="{Binding SignInWithGoogleCommand}" />
