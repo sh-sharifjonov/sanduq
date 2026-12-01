@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sanduq",
     "slug": "sanduq",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "sanduq",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -44,7 +44,7 @@
     },
     "android": {
       "package": "tj.sanduq",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon-monochrome.png",
