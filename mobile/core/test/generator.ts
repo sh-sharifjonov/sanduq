@@ -53,16 +53,49 @@ test('alphabet sizes and entropy', () => {
   assert.ok(Math.abs(passwordEntropyBits() - 20 * Math.log2(85)) < 1e-9);
 });
 
-test('characters are uniformly distributed (chi-square)', () => {
+/**
+ * Ожидаемая доля символа набора k: генератор равномерен по паролям, где есть все наборы
+ * (выборка с отбрасыванием), поэтому маленькие наборы (цифры) встречаются чуть чаще 1/85.
+ * Точно, через включения-исключения: P(символ из k в позиции 1 | пароль валиден).
+ */
+function expectedShare(sizes: number[], len: number): number[] {
+  const total = sizes.reduce((a, b) => a + b, 0);
+  // Вероятность, что n позиций покрывают все наборы из mask (символы из всего алфавита).
+  const cover = (mask: number[], n: number): number => {
+    let p = 0;
+    for (let sub = 0; sub < 1 << mask.length; sub++) {
+      let missing = 0, bits = 0;
+      mask.forEach((k, i) => { if (sub & (1 << i)) { missing += sizes[k]; bits++; } });
+      p += (bits % 2 ? -1 : 1) * ((total - missing) / total) ** n;
+    }
+    return p;
+  };
+  const all = sizes.map((_, k) => k);
+  const valid = cover(all, len);
+  return sizes.map((size, k) => (size / total) * cover(all.filter(j => j !== k), len - 1) / valid / size);
+}
+
+test('characters match the expected distribution (chi-square)', () => {
   // 85 символов, 40 000 выборок; χ², 84 степени свободы, критическое для p = 1e-6 ≈ 165.
-  const alphabet = passwordCharSets().join('');
-  const counts = new Map<string, number>([...alphabet].map(c => [c, 0]));
+  const sets = passwordCharSets({});
+  const share = expectedShare(sets.map(x => x.length), 20);
+  const counts = new Map<string, number>();
   const passwords = 2000;
-  for (let i = 0; i < passwords; i++) for (const c of generatePassword(s)) counts.set(c, counts.get(c)! + 1);
-  const expected = (passwords * 20) / alphabet.length;
+  for (let i = 0; i < passwords; i++) for (const c of generatePassword(s, {})) counts.set(c, (counts.get(c) ?? 0) + 1);
   let chi2 = 0;
-  for (const o of counts.values()) chi2 += ((o - expected) ** 2) / expected;
+  sets.forEach((set, k) => {
+    const expected = passwords * 20 * share[k];
+    for (const c of set) chi2 += ((counts.get(c) ?? 0) - expected) ** 2 / expected;
+  });
   assert.ok(chi2 < 165, `chi-square ${chi2.toFixed(1)} too high — distribution is biased`);
+});
+
+test('expected distribution: small sets are slightly over-represented, shares sum to 1', () => {
+  const sizes = passwordCharSets({}).map(x => x.length);
+  const share = expectedShare(sizes, 20);
+  const sum = sizes.reduce((a, size, k) => a + size * share[k], 0);
+  assert.ok(Math.abs(sum - 1) < 1e-12);
+  assert.ok(share[2] > 1 / 85 && share[0] < 1 / 85);   // цифры чаще, буквы реже
 });
 
 test('positions match uniform distribution over valid passwords', () => {

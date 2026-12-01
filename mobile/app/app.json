@@ -15,7 +15,6 @@
       "expo-font",
       "expo-system-ui",
       "expo-secure-store",
-      "expo-screen-capture",
       [
         "expo-local-authentication",
         {

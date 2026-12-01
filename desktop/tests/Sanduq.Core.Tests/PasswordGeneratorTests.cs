@@ -75,19 +75,57 @@ public class PasswordGeneratorTests
     }
 
     [Fact]
-    public void Characters_AreUniformlyDistributed_ChiSquare()
+    public void Characters_MatchExpectedDistribution_ChiSquare()
     {
-        // 85 символов, 40 000 выборок: ожидаемо ~470 на символ. χ² с 84 степенями свободы:
-        // критическое значение для p = 1e-6 ≈ 165 — ложное падение практически исключено.
-        var alphabet = string.Concat(PasswordGenerator.CharSets(new()));
-        var counts = alphabet.ToDictionary(c => c, _ => 0);
+        // 85 символов, 40 000 выборок. χ² с 84 степенями свободы: критическое значение для p = 1e-6 ≈ 165.
+        // Ожидаемое — не 1/85: генератор равномерен по паролям, где есть все наборы (ExpectedShare).
+        var sets = PasswordGenerator.CharSets(new());
+        var share = ExpectedShare(sets.Select(s => s.Length).ToArray(), 20);
+        var counts = sets.SelectMany(s => s).ToDictionary(c => c, _ => 0);
         const int passwords = 2_000;
         for (var i = 0; i < passwords; i++)
             foreach (var c in PasswordGenerator.Generate()) counts[c]++;
 
-        var expected = passwords * 20.0 / alphabet.Length;
-        var chi2 = counts.Values.Sum(o => (o - expected) * (o - expected) / expected);
+        var chi2 = 0.0;
+        for (var k = 0; k < sets.Count; k++)
+        {
+            var expected = passwords * 20.0 * share[k];
+            chi2 += sets[k].Sum(c => (counts[c] - expected) * (counts[c] - expected) / expected);
+        }
         Assert.True(chi2 < 165, $"chi-square {chi2:F1} too high — distribution is biased");
+    }
+
+    [Fact]
+    public void ExpectedShare_SmallSetsSlightlyOverRepresented_SumsToOne()
+    {
+        var sizes = PasswordGenerator.CharSets(new()).Select(s => s.Length).ToArray();
+        var share = ExpectedShare(sizes, 20);
+        Assert.Equal(1.0, sizes.Select((size, k) => size * share[k]).Sum(), 12);
+        Assert.True(share[2] > 1.0 / 85 && share[0] < 1.0 / 85);   // цифры чаще, буквы реже
+    }
+
+    /// <summary>
+    /// Доля одного символа набора k среди паролей длины <paramref name="length"/>, где есть все наборы:
+    /// P(символ из k в позиции 1 | пароль валиден), точно через включения-исключения.
+    /// </summary>
+    private static double[] ExpectedShare(int[] sizes, int length)
+    {
+        var total = (double)sizes.Sum();
+        double Cover(int[] required, int n)
+        {
+            var p = 0.0;
+            for (var sub = 0; sub < 1 << required.Length; sub++)
+            {
+                var missing = 0; var bits = 0;
+                for (var i = 0; i < required.Length; i++)
+                    if ((sub & (1 << i)) != 0) { missing += sizes[required[i]]; bits++; }
+                p += (bits % 2 == 1 ? -1 : 1) * Math.Pow((total - missing) / total, n);
+            }
+            return p;
+        }
+        var all = Enumerable.Range(0, sizes.Length).ToArray();
+        var valid = Cover(all, length);
+        return sizes.Select((size, k) => size / total * Cover(all.Where(j => j != k).ToArray(), length - 1) / valid / size).ToArray();
     }
 
     [Fact]
