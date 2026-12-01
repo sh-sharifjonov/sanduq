@@ -11,7 +11,18 @@
       "expo-router",
       "expo-dev-client",
       "react-native-libsodium",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-font",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B2F2C"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
@@ -21,7 +32,12 @@
       "supportsTablet": false
     },
     "android": {
-      "package": "tj.sanduq"
-    }
+      "package": "tj.sanduq",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B2F2C"
+      }
+    },
+    "icon": "./assets/icon.png"
   }
 }
