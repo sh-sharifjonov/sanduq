@@ -17,3 +17,6 @@ mobile/app/.env.*
 mobile/app/.expo/
 mobile/app/android/
 mobile/app/ios/
+
+# Claude Code: временные worktree агентов
+.claude/worktrees/
