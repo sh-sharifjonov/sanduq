@@ -5,6 +5,7 @@ import type { VaultEntry } from '../../../core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { useRecents } from '../store/recentsStore';
+import { useFavorites } from '../store/favoritesStore';
 import { buildHomeView, resolveRecents, type FolderChip } from '../services/homeModel';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { secretClipboard } from '../services/clipboard';
@@ -29,17 +30,25 @@ export function HomeScreen() {
   const vault = useVaultStore((s) => s.vault);
   const rev = useVaultStore((s) => s.rev);
   const recentIds = useRecents((s) => s.ids);
+  const favoriteIds = useFavorites((s) => s.ids);
   const [query, setQuery] = useState('');
   const [folderId, setFolderId] = useState('');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [prompt, setPrompt] = useState<Prompt>(null);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [toast, showToast] = useToast();
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => { void useRecents.getState().load(); }, []);
+  useEffect(() => {
+    void useRecents.getState().load();
+    void useFavorites.getState().load();
+  }, []);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const view = useMemo(() => (vault ? buildHomeView(vault, folderId, query) : null), [vault, folderId, query, rev]);
+  const view = useMemo(
+    () => (vault ? buildHomeView(vault, folderId, query, { ids: favoriteIds, only: favoritesOnly }) : null),
+    [vault, folderId, query, favoritesOnly, favoriteIds, rev],
+  );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const recents = useMemo(() => (vault ? resolveRecents(vault, recentIds) : []), [vault, recentIds, rev]);
   if (!vault || !view) return <Screen><Body muted>Хранилище заблокировано.</Body></Screen>;
@@ -58,7 +67,10 @@ export function HomeScreen() {
     touch(e.id);
     router.push({ pathname: '/vault/entry/[id]', params: { id: e.id } });
   };
-  const copyPassword = (e: VaultEntry) => { touch(e.id); void secretClipboard.copy(e.password); showToast(COPIED_TEXT); };
+  const copyPassword = (e: VaultEntry) => {
+    if (!e.password) { showToast('У записи нет пароля'); return; }
+    touch(e.id); void secretClipboard.copy(e.password); showToast(COPIED_TEXT);
+  };
   const copyLogin = (e: VaultEntry) => {
     if (!e.username) { showToast('У записи нет логина'); return; }
     touch(e.id); void secretClipboard.copy(e.username); showToast(LOGIN_COPIED_TEXT);
@@ -84,30 +96,38 @@ export function HomeScreen() {
     { text: 'Отмена', style: 'cancel' },
   ]);
 
-  const entryMenu = (e: VaultEntry) => Alert.alert(e.title, undefined, [
-    { text: 'Изменить', onPress: () => router.push({ pathname: '/vault/entry/edit', params: { id: e.id } }) },
-    { text: 'Переместить', onPress: () => {
-      useUiStore.getState().requestFolderPick({
-        selected: e.folderId,
-        onPick: async (target) => {
-          const r = await useVaultStore.getState().moveEntry(e.id, target);
-          if (!r.ok) showToast(r.message);
-        },
-      });
-      router.push('/vault/pick-folder');
-    } },
-    { text: 'Удалить', style: 'destructive', onPress: () => confirmDialog(
-      `Удалить «${e.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
-      async () => { const r = await useVaultStore.getState().deleteEntry(e.id); if (!r.ok) showToast(r.message); }) },
-    { text: 'Отмена', style: 'cancel' },
-  ]);
+  const entryMenu = (e: VaultEntry) => {
+    const isFav = favoriteIds.includes(e.id);
+    Alert.alert(e.title, undefined, [
+      { text: 'Изменить', onPress: () => router.push({ pathname: '/vault/entry/edit', params: { id: e.id } }) },
+      { text: isFav ? 'Убрать из избранного' : 'В избранное', onPress: () => { void useFavorites.getState().toggle(e.id); } },
+      { text: 'Переместить', onPress: () => {
+        useUiStore.getState().requestFolderPick({
+          selected: e.folderId,
+          onPick: async (target) => {
+            const r = await useVaultStore.getState().moveEntry(e.id, target);
+            if (!r.ok) showToast(r.message);
+          },
+        });
+        router.push('/vault/pick-folder');
+      } },
+      { text: 'Удалить', style: 'destructive', onPress: () => confirmDialog(
+        `Удалить «${e.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
+        async () => { const r = await useVaultStore.getState().deleteEntry(e.id); if (!r.ok) showToast(r.message); }) },
+      { text: 'Отмена', style: 'cancel' },
+    ]);
+  };
 
   const header = (
     <View style={{ gap: 14 }}>
       <View style={s.headerRow}>
         <View style={{ flex: 1, alignItems: 'flex-start' }}><Wordmark /></View>
         <SyncStatusBadge />
-        <IconButton icon="sliders" label="Настройки" onPress={() => router.push('/vault/settings')} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Настройки" hitSlop={4}
+          onPress={() => router.push('/vault/settings')}
+          style={[s.headerAvatar, { backgroundColor: t.accentSoft }]}>
+          <Icon name="person" color={t.accentText} size={22} />
+        </Pressable>
       </View>
 
       {!view.searching && recents.length > 0 ? (
@@ -131,12 +151,20 @@ export function HomeScreen() {
           {view.chipRows.map((row, depth) => (
             <ScrollView key={depth} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.chips}>
               {depth === 0 ? (
-                <Chip label={`Все · ${view.total}`} accessibilityLabel="Все папки" active={view.folderId === ''} onPress={() => setFolderId('')} />
+                <>
+                  <Chip label={`Все · ${view.total}`} accessibilityLabel="Все папки"
+                    active={!favoritesOnly && view.folderId === ''} onPress={() => { setFavoritesOnly(false); setFolderId(''); }} />
+                  <Chip label="★" accessibilityLabel="Избранное" active={favoritesOnly}
+                    onPress={() => { setFavoritesOnly((v) => !v); setQuery(''); }} />
+                </>
               ) : null}
               {row.map((c) => (
                 <Chip key={c.id} label={`${c.name} · ${c.count}`} accessibilityLabel={`Папка ${c.name}, записей: ${c.count}`}
-                  active={view.selectedPath[depth] === c.id} onLongPress={() => chipMenu(c)}
-                  onPress={() => setFolderId(view.selectedPath[depth] === c.id ? (depth === 0 ? '' : view.selectedPath[depth - 1]!) : c.id)} />
+                  active={!favoritesOnly && view.selectedPath[depth] === c.id} onLongPress={() => chipMenu(c)}
+                  onPress={() => {
+                    setFavoritesOnly(false);
+                    setFolderId(view.selectedPath[depth] === c.id ? (depth === 0 ? '' : view.selectedPath[depth - 1]!) : c.id);
+                  }} />
               ))}
               {depth === 0 ? <Chip label="＋" accessibilityLabel="Новая папка" onPress={() => { setPromptError(null); setPrompt({ kind: 'new', parentId: '' }); }} /> : null}
             </ScrollView>
@@ -157,7 +185,7 @@ export function HomeScreen() {
           refreshing={refreshing}
           onRefresh={() => void onRefresh()}
           contentContainerStyle={{ paddingBottom: 12 }}
-          ListEmptyComponent={<Body muted>{view.searching || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
+          ListEmptyComponent={<Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
           renderItem={({ item: r }) => r.kind === 'letter' ? <SectionLabel>{r.letter}</SectionLabel> : (
             <SwipeRow label="Логин" onSwipe={() => copyLogin(r.entry)}>
               <EntryRow
@@ -219,6 +247,7 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
 
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', gap: 8, paddingRight: 8 },
   recents: { gap: 8, paddingRight: 8 },
   recent: { width: 92, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6, borderRadius: radius.card, borderWidth: 1 },

@@ -14,7 +14,8 @@ import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { BottomBar } from '../src/ui/BottomBar';
 import { Toast, PromptModal } from '../src/ui/widgets';
-import { avatarColor, dark, initialOf, light, useTheme, AVATAR_COLORS } from '../src/ui/theme';
+import { avatarColor, dark, initialOf, light, resolveTheme, useTheme, AVATAR_COLORS } from '../src/ui/theme';
+import { useSettings } from '../src/store/settingsStore';
 import Unlock from '../app/(auth)/unlock';
 import Welcome from '../app/(auth)/welcome';
 import Create from '../app/(auth)/create';
@@ -34,6 +35,7 @@ let entryId = '';
 beforeEach(async () => {
   jest.clearAllMocks();
   useRecents.setState({ ids: [], loaded: true });
+  useSettings.setState({ themeMode: 'system', loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
   defaultDeps.files = new LocalVaultStore(new MemFs());
@@ -59,6 +61,17 @@ describe('тема', () => {
     expect(screen.getByTestId('bg').props.children).toBe((scheme === 'dark' ? dark : light).bg);
   });
 
+  test('настройка темы перекрывает системную (светлая/тёмная/системная)', () => {
+    setScheme('dark');
+    expect(resolveTheme('light', 'dark')).toBe(light);
+    expect(resolveTheme('dark', 'light')).toBe(dark);
+    expect(resolveTheme('system', 'dark')).toBe(dark);
+    expect(resolveTheme('system', 'light')).toBe(light);
+    act(() => { useSettings.setState({ themeMode: 'light' }); });
+    render(<Probe />);
+    expect(screen.getByTestId('bg').props.children).toBe(light.bg);
+  });
+
   test('токены UI.md: палитра индиго, accentText ≠ accent, оба набора с одинаковыми ключами', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
     expect(light.accent).toBe('#3B3BD6');
@@ -66,6 +79,8 @@ describe('тема', () => {
     expect(light.accentText).toBe('#3434C2');
     expect(light.accentText).not.toBe(light.accent);
     expect(dark.accentSoft).toBe('rgba(142,142,255,0.16)');
+    expect(light.chrome).toBe('#F6F6FB');
+    expect(dark.chrome).toBe('#121224');
   });
 
   test('аватар: цвет стабилен по названию, из палитры; инициал — первая буква заглавной', () => {

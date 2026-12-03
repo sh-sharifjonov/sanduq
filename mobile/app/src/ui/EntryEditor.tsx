@@ -117,7 +117,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Field label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
         <Field label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />
-        <Field label="Адрес (URL)" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
+        <Field label="Сайт" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
         <Field label="Пароль" value={form.password}
           onChangeText={(v) => { typedOwn.current = true; set('password', v); }}
           secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} style={{ fontFamily: monoFamily }} />

@@ -18,6 +18,8 @@ export interface HomeView {
   /** Фактически выбранная папка ('' — все); удалённая папка сбрасывается в ''. */
   folderId: string;
   searching: boolean;
+  /** Чип ★ активен: список — только избранные. */
+  favoritesOnly: boolean;
   rows: ListRow[];
   entryCount: number;
 }
@@ -34,23 +36,37 @@ function pathNodes(nodes: FolderNode[], id: string): FolderNode[] | null {
 const toChips = (nodes: FolderNode[]): FolderChip[] =>
   nodes.map((n) => ({ id: n.folder.id, name: n.folder.name, count: n.totalEntryCount }));
 
+/** Буква раздела списка: Ё живёт в разделе «Е» (в русской индексации), чтобы раздел не дублировался. */
+export const sectionLetterOf = (title: string): string => {
+  const ch = initialOf(title);
+  return ch === 'Ё' ? 'Е' : ch;
+};
+
 /** Записи по алфавиту с буквами-группами; в поиске — плоско, порядок поиска сохраняется. */
 export function listRows(entries: VaultEntry[], searching: boolean): ListRow[] {
   if (searching) return entries.map((entry, i) => ({ kind: 'entry', entry, first: i === 0, last: i === entries.length - 1 }));
-  const sorted = [...entries].sort((a, b) => a.title.localeCompare(b.title, 'ru', { sensitivity: 'base' }));
+  // Сортировка по букве раздела, затем по названию: localeCompare с sensitivity base считает Е и Ё
+  // одинаковыми по первой букве и мог вплетать Ё между Е — раздел «Е» появлялся дважды.
+  const sorted = [...entries].sort((a, b) => {
+    const la = sectionLetterOf(a.title);
+    const lb = sectionLetterOf(b.title);
+    if (la !== lb) return la.localeCompare(lb, 'ru');
+    return a.title.localeCompare(b.title, 'ru', { sensitivity: 'base' });
+  });
   const rows: ListRow[] = [];
   sorted.forEach((entry, i) => {
-    const letter = initialOf(entry.title);
-    const first = i === 0 || initialOf(sorted[i - 1]!.title) !== letter;
-    const last = i === sorted.length - 1 || initialOf(sorted[i + 1]!.title) !== letter;
+    const letter = sectionLetterOf(entry.title);
+    const first = i === 0 || sectionLetterOf(sorted[i - 1]!.title) !== letter;
+    const last = i === sorted.length - 1 || sectionLetterOf(sorted[i + 1]!.title) !== letter;
     if (first) rows.push({ kind: 'letter', letter });
     rows.push({ kind: 'entry', entry, first, last });
   });
   return rows;
 }
 
-/** Непустой запрос — поиск по всему хранилищу (фильтр папки игнорируется). */
-export function buildHomeView(vault: Vault, folderId: string, query: string): HomeView {
+/** Непустой запрос — поиск по всему хранилищу (фильтр папки игнорируется).
+ *  `favoritesOnly` — только избранные (чип ★), тоже поверх фильтра папки. */
+export function buildHomeView(vault: Vault, folderId: string, query: string, favorites?: { ids: readonly string[]; only: boolean }): HomeView {
   const tree = vault.folderTree;
   const path = folderId === '' ? [] : pathNodes(tree, folderId) ?? [];
   const selected = path.length === 0 ? '' : folderId;
@@ -59,13 +75,20 @@ export function buildHomeView(vault: Vault, folderId: string, query: string): Ho
   for (const n of path) if (n.children.length > 0) chipRows.push(toChips(n.children));
 
   const searching = query.trim() !== '';
-  const entries = searching ? vault.search(query) : vault.entriesIn(selected, true);
+  const onlyFavorites = !searching && favorites?.only === true;
+  let entries: VaultEntry[];
+  if (searching) entries = vault.search(query);
+  else if (onlyFavorites) {
+    const wanted = new Set(favorites!.ids);
+    entries = vault.entriesList.filter((e) => wanted.has(e.id));
+  } else entries = vault.entriesIn(selected, true);
   return {
     total: vault.entriesList.length,
     chipRows,
     selectedPath: path.map((n) => n.folder.id),
     folderId: selected,
     searching,
+    favoritesOnly: onlyFavorites,
     rows: listRows(entries, searching),
     entryCount: entries.length,
   };

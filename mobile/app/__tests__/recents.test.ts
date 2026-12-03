@@ -1,6 +1,7 @@
 import { Vault, type KdfParams } from '../../core/src/sanduq';
 import { MAX_RECENTS, RECENTS_FILE_NAME, createRecentsStore, parseRecents, pushRecent } from '../src/store/recentsStore';
-import { buildHomeView, isLeftSwipeStart, isSwipeCommit, listRows, resolveRecents } from '../src/services/homeModel';
+import { FAVORITES_FILE_NAME, createFavoritesStore, parseFavorites, toggleFavorite } from '../src/store/favoritesStore';
+import { buildHomeView, isLeftSwipeStart, isSwipeCommit, listRows, resolveRecents, sectionLetterOf } from '../src/services/homeModel';
 import { MemFs, testSodium } from './helpers';
 
 describe('недавние: чистые функции', () => {
@@ -82,6 +83,49 @@ describe('модель главной', () => {
     const e = ['Beta', 'alpha', 'Apple'].map((title) => vault.add({ title }));
     const rows = listRows(e, false);
     expect(rows.map((r) => (r.kind === 'letter' ? r.letter : r.entry.title))).toEqual(['A', 'alpha', 'Apple', 'B', 'Beta']);
+  });
+
+  test('listRows: Е и Ё — один раздел «Е», без повторов буквенных заголовков', () => {
+    const e = ['Еда', 'Ёж', 'Ель', 'Ёлка', 'Дом'].map((title) => vault.add({ title }));
+    const rows = listRows(e, false);
+    const letters = rows.filter((r) => r.kind === 'letter').map((r) => (r.kind === 'letter' ? r.letter : ''));
+    expect(letters).toEqual(['Д', 'Е']);
+    expect(sectionLetterOf('ёлка')).toBe('Е');
+    expect(sectionLetterOf('Еда')).toBe('Е');
+    const titles = rows.filter((r) => r.kind === 'entry').map((r) => (r.kind === 'entry' ? r.entry.title : ''));
+    // Внутри «Е» — обычный ru-collation с Е=Ё по первой букве: Еда, Ёж, Ёлка, Ель.
+    expect(titles).toEqual(['Дом', 'Еда', 'Ёж', 'Ёлка', 'Ель']);
+  });
+
+  test('buildHomeView: чип ★ показывает только избранные', () => {
+    const a = vault.add({ title: 'Alpha' });
+    const b = vault.add({ title: 'Beta' });
+    const all = buildHomeView(vault, '', '', { ids: [b.id], only: true });
+    expect(all.favoritesOnly).toBe(true);
+    expect(all.rows.filter((r) => r.kind === 'entry').map((r) => (r.kind === 'entry' ? r.entry.title : ''))).toEqual(['Beta']);
+    const off = buildHomeView(vault, '', '', { ids: [b.id], only: false });
+    expect(off.favoritesOnly).toBe(false);
+    expect(off.entryCount).toBeGreaterThanOrEqual(2);
+    expect(a.id).toBeTruthy();
+  });
+
+  test('избранное: toggle добавляет/убирает, мусор — пусто', () => {
+    expect(toggleFavorite([], 'a')).toEqual(['a']);
+    expect(toggleFavorite(['a', 'b'], 'a')).toEqual(['b']);
+    expect(parseFavorites('nope')).toEqual([]);
+    expect(parseFavorites('["x", 1, "y"]')).toEqual(['x', 'y']);
+  });
+
+  test('избранное: хранилище в локальном файле', async () => {
+    const fs = new MemFs();
+    const store = createFavoritesStore(fs);
+    await store.getState().toggle('one');
+    await store.getState().toggle('two');
+    await store.getState().toggle('one');
+    expect(JSON.parse(await fs.read('file:///docs/' + FAVORITES_FILE_NAME))).toEqual(['two']);
+    const again = createFavoritesStore(fs);
+    await again.getState().load();
+    expect(again.getState().ids).toEqual(['two']);
   });
 
   test('жест свайпа: только явно горизонтальный влево', () => {

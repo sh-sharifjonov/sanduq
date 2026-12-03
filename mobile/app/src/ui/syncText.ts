@@ -22,7 +22,7 @@ export function syncStatusText(indicator: SyncIndicator, lastSyncedAt: number | 
     case 'authRequired': return 'Нужен вход в Google';
     case 'accessRevoked': return 'Доступ к Drive отозван';
     case 'needsPassword': return 'Нужен пароль';
-    case 'differentVault': return 'В Drive другое хранилище';
+    case 'differentVault': return 'Другое хранилище в Drive';
     case 'remoteMissing': return 'Файл пропал из Drive';
     case 'remoteCorrupted': return 'Файл в Drive повреждён';
     case 'updateRequired': return 'Обновите приложение';
@@ -36,7 +36,7 @@ export const syncDetailText: Partial<Record<SyncIndicator, string>> = {
   signedOut: 'Хранилище работает локально. Войдите в Google, чтобы синхронизировать его через ваш Google Drive.',
   authRequired: 'Сессия Google истекла. Войдите снова — данные на устройстве целы.',
   accessRevoked: 'Доступ приложения к Google Drive отозван. Войдите снова и разрешите доступ.',
-  differentVault: 'В этом Google-аккаунте лежит другое хранилище (другой ключ). Ничего не изменено ни на устройстве, ни в Drive.',
+  differentVault: 'В этом Google-аккаунте уже есть другое хранилище Sanduq. Ничего не изменено ни на устройстве, ни в Drive.',
   remoteCorrupted: 'Файл хранилища в Drive повреждён. Он не перезаписан; восстановите его из ревизии Drive.',
   updateRequired: 'Файл в Drive записан более новой версией Sanduq. Обновите приложение; запись в Drive отключена.',
   error: 'Не удалось выполнить синхронизацию. Данные на устройстве целы.',

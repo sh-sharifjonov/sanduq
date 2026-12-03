@@ -95,10 +95,26 @@ describe('настройка таймаута', () => {
     const a = createSettingsStore(fs);
     await a.getState().load();
     expect(a.getState().autolockSeconds).toBe(30);
+    expect(a.getState().themeMode).toBe('system');
     await a.getState().setAutolockSeconds(0);
-    expect(fs.files.get('mem://' + SETTINGS_FILE_NAME)).toBe('{"autolockSeconds":0}');
+    expect(JSON.parse(fs.files.get('mem://' + SETTINGS_FILE_NAME)!)).toEqual({ autolockSeconds: 0, themeMode: 'system' });
     const b = createSettingsStore(fs);
     await b.getState().load();
     expect(b.getState().autolockSeconds).toBe(0);
+    expect(b.getState().themeMode).toBe('system');
+  });
+
+  test('тема: светлая/тёмная/системная, мусор — системная', async () => {
+    expect(parseSettings('{"themeMode":"dark"}').themeMode).toBe('dark');
+    expect(parseSettings('{"themeMode":"purple"}').themeMode).toBe('system');
+    expect(parseSettings('не json').themeMode).toBe('system');
+    const fs = memFs();
+    const a = createSettingsStore(fs);
+    await a.getState().load();
+    await a.getState().setThemeMode('dark');
+    expect(JSON.parse(fs.files.get('mem://' + SETTINGS_FILE_NAME)!)).toEqual({ autolockSeconds: 30, themeMode: 'dark' });
+    const b = createSettingsStore(fs);
+    await b.getState().load();
+    expect(b.getState().themeMode).toBe('dark');
   });
 });

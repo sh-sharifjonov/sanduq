@@ -72,14 +72,15 @@ export function Field(props: TextInputProps & { label: string }) {
 }
 
 /** Поле мастер-пароля: ключ слева, «глаз» справа; по умолчанию скрыто. Основное действие экрана разблокировки. */
-export function MasterPasswordField(props: TextInputProps & { label: string }) {
+export function MasterPasswordField(props: TextInputProps & { label: string; inputRef?: React.Ref<{ focus: () => void }> }) {
   const t = useTheme();
-  const { label, style, secureTextEntry: _ignored, ...rest } = props;
+  const { label, style, secureTextEntry: _ignored, inputRef, ...rest } = props;
   const [shown, setShown] = useState(false);
   return (
     <View style={[s.masterWrap, { backgroundColor: t.panel, borderColor: t.borderStrong }]}>
       <Icon name="key" color={t.muted} />
       <TextInput
+        ref={inputRef as never}
         accessibilityLabel={label}
         placeholder={label} placeholderTextColor={t.muted} selectionColor={t.accentText}
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}

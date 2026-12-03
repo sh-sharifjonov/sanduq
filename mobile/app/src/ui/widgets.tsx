@@ -4,7 +4,7 @@ import { fontFamily, radius, useTheme } from './theme';
 import { Button, MasterPasswordField, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 
-/** Чип (тег-фильтр, набор символов, выбранный тег): pill; активный — accent, иначе panel с рамкой. */
+/** Чип (тег-фильтр, набор символов, выбранный тег): pill; активный — accentSoft/accentText (UI.md §1), иначе panel с рамкой. */
 export function Chip({ label, active, onPress, onLongPress, accessibilityLabel }:
   { label: string; active?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string }) {
   const t = useTheme();
@@ -12,8 +12,8 @@ export function Chip({ label, active, onPress, onLongPress, accessibilityLabel }
     <Pressable
       accessibilityRole="button" accessibilityState={{ selected: !!active }} accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress} onLongPress={onLongPress}
-      style={[w.chip, active ? { backgroundColor: t.accent, borderColor: t.accent } : { backgroundColor: t.panel, borderColor: t.border }]}>
-      <Txt weight={active ? 'semibold' : 'regular'} size={13} style={{ color: active ? t.onAccent : t.text }}>{label}</Txt>
+      style={[w.chip, active ? { backgroundColor: t.accentSoft, borderColor: t.accentSoft } : { backgroundColor: t.panel, borderColor: t.border }]}>
+      <Txt weight={active ? 'semibold' : 'regular'} size={13} style={{ color: active ? t.accentText : t.text }}>{label}</Txt>
     </Pressable>
   );
 }

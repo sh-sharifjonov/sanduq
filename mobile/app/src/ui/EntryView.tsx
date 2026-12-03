@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
+import { useFavorites } from '../store/favoritesStore';
 import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { modifiedLabel, webUrl } from '../services/entryDetail';
@@ -19,11 +20,13 @@ export function EntryView({ id }: { id: string }) {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
   useVaultStore((s) => s.rev);
+  const favoriteIds = useFavorites((s) => s.ids);
   const [shown, setShown] = useState(false);
   const [toast, showToast] = useToast();
   const entry = vault?.find(id);
   useEffect(() => { if (vault && !entry) router.back(); }, [vault, entry]);   // запись удалена (в т.ч. из редактора)
   if (!vault || !entry) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
+  const isFavorite = favoriteIds.includes(entry.id);
 
   const copy = (text: string, msg: string) => { void secretClipboard.copy(text); showToast(msg); };
   const site = webUrl(entry.url);
@@ -50,9 +53,13 @@ export function EntryView({ id }: { id: string }) {
         </View>
         <Button compact secondary title="Изменить"
           onPress={() => router.push({ pathname: '/vault/entry/edit', params: { id: entry.id } })} />
+        <IconButton icon="star" soft={isFavorite}
+          label={isFavorite ? 'Убрать из избранного' : 'В избранное'}
+          onPress={() => { void useFavorites.getState().toggle(entry.id); }} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 40 }}>
-        <Button title="Копировать пароль" icon="key" onPress={() => copy(entry.password, COPIED_TEXT)} />
+        <Button title="Копировать пароль" icon="key" disabled={!entry.password}
+          onPress={() => copy(entry.password, COPIED_TEXT)} />
         <View style={s.row}>
           <View style={{ flex: 1 }}>
             <Button title="Копировать логин" secondary icon="copy" disabled={!entry.username}
@@ -65,16 +72,18 @@ export function EntryView({ id }: { id: string }) {
         {field('Логин', entry.username, () => copy(entry.username, copiedText('Логин')))}
         <Card style={s.card}>
           <Pressable accessibilityRole="button" accessibilityLabel="Копировать поле «Пароль»"
-            onPress={() => copy(entry.password, COPIED_TEXT)} style={{ flex: 1, paddingVertical: 2 }}>
+            disabled={!entry.password} onPress={() => copy(entry.password, COPIED_TEXT)} style={{ flex: 1, paddingVertical: 2 }}>
             <Txt size={12} tone="muted">Пароль</Txt>
             <Text testID="password-value" style={[s.password, { color: t.text }]}>
-              {shown ? entry.password : HIDDEN_PASSWORD}
+              {entry.password ? (shown ? entry.password : HIDDEN_PASSWORD) : '—'}
             </Text>
           </Pressable>
-          <IconButton icon={shown ? 'eyeOff' : 'eye'} soft={false} label={shown ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setShown((v) => !v)} />
+          {entry.password ? (
+            <IconButton icon={shown ? 'eyeOff' : 'eye'} soft={false} label={shown ? 'Скрыть пароль' : 'Показать пароль'} onPress={() => setShown((v) => !v)} />
+          ) : null}
         </Card>
         {entry.password ? <StrengthMeter password={entry.password} /> : null}
-        {field('Адрес', entry.url, () => copy(entry.url.trim(), copiedText('Адрес')))}
+        {field('Сайт', entry.url, () => copy(entry.url.trim(), copiedText('Сайт')))}
         {entry.tags.length > 0 ? (
           <View style={s.tags}>{entry.tags.map((x) => <Chip key={x} label={`#${x}`} />)}</View>
         ) : null}

@@ -5,7 +5,7 @@ import { useVaultStore } from '../store/vaultStore';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Screen, SectionLabel, Title, Txt } from './components';
 import { Chip, IconButton } from './widgets';
-import { AUTOLOCK_OPTIONS_SECONDS, useSettings } from '../store/settingsStore';
+import { AUTOLOCK_OPTIONS_SECONDS, THEME_MODES, useSettings, type ThemeMode } from '../store/settingsStore';
 import { biometric } from '../services/biometricRuntime';
 import { getSodium } from '../services/sodium';
 import { sensitiveClipboardAvailable } from '../services/clipboard';
@@ -14,8 +14,9 @@ import { buildSupportLines } from '../services/supportInfo';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
 
-// Настройки: Google Drive, безопасность (автоблокировка, биометрия, «что поддерживается»).
+// Настройки: Google Drive, внешний вид (тема), безопасность (автоблокировка, биометрия, «что поддерживается»).
 const autolockLabel = (s: number) => (s === 0 ? 'Сразу' : s < 60 ? `${s} с` : `${s / 60} мин`);
+const themeLabel = (m: ThemeMode) => (m === 'system' ? 'Системная' : m === 'light' ? 'Светлая' : 'Тёмная');
 /** Включение биометрии — только в сессии, открытой мастер-паролем (SECURITY.md §4, срок 7 дней). */
 export const BIO_NEEDS_PASSWORD_TEXT = 'Чтобы включить быструю разблокировку, заблокируйте и войдите мастер-паролем.';
 
@@ -25,6 +26,8 @@ export function SettingsView() {
   const [message, setMessage] = useState<string | null>(null);
   const autolockSeconds = useSettings((s) => s.autolockSeconds);
   const setAutolockSeconds = useSettings((s) => s.setAutolockSeconds);
+  const themeMode = useSettings((s) => s.themeMode);
+  const setThemeMode = useSettings((s) => s.setThemeMode);
   const exportVaultKey = useVaultStore((s) => s.exportVaultKey);
   const passwordEnteredAt = useVaultStore((s) => s.passwordEnteredAt);
   const [bio, setBio] = useState<{ available: boolean; enabled: boolean }>({ available: false, enabled: false });
@@ -69,6 +72,17 @@ export function SettingsView() {
           ) : (
             <Button title="Войти в Google" secondary onPress={() => { void signInWithMessage().then(setMessage); }} />
           )}
+        </View>
+      </Card>
+      <SectionLabel>Внешний вид</SectionLabel>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Txt weight="semibold">Тема</Txt>
+        <Txt tone="muted" size={13}>Светлая, тёмная или как в системе. Переключение мгновенное.</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {THEME_MODES.map((m) => (
+            <Chip key={m} label={themeLabel(m)} active={themeMode === m} onPress={() => { void setThemeMode(m); }}
+              accessibilityLabel={`Тема: ${themeLabel(m)}`} />
+          ))}
         </View>
       </Card>
       <SectionLabel>Безопасность</SectionLabel>

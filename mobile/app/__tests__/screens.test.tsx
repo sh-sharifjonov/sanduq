@@ -5,6 +5,8 @@ import { Vault, type KdfParams } from '../../core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { useUiStore } from '../src/store/uiStore';
 import { useRecents } from '../src/store/recentsStore';
+import { useFavorites } from '../src/store/favoritesStore';
+import { useSettings } from '../src/store/settingsStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
@@ -34,6 +36,8 @@ let ids: { work: string; dev: string; gh: string; bank: string };
 beforeEach(async () => {
   jest.clearAllMocks();
   useRecents.setState({ ids: [], loaded: true });
+  useFavorites.setState({ ids: [], loaded: true });
+  useSettings.setState({ themeMode: 'system', loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
   defaultDeps.files = new LocalVaultStore(new MemFs());
@@ -111,11 +115,25 @@ describe('главная', () => {
     expect(screen.getByLabelText('Недавняя запись GitHub')).toBeTruthy();
   });
 
-  test('долгое нажатие на запись: «Изменить / Переместить / Удалить»', () => {
+  test('долгое нажатие на запись: «Изменить / В избранное / Переместить / Удалить»', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<HomeScreen />);
     fireEvent(screen.getByLabelText('Банк'), 'longPress');
-    expect(alert.mock.calls[0][2]!.map((b) => b.text)).toEqual(expect.arrayContaining(['Изменить', 'Переместить', 'Удалить']));
+    expect(alert.mock.calls[0][2]!.map((b) => b.text)).toEqual(expect.arrayContaining(['Изменить', 'В избранное', 'Переместить', 'Удалить']));
+    alert.mockRestore();
+  });
+
+  test('избранное: долгое нажатие добавляет, чип ★ фильтрует список', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<HomeScreen />);
+    fireEvent(screen.getByLabelText('Банк'), 'longPress');
+    await act(async () => { alert.mock.calls[0][2]!.find((b) => b.text === 'В избранное')!.onPress!(); });
+    expect(useFavorites.getState().ids).toEqual([ids.bank]);
+    fireEvent.press(screen.getByLabelText('Избранное'));
+    expect(screen.getByText('Банк')).toBeTruthy();
+    expect(screen.queryByText('GitHub')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Избранное'));
+    expect(screen.getByText('GitHub')).toBeTruthy();
     alert.mockRestore();
   });
 
@@ -303,5 +321,13 @@ describe('настройки', () => {
     expect(useVaultStore.getState().vault).toBeNull();
     expect(vault.isLocked).toBe(true);
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+
+  test('тема: чипы Системная/Светлая/Тёмная, выбор сохраняется', async () => {
+    render(<SettingsView />);
+    expect(screen.getByLabelText('Тема: Системная').props.accessibilityState.selected).toBe(true);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Тема: Тёмная')); });
+    expect(useSettings.getState().themeMode).toBe('dark');
+    expect(screen.getByLabelText('Тема: Тёмная').props.accessibilityState.selected).toBe(true);
   });
 });
