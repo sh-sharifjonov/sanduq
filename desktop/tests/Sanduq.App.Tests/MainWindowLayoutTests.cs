@@ -423,7 +423,9 @@ public sealed class MainWindowLayoutHeadlessTests
         {
             var h = headers[i].TranslatePoint(default, view)!.Value.X;
             var c = cells[i].TranslatePoint(default, view)!.Value.X;
-            Assert.InRange(c - h, -3, 3);   // рамка заголовка (2 px) — допустимо; накопленного сдвига быть не должно
+            // Первая колонка: текст смещён вправо на плитку-букву (20 + отступы ≈ 26 px), остальные — строго под заголовком.
+            var expected = i == 0 ? 26 : 0;
+            Assert.InRange(c - h - expected, -3, 3);
         }
         window.Close();
     }

@@ -39,6 +39,12 @@ public sealed class KeyboardShortcuts(CommandModifierKey modifier)
     /// <summary><c>Del</c> — удалить выбранную запись (с подтверждением).</summary>
     public bool IsDeleteEntry(Key key, KeyModifiers modifiers) => key == Key.Delete && modifiers == KeyModifiers.None;
 
+    /// <summary><c>Enter</c> — открыть запись (диалог правки), когда фокус в таблице.</summary>
+    public bool IsOpenEntry(Key key, KeyModifiers modifiers) => key is Key.Enter or Key.Return && modifiers == KeyModifiers.None;
+
+    /// <summary><c>F2</c> — переименовать выбранную папку (глобально, не только в дереве).</summary>
+    public bool IsRename(Key key, KeyModifiers modifiers) => key == Key.F2 && modifiers == KeyModifiers.None;
+
     /// <summary><c>Ctrl+G</c> / <c>Cmd+G</c> — генератор.</summary>
     public bool IsGenerator(Key key, KeyModifiers modifiers) => key == Key.G && modifiers == CommandModifiers;
 }

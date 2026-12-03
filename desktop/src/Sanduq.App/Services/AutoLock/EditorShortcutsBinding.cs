@@ -31,6 +31,10 @@ public static class EditorShortcutsBinding
             if (shortcuts.IsCopyLogin(e.Key, e.KeyModifiers)) Run(vault.CopyUsernameCommand, e);
             else if (shortcuts.IsCopyPassword(e.Key, e.KeyModifiers)) Run(vault.CopyPasswordCommand, e);
             else if (shortcuts.IsOpenUrl(e.Key, e.KeyModifiers)) Run(vault.OpenUrlCommand, e);
+            // Del / Enter / F2 — без модификаторов, из таблицы или дерева (не из TextBox: там Del стирает текст).
+            else if (shortcuts.IsDeleteEntry(e.Key, e.KeyModifiers)) Run(vault.RequestDeleteEntryCommand, e);
+            else if (shortcuts.IsOpenEntry(e.Key, e.KeyModifiers)) Run(vault.EditEntryCommand, e);
+            else if (shortcuts.IsRename(e.Key, e.KeyModifiers)) Run(vault.BeginRenameCommand, e);
         }, RoutingStrategies.Tunnel);
     }
 

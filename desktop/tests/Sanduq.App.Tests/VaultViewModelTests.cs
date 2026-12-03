@@ -472,6 +472,58 @@ public sealed class VaultViewModelDetailsTests
     }
 
     [Fact]
+    public async Task Copy_MultiSelection_CopiesPrimaryEntry()
+    {
+        using var s = new MainScreen();
+        s.SelectEntry(s.GitHub);
+        // Мультивыбор: Details не создаётся, но копирование работает по SelectedEntry.
+        s.Vm.UpdateSelection(
+        [
+            s.Vm.Entries.Single(e => e.Id == s.GitHub),
+            s.Vm.Entries.Single(e => e.Id == s.Bank),
+        ]);
+        Assert.True(s.Vm.HasMultiSelection);
+        Assert.Null(s.Vm.Details);
+
+        await s.Vm.CopyPasswordCommand.ExecuteAsync(null);
+
+        Assert.Equal(MainScreen.SecretPassword, Assert.Single(s.Clipboard.Calls).Text);
+    }
+
+    [Fact]
+    public void CanExecute_EntryCommands_RequireSelection()
+    {
+        using var s = new MainScreen();
+
+        Assert.False(s.Vm.EditEntryCommand.CanExecute(null));
+        Assert.False(s.Vm.RequestDeleteEntryCommand.CanExecute(null));
+        Assert.False(s.Vm.CopyPasswordCommand.CanExecute(null));
+        Assert.False(s.Vm.CopyUsernameCommand.CanExecute(null));
+        Assert.False(s.Vm.OpenUrlCommand.CanExecute(null));
+        Assert.False(s.Vm.RequestMoveEntryCommand.CanExecute(null));
+
+        s.SelectEntry(s.GitHub);
+        Assert.True(s.Vm.EditEntryCommand.CanExecute(null));
+        Assert.True(s.Vm.RequestDeleteEntryCommand.CanExecute(null));
+        Assert.True(s.Vm.CopyPasswordCommand.CanExecute(null));
+        Assert.True(s.Vm.CopyUsernameCommand.CanExecute(null));
+        Assert.True(s.Vm.OpenUrlCommand.CanExecute(null));
+        Assert.True(s.Vm.RequestMoveEntryCommand.CanExecute(null));
+
+        s.SelectEntry(s.Staging);   // без пароля и URL
+        Assert.False(s.Vm.CopyPasswordCommand.CanExecute(null));
+        Assert.False(s.Vm.OpenUrlCommand.CanExecute(null));
+        Assert.True(s.Vm.CopyUsernameCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void ExitCommand_Exists_ForMenu()
+    {
+        using var s = new MainScreen();
+        Assert.True(s.Vm.ExitCommand is not null);
+    }
+
+    [Fact]
     public void Lock_ClearsScreen_AndReturnsToUnlock()
     {
         using var s = new MainScreen();

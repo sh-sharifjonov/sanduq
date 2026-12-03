@@ -91,6 +91,9 @@ public sealed partial class VaultViewModel : ViewModelBase
     private string _searchQuery = "";
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EditEntryCommand), nameof(RequestDeleteEntryCommand),
+        nameof(RequestMoveEntryCommand), nameof(CopyPasswordCommand), nameof(CopyUsernameCommand),
+        nameof(CopyUrlCommand), nameof(OpenUrlCommand))]
     private EntryItemViewModel? _selectedEntry;
 
     [ObservableProperty]
@@ -426,6 +429,15 @@ public sealed partial class VaultViewModel : ViewModelBase
     [RelayCommand]
     private void Lock() => _locker.Lock();
 
+    /// <summary>«Выход» в меню «Хранилище»: закрыть приложение (Exit очистит буфер).</summary>
+    [RelayCommand]
+    private void Exit()
+    {
+        if (Avalonia.Application.Current?.ApplicationLifetime
+            is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Shutdown();
+    }
+
     /// <summary>⚙ Настройки: отдельное немодальное окно, хранилище за ним остаётся доступным.</summary>
     [RelayCommand]
     private void OpenSettings()
@@ -437,22 +449,32 @@ public sealed partial class VaultViewModel : ViewModelBase
     // ---------------- копирование ----------------
 
     // Безопасный буфер (маркер «секрет», очистка по таймауту из Настроек) + toast с обратным отсчётом;
-    // ошибка буфера — toast без отсчёта.
+    // ошибка буфера — toast без отсчёта. При множественном выборе — первая (фокусная) запись:
+    // Details при мультивыборе не создаётся, но копировать логин/пароль всё равно можно.
 
-    [RelayCommand]
-    private Task CopyPasswordAsync() => CopyAsync(Details?.Password, CopiedItem.Password);
+    private VaultEntry? SelectedVaultEntry =>
+        _session.Current is { IsLocked: false } && SelectedEntry is { } item ? Data.Find(item.Id) : null;
 
-    [RelayCommand]
-    private Task CopyUsernameAsync() => CopyAsync(Details?.Username, CopiedItem.Login);
+    private bool CanCopyPassword() => SelectedVaultEntry is { Password.Length: > 0 };
+    private bool CanCopyUsername() => SelectedVaultEntry is { Username.Length: > 0 };
+    private bool CanCopyUrl() => SelectedVaultEntry is { Url.Length: > 0 };
+    private bool CanOpenUrl() => SelectedVaultEntry is { Url.Length: > 0 };
+    private bool CanActOnEntry() => SelectedEntry is not null && _session.Current is { IsLocked: false };
 
-    [RelayCommand]
-    private Task CopyUrlAsync() => CopyAsync(Details?.Url, CopiedItem.Value);
+    [RelayCommand(CanExecute = nameof(CanCopyPassword))]
+    private Task CopyPasswordAsync() => CopyAsync(SelectedVaultEntry?.Password, CopiedItem.Password);
+
+    [RelayCommand(CanExecute = nameof(CanCopyUsername))]
+    private Task CopyUsernameAsync() => CopyAsync(SelectedVaultEntry?.Username, CopiedItem.Login);
+
+    [RelayCommand(CanExecute = nameof(CanCopyUrl))]
+    private Task CopyUrlAsync() => CopyAsync(SelectedVaultEntry?.Url, CopiedItem.Value);
 
     /// <summary>↗ / Ctrl+U: открыть URL выбранной записи в браузере (только http/https).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenUrl))]
     private async Task OpenUrlAsync()
     {
-        var url = Details?.Url;
+        var url = SelectedVaultEntry?.Url;
         if (string.IsNullOrWhiteSpace(url)) return;
         if (!await _urls.OpenAsync(url)) ErrorMessage = Strings.ErrorOpenUrlFailed;
     }
@@ -601,7 +623,7 @@ public sealed partial class VaultViewModel : ViewModelBase
     }
 
     /// <summary>«Переместить в…» для записи (по умолчанию — выбранной).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanActOnEntry))]
     private void RequestMoveEntry(EntryItemViewModel? entry)
     {
         entry ??= SelectedEntry;

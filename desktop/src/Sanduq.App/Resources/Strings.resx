@@ -209,4 +209,5 @@
   <data name="MoveEntriesTitle" xml:space="preserve"><value>Переместить {0} в…</value></data>
   <data name="GeneratorTooltipShortcut" xml:space="preserve"><value>Генератор паролей (Ctrl+G)</value></data>
   <data name="MenuCopyUrl" xml:space="preserve"><value>Копировать URL</value></data>
+  <data name="MenuExit" xml:space="preserve"><value>Выход</value></data>
 </root>

@@ -125,4 +125,74 @@ public sealed class VaultViewHeadlessTests
         Assert.True(Named<TextBox>(view, "SearchBox").IsFocused);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void DeleteKey_OnEntryList_OpensDeleteConfirmation()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        s.SelectEntry(s.GitHub);
+        Dispatcher.UIThread.RunJobs();
+        var list = Named<ListBox>(view, "EntryList");
+        list.Focus();
+        Assert.False(Named<Border>(view, "DeleteEntryDialog").IsVisible);
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Named<Border>(view, "DeleteEntryDialog").IsVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void EnterKey_OnEntryList_OpensEditor()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        s.SelectEntry(s.GitHub);
+        Dispatcher.UIThread.RunJobs();
+        Named<ListBox>(view, "EntryList").Focus();
+
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.NotNull(s.Vm.Editor);
+        Assert.Equal("GitHub", s.Vm.Editor!.Title);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TypeToSearch_FromEntryList_FillsSearchBox()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        s.SelectEntry(s.GitHub);
+        Dispatcher.UIThread.RunJobs();
+        var list = Named<ListBox>(view, "EntryList");
+        var item = list.GetVisualDescendants().OfType<ListBoxItem>().First();
+        item.Focus();
+        Dispatcher.UIThread.RunJobs();
+        var search = Named<TextBox>(view, "SearchBox");
+
+        window.KeyTextInput("g");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(search.IsFocused);
+        Assert.Equal("g", search.Text);
+        Assert.True(s.Vm.IsSearching);
+        Assert.Equal(["GitHub", "Staging", "Wiki"], s.Vm.Entries.Select(e => e.Title));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void VaultMenu_HasExitItem()
+    {
+        using var s = new MainScreen();
+        var (window, view) = Show(s);
+        var vaultMenu = Named<Menu>(view, "MainMenu").Items.OfType<MenuItem>()
+            .First(i => (i.Header as string) == "Хранилище");
+        Assert.Contains(vaultMenu.Items.OfType<MenuItem>(), i => (i.Header as string) == "Выход");
+        Assert.Same(s.Vm.ExitCommand, vaultMenu.Items.OfType<MenuItem>().First(i => (i.Header as string) == "Выход").Command);
+        window.Close();
+    }
 }

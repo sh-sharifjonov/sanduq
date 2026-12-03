@@ -306,6 +306,29 @@ public sealed class EditorShortcutsTests
         Assert.Equal(expected, shortcuts.IsNewEntry(Key.N, pressed));
         Assert.False(shortcuts.IsNewEntry(Key.M, pressed));
     }
+
+    [Fact]
+    public void DeleteEnterRename_NoModifiers()
+    {
+        var shortcuts = new KeyboardShortcuts(CommandModifierKey.Control);
+        Assert.True(shortcuts.IsDeleteEntry(Key.Delete, KeyModifiers.None));
+        Assert.False(shortcuts.IsDeleteEntry(Key.Delete, KeyModifiers.Control));
+        Assert.True(shortcuts.IsOpenEntry(Key.Enter, KeyModifiers.None));
+        Assert.True(shortcuts.IsOpenEntry(Key.Return, KeyModifiers.None));
+        Assert.False(shortcuts.IsOpenEntry(Key.Enter, KeyModifiers.Control));
+        Assert.True(shortcuts.IsRename(Key.F2, KeyModifiers.None));
+        Assert.False(shortcuts.IsRename(Key.F2, KeyModifiers.Control));
+    }
+
+    [Theory]
+    [InlineData(CommandModifierKey.Control, KeyModifiers.Control, true)]
+    [InlineData(CommandModifierKey.Meta, KeyModifiers.Meta, true)]
+    [InlineData(CommandModifierKey.Control, KeyModifiers.Meta, false)]
+    public void Generator_UsesPlatformModifier(CommandModifierKey platform, KeyModifiers pressed, bool expected)
+    {
+        var shortcuts = new KeyboardShortcuts(platform);
+        Assert.Equal(expected, shortcuts.IsGenerator(Key.G, pressed));
+    }
 }
 
 public sealed class EntryEditorHeadlessTests

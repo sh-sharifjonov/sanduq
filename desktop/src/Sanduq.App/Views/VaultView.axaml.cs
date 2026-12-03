@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Sanduq.App.Resources;
 using Sanduq.App.Services;
 using Sanduq.App.ViewModels;
+using ICommand = System.Windows.Input.ICommand;
 
 namespace Sanduq.App.Views;
 
@@ -47,6 +48,7 @@ public partial class VaultView : UserControl
 
         EntryList.SelectionChanged += OnEntrySelectionChanged;
         EntryList.AddHandler(DoubleTappedEvent, OnEntryDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(InputElement.TextInputEvent, OnWindowTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
         foreach (var grip in FindGrips()) WireGrip(grip);
         DetailsSplitter.AddHandler(PointerReleasedEvent, (_, _) => RememberDetailsHeight(), RoutingStrategies.Bubble, handledEventsToo: true);
     }
@@ -130,7 +132,10 @@ public partial class VaultView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         if (ViewModel is { ShowInWindowMenu: false } vm && TopLevel.GetTopLevel(this) is { } top)
-            NativeMenu.SetMenu(top, BuildNativeMenu(vm));
+        {
+            var command = top.PlatformSettings?.HotkeyConfiguration.CommandModifiers ?? KeyModifiers.Control;
+            NativeMenu.SetMenu(top, BuildNativeMenu(vm, command));
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -139,7 +144,7 @@ public partial class VaultView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    internal static NativeMenu BuildNativeMenu(VaultViewModel vm)
+    internal static NativeMenu BuildNativeMenu(VaultViewModel vm, KeyModifiers commandModifiers = KeyModifiers.Control)
     {
         var menu = new NativeMenu();
         menu.Items.Add(Group(Strings.MenuVault,
@@ -148,7 +153,9 @@ public partial class VaultView : UserControl
             Item(Strings.MenuChangePassword, vm.OpenSettingsCommand),
             Item(Strings.MenuExport, vm.OpenSettingsCommand),
             Separator(),
-            Item(Strings.LockButton, vm.LockCommand)));
+            Item(Strings.LockButton, vm.LockCommand),
+            Separator(),
+            Item(Strings.MenuExit, vm.ExitCommand)));
         menu.Items.Add(Group(Strings.MenuEdit,
             Item(Strings.MenuCopyLogin, vm.CopyUsernameCommand),
             Item(Strings.MenuCopyPassword, vm.CopyPasswordCommand),
@@ -173,7 +180,7 @@ public partial class VaultView : UserControl
                 ColumnItem(Strings.ColumnUpdated, vm.UpdatedColumn)),
             DetailsPanelItem(vm)));
         menu.Items.Add(Group(Strings.MenuService,
-            new NativeMenuItem(Strings.MenuGenerator) { Command = vm.OpenGeneratorCommand, Gesture = new KeyGesture(Key.G, KeyModifiers.Control) },
+            new NativeMenuItem(Strings.MenuGenerator) { Command = vm.OpenGeneratorCommand, Gesture = new KeyGesture(Key.G, commandModifiers) },
             Item(Strings.MenuSettings, vm.OpenSettingsCommand)));
         menu.Items.Add(Group(Strings.MenuHelp, Item(Strings.MenuAbout, vm.ShowAboutCommand)));
         return menu;
@@ -227,7 +234,10 @@ public partial class VaultView : UserControl
 
     private static NativeMenuItemSeparator Separator() => new();
 
-    /// <summary>Ctrl/Cmd+F — до дочерних элементов (туннель), чтобы список или дерево не перехватили.</summary>
+    /// <summary>
+    /// Ctrl/Cmd+F — поиск; Del/Enter/F2 — действия таблицы и дерева; печатный символ при фокусе в
+    /// таблице — type-to-search (UI.md §2). Туннель — раньше дочерних элементов.
+    /// </summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         var command = TopLevel.GetTopLevel(this)?.PlatformSettings?.HotkeyConfiguration.CommandModifiers
@@ -237,7 +247,55 @@ public partial class VaultView : UserControl
             SearchBox.Focus();
             SearchBox.SelectAll();
             e.Handled = true;
+            return;
         }
+
+        if (ViewModel is not { } vm || e.Handled) return;
+        // Del/Enter/F2 и type-to-search — только когда фокус не в поле ввода (там Del стирает текст).
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox) return;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        var inList = focused is Control c && IsDescendantOf(c, EntryList);
+        if (!inList && focused is not ListBox) return;
+
+        if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Delete)
+        {
+            Run(vm.RequestDeleteEntryCommand, e);
+        }
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Enter or Key.Return)
+        {
+            Run(vm.EditEntryCommand, e);
+        }
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.F2)
+        {
+            Run(vm.BeginRenameCommand, e);
+        }
+    }
+
+    /// <summary>Печатный символ при фокусе в таблице — уводим в поиск (UI.md: «ввод текста в таблице»).</summary>
+    private void OnWindowTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (e.Handled || ViewModel is null || string.IsNullOrEmpty(e.Text)) return;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (focused is TextBox) return;
+        if (focused is not Control c || !IsDescendantOf(c, EntryList)) return;
+
+        SearchBox.Focus();
+        SearchBox.Text = (SearchBox.Text ?? "") + e.Text;
+        SearchBox.CaretIndex = SearchBox.Text.Length;
+        e.Handled = true;
+    }
+
+    private static bool IsDescendantOf(Control child, Control ancestor)
+    {
+        for (var v = child; v is not null; v = v.Parent as Control)
+            if (ReferenceEquals(v, ancestor)) return true;
+        return false;
+    }
+
+    private static void Run(ICommand command, KeyEventArgs e)
+    {
+        e.Handled = true;
+        if (command.CanExecute(null)) command.Execute(null);
     }
 
     private static T? ContextOf<T>(object? source) where T : class

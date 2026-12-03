@@ -58,7 +58,7 @@ public sealed partial class VaultViewModel
     }
 
     /// <summary>Кнопка ✎ в деталях и Ctrl/Cmd+E: правка выбранной записи.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanActOnEntry))]
     private void EditEntry()
     {
         if (_session.Current is not { IsLocked: false } || SelectedEntry is null) return;
@@ -153,8 +153,8 @@ public sealed partial class VaultViewModel
 
     // ---------------- удаление ----------------
 
-    /// <summary>🗑 в деталях: сначала подтверждение.</summary>
-    [RelayCommand]
+    /// <summary>🗑 в деталях / Del: сначала подтверждение (при множественном выборе — все выбранные).</summary>
+    [RelayCommand(CanExecute = nameof(CanActOnEntry))]
     private void RequestDeleteEntry()
     {
         if (_session.Current is not { IsLocked: false } || SelectedEntry is not { } item) return;

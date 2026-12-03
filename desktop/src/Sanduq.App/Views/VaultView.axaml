@@ -149,6 +149,8 @@
             <MenuItem Header="{x:Static res:Strings.MenuExport}" Command="{Binding OpenSettingsCommand}" />
             <Separator />
             <MenuItem Header="{x:Static res:Strings.LockButton}" Command="{Binding LockCommand}" />
+            <Separator />
+            <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" />
           </MenuItem>
           <MenuItem Header="{x:Static res:Strings.MenuEdit}">
             <MenuItem Header="{x:Static res:Strings.MenuCopyLogin}" Command="{Binding CopyUsernameCommand}" />
@@ -405,8 +407,15 @@
                                   Command="{Binding Owner.RequestDeleteEntryCommand}" />
                       </ContextMenu>
                     </StackPanel.ContextMenu>
-                    <TextBlock Classes="cell" Width="{Binding Owner.TitleColumn.Width}" Text="{Binding Title}"
-                               FontWeight="SemiBold" ToolTip.Tip="{Binding FolderPath}" />
+                    <!-- Иконка-плитка с первой буквой (UI.md §1) внутри колонки «Название». -->
+                    <Grid Width="{Binding Owner.TitleColumn.Width}">
+                      <Border Classes="avatar" Width="20" Height="20" Margin="6,0,0,0" VerticalAlignment="Center"
+                              CornerRadius="5" Background="{DynamicResource AccentSoftBrush}">
+                        <TextBlock Text="{Binding Initial}" FontSize="11" />
+                      </Border>
+                      <TextBlock Classes="cell" Margin="30,0,0,0" Text="{Binding Title}"
+                                 FontWeight="SemiBold" ToolTip.Tip="{Binding FolderPath}" />
+                    </Grid>
                     <TextBlock Classes="cell" Width="{Binding Owner.UsernameColumn.Width}" Text="{Binding Username}"
                                IsVisible="{Binding Owner.UsernameColumn.IsVisible}" />
                     <TextBlock Classes="cell" Width="{Binding Owner.PasswordColumn.Width}" Text="{Binding PasswordMask}"
