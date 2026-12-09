@@ -5,6 +5,10 @@
 **Android, iOS** — Mobile на React Native (Expo). См. `docs/adr/0005-platforms.md`. Без backend: зашифрованный
 файл хранится в Google Drive пользователя (`appDataFolder`), синхронизация — клиентская.
 
+**Переход (ADR 0007, 2026-12-09):** всё на TypeScript, первым — веб-хранилище `web/`, общие пакеты `packages/core`
+и `packages/sync`. C#-desktop работает, пока TS-desktop его не догонит (этап L1), — до тех пор правила про
+«обе реализации» ниже действуют. Порядок этапов — `docs/ROADMAP.md`.
+
 ## Перед началом работы
 1. Прочитай `docs/ROADMAP.md` — бери **первую незакрытую** задачу текущего milestone.
 2. Для задачи прочитай релевантные документы:
@@ -75,6 +79,9 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 - TS: strict, без `any` в публичных API, ядро (`mobile/core`) не импортирует React/Expo.
 - Каждое поведение — с тестом. Для Sync — тесты на `FakeRemoteStorage` без сети.
 - Сообщения коммитов: Conventional Commits (`feat(sync): …`, `fix(core): …`, `docs: …`).
+- **`main` — только через PR.** Работа в ветке (`feat/…`, `fix/…`, `docs/…`) → push → `gh pr create`. Ревью и мерж делает
+  только владелец: агент никогда не пушит в `main` и не выполняет `gh pr merge`. Автор коммитов — GitHub-noreply email
+  (репозиторий публичный).
 
 ## Чего не делать без вопроса пользователю
 - Менять архитектурные решения из `docs/adr/` (UI-фреймворк, библиотеки, scope, формат).

@@ -1,6 +1,9 @@
 # Roadmap
 
-Платформы: **Windows, macOS, Linux** (Desktop, Avalonia) и **Android, iOS** (Mobile, Expo) — `adr/0005-platforms.md`.
+Цель: бесплатная альтернатива Bitwarden, хранилище — Google Drive пользователя, без backend.
+**С 2026-12-09 — TypeScript везде, первым веб-хранилище** (`adr/0007-typescript-everywhere-web-first.md`).
+Порядок: T0 → W1 (веб) → D1 (Windows) → A1 (Android) → L1 (Linux, macOS) → F2 (формат v2) → I1 (iOS) → R1 (v1.0).
+M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работают); их незакрытые пункты перенесены в новые этапы.
 
 Работаем по порядку. Задача закрыта, когда: код + тесты + CI зелёный (на всех ОС матрицы) + документы актуальны.
 Отмечай `[x]` в этом файле в том же коммите.
@@ -34,8 +37,7 @@
 - [x] `SyncEngine` строго по `SYNC.md` + все 9 обязательных тестов на `FakeRemoteStorage`
 - [x] `GoogleDriveRemote` (Drive v3, appDataFolder) + обработка ошибок из `SYNC.md`
 - [x] `SecretStoreDataStore : IDataStore` для токена Google поверх `ISecretStore`
-- [ ] Консольная утилита `tools/Sanduq.Cli` (`login`, `init`, `list`, `add`, `sync`) — ручная проверка с реальным Drive на Windows, macOS и Linux
-  - код и автотесты готовы; осталась ручная проверка по `desktop/tools/Sanduq.Cli/README.md`
+- [x] Консольная утилита `tools/Sanduq.Cli` — код и автотесты; ручная проверка **отменена** (ADR 0007: C# уходит)
 
 ## M3 — Desktop: UI (`Sanduq.App`, Avalonia)
 - [x] Каркас Avalonia 11 + CommunityToolkit.Mvvm + DI (`Microsoft.Extensions.Hosting`)
@@ -52,30 +54,26 @@
 
 ## M4 — Mobile: основа (`mobile/app`, Android + iOS)
 - [x] Expo-приложение (TypeScript, Expo Router, dev build), подключение `../core` через metro `watchFolders`
-- [ ] `react-native-libsodium`; на устройстве прогнать open/save векторов `test-vectors/` — Android и iOS
-  - Android: самопроверка OK (2026-12-01); осталось iOS
-- [ ] Замер Argon2id 64 MiB на реальных телефонах (цель < 1,5 с; если медленнее — ADR о параметрах)
-  - Android: 129 мс (2026-12-01); осталось iOS
+- [x] `react-native-libsodium`; самопроверка векторов на устройстве — Android OK (2026-12-01); iOS → I1
+- [x] Замер Argon2id 64 MiB — Android 129 мс (2026-12-01); iOS → I1
 - [x] Локальное хранилище (`expo-file-system`), создание / unlock
 - [x] Навигация по папкам, список, поиск, теги, просмотр, редактор (с выбором папки), генератор (`UI.md` §3)
 - [x] CI: сборка Android
   - job `android-build` (`expo prebuild` + `gradlew assembleDebug`)
 
 ## M5 — Mobile: синхронизация
-- [ ] Google Sign-In: Android-клиент и iOS-клиент (`REVERSED_CLIENT_ID`), scope `drive.appdata`, обновление токена
-  - Android: клиент создан, вход и обновление токена работают на устройстве (2026-12-01); осталось iOS
+- [x] Google Sign-In Android: вход и обновление токена на устройстве (2026-12-01); iOS-клиент → I1
 - [x] `GoogleDriveRemote.ts` (fetch, multipart)
 - [x] `SyncEngine.ts` — порт C# 1:1, те же 9 тестов (jest, fake remote)
 - [x] Триггеры синка: unlock, сохранение (debounce), foreground, таймер, pull-to-refresh
-- [ ] End-to-end: правка на любом из 5 клиентов видна на остальных
-  - Linux ↔ Android: правки видны в обе стороны, общий файл в Drive (2026-12-01)
+- [x] End-to-end Linux ↔ Android: правки видны в обе стороны (2026-12-01); все клиенты → R1
 
 ## M6 — Mobile: безопасность
 - [x] Автоблокировка по `AppState`
 - [x] Android: `FLAG_SECURE`; iOS: оверлей при `inactive`
 - [x] Буфер обмена: Android `IS_SENSITIVE`, iOS `localOnly` + `expirationDate` (при необходимости — Expo-модуль)
 - [x] Биометрия (`expo-secure-store` + `expo-local-authentication`), `NSFaceIDUsageDescription`, правила сброса из `SECURITY.md` §4
-- [ ] Release-сборки: Android (подпись, SHA-1 release в Google Cloud), iOS (EAS, bundle ID, TestFlight)
+- Release-сборки → A1 (Android) и I1 (iOS)
 
 ## M6.5 — UX 2.0 (редизайн по макетам, `UI.md` §2–3)
 Макеты: холст «Sanduq — дизайн интерфейса». Палитра и иконка — `UI.md` §1.
@@ -93,25 +91,65 @@
 - [x] Аудит UI по `UI.md`: Mobile — Е/Ё-разделы, избранное, чипы темы, «Ввод мастер-пароль», «Сайт», тексты Drive;
   Desktop — `Del`/`Enter`/type-to-search/`F2`, CanExecute, мультивыбор-копирование, `Cmd+G` в NativeMenu, «Выход», плитки-буквы
 
-## M7 — Импорт, экспорт, восстановление
-- [ ] Импорт CSV (Chrome, KeePassXC, Bitwarden) — Desktop; папки/группы из CSV → папки Sanduq
-- [ ] Экспорт CSV с подтверждением мастер-паролем
-- [ ] Восстановление из ревизии Drive (список ревизий, открыть, слить)
+## T0 — Общие TS-пакеты (ADR 0007)
+- [ ] npm workspaces в корне; `mobile/core` → `packages/core` без изменения кода; metro, CI и импорты — на новый путь
+- [ ] `packages/sync`: `SyncEngine.ts`, `GoogleDriveRemote.ts`, `syncTypes.ts` из `mobile/app/src/sync` (без React/Expo/DOM);
+  те же 9 тестов на fake remote; `mobile/app` импортирует пакет
+- [ ] `test-vectors/` — эталонные файлы: TS проверяет их без генерации C#-ом (crosscheck C# ↔ TS остаётся, пока жив `desktop/`)
 
-## M8 — Сборки Desktop
-- [ ] Windows: `win-x64`, `win-arm64` self-contained single-file, zip
-- [ ] macOS: `osx-arm64`, `osx-x64` → `Sanduq.app`, `codesign` + нотаризация, `.dmg`
-- [ ] Linux: `linux-x64`, `linux-arm64` → AppImage + `.desktop`-файл
-- [ ] GitHub Actions: workflow `release` по тегу `v*` собирает все артефакты Desktop и Android APK
+## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
+- [ ] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
+- [ ] Cloudflare Pages: проект, свой домен, HSTS; аналитика и скрипты Cloudflare выключены
+- [ ] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте), тихое обновление токена
+- [ ] Создание и открытие хранилища из Drive; Argon2 в Web Worker (UI не замирает)
+- [ ] Главный экран: папки, теги, список, поиск, просмотр, редактор, генератор (`UI.md`)
+- [ ] Синхронизация через `packages/sync` (открытие, сохранение, фокус вкладки, таймер); зашифрованная копия в IndexedDB
+- [ ] Автоблокировка (бездействие, скрытие вкладки), буфер с очисткой, «что поддерживается»
+- [ ] Импорт CSV (Chrome, KeePassXC, Bitwarden; группы → папки), экспорт CSV с подтверждением мастер-паролем, экспорт `.sanduq`
+- [ ] `SECURITY.md`: веб в модели угроз (доставка кода), раздел про браузер
+- [ ] Деплой по тегу, хэш сборки в релизе; e2e веб ↔ Android
 
-## M9 — v1.0
-- [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех пяти платформах
-- [ ] README для пользователя: установка на каждой платформе, первичная настройка
+## D1 — Desktop на TS: Windows
+- [ ] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
+- [ ] Хранилище секретов (`safeStorage`, запасной вариант при `basic_text`), блокировка при блокировке экрана и сне (`powerMonitor`), буфер с маркерами (`ARCHITECTURE.md` §2.3)
+- [ ] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки
+- [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)
 
-## Позже (v1.1+)
-- Автозаполнение: Android Autofill Service, iOS Credential Provider Extension
-- Windows Hello / Touch ID на Desktop
-- TOTP (2FA-коды) в записях — потребует `schema: 2`
+## A1 — Android
+- [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно
+- [ ] Release-сборка: подпись, SHA-1 release в Google Cloud
+
+## L1 — Linux и macOS (TS-desktop)
+- [ ] Linux: AppImage x64/arm64, libsecret + запасной вариант (`SECURITY.md` §4.1), блокировка сессии
+- [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`
+- [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
+
+## F2 — Формат v2 (до публичного выпуска, пока нет пользователей)
+- [ ] ADR: код восстановления (второй слот vault key, «аварийный набор»; сброс только через Google невозможен — `SECURITY.md` §1),
+  ротация vault key при смене пароля (сейчас старый пароль + старая ревизия файла раскрывают все будущие версии),
+  поле TOTP (`schema: 2`); `version: 2` с чтением v1
+- [ ] `VAULT_FORMAT.md`, `packages/core`, новые эталонные векторы (RFC 6238 для TOTP)
+- [ ] UI на всех клиентах: «аварийный набор», восстановление по коду, TOTP-коды
+
+## I1 — iOS
+- [ ] `react-native-libsodium`: самопроверка векторов на устройстве; замер Argon2id 64 MiB (цель < 1,5 с)
+- [ ] Google Sign-In: iOS-клиент (`REVERSED_CLIENT_ID`), обновление токена
+- [ ] Release: EAS, bundle ID, TestFlight
+
+## R1 — v1.0, публичный выпуск
+- [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
+- [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
+  политика конфиденциальности, сайт, домен; scope — только `drive.appdata`
+- [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных
+- [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех платформах
+- [ ] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC
+
+## После v1.0
+- Расширение для браузера — на UI и пакетах веба (Manifest V3, Chrome/Edge, Firefox)
+- Автозаполнение: Android Autofill Service, iOS Credential Provider (ADR: как ядро доступно нативному коду; лимит памяти iOS-расширения)
+- Восстановление из ревизии Drive (список ревизий, открыть, слить)
+- Passkeys
+- Быстрая разблокировка на desktop (Windows Hello / Touch ID)
 - Корзина (мягкое удаление с восстановлением 30 дней)
-- Passphrase-генератор, «аварийный набор»
-- Расширение для браузера
+- Passphrase-генератор
+- Вложения-файлы — не помещаются в модель «один файл», потребуют отдельных файлов в `appDataFolder` (изменение формата)
