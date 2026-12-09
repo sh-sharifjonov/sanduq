@@ -58,6 +58,7 @@ jobs:
         with:
           name: desktop
           path: dist/*
+          retention-days: 1   # промежуточный: файлы уходят в релиз
 
   android:
     runs-on: ubuntu-latest
@@ -112,6 +113,7 @@ jobs:
         with:
           name: android
           path: dist/*.apk
+          retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
     needs: [desktop, android]

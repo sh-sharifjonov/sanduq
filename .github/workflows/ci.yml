@@ -119,3 +119,4 @@ jobs:
           name: sanduq-android-debug-apk
           path: mobile/app/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7   # debug APK — десятки МБ на запуск; 90 дней по умолчанию съедают квоту хранилища
