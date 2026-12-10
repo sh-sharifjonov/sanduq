@@ -1,25 +1,30 @@
-# Sanduq — знак
+# Sanduq — логотип
 
-Минималистичный сундук (крышка-купол, линия крышки, скважина). Палитра — индиго (`docs/UI.md` §1).
+Сундук с выпуклой крышкой, боковыми полосами, рамкой на корпусе и навесным замком со скважиной.
+Палитра — индиго (`docs/UI.md` §1). Макет — холст «Sanduq — дизайн интерфейса», лист «Логотип».
 
 | Файл | Для чего |
 |---|---|
-| `sanduq-icon.svg` | Мастер-иконка 1024×1024 со скруглением (iOS-подобный squircle, документация, сайт) |
-| `sanduq-icon-square.svg` | Скругление меньше — Windows, Linux |
-| `sanduq-icon-fullbleed.svg` | Без скругления — источник для iOS (маску накладывает система), macOS-шаблона и Android adaptive (фон `#3B3BD6` + знак как foreground) |
-| `sanduq-glyph.svg` | Только знак, индиго, прозрачный фон |
-| `sanduq-glyph-white.svg` / `sanduq-glyph-black.svg` | Иконка трея / строки меню (macOS — template image из чёрного) |
+| `sanduq-icon-light.svg` | Основная иконка: индиго-знак на белом (лёгкий градиент), скругление 1024-сетки |
+| `sanduq-icon-dark.svg` | Тёмный вариант: светлый индиго на тёмном фоне (iOS 18 dark icon, тёмные сайты/доки) |
+| `sanduq-icon-fullbleed.svg` / `-dark.svg` | Без скругления — источник для iOS (маску ставит система), macOS-шаблона, Android adaptive |
+| `sanduq-glyph.svg` | Только знак индиго, прозрачный фон (линии прорезаны насквозь) |
+| `sanduq-glyph-white.svg` / `sanduq-glyph-black.svg` | Трей Windows/Linux, строка меню macOS (template image — из чёрного), Android monochrome |
 
-Знак построен из обычных фигур без масок, поэтому переносится в Android vector drawable.
+Все файлы — обычные контуры без масок и фильтров (кроме градиента фона в `icon-light/dark`),
+поэтому переносятся в Android vector drawable.
 
 Сборка (задача M6.5 в `docs/ROADMAP.md`):
-- Windows `.ico` — 16, 24, 32, 48, 64, 128, 256 из `sanduq-icon-square.svg`
-- macOS `.icns` — набор 16…1024 по сетке Apple из `sanduq-icon.svg`
-- Linux — PNG 16…512 из `sanduq-icon.svg` + `.desktop` (в M8)
-- Android adaptive — background `#3B3BD6`, foreground — знак в safe zone (66%), monochrome — `sanduq-glyph-black.svg`
-- iOS — 1024 из `sanduq-icon-fullbleed.svg` (Expo `icon`)
+- Windows `.ico` — 16, 24, 32, 48, 64, 128, 256 из `sanduq-icon-light.svg`
+- macOS `.icns` — 16…1024 по сетке Apple (знак с отступами на скруглённой подложке) из `sanduq-icon-fullbleed.svg`
+- Linux — PNG 16…512 + `.desktop`
+- Android adaptive — background `#FFFFFF`, foreground — знак в safe zone (66%), monochrome — `sanduq-glyph-black.svg`
+- iOS — `icon` 1024 из `sanduq-icon-fullbleed.svg`, dark — из `sanduq-icon-fullbleed-dark.svg` (Expo `ios.icon.dark`)
 
 ## Готовые артефакты
+> ⚠️ Сейчас собраны из **прошлой** иконки (минималистичный белый сундук на индиго).
+> Нужно пересобрать из новых SVG выше — задача «Иконка приложения» в M6.5.
+
 | Файл | Размеры / назначение |
 |---|---|
 | `desktop/src/Sanduq.App/Assets/sanduq.ico` | Windows 16–256 |
