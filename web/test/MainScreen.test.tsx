@@ -141,6 +141,36 @@ describe('main screen: clipboard', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it('wipes when the tab returns after the deadline even though no interval fired (throttled timers)', async () => {
+    mount();
+    act(() => row('a').click());
+    vi.useFakeTimers();
+    await act(async () => { btn(strings.copyPassword).click(); });
+    writeText.mockClear();
+    vi.setSystemTime(Date.now() + 31_000); // clock moved, no timer callback ran
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(writeText).toHaveBeenCalledWith('');
+    expect(text()).not.toContain(strings.passwordCopied);
+  });
+
+  it('a rejected wipe stays pending and is retried on focus, then stops', async () => {
+    mount();
+    act(() => row('a').click());
+    vi.useFakeTimers();
+    await act(async () => { btn(strings.copyPassword).click(); });
+    writeText.mockClear();
+    writeText.mockRejectedValue(new Error('document not focused'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(writeText).toHaveBeenLastCalledWith('');
+    writeText.mockResolvedValue(undefined);
+    writeText.mockClear();
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    writeText.mockClear();
+    await act(async () => { window.dispatchEvent(new Event('focus')); await vi.advanceTimersByTimeAsync(5_000); });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it('clears the clipboard on lock and on pagehide, and reports a refused copy', async () => {
     const onLock = vi.fn();
     mount(undefined, onLock);

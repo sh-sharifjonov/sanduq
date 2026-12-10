@@ -10,31 +10,62 @@ export interface Toast {
 }
 
 /**
- * Copy with auto-clear. The password is wiped from the clipboard after 30 s while the tab lives, and on
- * unmount (lock) / pagehide (SECURITY.md §4.2). Closing the tab cannot be guaranteed (UI.md §5.9).
+ * Copy with auto-clear. The password is wiped 30 s after copying, measured by a deadline (hidden tabs throttle
+ * timers), and on unmount (lock) / pagehide (SECURITY.md §4.2). A wipe stays pending until writeText('') succeeds:
+ * it rejects while the document is unfocused, so it is retried on every tick, on focus and when the tab is visible
+ * again. Closing the tab cannot be guaranteed (UI.md §5.9).
  */
 export function useClipboard() {
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const deadline = useRef(0);
+  const pending = useRef(false);
 
-  const cancel = () => {
+  const stopTimer = () => {
     if (timer.current !== null) clearInterval(timer.current);
     timer.current = null;
   };
+  const cancel = () => {
+    pending.current = false;
+    stopTimer();
+  };
   const wipe = useCallback(() => {
-    if (timer.current === null) return;
-    clearInterval(timer.current);
-    timer.current = null;
-    navigator.clipboard?.writeText('').catch(() => undefined);
+    if (!pending.current) return;
+    Promise.resolve(navigator.clipboard?.writeText('')).then(
+      () => {
+        pending.current = false;
+        stopTimer();
+      },
+      () => undefined, // stays pending: retried on tick / focus / visibilitychange
+    );
   }, []);
+  const tick = useCallback(() => {
+    if (!pending.current) return;
+    const left = Math.ceil((deadline.current - Date.now()) / 1000);
+    if (left <= 0) {
+      setToast(null);
+      wipe();
+    } else setToast({ text: strings.passwordCopied, left });
+  }, [wipe]);
 
   useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible' && pending.current && Date.now() >= deadline.current) {
+        setToast(null);
+        wipe();
+      } else tick();
+    };
     window.addEventListener('pagehide', wipe);
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
     return () => {
       window.removeEventListener('pagehide', wipe);
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
       wipe();
+      stopTimer();
     };
-  }, [wipe]);
+  }, [wipe, tick]);
 
   async function write(value: string): Promise<boolean> {
     try {
@@ -54,16 +85,11 @@ export function useClipboard() {
 
   async function copyPassword(password: string) {
     if (!(await write(password))) return;
-    cancel();
-    let left = CLIPBOARD_CLEAR_S;
-    setToast({ text: strings.passwordCopied, left });
-    timer.current = setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        wipe();
-        setToast(null);
-      } else setToast({ text: strings.passwordCopied, left });
-    }, 1000);
+    stopTimer();
+    pending.current = true;
+    deadline.current = Date.now() + CLIPBOARD_CLEAR_S * 1000;
+    setToast({ text: strings.passwordCopied, left: CLIPBOARD_CLEAR_S });
+    timer.current = setInterval(tick, 1000);
   }
 
   return { toast, copyLogin, copyPassword, wipe };
