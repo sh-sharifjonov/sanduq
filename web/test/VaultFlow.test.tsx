@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeVault } from './fakeVault';
 import { App } from '../src/App';
 import { GoogleAuthError } from '../src/google/GoogleAuth';
 import { strings } from '../src/strings';
@@ -16,7 +17,7 @@ const PASSWORD = 'correct horse battery';
 const FILE = 'encrypted-file';
 
 // Crypto is covered by vaultJob.test.ts (jsdom's realm breaks libsodium); here only the VaultService contract.
-const stubVault = { entriesList: [] } as unknown as Vault;
+const stubVault = fakeVault([]) as unknown as Vault;
 function fakeVaults(): VaultService {
   return {
     create: async () => ({ json: FILE, vault: stubVault }),
@@ -90,7 +91,7 @@ describe('vault flow', () => {
     type(field(0), PASSWORD);
     act(() => button(strings.open).click());
     await flush();
-    expect(text()).toContain('Хранилище открыто · 0 записей');
+    expect(text()).toContain(strings.emptyVaultTitle);
   });
 
   it('wrong password: alert under the field, field cleared and focused, no vault', async () => {
@@ -103,7 +104,7 @@ describe('vault flow', () => {
     expect(container.querySelector('[role=alert]')?.textContent).toBe(strings.wrongPassword);
     expect((field(0) as HTMLInputElement).value).toBe('');
     expect(document.activeElement).toBe(field(0));
-    expect(text()).not.toContain('Хранилище открыто');
+    expect(text()).not.toContain(strings.emptyVaultTitle);
   });
 
   it('shows the KDF explanation only after 1.5 s of work', async () => {
@@ -139,9 +140,45 @@ describe('vault flow', () => {
     act(() => submit().click());
     await flush();
     await flush();
-    expect(text()).toContain('Хранилище открыто · 0 записей');
+    expect(text()).toContain(strings.emptyVaultTitle);
     expect(remote.uploaded).toHaveLength(1);
     expect(remote.uploaded[0]).not.toContain(PASSWORD);
     expect(remote.uploaded[0]).toBe(FILE);
+  });
+
+  it('master password fields: the browser must not offer to save them (unlock and create)', async () => {
+    const check = () => {
+      const inputs = [...container.querySelectorAll<HTMLInputElement>('input[type=password]')];
+      expect(inputs.length).toBeGreaterThan(0);
+      for (const i of inputs) {
+        expect(i.getAttribute('autocomplete')).toBe('off');
+        expect(i.getAttribute('spellcheck')).toBe('false');
+        expect(i.getAttribute('translate')).toBe('no');
+        expect(i.hasAttribute('data-1p-ignore')).toBe(true);
+        expect(i.getAttribute('data-lpignore')).toBe('true');
+      }
+      expect(container.querySelectorAll('input:not([type=password]):not([type=checkbox])')).toHaveLength(0);
+      const form = container.querySelector('form')!;
+      expect(form.hasAttribute('action') || form.hasAttribute('method')).toBe(false);
+      expect(text()).toContain(strings.noSavePasswordHint);
+    };
+    await signIn({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() });
+    check();
+    act(() => root.unmount());
+    root = createRoot(container);
+    await signIn({ auth: okAuth(), remote: fakeRemote(null), vaults: fakeVaults() });
+    check();
+  });
+
+  it('lock: drops the vault and returns to the unlock screen', async () => {
+    await signIn({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() });
+    type(field(0), PASSWORD);
+    act(() => button(strings.open).click());
+    await flush();
+    act(() => container.querySelector<HTMLButtonElement>('button.lock')!.click());
+    await flush();
+    expect((stubVault as unknown as { lock: ReturnType<typeof vi.fn> }).lock).toHaveBeenCalled();
+    expect(text()).toContain('Найдено хранилище в Google Drive');
+    expect(container.querySelector('.vault-screen')).toBeNull();
   });
 });

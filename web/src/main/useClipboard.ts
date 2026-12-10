@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { strings } from '../strings';
+
+export const CLIPBOARD_CLEAR_S = 30;
+
+export interface Toast {
+  text: string;
+  /** Seconds until the clipboard is cleared (password only). */
+  left?: number;
+}
+
+/**
+ * Copy with auto-clear. The password is wiped 30 s after copying, measured by a deadline (hidden tabs throttle
+ * timers), and on unmount (lock) / pagehide (SECURITY.md §4.2). A wipe stays pending until writeText('') succeeds:
+ * it rejects while the document is unfocused, so it is retried on every tick, on focus and when the tab is visible
+ * again. Closing the tab cannot be guaranteed (UI.md §5.9).
+ */
+export function useClipboard() {
+  const [toast, setToast] = useState<Toast | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const deadline = useRef(0);
+  const pending = useRef(false);
+
+  const stopTimer = () => {
+    if (timer.current !== null) clearInterval(timer.current);
+    timer.current = null;
+  };
+  const cancel = () => {
+    pending.current = false;
+    stopTimer();
+  };
+  const wipe = useCallback(() => {
+    if (!pending.current) return;
+    Promise.resolve(navigator.clipboard?.writeText('')).then(
+      () => {
+        pending.current = false;
+        stopTimer();
+      },
+      () => undefined, // stays pending: retried on tick / focus / visibilitychange
+    );
+  }, []);
+  const tick = useCallback(() => {
+    if (!pending.current) return;
+    const left = Math.ceil((deadline.current - Date.now()) / 1000);
+    if (left <= 0) {
+      setToast(null);
+      wipe();
+    } else setToast({ text: strings.passwordCopied, left });
+  }, [wipe]);
+
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible' && pending.current && Date.now() >= deadline.current) {
+        setToast(null);
+        wipe();
+      } else tick();
+    };
+    window.addEventListener('pagehide', wipe);
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('pagehide', wipe);
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
+      wipe();
+      stopTimer();
+    };
+  }, [wipe, tick]);
+
+  async function write(value: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      setToast({ text: strings.copyFailed });
+      return false;
+    }
+  }
+
+  async function copyLogin(login: string) {
+    if (!(await write(login))) return;
+    cancel(); // the clipboard now holds the login; a pending wipe would only destroy it
+    setToast({ text: strings.loginCopied });
+  }
+
+  async function copyPassword(password: string) {
+    if (!(await write(password))) return;
+    stopTimer();
+    pending.current = true;
+    deadline.current = Date.now() + CLIPBOARD_CLEAR_S * 1000;
+    setToast({ text: strings.passwordCopied, left: CLIPBOARD_CLEAR_S });
+    timer.current = setInterval(tick, 1000);
+  }
+
+  return { toast, copyLogin, copyPassword, wipe };
+}
+
+/** Only http(s) links may be opened (SECURITY.md §4.2); returns the normalised href or null. */
+export function safeUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}

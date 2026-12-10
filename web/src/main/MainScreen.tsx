@@ -1,0 +1,298 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
+import { strings } from '../strings';
+import { safeUrl, useClipboard } from './useClipboard';
+import './main.css';
+
+export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock'>;
+
+type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'tag'; tag: string };
+type SortKey = 'title' | 'username' | 'url' | 'updatedAt';
+
+const NARROW = '(max-width: 767px)';
+const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
+
+function useNarrow(): boolean {
+  const mq = () => (typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null);
+  const [narrow, setNarrow] = useState(() => mq()?.matches ?? false);
+  useEffect(() => {
+    const m = mq();
+    if (!m) return;
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
+/** `#/vault/<id>` — the entry page on narrow screens, closed by the browser's Back (UI.md §5.5). */
+function useHashEntry(): string | null {
+  const read = () => /^#\/vault\/(.+)$/.exec(window.location.hash)?.[1] ?? null;
+  const [id, setId] = useState(read);
+  useEffect(() => {
+    const on = () => setId(read());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return id;
+}
+
+const flatten = (nodes: FolderNode[]): FolderNode[] => nodes.flatMap((n) => [n, ...flatten(n.children)]);
+const hasSelection = () => (window.getSelection()?.toString() ?? '') !== '';
+
+export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => void }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>({ kind: 'all' });
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const narrow = useNarrow();
+  const pageId = useHashEntry();
+  const clip = useClipboard();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
+
+  const all = vault.entriesList;
+  const folders = useMemo(() => flatten(vault.folderTree), [vault]);
+  const tags = vault.tags;
+
+  const rows = useMemo(() => {
+    // Search always covers the whole vault (UI.md §5.8), the folder/tag filter applies without a query.
+    let list: VaultEntry[];
+    if (query.trim() !== '') list = vault.search(query);
+    else if (filter.kind === 'folder') list = vault.entriesIn(filter.id, true);
+    else if (filter.kind === 'tag') list = all.filter((e) => e.tags.includes(filter.tag));
+    else list = all;
+    const key = narrow ? 'title' : sort.key;
+    const dir = narrow ? 1 : sort.dir;
+    return [...list].sort((a, b) => dir * (key === 'updatedAt' ? a.updatedAt - b.updatedAt : collator.compare(a[key], b[key])));
+  }, [vault, all, query, filter, sort, narrow]);
+
+  const selected = rows.find((e) => e.id === selectedId) ?? null;
+  const pageEntry = narrow && pageId ? (vault.find(pageId) ?? null) : null;
+  const current = pageEntry ?? selected;
+
+  function focusRow(id: string) {
+    setSelectedId(id);
+    queueMicrotask(() => gridRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus());
+  }
+  function openEntry(id: string) {
+    setSelectedId(id);
+    if (narrow) window.location.hash = `#/vault/${id}`;
+    else detailRef.current?.focus();
+  }
+  function openSite(e: VaultEntry | null) {
+    const href = e && safeUrl(e.url);
+    if (href) window.open(href, '_blank', 'noopener,noreferrer');
+  }
+  function lock() {
+    clip.wipe();
+    if (window.location.hash !== '') history.replaceState(null, '', window.location.pathname + window.location.search);
+    onLock();
+  }
+  function pick(f: Filter) {
+    setFilter(f);
+    setQuery('');
+    setDrawer(false);
+  }
+
+  function onRootKey(ev: ReactKeyboardEvent) {
+    const mod = ev.ctrlKey || ev.metaKey;
+    const inField = ev.target instanceof HTMLInputElement;
+    if (ev.altKey && ev.code === 'KeyL') return void (ev.preventDefault(), lock());
+    if ((mod && ev.code === 'KeyF') || (ev.key === '/' && !inField && !mod)) {
+      ev.preventDefault();
+      return searchRef.current?.focus();
+    }
+    if (mod && ev.code === 'KeyU' && current) return void (ev.preventDefault(), openSite(current));
+    if (mod && !inField && !hasSelection() && current) {
+      if (ev.code === 'KeyB') return void (ev.preventDefault(), void clip.copyLogin(current.username));
+      if (ev.code === 'KeyC') return void (ev.preventDefault(), void clip.copyPassword(current.password));
+    }
+    if (ev.key === 'Escape') {
+      if (query !== '') setQuery('');
+      else if (drawer) setDrawer(false);
+      else if (pageEntry) history.back();
+    }
+  }
+
+  function onGridKey(ev: ReactKeyboardEvent) {
+    const i = rows.findIndex((e) => e.id === (ev.target as HTMLElement).dataset.id);
+    const go = (n: number) => rows[n] && (ev.preventDefault(), focusRow(rows[n].id));
+    if (ev.key === 'ArrowDown') go(Math.min(i + 1, rows.length - 1));
+    else if (ev.key === 'ArrowUp') go(Math.max(i - 1, 0));
+    else if (ev.key === 'Home') go(0);
+    else if (ev.key === 'End') go(rows.length - 1);
+    else if (ev.key === 'Enter' && i >= 0) (ev.preventDefault(), openEntry(rows[i].id));
+    else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ' && ev.key !== '/') searchRef.current?.focus();
+  }
+
+  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'tag' ? `#${filter.tag}` : strings.allEntries;
+  const sortBtn = (key: SortKey, label: string) => (
+    <div role="columnheader" aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" onClick={() => setSort({ key, dir: sort.key === key && sort.dir === 1 ? -1 : 1 })}>
+        {label}{sort.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}
+      </button>
+    </div>
+  );
+
+  const keyedRow = (e: VaultEntry) => (
+    <div key={e.id} role="row" className="row" data-id={e.id} aria-selected={e.id === selected?.id}
+      tabIndex={e.id === (selected?.id ?? rows[0]?.id) ? 0 : -1}
+      onClick={() => (narrow ? openEntry(e.id) : setSelectedId(e.id))} onDoubleClick={() => openEntry(e.id)}>
+      <div role="gridcell" className="c name">
+        <span className="tile" aria-hidden="true">{(e.title || '?').slice(0, 1).toUpperCase()}</span>
+        <span className="t">{e.title || strings.untitled}<small>{e.username}</small></span>
+      </div>
+      <div role="gridcell" className="c wide">{e.username}</div>
+      <div role="gridcell" className="c wide">{e.url}</div>
+      <div role="gridcell" className="c wide">{new Date(e.updatedAt).toLocaleDateString('ru-RU')}</div>
+      {narrow && (
+        <div role="gridcell" className="c">
+          <button type="button" className="icon" tabIndex={-1} aria-label={`${strings.copyPassword}: ${e.title}`}
+            onClick={(ev) => (ev.stopPropagation(), void clip.copyPassword(e.password))}>🔑</button>
+        </div>
+      )}
+    </div>
+  );
+
+  let body;
+  if (rows.length === 0) {
+    const searching = query.trim() !== '';
+    body = (
+      <div className="empty-state">
+        <h2>
+          {searching ? strings.noResultsTitle(query.trim()) : all.length === 0 ? strings.emptyVaultTitle
+            : filter.kind === 'folder' ? strings.emptyFolderTitle(filter.name)
+            : filter.kind === 'tag' ? strings.emptyTagTitle(filter.tag) : strings.emptyVaultTitle}
+        </h2>
+        <p>{searching ? strings.noResultsText : all.length === 0 ? strings.emptyVaultText : ''}</p>
+        {searching && <button type="button" onClick={() => setQuery('')}>{strings.clearSearch}</button>}
+      </div>
+    );
+  } else if (narrow) {
+    const groups: [string, VaultEntry[]][] = [];
+    for (const e of rows) {
+      const l = (e.title || '#').slice(0, 1).toUpperCase();
+      if (groups.at(-1)?.[0] === l) groups.at(-1)![1].push(e);
+      else groups.push([l, [e]]);
+    }
+    body = (
+      <div role="grid" aria-label={strings.entriesLabel} ref={gridRef} onKeyDown={onGridKey}>
+        {groups.map(([l, es]) => (
+          <div key={l} role="rowgroup" aria-label={l}>
+            <div className="letter" aria-hidden="true">{l}</div>
+            {es.map(keyedRow)}
+          </div>
+        ))}
+      </div>
+    );
+  } else {
+    body = (
+      <div role="grid" aria-label={strings.entriesLabel} aria-rowcount={rows.length} ref={gridRef} onKeyDown={onGridKey}>
+        <div role="row" className="cols">
+          {sortBtn('title', strings.colTitle)}{sortBtn('username', strings.colLogin)}
+          {sortBtn('url', strings.colSite)}{sortBtn('updatedAt', strings.colChanged)}
+        </div>
+        {rows.map(keyedRow)}
+      </div>
+    );
+  }
+
+  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0) => (
+    <button type="button" className="nav-item" style={{ paddingLeft: 8 + depth * 16 }} aria-current={active ? 'true' : undefined}
+      onClick={() => pick(f)}>
+      <span>{label}</span><span className="n">{count}</span>
+    </button>
+  );
+
+  const sidebar = (
+    <nav className="sidebar" aria-label={strings.navFolders} data-open={drawer}>
+      {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
+      {folders.map((n) =>
+        <div key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
+          { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1)}</div>)}
+      {tags.length > 0 && <h2 className="nav-h">{strings.tagsHeading}</h2>}
+      <div className="tags">
+        {tags.map((t) => (
+          <button key={t.tag} type="button" className="chip" aria-pressed={filter.kind === 'tag' && filter.tag === t.tag}
+            onClick={() => pick({ kind: 'tag', tag: t.tag })}>#{t.tag} <span className="n">{t.count}</span></button>
+        ))}
+      </div>
+    </nav>
+  );
+
+  const detail = current && (
+    <Detail key={current.id} entry={current} path={current.folderId ? vault.pathOf(current.folderId).map((f) => f.name).join(' › ') : ''}
+      clip={clip} onOpenSite={() => openSite(current)} onBack={pageEntry ? () => history.back() : undefined} />
+  );
+
+  return (
+    <div className="vault-screen" onKeyDown={onRootKey}>
+      <a className="skip" href="#entries" onClick={(e) => (e.preventDefault(), gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus())}>
+        {strings.skipToList}
+      </a>
+      <header className="toolbar">
+        <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
+        <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
+          autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button type="button" className="lock" title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}>🔒 {strings.lock}</button>
+      </header>
+      {pageEntry ? (
+        <main className="page" aria-label={strings.entryLabel}>{detail}</main>
+      ) : (
+        <div className="vault-body">
+          {sidebar}
+          {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
+          <main id="entries" className="list" aria-label={strings.entriesLabel}>
+            <h1 className="list-head">{title} <span className="count">{strings.entriesCount(rows.length)}</span></h1>
+            {body}
+          </main>
+          <aside className="detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1}>
+            {detail ?? <p className="d-empty">{strings.selectEntry}</p>}
+          </aside>
+        </div>
+      )}
+      <footer className="statusbar">
+        <div role="status" aria-live="polite" className="msg">
+          {clip.toast && <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</>}
+        </div>
+        <span>{strings.entriesCount(all.length)}</span>
+      </footer>
+    </div>
+  );
+}
+
+function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard>; onOpenSite: () => void; onBack?: () => void }) {
+  const { entry: e, clip } = props;
+  const [shown, setShown] = useState(false);
+  const href = safeUrl(e.url);
+  return (
+    <div className="d">
+      {props.onBack && <button type="button" onClick={props.onBack}>‹ {strings.back}</button>}
+      <h2>{e.title || strings.untitled}</h2>
+      {props.path && <p className="path">{props.path}</p>}
+      <div className="d-acts">
+        <button type="button" className="primary" title={strings.copyPasswordHint} onClick={() => void clip.copyPassword(e.password)}>{strings.copyPassword}</button>
+        <button type="button" title={strings.copyLoginHint} onClick={() => void clip.copyLogin(e.username)}>{strings.copyLogin}</button>
+        {href && <a className="btn" href={href} target="_blank" rel="noopener noreferrer" title={strings.openSiteHint}>{strings.openSite}</a>}
+      </div>
+      <dl className="fields">
+        <dt>{strings.fieldLogin}</dt>
+        <dd><span translate="no" spellCheck={false}>{e.username}</span>
+          <button type="button" aria-label={strings.copyField(strings.fieldLogin)} onClick={() => void clip.copyLogin(e.username)}>⧉</button></dd>
+        <dt>{strings.fieldPassword}</dt>
+        <dd>
+          <span className="secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : '••••••••••••'}</span>
+          <button type="button" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}>👁</button>
+          <button type="button" aria-label={strings.copyField(strings.fieldPassword)} onClick={() => void clip.copyPassword(e.password)}>⧉</button>
+        </dd>
+        {e.url !== '' && (<><dt>{strings.fieldSite}</dt><dd translate="no">{e.url}</dd></>)}
+        {e.tags.length > 0 && (<><dt>{strings.fieldTags}</dt><dd>{e.tags.map((t) => `#${t}`).join(' ')}</dd></>)}
+        {e.notes !== '' && (<><dt>{strings.fieldNotes}</dt><dd className="notes">{e.notes}</dd></>)}
+      </dl>
+      <p className="meta">{strings.changedOn(new Date(e.updatedAt))} · {strings.createdOn(new Date(e.createdAt))}</p>
+    </div>
+  );
+}

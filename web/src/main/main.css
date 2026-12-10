@@ -1,0 +1,81 @@
+/* Main screen (UI.md §5.5; layout ideas from docs/design/web-vault-prototype.html). Colours: tokens from theme.css only. */
+.empty:has(.vault-screen) { padding: 0; display: block; }
+.vault-screen { display: flex; flex-direction: column; height: calc(100vh - 45px); min-height: 360px; position: relative; }
+.toolbar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--chrome); border-bottom: 1px solid var(--border); }
+.toolbar .search { flex: 0 1 440px; min-height: 34px; padding: 0 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border-field); border-radius: 6px; font: inherit; }
+.toolbar .lock { margin-left: auto; }
+.menu-btn { display: none !important; }
+.vault-screen button, .vault-screen .btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.vault-screen button:hover, .vault-screen .btn:hover { background: var(--accent-soft); }
+.vault-screen button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.vault-screen :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.skip { position: absolute; left: 8px; top: -48px; background: var(--panel); padding: 6px 10px; border-radius: 6px; z-index: 30; }
+.skip:focus { top: 8px; }
+.vault-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr) 400px; }
+.sidebar { background: var(--chrome); border-right: 1px solid var(--border); overflow: auto; padding: 8px; }
+.sidebar .nav-item { display: flex; width: 100%; gap: 8px; justify-content: space-between; border-color: transparent; background: none; text-align: left; }
+.sidebar .nav-item[aria-current='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav-h { color: var(--muted); font-size: 12px; margin: 16px 8px 6px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
+.vault-screen .chip { border-radius: 999px; min-height: 26px; padding: 0 10px; background: var(--panel); }
+.vault-screen .chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
+.list { overflow: auto; background: var(--panel); min-width: 0; }
+.list-head { font-size: 15px; margin: 0; padding: 10px 16px 6px; }
+.count { color: var(--muted); font-weight: 400; font-size: 13px; }
+.cols, .row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) 96px; align-items: center; }
+.cols { position: sticky; top: 0; background: var(--chrome); border-block: 1px solid var(--border); }
+.vault-screen .cols button { border: 0; background: none; color: var(--muted); font-weight: 600; justify-content: flex-start; }
+.row { min-height: 32px; font-size: 13px; }
+.row:hover { background: var(--sunken); }
+.row .c { padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.row .name small { display: none; color: var(--muted); }
+.row .t { display: flex; flex-direction: column; min-width: 0; }
+.tile { width: 22px; height: 22px; border-radius: 30%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font-size: 11px; font-weight: 700; flex: none; }
+.row[aria-selected='true'] { background: var(--sel); color: var(--sel-text); }
+.row[aria-selected='true'] small { color: var(--sel-text); }
+.row:focus { outline: none; }
+.row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.row[aria-selected='true']:focus-visible { box-shadow: inset 0 0 0 2px var(--sel-text); }
+.letter { padding: 4px 16px; color: var(--muted); font-weight: 600; background: var(--chrome); }
+.empty-state { padding: 48px 24px; text-align: center; color: var(--muted); }
+.empty-state h2 { color: var(--text); font-size: 15px; }
+.detail { background: var(--panel); border-left: 1px solid var(--border); overflow: auto; padding: 16px 20px; }
+.detail:focus { outline: none; }
+.d-empty { color: var(--muted); text-align: center; margin-top: 40%; }
+.d h2 { margin: 0; font-size: 17px; }
+.path { color: var(--muted); margin: 0 0 16px; }
+.d-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 20px; }
+.d-acts .primary { grid-column: 1 / -1; min-height: 38px; }
+.fields { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 2px 8px; margin: 0; }
+.fields dt { color: var(--muted); }
+.fields dd { margin: 0; min-height: 34px; display: flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+.fields dd > span { flex: 1; min-width: 0; }
+.secret { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.notes { white-space: pre-wrap; }
+.meta { color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; margin-top: 20px; }
+.statusbar { display: flex; gap: 16px; padding: 4px 12px; min-height: 28px; align-items: center; background: var(--chrome); border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+.statusbar .msg { flex: 1; color: var(--text); }
+.page { flex: 1; overflow: auto; padding: 16px; background: var(--panel); }
+.scrim { display: none; }
+@media (max-width: 1199px) {
+  .vault-body { grid-template-columns: minmax(0, 1fr) 340px; }
+  .vault-screen .menu-btn { display: inline-flex !important; }
+  .sidebar { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: 280px; transform: translateX(-105%); transition: transform 0.2s; }
+  .sidebar[data-open='true'] { transform: none; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.4); }
+  .cols { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; }
+  .row .wide { display: none; }
+  .row .name small { display: block; }
+}
+@media (max-width: 767px) {
+  .vault-body { grid-template-columns: minmax(0, 1fr); }
+  .detail { display: none; }
+  .row { min-height: 52px; font-size: 15px; }
+  .row .icon { min-width: 44px; min-height: 44px; }
+  .toolbar .search { flex: 1; }
+  .toolbar .lock { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
