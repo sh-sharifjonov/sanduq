@@ -1,7 +1,7 @@
 // Локальная копия файла хранилища. Запись атомарна: tmp → move.
 // Зеркало C# FileLocalVaultStore (Sanduq.Sync).
 import * as FileSystem from 'expo-file-system/legacy';
-import { EMPTY_SYNC_STATE, type LocalVaultStorage, type SyncState } from './syncTypes';
+import { EMPTY_SYNC_STATE, type LocalVaultStorage, type SyncState } from '../../../../packages/sync/src/syncTypes';
 
 export const VAULT_FILE_NAME = 'vault.sanduq';
 export const SYNC_STATE_FILE_NAME = 'sync-state.json';

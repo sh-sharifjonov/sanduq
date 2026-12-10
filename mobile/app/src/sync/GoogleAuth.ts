@@ -1,8 +1,8 @@
 // Вход в Google (Android/iOS) через @react-native-google-signin/google-signin.
 // Scope — только drive.appdata. Токены наружу не логируются и нигде не сохраняются нами:
 // их хранит и обновляет нативный SDK (getTokens / clearCachedAccessToken).
-import { DRIVE_APPDATA_SCOPE, type TokenProvider } from './GoogleDriveRemote';
-import { RemoteStorageError } from './syncTypes';
+import { DRIVE_APPDATA_SCOPE, type TokenProvider } from '../../../../packages/sync/src/GoogleDriveRemote';
+import { RemoteStorageError } from '../../../../packages/sync/src/syncTypes';
 import { isGoogleConfigured, type GoogleClientIds } from './googleAuthConfig';
 
 export const GOOGLE_SETUP_DOC = 'docs/GOOGLE_SETUP.md';

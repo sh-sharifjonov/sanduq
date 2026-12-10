@@ -1,8 +1,8 @@
 // Порт GoogleDriveRemoteTests.cs: Drive на фейковом fetch (FakeDrive), без сети.
 import { Vault } from '../../core/src/sanduq';
-import { DRIVE_APPDATA_SCOPE, GoogleDriveRemote, type TokenProvider } from '../src/sync/GoogleDriveRemote';
-import { SyncEngine } from '../src/sync/SyncEngine';
-import { RemoteStorageError, type RemoteErrorKind } from '../src/sync/syncTypes';
+import { DRIVE_APPDATA_SCOPE, GoogleDriveRemote, type TokenProvider } from '../src/GoogleDriveRemote';
+import { SyncEngine } from '../src/SyncEngine';
+import { RemoteStorageError, type RemoteErrorKind } from '../src/syncTypes';
 import { FAST_KDF, FakeDrive, MemoryLocalStore, entry, sodiumReady, titlesOf } from './syncHelpers';
 
 const T0 = Date.UTC(2026, 0, 1);

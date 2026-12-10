@@ -42,13 +42,13 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: mobile/core/package-lock.json
+          cache-dependency-path: packages/core/package-lock.json
 
       - name: Generate C# vectors
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
 
       - name: TS core — typecheck & crosscheck (C# -> TS, writes TS vectors)
-        working-directory: mobile/core
+        working-directory: packages/core
         run: |
           npm ci
           npm run typecheck
@@ -56,6 +56,29 @@ jobs:
 
       - name: Verify all TS vectors in C# (TS -> C#)
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
+
+  sync-package:
+    name: packages/sync — typecheck, tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: packages/sync/package-lock.json
+
+      - name: Typecheck & tests
+        working-directory: packages/sync
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
 
   mobile-app:
     name: Mobile app — typecheck, tests

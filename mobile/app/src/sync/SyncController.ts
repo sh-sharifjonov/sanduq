@@ -3,10 +3,10 @@
 // foreground (не чаще раза в 30 с); каждые 5 мин, пока хранилище разблокировано; вручную (pull-to-refresh).
 // Блокировка (`stop`) снимает таймеры и отменяет текущий прогон.
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
-import type { Vault } from '../../../core/src/sanduq';
+import type { Vault } from '../../../../packages/core/src/sanduq';
 import type { SignInOutcome } from './GoogleAuth';
-import type { SyncEngine } from './SyncEngine';
-import { isAbortError, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from './syncTypes';
+import type { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
+import { isAbortError, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from '../../../../packages/sync/src/syncTypes';
 
 export const SAVE_DEBOUNCE_MS = 2_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;

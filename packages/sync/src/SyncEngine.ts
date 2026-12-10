@@ -8,7 +8,7 @@
 import {
   Vault, VaultFormatError, WrongPasswordError,
   type Sodium,
-} from '../../../core/src/sanduq';
+} from '../../core/src/sanduq';
 import {
   EMPTY_SYNC_STATE, RemoteStorageError, SyncBackoff, isAbortError, throwIfAborted,
   type LocalVaultStorage, type RemoteErrorKind, type RemoteFileInfo, type RemoteVaultStorage,

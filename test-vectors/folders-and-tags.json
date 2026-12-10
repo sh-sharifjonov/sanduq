@@ -1,5 +1,5 @@
 {
-  "_comment": "Общие векторы VAULT_FORMAT.md §4.1 (эффективное расположение) и нормализации тегов. Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и mobile/core/test (TS). expect.parents — только живые папки.",
+  "_comment": "Общие векторы VAULT_FORMAT.md §4.1 (эффективное расположение) и нормализации тегов. Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и packages/core/test (TS). expect.parents — только живые папки.",
   "resolve": [
     {
       "name": "tree",

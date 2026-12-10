@@ -1,4 +1,4 @@
-import { PASSWORD_LIMITS, passwordCharSets, passwordEntropyBits } from '../../core/src/sanduq';
+import { PASSWORD_LIMITS, passwordCharSets, passwordEntropyBits } from '../../../packages/core/src/sanduq';
 import {
   entropyLevel, entropyOf, initialOptions, regenerate, setLength, toggleExcludeSimilar, toggleSet,
 } from '../src/services/generatorModel';

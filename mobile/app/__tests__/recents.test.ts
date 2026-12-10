@@ -1,4 +1,4 @@
-import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { MAX_RECENTS, RECENTS_FILE_NAME, createRecentsStore, parseRecents, pushRecent } from '../src/store/recentsStore';
 import { FAVORITES_FILE_NAME, createFavoritesStore, parseFavorites, toggleFavorite } from '../src/store/favoritesStore';
 import { buildHomeView, isLeftSwipeStart, isSwipeCommit, listRows, resolveRecents, sectionLetterOf } from '../src/services/homeModel';

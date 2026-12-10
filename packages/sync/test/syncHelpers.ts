@@ -1,11 +1,16 @@
 // Фейки для тестов синка: Drive в памяти (RemoteVaultStorage и fetch-уровень), локальная копия, «устройство».
-import { Vault, type KdfParams } from '../../core/src/sanduq';
-import { SyncEngine } from '../src/sync/SyncEngine';
+import _sodium from 'libsodium-wrappers-sumo';
+import { Vault, type KdfParams, type Sodium } from '../../core/src/sanduq';
+import { SyncEngine } from '../src/SyncEngine';
 import {
   EMPTY_SYNC_STATE,
   type LocalVaultStorage, type RemoteFileInfo, type RemoteVaultStorage, type SyncResult, type SyncState,
-} from '../src/sync/syncTypes';
-import { testSodium } from './helpers';
+} from '../src/syncTypes';
+
+async function testSodium(): Promise<Sodium> {
+  await _sodium.ready;
+  return _sodium as unknown as Sodium;
+}
 
 export const FAST_KDF: KdfParams = { ops: 1, mem: 8 * 1024 * 1024 };
 export const PASSWORD = 'пароль-1';

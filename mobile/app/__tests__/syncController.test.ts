@@ -1,8 +1,8 @@
 // Триггеры синка, backoff при Offline, диалоги, блокировка. Движок и Google — фейки; время — jest fake timers.
 import { SyncController, FOREGROUND_MIN_INTERVAL_MS, PERIODIC_SYNC_MS, SAVE_DEBOUNCE_MS } from '../src/sync/SyncController';
-import type { SyncResult, SyncState } from '../src/sync/syncTypes';
+import type { SyncResult, SyncState } from '../../../packages/sync/src/syncTypes';
 import type { SignInOutcome } from '../src/sync/GoogleAuth';
-import type { Vault } from '../../core/src/sanduq';
+import type { Vault } from '../../../packages/core/src/sanduq';
 
 type Listener = (s: string) => void;
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "Общие векторы поиска (ARCHITECTURE.md §2, VaultData.Search / Vault.search). Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и mobile/core/test/search.ts (TS). Записи загружаются как из файла (с нормализацией); expect — id живых записей в каноническом порядке (createdAt, затем id). Пароль и заметки не ищутся.",
+  "_comment": "Общие векторы поиска (ARCHITECTURE.md §2, VaultData.Search / Vault.search). Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и packages/core/test/search.ts (TS). Записи загружаются как из файла (с нормализацией); expect — id живых записей в каноническом порядке (createdAt, затем id). Пароль и заметки не ищутся.",
   "entries": [
     {
       "id": "e1",

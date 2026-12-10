@@ -95,9 +95,10 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
 
 ## T0 — Общие TS-пакеты (ADR 0007)
-- [ ] npm workspaces в корне; `mobile/core` → `packages/core` без изменения кода; metro, CI и импорты — на новый путь
-- [ ] `packages/sync`: `SyncEngine.ts`, `GoogleDriveRemote.ts`, `syncTypes.ts` из `mobile/app/src/sync` (без React/Expo/DOM);
-  те же 9 тестов на fake remote; `mobile/app` импортирует пакет
+- [x] `mobile/core` → `packages/core` без изменения кода; metro, CI и импорты — на новый путь
+- [ ] npm workspaces для `packages/*` и `web/` (`mobile/app` остаётся отдельным) — принято владельцем 2026-12-10, сделать до кода веба на пакетах (W1)
+- [x] `packages/sync`: `SyncEngine.ts`, `GoogleDriveRemote.ts`, `syncTypes.ts` из `mobile/app/src/sync` (без React/Expo/DOM);
+  те же 9 тестов на fake remote; `mobile/app` импортирует пакет относительным путём (`../../../../packages/sync/src/…`)
 - [ ] `test-vectors/` — эталонные файлы: TS проверяет их без генерации C#-ом (crosscheck C# ↔ TS остаётся, пока жив `desktop/`)
 
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)

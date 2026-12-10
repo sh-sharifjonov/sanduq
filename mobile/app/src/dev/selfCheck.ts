@@ -1,5 +1,5 @@
 // Самопроверка на устройстве: открыть встроенный вектор от C# и замерить Argon2id (ROADMAP M4, пп. 2–3).
-import { Vault, type Sodium } from '../../../core/src/sanduq';
+import { Vault, type Sodium } from '../../../../packages/core/src/sanduq';
 import vaultFile from '../../../../test-vectors/vault-from-csharp.json';
 import expected from '../../../../test-vectors/vault-from-csharp.expected.json';
 

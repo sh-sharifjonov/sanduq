@@ -1,5 +1,5 @@
 // Модель главного экрана: чипы папок (фильтр), список A–Z, недавние. Чистые функции без React.
-import type { FolderNode, Vault, VaultEntry } from '../../../core/src/sanduq';
+import type { FolderNode, Vault, VaultEntry } from '../../../../packages/core/src/sanduq';
 import { initialOf } from '../ui/theme';
 
 export interface FolderChip { id: string; name: string; count: number }

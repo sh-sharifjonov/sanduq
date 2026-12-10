@@ -1,7 +1,7 @@
 import { GoogleAccount, configFromEnv, type GoogleSignInSdk } from '../src/sync/GoogleAuth';
 import { isGoogleConfigured as androidConfigured } from '../src/sync/googleAuthConfig.android';
 import { isGoogleConfigured as iosConfigured } from '../src/sync/googleAuthConfig.ios';
-import { DRIVE_APPDATA_SCOPE } from '../src/sync/GoogleDriveRemote';
+import { DRIVE_APPDATA_SCOPE } from '../../../packages/sync/src/GoogleDriveRemote';
 
 const CODES = { SIGN_IN_REQUIRED: '4', SIGN_IN_CANCELLED: '12501' };
 const codeError = (code: string) => Object.assign(new Error('native'), { code });

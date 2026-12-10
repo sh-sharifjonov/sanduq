@@ -1,5 +1,5 @@
 import _sodium from 'libsodium-wrappers-sumo';
-import type { Sodium } from '../../core/src/sanduq';
+import type { Sodium } from '../../../packages/core/src/sanduq';
 import type { VaultFs } from '../src/sync/LocalVaultStore';
 
 export async function testSodium(): Promise<Sodium> {

@@ -1,6 +1,6 @@
 # Синхронизация
 
-Одинаковый алгоритм на Desktop (`Sanduq.Sync.SyncEngine`) и Android (`app/src/sync/SyncEngine.ts`).
+Одинаковый алгоритм на Desktop (`Sanduq.Sync.SyncEngine`) и TS-клиентах (`packages/sync/src/SyncEngine.ts`).
 
 ## Данные
 - **Remote**: `appDataFolder/vault.sanduq`. Метаданные Drive: `id`, `version` (монотонно растёт при любом изменении).
@@ -41,9 +41,11 @@
 - Welcome «Войти через Google»: вход в браузере → в Drive есть файл — экран пароля → `OpenRemoteAsync`
   (существующий локальный файл не перезаписывается); нет — подсказка создать хранилище (первый синк загрузит его).
 
-### Mobile App (`mobile/app/src/sync`)
-- `SyncEngine.ts` — порт `SyncEngine.cs` 1:1 (те же итоги, `dirty` со снимком, дубликаты, один прогон + один
-  дополнительный; отмена — `AbortSignal`, итоги — строки `'upToDate' | 'uploaded' | …`). Тесты — `__tests__/syncEngine.test.ts`.
+### TS: `packages/sync` (общий пакет) и Mobile App (`mobile/app/src/sync`)
+- `packages/sync/src/SyncEngine.ts` — порт `SyncEngine.cs` 1:1 (те же итоги, `dirty` со снимком, дубликаты, один прогон + один
+  дополнительный; отмена — `AbortSignal`, итоги — строки `'upToDate' | 'uploaded' | …`). Тесты — `packages/sync/test/syncEngine.test.ts`.
+- `packages/sync/src/GoogleDriveRemote.ts`, `syncTypes.ts` — там же; тесты Drive-уровня — `packages/sync/test/googleDriveRemote.test.ts`.
+  `GoogleAuth.ts`, `LocalVaultStore.ts`, `SyncController.ts`, `runtime.ts` — в `mobile/app/src/sync`.
 - `GoogleDriveRemote.ts` — Drive v3 через `fetch` (только `https://www.googleapis.com`), загрузка `uploadType=multipart`
   (создание `POST`, обновление `PATCH`), таблица ошибок выше; на 401 токен обновляется один раз
   (`clearCachedAccessToken` + `getTokens`), таймаут запроса 30 с → `Transient`.

@@ -1,5 +1,5 @@
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
-import { EMPTY_SYNC_STATE, type SyncState } from '../src/sync/syncTypes';
+import { EMPTY_SYNC_STATE, type SyncState } from '../../../packages/sync/src/syncTypes';
 import { MemFs } from './helpers';
 
 const STATE_PATH = 'file:///docs/sync-state.json';

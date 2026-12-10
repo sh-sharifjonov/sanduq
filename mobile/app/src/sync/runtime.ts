@@ -8,10 +8,10 @@ import { createAutolock } from '../services/autolock';
 import { useSettings } from '../store/settingsStore';
 import { defaultDeps, useVaultStore } from '../store/vaultStore';
 import { GoogleAccount, configFromEnv, nativeGoogleSdk } from './GoogleAuth';
-import { GoogleDriveRemote } from './GoogleDriveRemote';
+import { GoogleDriveRemote } from '../../../../packages/sync/src/GoogleDriveRemote';
 import { LocalVaultStore } from './LocalVaultStore';
 import { SyncController } from './SyncController';
-import { SyncEngine } from './SyncEngine';
+import { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
 
 const local = new LocalVaultStore();
 export const googleAccount = new GoogleAccount(nativeGoogleSdk, configFromEnv());
