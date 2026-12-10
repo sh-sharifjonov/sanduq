@@ -11,14 +11,15 @@
 #   object-src 'none'                   no plugins (<object>/<embed>) ever.
 #   base-uri 'none'                     a <base> tag injected by markup could repoint every relative script URL.
 #   form-action 'none'                  forms never submit anywhere; the master password must not be postable to another origin.
+#   (no frame-src)                      iframes are intentionally blocked via default-src; OAuth token renewal is a user-gesture popup, not a hidden iframe.
 #
-# Strict-Transport-Security: 2 years, subdomains too; HTTPS only for the domain serving the vault code.
-#   No "preload": the owner decides on the HSTS preload list once the custom domain is final.
+# Strict-Transport-Security: 1 day only, no includeSubDomains, no preload: the domain is not chosen yet and browsers
+#   cannot be told to forget HSTS. The ROADMAP W1 custom-domain task raises max-age once the domain is final.
 # Referrer-Policy no-referrer: no URL leaks to Google API requests or outgoing links.
 # Permissions-Policy: deny powerful features the vault never uses. clipboard-write is NOT denied (copy password).
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src https://www.googleapis.com https://oauth2.googleapis.com; frame-ancestors 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'
-  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Strict-Transport-Security: max-age=86400
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: accelerometer=(), autoplay=(), browsing-topics=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()

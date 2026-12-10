@@ -24,13 +24,12 @@ export function App() {
       <header className="topbar">
         <img className="logo" src="/favicon.svg" alt="" width={28} height={28} />
         <span className="brand">{strings.appName}</span>
-        <div className="theme-switch" role="radiogroup" aria-label={strings.themeLabel}>
+        <div className="theme-switch" role="group" aria-label={strings.themeLabel}>
           {themes.map((t) => (
             <button
               key={t.value}
               type="button"
-              role="radio"
-              aria-checked={theme === t.value}
+              aria-pressed={theme === t.value}
               onClick={() => setTheme(t.value)}
             >
               {t.label}

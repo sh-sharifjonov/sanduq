@@ -118,7 +118,7 @@ body {
   cursor: pointer;
 }
 
-.theme-switch button[aria-checked='true'] {
+.theme-switch button[aria-pressed='true'] {
   background: var(--accent-soft);
   color: var(--accent-text);
 }

@@ -49,18 +49,44 @@ describe('_headers', () => {
     expect(policy.get('form-action')).toEqual(["'none'"]);
   });
 
+  it('has exactly the reviewed set of directives (a new one must update this test)', () => {
+    expect([...csp().keys()].sort()).toEqual(
+      [
+        'base-uri',
+        'connect-src',
+        'default-src',
+        'form-action',
+        'frame-ancestors',
+        'img-src',
+        'object-src',
+        'script-src',
+        'style-src',
+      ].sort(),
+    );
+  });
+
   it('never loosens the CSP', () => {
-    const all = [...csp().values()].flat();
-    for (const bad of ["'unsafe-inline'", "'unsafe-eval'", '*', 'http:', 'https:', 'blob:']) {
-      expect(all).not.toContain(bad);
+    const keywords = new Set(["'self'", "'none'", "'wasm-unsafe-eval'"]);
+    const hosts = new Set(['https://www.googleapis.com', 'https://oauth2.googleapis.com']);
+    for (const [directive, sources] of csp()) {
+      for (const source of sources) {
+        const where = `${directive} ${source}`;
+        expect(source, where).not.toContain('*');
+        expect(["'unsafe-inline'", "'unsafe-eval'", 'blob:'], where).not.toContain(source);
+        if (source === 'data:') {
+          expect(directive, where).toBe('img-src');
+          continue;
+        }
+        expect(keywords.has(source) || hosts.has(source), where).toBe(true);
+        if (hosts.has(source)) expect(directive, where).toBe('connect-src');
+      }
     }
   });
 
   it('has HSTS, nosniff, no-referrer and a deny-by-default Permissions-Policy', () => {
     const h = readHeaders();
-    const hsts = h.get('strict-transport-security') ?? '';
-    expect(Number(/max-age=(\d+)/.exec(hsts)?.[1])).toBeGreaterThanOrEqual(31536000);
-    expect(hsts).toContain('includeSubDomains');
+    // Short and domain-only until the custom domain is final (HSTS cannot be revoked from browsers).
+    expect(h.get('strict-transport-security')).toBe('max-age=86400');
     expect(h.get('x-content-type-options')).toBe('nosniff');
     expect(h.get('referrer-policy')).toBe('no-referrer');
     const permissions = h.get('permissions-policy') ?? '';

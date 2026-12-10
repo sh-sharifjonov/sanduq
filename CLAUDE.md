@@ -34,6 +34,7 @@ desktop/Sanduq.sln
 mobile/
   core/                    ядро формата на TS (sanduq.ts) + crosscheck — ГОТОВО
   app/                     (M4) Expo-приложение (Android + iOS), импортирует ../core
+web/                       (W1) веб-хранилище: Vite + React + TS, `public/_headers` — CSP (ADR 0007)
 test-vectors/              файлы для перекрёстной проверки
 docs/                      дизайн
 ```
@@ -44,9 +45,10 @@ dotnet test desktop/Sanduq.sln
 dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
 (cd mobile/core && npm ci && npm run typecheck && npm test)
 dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
+(cd web && npm ci && npm run typecheck && npm test && npm run build)
 ```
 Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
-Полный набор проверок = то, что делает `.github/workflows/ci.yml`. Перед коммитом — всё зелёное.
+Полный набор проверок = то, что делают `.github/workflows/ci.yml` и `.github/workflows/web.yml`. Перед коммитом — всё зелёное.
 
 ## Неприкосновенные правила
 
