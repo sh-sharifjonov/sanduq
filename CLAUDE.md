@@ -87,7 +87,8 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 Основная сессия Claude — тимлид и архитектор: разбивает этапы `ROADMAP.md` на задачи, раздаёт их ролям,
 ревьюит PR (`/code-review`) и докладывает владельцу. Роли — `.claude/agents/`:
 `platform-engineer` (монорепо, пакеты, CI), `web-engineer` (`web/`, позже UI Electron),
-`security-engineer` (формат, крипто, модель угроз, ADR безопасности), `integration-engineer` (Google OAuth и Drive).
+`security-engineer` (формат, крипто, модель угроз, ADR безопасности), `integration-engineer` (Google OAuth и Drive),
+`designer` (UX, `UI.md`, токены, доступность, дизайн-ревью UI-PR). Сторонние skills — `.claude/skills/` (README там).
 Каждая роль работает в своей ветке/worktree и открывает PR; мержит только владелец.
 
 ## Чего не делать без вопроса пользователю
