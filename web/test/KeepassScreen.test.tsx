@@ -46,7 +46,7 @@ describe('KeePass-style main screen', () => {
   it('has a menubar with working menus, and a grid with a masked password column', () => {
     mount();
     expect([...container.querySelectorAll('[role=menubar] > button')].map((b) => b.textContent))
-      .toEqual([strings.menuFile, strings.menuEdit, strings.menuView, strings.menuTools]);
+      .toEqual([strings.menuFile, strings.menuGroup, strings.menuEdit, strings.menuSearch, strings.menuView, strings.menuTools, strings.menuHelp]);
     expect(container.querySelector('[role=grid]')).not.toBeNull();
     const table = container.querySelector('.kgrid')!.textContent!;
     expect(table).toContain('••••••••');
@@ -73,7 +73,7 @@ describe('KeePass-style main screen', () => {
     key(top(strings.menuFile), { key: 'ArrowDown' });
     expect(container.querySelector('[role=menu]')?.getAttribute('aria-label')).toBe(strings.menuFile);
     key(container.querySelector('[role=menu]')!, { key: 'ArrowRight' });
-    expect(container.querySelector('[role=menu]')?.getAttribute('aria-label')).toBe(strings.menuEdit);
+    expect(container.querySelector('[role=menu]')?.getAttribute('aria-label')).toBe(strings.menuGroup);
     key(container.querySelector('[role=menu]')!, { key: 'Escape' });
     expect(container.querySelector('[role=menu]')).toBeNull();
     act(() => top(strings.menuEdit).click());

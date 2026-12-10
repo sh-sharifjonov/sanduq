@@ -1,0 +1,101 @@
+// Small pieces of the KeePass-style screen (UI.md §5.5): popup menu, group-name dialog, help dialogs.
+import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { validateFolderName } from 'sanduq-core/src/sanduq';
+import { strings } from '../strings';
+import { Dialog } from './Editor';
+import type { MenuItem } from './MenuBar';
+import pkg from '../../package.json';
+
+const REPO_URL = 'https://github.com/sh-sharifjonov/sanduq';
+
+/** Popup menu at a point (row context menu, «Добавить запись ▼»). Esc/Tab/click-away close it and focus returns to the opener. */
+export function PopupMenu(props: { x: number; y: number; label: string; items: MenuItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  const enabled = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role=menuitem]:not([aria-disabled=true])') ?? [])];
+  const close = () => { opener.current?.focus(); props.onClose(); };
+  useEffect(() => {
+    enabled()[0]?.focus();
+    const away = (e: Event) => { if (!ref.current?.contains(e.target as Node)) props.onClose(); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once on mount
+  function onKeyDown(ev: ReactKeyboardEvent) {
+    ev.stopPropagation(); // the screen's own shortcuts stay quiet while the menu is open
+    const items = enabled();
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const go = (to: number) => (ev.preventDefault(), items[(to + items.length) % items.length]?.focus());
+    if (ev.key === 'ArrowDown') go(at + 1);
+    else if (ev.key === 'ArrowUp') go(at - 1);
+    else if (ev.key === 'Home') go(0);
+    else if (ev.key === 'End') go(-1);
+    else if (ev.key === 'Escape' || ev.key === 'Tab') { ev.preventDefault(); close(); }
+  }
+  return (
+    <div ref={ref} role="menu" className="menu popup" aria-label={props.label} style={{ position: 'fixed', left: props.x, top: props.y }}
+      onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
+      {props.items.map((it) => (
+        <button key={it.label} type="button" role="menuitem" tabIndex={-1} aria-disabled={it.disabled ? true : undefined} aria-keyshortcuts={it.keys}
+          onClick={() => { if (it.disabled) return; close(); it.onSelect(); }}>
+          <span className="mark" aria-hidden="true" />
+          <span>{it.label}</span>
+          {it.keys && <span className="keys" aria-hidden="true">{it.keys}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Name of a group: create (parent hint) or rename. `onSubmit` may throw when the vault refuses (depth). */
+export function GroupNameDialog(props: { title: string; hint?: string; initial: string; onSubmit: (name: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(props.initial);
+  const [error, setError] = useState('');
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    let valid: string;
+    try { valid = validateFolderName(name); } catch { return setError(strings.groupNameInvalid); }
+    try { props.onSubmit(valid); } catch { setError(strings.groupTooDeep); }
+  }
+  return (
+    <Dialog title={props.title} onEscape={props.onClose}>
+      <form onSubmit={submit} noValidate>
+        {props.hint && <p>{props.hint}</p>}
+        <label className="g-field">{strings.groupName}
+          <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" spellCheck={false} aria-invalid={error !== ''}
+            aria-describedby={error ? 'group-err' : undefined} />
+        </label>
+        {error && <p id="group-err" role="alert" className="field-error">{error}</p>}
+        <div className="modal-acts">
+          <button type="button" onClick={props.onClose}>{strings.cancel}</button>
+          <button type="submit" className="primary">{strings.save}</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+export const SHORTCUTS: [string, string][] = [
+  ['Alt+N', strings.newEntry], ['Alt+Shift+N', strings.addGroup], ['Ctrl+E', strings.editEntry], ['Del', strings.deleteEntry],
+  ['Ctrl+B', strings.copyLogin], ['Ctrl+C', strings.copyPassword], ['Ctrl+Shift+U', strings.copyUrl], ['Ctrl+U', strings.openSite],
+  ['Ctrl+F', strings.findEntries], ['Ctrl+G', strings.generatorTitle], ['Alt+R', strings.syncNow], ['Alt+L', strings.lock],
+  ['Alt+M', strings.menuBar], ['F2', strings.editGroup], ['Shift+F10', strings.rowMenu],
+];
+
+export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onClose: () => void }) {
+  return (
+    <Dialog title={kind === 'shortcuts' ? strings.shortcutsTitle : strings.aboutTitle} onEscape={onClose}>
+      {kind === 'shortcuts' ? (
+        <dl className="shortcuts">
+          {SHORTCUTS.map(([k, what]) => (<Fragment key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></Fragment>))}
+        </dl>
+      ) : (
+        <>
+          <p><strong>{strings.aboutVersion(pkg.version)}</strong></p>
+          <p>{strings.aboutText}</p>
+          <p><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{strings.aboutRepo}</a></p>
+        </>
+      )}
+      <div className="modal-acts"><button type="button" className="primary" onClick={onClose}>{strings.close}</button></div>
+    </Dialog>
+  );
+}

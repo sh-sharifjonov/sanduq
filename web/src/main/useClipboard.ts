@@ -83,6 +83,12 @@ export function useClipboard() {
     setToast({ text: strings.loginCopied });
   }
 
+  async function copyUrl(url: string) {
+    if (!(await write(url))) return;
+    cancel();
+    setToast({ text: strings.urlCopied });
+  }
+
   async function copyPassword(password: string) {
     if (!(await write(password))) return;
     stopTimer();
@@ -92,7 +98,7 @@ export function useClipboard() {
     timer.current = setInterval(tick, 1000);
   }
 
-  return { toast, copyLogin, copyPassword, wipe };
+  return { toast, copyLogin, copyUrl, copyPassword, wipe };
 }
 
 /** Only http(s) links may be opened (SECURITY.md §4.2); returns the normalised href or null. */

@@ -9,8 +9,8 @@ const webRoot = fileURLToPath(new URL('..', import.meta.url));
 const outDir = mkdtempSync(join(tmpdir(), 'sanduq-web-'));
 
 // Origins that may appear as plain strings in the bundle without being loaded:
-// CSP-allowed API hosts, XML namespaces, React's production error-decoder link.
-const allowedHosts = new Set(['www.googleapis.com', 'oauth2.googleapis.com', 'accounts.google.com', 'www.w3.org', 'react.dev']);
+// CSP-allowed API hosts, XML namespaces, React's error-decoder link, and the project's own GitHub link (Help → About; a link, never fetched).
+const allowedHosts = new Set(['www.googleapis.com', 'oauth2.googleapis.com', 'accounts.google.com', 'www.w3.org', 'react.dev', 'github.com']);
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

@@ -108,7 +108,7 @@
 .vault-screen .chipbtn { min-height: 24px; padding: 0 8px; background: var(--sunken); }
 .vault-screen .linkbtn { border: 0; background: none; min-height: 24px; padding: 0 4px; color: var(--accent-text); text-decoration: underline; }
 .kgrid { min-width: 0; }
-.krow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 110px minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; min-height: 28px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.krow { display: grid; grid-template-columns: var(--kcols); align-items: center; min-height: 28px; font-size: 13px; border-bottom: 1px solid var(--border); }
 .krow > * { border-right: 1px solid var(--border); min-height: 28px; display: flex; align-items: center; }
 .krow .c { padding: 0 8px; overflow: hidden; white-space: nowrap; display: block; line-height: 28px; text-overflow: ellipsis; }
 .krow:nth-child(even):not(.khead) { background: var(--sunken); }
@@ -122,8 +122,6 @@
 .vault-screen .khead button { border: 0; background: none; color: var(--text); font-weight: 600; padding: 0; width: 100%; justify-content: flex-start; }
 @media (max-width: 1199px) {
   .wide .vault-body.kp { grid-template-columns: minmax(0, 1fr); }
-  .krow { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 110px minmax(0, 1fr); }
-  .krow .c-notes { display: none; }
   .wide .toolbar .search { flex-basis: 160px; }
 }
 
@@ -158,3 +156,18 @@
 .modal :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 767px) { .modal-scrim { place-items: stretch; } .modal { width: 100%; height: 100%; border-radius: 0; } }
 .drawer-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-strong); }
+
+/* KeePass-style tails (UI.md §5.5): split «Добавить запись ▼», popup menus, height separator, tree focus, help dialogs. */
+.split { display: inline-flex; }
+.vault-screen .split button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.vault-screen .split button:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px; padding: 0 8px; }
+.menu.popup { z-index: 50; }
+.menu.popup button { display: flex; align-items: center; }
+.kp-sep { flex: none; height: 6px; cursor: row-resize; background: var(--border-strong); touch-action: none; }
+.kp-sep:hover { background: var(--accent); }
+.kp-sep:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--accent); }
+.kp-detail { max-height: 50%; }
+.sidebar .nav-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.g-field { display: grid; gap: 4px; }
+.shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.shortcuts dt, .shortcuts dd { margin: 0; }
