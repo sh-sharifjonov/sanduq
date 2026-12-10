@@ -10,6 +10,7 @@ import { GoogleAuthError } from '../src/google/GoogleAuth';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
 import { VaultOpenError, type VaultService } from '../src/vault/vaultService';
+import { fakeEngine, memoryLocal } from './syncFakes';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -54,6 +55,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const flowDeps = (d: Pick<FlowDeps, 'auth' | 'remote' | 'vaults'> & Partial<FlowDeps>): FlowDeps =>
+  ({ local: memoryLocal(), engine: fakeEngine(), generate: () => 'generated', ...d });
 const render = (deps: FlowDeps) => act(() => root.render(<App deps={deps} />));
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const text = () => container.textContent ?? '';
@@ -79,14 +82,14 @@ const okAuth = () => ({ signIn: () => Promise.resolve(), cancel: () => {} });
 describe('vault flow', () => {
   it('popup blocked: shows the UI.md text and keeps the sign-in button', async () => {
     const auth = { signIn: () => Promise.reject(new GoogleAuthError('popup-blocked', 'x')), cancel: () => {} };
-    await signIn({ auth, remote: fakeRemote(null), vaults: fakeVaults() });
+    await signIn(flowDeps({ auth, remote: fakeRemote(null), vaults: fakeVaults() }));
     expect(text()).toContain(strings['signIn:popup-blocked']);
     expect(button(strings.signIn).disabled).toBe(false);
   });
 
   it('file exists: unlock with the right password opens the vault', async () => {
     const file = FILE;
-    await signIn({ auth: okAuth(), remote: fakeRemote(file), vaults: fakeVaults() });
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(file), vaults: fakeVaults() }));
     expect(text()).toContain('Найдено хранилище в Google Drive');
     type(field(0), PASSWORD);
     act(() => button(strings.open).click());
@@ -96,7 +99,7 @@ describe('vault flow', () => {
 
   it('wrong password: alert under the field, field cleared and focused, no vault', async () => {
     const file = FILE;
-    await signIn({ auth: okAuth(), remote: fakeRemote(file), vaults: fakeVaults() });
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(file), vaults: fakeVaults() }));
     type(field(0), 'not the password');
     act(() => button(strings.open).click());
     await flush();
@@ -111,7 +114,7 @@ describe('vault flow', () => {
     const file = FILE;
     let finish: (v: Vault) => void = () => {};
     const vaults: VaultService = { ...fakeVaults(), open: () => new Promise((r) => (finish = r)) };
-    await signIn({ auth: okAuth(), remote: fakeRemote(file), vaults });
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(file), vaults }));
     type(field(0), PASSWORD);
     vi.useFakeTimers();
     act(() => button(strings.open).click());
@@ -124,7 +127,7 @@ describe('vault flow', () => {
 
   it('no file: create validates, then creates and uploads the encrypted file', async () => {
     const remote = fakeRemote(null);
-    await signIn({ auth: okAuth(), remote, vaults: fakeVaults() });
+    await signIn(flowDeps({ auth: okAuth(), remote, vaults: fakeVaults() }));
     expect(text()).toContain(strings.createTitle);
     expect(text()).toContain(strings.noRecoveryWarning);
     const submit = () => button(strings.createVault);
@@ -162,16 +165,16 @@ describe('vault flow', () => {
       expect(form.hasAttribute('action') || form.hasAttribute('method')).toBe(false);
       expect(text()).toContain(strings.noSavePasswordHint);
     };
-    await signIn({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() });
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() }));
     check();
     act(() => root.unmount());
     root = createRoot(container);
-    await signIn({ auth: okAuth(), remote: fakeRemote(null), vaults: fakeVaults() });
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(null), vaults: fakeVaults() }));
     check();
   });
 
   it('lock: drops the vault and returns to the unlock screen', async () => {
-    await signIn({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() });
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() }));
     type(field(0), PASSWORD);
     act(() => button(strings.open).click());
     await flush();
@@ -180,5 +183,106 @@ describe('vault flow', () => {
     expect((stubVault as unknown as { lock: ReturnType<typeof vi.fn> }).lock).toHaveBeenCalled();
     expect(text()).toContain('Найдено хранилище в Google Drive');
     expect(container.querySelector('.vault-screen')).toBeNull();
+  });
+});
+
+describe('browser copy and sync wiring', () => {
+  async function unlock() {
+    type(field(0), PASSWORD);
+    act(() => button(strings.open).click());
+    await flush();
+  }
+
+  it('first open from Drive saves the file as the local copy (already synced, nothing to upload)', async () => {
+    const d = flowDeps({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() });
+    await signIn(d);
+    await unlock();
+    expect(await d.local.read()).toBe(FILE);
+    expect(await d.local.readState()).toMatchObject({ remoteFileId: 'f1', lastSyncedVersion: 1, dirty: false });
+  });
+
+  it('creating a vault also stores the local copy', async () => {
+    const d = flowDeps({ auth: okAuth(), remote: fakeRemote(null), vaults: fakeVaults() });
+    await signIn(d);
+    type(field(0), PASSWORD);
+    type(field(1), PASSWORD);
+    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => button(strings.createVault).click());
+    await flush();
+    await flush();
+    expect(await d.local.read()).toBe(FILE);
+  });
+
+  it('Drive unreachable: the vault opens from the browser copy', async () => {
+    const local = memoryLocal();
+    await local.write('LOCAL-COPY');
+    const open = vi.fn(async () => stubVault);
+    const remote: RemoteVaultStorage = { ...fakeRemote(FILE), getInfo: () => Promise.reject(new TypeError('Failed to fetch')) };
+    await signIn(flowDeps({ auth: okAuth(), remote, vaults: { ...fakeVaults(), open }, local }));
+    expect(text()).toContain(strings.unlockLocalTitle);
+    type(field(0), PASSWORD);
+    act(() => button(strings.open).click());
+    await flush();
+    expect(open).toHaveBeenCalledWith('LOCAL-COPY', PASSWORD);
+    expect(text()).toContain(strings.emptyVaultTitle);
+  });
+
+  it('Google session over: «Открыть копию из этого браузера» works without signing in', async () => {
+    const local = memoryLocal();
+    await local.write('LOCAL-COPY');
+    const open = vi.fn(async () => stubVault);
+    render(flowDeps({ auth: okAuth(), remote: fakeRemote(FILE), vaults: { ...fakeVaults(), open }, local }));
+    await flush();
+    act(() => button(strings.openFromBrowser).click());
+    await flush();
+    type(field(0), PASSWORD);
+    act(() => button(strings.open).click());
+    await flush();
+    expect(open).toHaveBeenCalledWith('LOCAL-COPY', PASSWORD);
+  });
+
+  it('browser copy newer than Drive (unsent edits) wins when both are available', async () => {
+    const local = memoryLocal();
+    await local.write('LOCAL-COPY');
+    const open = vi.fn(async () => stubVault);
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(FILE), vaults: { ...fakeVaults(), open }, local }));
+    type(field(0), PASSWORD);
+    act(() => button(strings.open).click());
+    await flush();
+    expect(open).toHaveBeenCalledWith('LOCAL-COPY', PASSWORD);
+  });
+
+  it('edit → browser copy saved through the engine → sync ~2 s later', async () => {
+    const d = flowDeps({ auth: okAuth(), remote: fakeRemote(FILE), vaults: fakeVaults() });
+    const engine = d.engine as ReturnType<typeof fakeEngine>;
+    await signIn(d);
+    await unlock();
+    expect(engine.calls).toEqual(['sync']); // on unlock
+    act(() => void container.querySelector('.vault-screen')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', altKey: true, bubbles: true })));
+    const title = container.querySelector<HTMLInputElement>('[role=dialog] input')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(title, 'Новый');
+      title.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    vi.useFakeTimers();
+    act(() => button(strings.save).click());
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(engine.calls).toEqual(['sync', 'saveLocal']);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(engine.calls).toEqual(['sync', 'saveLocal', 'sync']);
+    expect(container.querySelector('.statusbar')?.textContent).toContain('Синхронизировано');
+  });
+
+  it('Google session over after unlock: banner + «Переподключить Google» calls signIn from the click', async () => {
+    const auth = { signIn: vi.fn(() => Promise.resolve()), cancel: () => {} };
+    const d = flowDeps({ auth, remote: fakeRemote(FILE), vaults: fakeVaults() });
+    (d.engine as ReturnType<typeof fakeEngine>).state.result = { status: 'authRequired' };
+    await signIn(d);
+    await unlock();
+    await flush();
+    expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerAuth);
+    const before = auth.signIn.mock.calls.length;
+    act(() => button(strings.reconnectGoogle).click());
+    expect(auth.signIn.mock.calls.length).toBe(before + 1);
   });
 });

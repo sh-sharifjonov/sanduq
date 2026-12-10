@@ -1,0 +1,26 @@
+import type { Vault } from 'sanduq-core/src/sanduq';
+import { EMPTY_SYNC_STATE, type SyncResult, type SyncState } from 'sanduq-sync/src/syncTypes';
+import { vi } from 'vitest';
+import type { KeyValue } from '../src/sync/kvLocalStorage';
+import { KvLocalVaultStorage } from '../src/sync/kvLocalStorage';
+import type { EnginePort } from '../src/sync/SyncController';
+
+export function memoryKv(): KeyValue & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return { data, get: async (k) => data.get(k), set: async (k, v) => void data.set(k, v) };
+}
+
+export const memoryLocal = () => new KvLocalVaultStorage(memoryKv());
+
+/** Records calls; `result` is what the next sync returns. */
+export function fakeEngine(result: SyncResult = { status: 'upToDate' }) {
+  const calls: string[] = [];
+  const state = { result };
+  return {
+    state,
+    calls,
+    saveLocal: vi.fn(async (_v: Vault) => void calls.push('saveLocal')),
+    sync: vi.fn(async (_v: Vault): Promise<SyncResult> => (calls.push('sync'), state.result)),
+    getState: vi.fn(async (): Promise<SyncState> => EMPTY_SYNC_STATE),
+  } satisfies EnginePort & { state: { result: SyncResult }; calls: string[] };
+}

@@ -79,3 +79,34 @@
   .toolbar .lock { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+/* Banners (UI.md §5.7): neutral by default, danger only when data is at risk. */
+.banner { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--warn-soft, var(--accent-soft)); border-bottom: 1px solid var(--border); }
+.banner p { margin: 0; flex: 1; }
+.banner.danger { background: var(--danger-soft, var(--sunken)); }
+.sync-status { white-space: nowrap; }
+.sync-status button { min-height: 22px !important; margin-left: 8px; padding: 0 8px !important; }
+
+/* Editor and generator (UI.md §5.6): a 560 px dialog, a full page below 768 px. */
+.modal-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.4); display: grid; place-items: center; }
+.modal { width: min(560px, 100vw); max-height: 100vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--border-strong); border-radius: 10px; padding: 16px 20px; }
+.modal h2 { margin: 0 0 12px; font-size: 17px; }
+.editor { display: grid; gap: 10px; }
+.editor label, .gen label:not(.inline) { display: grid; gap: 4px; }
+.editor input:not([type=checkbox]):not([type=range]), .editor select, .editor textarea { min-height: 34px; padding: 4px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border-field); border-radius: 6px; font: inherit; }
+.editor input[aria-invalid='true'] { border-color: var(--danger, currentColor); }
+.pw-row { display: flex; gap: 6px; }
+.pw-row input { flex: 1; min-width: 0; }
+.inline { display: inline-flex !important; gap: 6px; align-items: center; margin-right: 12px; }
+.gen { display: grid; gap: 8px; padding: 10px; background: var(--sunken); border-radius: 8px; }
+.gen-out { display: block; padding: 10px; background: var(--sunken); border-radius: 8px; overflow-wrap: anywhere; margin-bottom: 8px; }
+.muted { color: var(--muted); margin: 0; }
+.field-error { color: var(--danger, inherit); margin: 0; }
+.modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.modal-acts .spacer { flex: 1; }
+.modal button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; }
+.modal button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.modal button.danger { background: var(--danger, #c81e1e); color: #fff; border-color: transparent; }
+.modal button.danger-text { color: var(--danger, inherit); }
+.modal :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 767px) { .modal-scrim { place-items: stretch; } .modal { width: 100%; height: 100%; border-radius: 0; } }
