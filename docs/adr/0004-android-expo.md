@@ -4,7 +4,7 @@
 
 ## Решение
 Expo (актуальный SDK) + Expo Router + TypeScript, сборка через `expo-dev-client` / EAS или локальный prebuild.
-Ядро формата — `mobile/core` (чистый TS без зависимостей от React), подключается через metro `watchFolders`.
+Ядро формата — `mobile/core` (с 2026-12 — `packages/core`) (чистый TS без зависимостей от React), подключается через metro `watchFolders`.
 Библиотеки: `react-native-libsodium`, `@react-native-google-signin/google-signin`, `expo-file-system`,
 `expo-secure-store`, `expo-local-authentication`, `expo-clipboard`, `expo-screen-capture`, `zustand`.
 

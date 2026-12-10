@@ -31,7 +31,7 @@ desktop/Sanduq.sln
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
   tools/Sanduq.Cli         (M2) консоль `sanduq`: login/init/list/add/sync — ручная проверка с Drive
-packages/                  общие TS-пакеты (T0): свой package.json и lockfile у каждого, без npm workspaces
+packages/                  общие TS-пакеты (T0): свой package.json и lockfile у каждого; пока без npm workspaces — решение ждёт подтверждения владельца (см. PR #7)
   core/                    ядро формата на TS (src/sanduq.ts) + crosscheck — ГОТОВО
   sync/                    SyncEngine, GoogleDriveRemote, syncTypes + jest-тесты на фейках; импортирует ../core
 mobile/

@@ -362,8 +362,8 @@ NuGet-пакет `libsodium` содержит нативные библиоте�
 расширению в Metro). Экраны и `src/sync` — общие.
 
 Подключение общих пакетов (`packages/core`, `packages/sync`): `metro.config.js` → `watchFolders` с их `src/`,
-импорт относительным путём `../../../../packages/core/src/sanduq`, `…/packages/sync/src/SyncEngine`. npm workspaces
-не используются: у `mobile/app` свой `package-lock.json`, Expo/metro и сборка Android не зависят от корня репо.
+импорт относительным путём `../../../../packages/core/src/sanduq`, `…/packages/sync/src/SyncEngine`. Пока без npm
+workspaces — решение ждёт подтверждения владельца (см. PR #7); у `mobile/app` свой `package-lock.json`.
 Пакеты не знают про React/Expo/DOM; у каждого свой `package.json` (только devDependencies для тестов).
 
 ```

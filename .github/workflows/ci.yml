@@ -58,8 +58,12 @@ jobs:
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 
   sync-package:
-    name: packages/sync — typecheck, tests
-    runs-on: ubuntu-latest
+    name: packages/sync — typecheck, tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
