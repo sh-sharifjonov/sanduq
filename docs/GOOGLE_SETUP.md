@@ -98,11 +98,18 @@ Client secret desktop-клиента секретом не является (Goo
 - **Проверки:** `state` (постоянное время), `scope` в ответе (гранулярное согласие: галочку Drive могли снять),
   наличие refresh-токена. `invalid_grant` при refresh -> `GoogleAuthError('reauth_required')` -> «нужен повторный вход»
   (refresh-токен стирается); сеть/5xx/429 -> `transient`; `invalid_client` -> `misconfigured`.
-- **Куда положить client ID/secret локально:** `electron/.env.local` (`SANDUQ_GOOGLE_CLIENT_ID`, `SANDUQ_GOOGLE_CLIENT_SECRET`;
-  в `.gitignore`, в репо только `electron/.env.example`) или значения из скачанного `sanduq.oauth.json`. Точные имена
-  переменных задаёт каркас `electron/`. Секрет Desktop-клиента Google секретом не считает, но в git он не попадает.
-- **CI/релиз:** значения подставляются при сборке из секретов окружения **`release`** (тот же `SANDUQ_OAUTH_JSON`
-  либо пара `SANDUQ_GOOGLE_CLIENT_ID`/`SANDUQ_GOOGLE_CLIENT_SECRET`); из PR и веток секретов нет.
+- **Куда положить client ID/secret локально:** тот же файл и формат, что у C#-desktop, — `sanduq.oauth.json`
+  (`{"installed": {"client_id": …, "client_secret": …}}`, как скачан из Cloud Console; в `.gitignore`). Electron
+  (`electron/src/googleSignIn.ts`) ищет его по порядку: (1) папка userData приложения (`%APPDATA%\sanduq-electron\` на
+  Windows; свой файл пользователя), (2) `resources/` рядом с приложением (сюда упаковщик кладёт файл из секрета), (3) корень
+  репозитория (разработка: `npm start -w electron`). Берётся первый найденный валидный. Нет файла — вход
+  завершается ошибкой «неподходящий ответ», в лог ничего не пишется. Секрет Desktop-клиента Google секретом не считает,
+  но в git он не попадает.
+- **CI/релиз:** содержимое секрета **`SANDUQ_OAUTH_JSON`** окружения **`release`** шаг сборки записывает в
+  `resources/sanduq.oauth.json` упакованного приложения (упаковщик — отдельный пункт ROADMAP D1); из PR и веток секретов нет.
+- **Refresh-токен:** `safeStorage` (DPAPI/Keychain/libsecret), файл `google-refresh-token.bin` в userData. Если шифрование
+  недоступно или на Linux выбран `basic_text` — на диск не пишется, живёт в памяти до выхода (вход придётся повторять);
+  `window.sanduqDesktop.auth.signIn()` возвращает `persistent: false`.
 - **Нужен живой тест:** (1) Google требует `client_secret` у Desktop-клиента в обмене с PKCE (по обзору - да; не проверено);
   (2) `refresh_token` приходит при каждом входе с `prompt=consent`; (3) нет предупреждения о неверифицированном
   приложении для `drive.appdata`; (4) refresh-токен в статусе Testing живёт 7 дней; (5) один `appDataFolder` у Desktop-
