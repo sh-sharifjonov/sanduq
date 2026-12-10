@@ -83,6 +83,13 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
   только владелец: агент никогда не пушит в `main` и не выполняет `gh pr merge`. Автор коммитов — GitHub-noreply email
   (репозиторий публичный).
 
+## Команда агентов
+Основная сессия Claude — тимлид и архитектор: разбивает этапы `ROADMAP.md` на задачи, раздаёт их ролям,
+ревьюит PR (`/code-review`) и докладывает владельцу. Роли — `.claude/agents/`:
+`platform-engineer` (монорепо, пакеты, CI), `web-engineer` (`web/`, позже UI Electron),
+`security-engineer` (формат, крипто, модель угроз, ADR безопасности), `integration-engineer` (Google OAuth и Drive).
+Каждая роль работает в своей ветке/worktree и открывает PR; мержит только владелец.
+
 ## Чего не делать без вопроса пользователю
 - Менять архитектурные решения из `docs/adr/` (UI-фреймворк, библиотеки, scope, формат).
 - Добавлять backend, облачные функции или любые сторонние сервисы.
