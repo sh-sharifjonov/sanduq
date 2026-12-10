@@ -6,7 +6,7 @@ import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
 import { MainScreen } from './main/MainScreen';
 import type { Generate } from './main/Editor';
-import { adoptRemote } from './sync/kvLocalStorage';
+import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
 import { SyncController, type EnginePort } from './sync/SyncController';
 import { VaultOpenError, type VaultService } from './vault/vaultService';
 
@@ -165,7 +165,10 @@ function OpenVault({ vault, deps, onLock }: { vault: Vault; deps: FlowDeps; onLo
   return (
     <MainScreen vault={vault} generate={generate} revision={revision}
       onLock={() => { controller.stop(); onLock(); }}
-      onSaved={() => controller.saveLocal()}
+      onSaved={async () => {
+        await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
+        if (deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
+      }}
       sync={{ state, retry: () => void controller.refresh(), reconnect: () => controller.reconnect() }} />
   );
 }

@@ -3,7 +3,8 @@ import type { Vault } from 'sanduq-core/src/sanduq';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoogleAuthError } from '../src/google/GoogleAuth';
 import { FOCUS_MIN_INTERVAL_MS, PERIODIC_SYNC_MS, SAVE_DEBOUNCE_MS, SyncController } from '../src/sync/SyncController';
-import { adoptRemote, KvLocalVaultStorage } from '../src/sync/kvLocalStorage';
+import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
+import { adoptRemote, FallbackLocalStorage, KvLocalVaultStorage } from '../src/sync/kvLocalStorage';
 import { fakeEngine, memoryKv } from './syncFakes';
 
 const vault = {} as Vault;
@@ -137,6 +138,26 @@ describe('SyncController sessions and errors', () => {
     await expect(c.saveLocal()).rejects.toThrow('idb');
     await tick(SAVE_DEBOUNCE_MS * 2);
     expect(engine.calls).toEqual([]);
+  });
+});
+
+describe('storage unavailable', () => {
+  it('falls back to memory: an edit is still marked dirty and uploaded to Drive', async () => {
+    const broken = new KvLocalVaultStorage({ get: () => Promise.reject(new Error('blocked')), set: () => Promise.reject(new Error('blocked')) });
+    const local = new FallbackLocalStorage(broken);
+    const uploaded: string[] = [];
+    const remote = {
+      getInfo: async () => null,
+      download: async () => { throw new Error('unused'); },
+      upload: async (json: string) => (uploaded.push(json), { fileId: 'f', version: 1, modifiedTime: 1 }),
+    };
+    const engine = new SyncEngine({ remote, local, sodium: () => Promise.reject(new Error('unused')) });
+    const v = { save: () => 'ENCRYPTED' } as unknown as Vault;
+    await engine.saveLocal(v);
+    expect(local.degraded).toBe(true);
+    expect((await engine.getState()).dirty).toBe(true);
+    expect((await engine.sync(v)).status).toBe('uploaded');
+    expect(uploaded).toEqual(['ENCRYPTED']);
   });
 });
 

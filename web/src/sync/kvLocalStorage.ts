@@ -35,6 +35,32 @@ export class KvLocalVaultStorage implements LocalVaultStorage {
   writeState(state: SyncState): Promise<void> { return this.kv.set(STATE_KEY, JSON.stringify(state)); }
 }
 
+/**
+ * Primary storage (IndexedDB) with an in-memory fallback. When the browser refuses storage (private mode, blocked),
+ * everything moves to memory for the rest of the tab, so SyncEngine still sees dirty edits and uploads them to Drive.
+ * `degraded` tells the UI that no browser copy exists (offline open is impossible).
+ */
+export class FallbackLocalStorage implements LocalVaultStorage {
+  degraded = false;
+  private readonly memory = new KvLocalVaultStorage(memoryKeyValue());
+  constructor(private readonly primary: LocalVaultStorage) {}
+  private async run<T>(op: (s: LocalVaultStorage) => Promise<T>): Promise<T> {
+    if (!this.degraded) {
+      try { return await op(this.primary); } catch { this.degraded = true; }
+    }
+    return op(this.memory);
+  }
+  read() { return this.run((s) => s.read()); }
+  write(json: string) { return this.run((s) => s.write(json)); }
+  readState() { return this.run((s) => s.readState()); }
+  writeState(state: SyncState) { return this.run((s) => s.writeState(state)); }
+}
+
+export function memoryKeyValue(): KeyValue {
+  const data = new Map<string, string>();
+  return { get: async (k) => data.get(k), set: async (k, v) => void data.set(k, v) };
+}
+
 /** A vault file just taken from Drive (or created and uploaded): it becomes the local copy, nothing to upload. */
 export async function adoptRemote(
   local: LocalVaultStorage, json: string, info: { fileId: string; version: number }, now = Date.now(),

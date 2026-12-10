@@ -4,6 +4,7 @@ import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createGoogleAuth } from './google/GoogleAuth';
 import { strings } from './strings';
 import { createIndexedDbStorage } from './sync/indexedDbStorage';
+import { FallbackLocalStorage } from './sync/kvLocalStorage';
 import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
 
@@ -12,7 +13,7 @@ const googleAuth = createGoogleAuth();
 const noAuth = () => Promise.reject(new Error('Google sign-in is not configured.'));
 // With auth === null the sign-in button is disabled, so the remote is never reached.
 const remote = new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, refreshAccessToken: noAuth });
-const local = createIndexedDbStorage();
+const local = new FallbackLocalStorage(createIndexedDbStorage());
 const defaultDeps: FlowDeps = {
   auth: googleAuth,
   remote,
