@@ -78,15 +78,19 @@ Client secret desktop-клиента секретом не является (Goo
 ## Релизы (GitHub Actions)
 Workflow `.github/workflows/release.yml` собирает Desktop по тегу `v*` и создаёт GitHub Release.
 OAuth-клиент «Desktop app» в репозиторий не попадает: положите содержимое скачанного JSON
-(`{"installed": {...}}`) в секрет репозитория **`SANDUQ_OAUTH_JSON`**
-(Settings → Secrets and variables → Actions → New repository secret). Без секрета сборка падает с ошибкой.
+(`{"installed": {...}}`) в секрет **`SANDUQ_OAUTH_JSON`** окружения **`release`**
+(`gh secret set SANDUQ_OAUTH_JSON --env release < sanduq.oauth.json`). Без секрета сборка падает с ошибкой.
+
+Все секреты релиза — только в окружении `release` (Settings → Environments), не на уровне репозитория:
+окружение доступно только тегам `v*`, а создавать теги `v*` может только владелец (ruleset). Поэтому workflow
+из чужой ветки или PR секреты не получит.
 Для Desktop-клиента Google не считает client secret конфиденциальным — он поставляется вместе с приложением.
 
 ### Android release APK
 Release-сборка подписывается своим ключом (PKCS12), не отладочным: отладочный ключ шаблона React Native
 публичный, им может подписать «обновление» кто угодно. Ключ хранится вне репозитория, у владельца;
 **потеря ключа = нельзя выпустить обновление поверх установленного приложения** — держите резервную копию.
-- Секреты репозитория: `SANDUQ_ANDROID_KEYSTORE` — содержимое `release.p12` в base64,
-  `SANDUQ_ANDROID_KEYSTORE_PASSWORD` — пароль.
+- Секреты окружения `release`: `SANDUQ_ANDROID_KEYSTORE` — содержимое `release.p12` в base64,
+  `SANDUQ_ANDROID_KEYSTORE_PASSWORD` — пароль (`gh secret set … --env release`; пароль — скрытым вводом).
 - У release-ключа свой SHA-1 → отдельный OAuth-клиент типа Android (package `tj.sanduq`, SHA-1 release-ключа)
   в том же проекте Google Cloud. Клиент для отладочного SHA-1 оставьте — он нужен dev build.
