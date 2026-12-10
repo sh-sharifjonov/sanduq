@@ -6,6 +6,7 @@ import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
 import { MainScreen } from './main/MainScreen';
+import type { TransferPort } from './main/Transfer';
 import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { Generate } from './main/Editor';
@@ -185,6 +186,20 @@ function OpenVault({ vault, deps, settings, onLock }: { vault: Vault; deps: Flow
   };
   const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
+  const transfer = useMemo<TransferPort>(() => ({
+    addFolder: (name, parentId) => vault.addFolder(name, parentId),
+    save: () => vault.save(),
+    // The worker re-derives the key from the typed password and opens the current file with it; that copy is wiped at once.
+    verifyPassword: async (password) => {
+      try {
+        (await deps.vaults.open(vault.save(), password)).lock();
+        return true;
+      } catch (e) {
+        if (e instanceof VaultOpenError && e.reason === 'wrong-password') return false;
+        throw e;
+      }
+    },
+  }), [vault, deps.vaults]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   useEffect(() => {
     controller.start(vault, () => setRevision((r) => r + 1));
@@ -193,6 +208,7 @@ function OpenVault({ vault, deps, settings, onLock }: { vault: Vault; deps: Flow
   return (
     <MainScreen vault={vault} generate={generate} revision={revision}
       lockMsLeft={autoLock.msLeft}
+      transfer={transfer}
       onLock={() => lock('manual')}
       onSaved={async () => {
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
