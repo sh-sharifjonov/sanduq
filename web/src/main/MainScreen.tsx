@@ -59,6 +59,8 @@ export interface MainScreenProps {
   lockMsLeft?: () => number;
   /** Import/export (File menu); without it the items are not shown. */
   transfer?: TransferPort;
+  /** Set to true while the open editor has unsaved changes (read by the lock to warn on the unlock screen). */
+  draftDirty?: { current: boolean };
 }
 
 function LockCountdown({ msLeft }: { msLeft: () => number }) {
@@ -127,7 +129,7 @@ const TEMPLATES: { label: string; keys?: string; template?: Template }[] = [
 type DialogState = { kind: 'editor'; entry: VaultEntry | null; template?: Template }
   | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'import' } | { kind: 'exportCsv' };
 
-export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer }: MainScreenProps) {
+export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty }: MainScreenProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
@@ -638,6 +640,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
           defaultFolderId={filter.kind === 'folder' ? filter.id : ''}
           onSave={(draft) => saveEntry(dialog.entry, draft)}
           onDelete={dialog.entry ? () => deleteEntry(dialog.entry!) : undefined}
+          onDirty={(d) => { if (draftDirty) draftDirty.current = d; }}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'delete' && (

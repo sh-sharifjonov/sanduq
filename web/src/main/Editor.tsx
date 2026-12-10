@@ -123,6 +123,8 @@ export function EntryEditor(props: {
   onSave: (draft: EntryDraft) => void;
   onDelete?: () => void;
   onClose: () => void;
+  /** Reports whether the form has unsaved changes (the lock needs it to tell the user the draft is gone). */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const { entry } = props;
   const [initial] = useState(() => ({
@@ -146,6 +148,11 @@ export function EntryEditor(props: {
     confirmed.current = confirm !== null;
   }, [confirm]);
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some((k) => initial[k] !== f[k]);
+  const { onDirty } = props;
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
   const set = (k: keyof typeof initial) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const regenerate = (o: PasswordOptions = options) => setF({ ...f, password: props.generate(o) });
 

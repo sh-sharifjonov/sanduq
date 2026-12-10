@@ -169,7 +169,6 @@ export const strings = {
   bannerPopupBlocked:
     'Браузер заблокировал окно Google. Разрешите всплывающие окна для этого сайта и нажмите «Переподключить Google» ещё раз.',
   bannerRevoked: 'Доступ Sanduq к Google Drive отозван. Записи доступны здесь, синхронизация остановлена.',
-  // shortcut: the re-enter-password dialog, differentVault / remoteMissing dialogs and "previous version" are follow-ups; banners only.
   bannerNeedsPassword:
     'Мастер-пароль изменён на другом устройстве. Введите новый, чтобы объединить изменения. До этого правки сохраняются в этом браузере.',
   bannerDifferentVault: 'В этом Google-аккаунте уже есть другое хранилище Sanduq. Правки сохраняются только в этом браузере.',
@@ -184,6 +183,26 @@ export const strings = {
   themeLight: 'Светлая',
   themeDark: 'Тёмная',
   lockedIdle: (min: number) => `Заблокировано после ${min} мин бездействия`,
+  syncEnterPassword: 'Ввести новый пароль',
+  syncChoose: 'Что делать…',
+  syncUploadToDrive: 'Загрузить в Drive…',
+  syncPwTitle: 'Новый мастер-пароль',
+  syncPwHint: 'Введите мастер-пароль, которым зашифрован файл в Drive. Он нигде не сохраняется.',
+  syncPwSubmit: 'Объединить',
+  syncMissingTitle: 'Файл не найден в Drive',
+  syncMissingText: 'Файл хранилища не найден в Google Drive. Загрузить копию из этого браузера?',
+  syncMissingYes: 'Загрузить в Drive',
+  syncDifferentTitle: 'В Drive другое хранилище',
+  syncDifferentText:
+    'В этом Google-аккаунте уже есть другое хранилище Sanduq. Правки продолжают сохраняться в этом браузере, а Drive остаётся нетронутым.',
+  syncOpenFromDrive: 'Открыть хранилище из Drive',
+  syncReplaceLocalWarning:
+    'Копия в этом браузере будет заменена хранилищем из Drive, несинхронизированные правки пропадут. Сначала сохраните копию: «Файл» → «Экспорт .sanduq».',
+  syncReplaceLocalYes: 'Заменить копию в браузере',
+  syncDrivePwTitle: 'Пароль хранилища из Drive',
+  syncDrivePwHint: 'Введите мастер-пароль хранилища, которое лежит в Drive.',
+  lockedOtherTab: 'Заблокировано в другой вкладке',
+  lockedDraftLost: 'Несохранённые правки в открытой записи не сохранены: они стираются при блокировке.',
   lockedHidden: 'Заблокировано: вкладка была скрыта',
   lockedPagehide: 'Заблокировано: страница закрыта или покинута',
   lockIn: (sec: number) => `Блокировка через ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`,
