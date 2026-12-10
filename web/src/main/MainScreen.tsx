@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
 import { safeUrl, useClipboard } from './useClipboard';
-import { EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
+import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
+import { DetailLine, MASK } from './DetailLine';
+import { MenuBar, type MenuDef } from './MenuBar';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
 import './main.css';
 
 export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete'>;
 
 type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'tag'; tag: string };
-type SortKey = 'title' | 'username' | 'url' | 'updatedAt';
+type SortKey = 'title' | 'username' | 'url' | 'notes' | 'updatedAt';
 
 const NARROW = '(max-width: 767px)';
 const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
@@ -64,7 +66,16 @@ function LockCountdown({ msLeft }: { msLeft: () => number }) {
   return <span aria-hidden="true">{strings.lockIn(sec)}</span>;
 }
 
-type DialogState = { kind: 'editor'; entry: VaultEntry | null } | { kind: 'generator' };
+const DETAILS_KEY = 'sanduq.detailsPanel'; // non-secret view setting
+function readDetails(): boolean {
+  try { return window.localStorage.getItem(DETAILS_KEY) !== 'off'; } catch { return true; }
+}
+function writeDetails(on: boolean) {
+  try { window.localStorage.setItem(DETAILS_KEY, on ? 'on' : 'off'); } catch { /* works for this tab */ }
+}
+const firstLine = (s: string) => s.split('\n', 1)[0] ?? '';
+
+type DialogState = { kind: 'editor'; entry: VaultEntry | null } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry };
 
 export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft }: MainScreenProps) {
   const [query, setQuery] = useState('');
@@ -75,6 +86,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [rev, setRev] = useState(0); // the vault is mutated in place: this re-reads it
   const [notice, setNotice] = useState<string | null>(null);
+  const [details, setDetails] = useState(readDetails);
   const opener = useRef<HTMLElement | null>(null);
   const narrow = useNarrow();
   const pageId = useHashEntry();
@@ -96,8 +108,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     else list = all;
     const key = narrow ? 'title' : sort.key;
     const dir = narrow ? 1 : sort.dir;
-    return [...list].sort((a, b) => dir * (key === 'updatedAt' ? a.updatedAt - b.updatedAt : collator.compare(a[key], b[key])));
-  }, [vault, all, query, filter, sort, narrow]);
+    return [...list].sort((a, b) => dir * (key === 'updatedAt' ? a.updatedAt - b.updatedAt : collator.compare(a[key], b[key])));  }, [vault, all, query, filter, sort, narrow]);
 
   const selected = rows.find((e) => e.id === selectedId) ?? null;
   const pageEntry = narrow && pageId ? (vault.find(pageId) ?? null) : null;
@@ -197,13 +208,18 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     else if (ev.key === 'ArrowUp') go(Math.max(i - 1, 0));
     else if (ev.key === 'Home') go(0);
     else if (ev.key === 'End') go(rows.length - 1);
-    else if (ev.key === 'Enter' && i >= 0) (ev.preventDefault(), openEntry(rows[i].id));
+    else if (ev.key === 'Delete' && i >= 0) (ev.preventDefault(), openDialog({ kind: 'delete', entry: rows[i] }));
+    else if (ev.key === 'Enter' && i >= 0) {
+      ev.preventDefault();
+      if (!narrow && !details) openDialog({ kind: 'editor', entry: rows[i] }); // no panel to focus: open the editor
+      else openEntry(rows[i].id);
+    }
     else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ' && ev.key !== '/') searchRef.current?.focus();
   }
 
   const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'tag' ? `#${filter.tag}` : strings.allEntries;
-  const sortBtn = (key: SortKey, label: string) => (
-    <div role="columnheader" aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+  const sortBtn = (key: SortKey, label: string, cls?: string) => (
+    <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
       <button type="button" onClick={() => setSort({ key, dir: sort.key === key && sort.dir === 1 ? -1 : 1 })}>
         {label}{sort.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}
       </button>
@@ -268,12 +284,23 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     );
   } else {
     body = (
-      <div role="grid" aria-label={strings.entriesLabel} aria-rowcount={rows.length} ref={gridRef} onKeyDown={onGridKey}>
-        <div role="row" className="cols">
+      <div role="grid" aria-label={strings.entriesLabel} aria-rowcount={rows.length} ref={gridRef} onKeyDown={onGridKey} className="kgrid">
+        <div role="row" className="krow khead">
           {sortBtn('title', strings.colTitle)}{sortBtn('username', strings.colLogin)}
-          {sortBtn('url', strings.colSite)}{sortBtn('updatedAt', strings.colChanged)}
+          <div role="columnheader">{strings.colPassword}</div>
+          {sortBtn('url', strings.colUrl)}{sortBtn('notes', strings.colNotes, 'c-notes')}
         </div>
-        {rows.map(keyedRow)}
+        {rows.map((e) => (
+          <div key={e.id} role="row" className="krow" data-id={e.id} aria-selected={e.id === selected?.id}
+            tabIndex={e.id === (selected?.id ?? rows[0]?.id) ? 0 : -1}
+            onFocus={() => setSelectedId(e.id)} onClick={() => setSelectedId(e.id)} onDoubleClick={() => openDialog({ kind: 'editor', entry: e })}>
+            <div role="gridcell" className="c">{e.title || strings.untitled}</div>
+            <div role="gridcell" className="c">{e.username}</div>
+            <div role="gridcell" className="c secret">{MASK}</div>
+            <div role="gridcell" className="c">{e.url}</div>
+            <div role="gridcell" className="c c-notes">{firstLine(e.notes)}</div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -306,17 +333,65 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       clip={clip} onOpenSite={() => openSite(current)} onEdit={() => openDialog({ kind: 'editor', entry: current })} onBack={pageEntry ? () => history.back() : undefined} />
   );
 
+  const href = current && safeUrl(current.url);
+  const menus: MenuDef[] = [
+    { label: strings.menuFile, items: [
+      { label: strings.syncNow, onSelect: () => sync?.retry(), disabled: !sync },
+      { label: strings.lock, onSelect: lock, keys: 'Alt+L' },
+    ] },
+    { label: strings.menuEdit, items: [
+      { label: `${strings.addEntry}…`, onSelect: () => openDialog({ kind: 'editor', entry: null }), keys: 'Alt+N' },
+      { label: `${strings.editEntry}…`, onSelect: () => current && openDialog({ kind: 'editor', entry: current }), disabled: !current, keys: 'Ctrl+E' },
+      { label: strings.deleteEntry, onSelect: () => current && openDialog({ kind: 'delete', entry: current }), disabled: !current, keys: 'Del' },
+      { label: strings.copyLogin, onSelect: () => current && void clip.copyLogin(current.username), disabled: !current, keys: 'Ctrl+B' },
+      { label: strings.copyPassword, onSelect: () => current && void clip.copyPassword(current.password), disabled: !current, keys: 'Ctrl+C' },
+      { label: strings.openSite, onSelect: () => openSite(current), disabled: !href, keys: 'Ctrl+U' },
+    ] },
+    { label: strings.menuView, items: [
+      { label: strings.detailsPanel, checked: details, onSelect: () => { writeDetails(!details); setDetails(!details); } },
+    ] },
+    { label: strings.menuTools, items: [
+      { label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
+    ] },
+  ];
+
   return (
-    <div className="vault-screen" onKeyDown={onRootKey}>
+    <div className={narrow ? 'vault-screen' : 'vault-screen wide'} onKeyDown={onRootKey}>
       <a className="skip" href="#entries" onClick={(e) => (e.preventDefault(), gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus())}>
         {strings.skipToList}
       </a>
+      {!narrow && (
+        <div className="menurow">
+          <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
+          <span className="brand">{strings.appName}</span>
+          <MenuBar label={strings.menuBar} menus={menus} />
+        </div>
+      )}
       <header className="toolbar">
-        <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
-        <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
-          autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}>+ {strings.newEntry}</button>
-        <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
+        {narrow && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>}
+        {narrow ? (
+          <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
+            autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+        ) : (
+          <>
+            <button type="button" disabled={!sync} onClick={() => sync?.retry()}>{strings.syncNow}</button>
+            <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}>{strings.addEntry} ▼</button>
+            <button type="button" disabled={!current} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}>{strings.editEntry}</button>
+            <button type="button" disabled={!current} onClick={() => current && openDialog({ kind: 'delete', entry: current })}>{strings.deleteEntry}</button>
+            {current && <button type="button" title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}>{strings.copyLogin}</button>}
+            {current && <button type="button" title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}>{strings.copyPassword}</button>}
+            {current && safeUrl(current.url) && <a className="btn" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" title={strings.openSiteHint}>{strings.openSite}</a>}
+            <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
+            <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
+              autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </>
+        )}
+        {narrow && (
+          <>
+            <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}>+ {strings.newEntry}</button>
+            <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
+          </>
+        )}
         <button type="button" className="lock" title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}>🔒 {strings.lock}</button>
       </header>
       {sync && <SyncBanner sync={sync} />}
@@ -324,24 +399,40 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       {pageEntry ? (
         <main className="page" aria-label={strings.entryLabel}>{detail}</main>
       ) : (
-        <div className="vault-body">
+        <div className={narrow ? 'vault-body' : 'vault-body kp'}>
           {sidebar}
           {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
-          <main id="entries" className="list" aria-label={strings.entriesLabel}>
-            <h1 className="list-head">{title} <span className="count">{strings.entriesCount(rows.length)}</span></h1>
-            {body}
-          </main>
-          <aside className="detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1}>
-            {detail ?? <p className="d-empty">{strings.selectEntry}</p>}
-          </aside>
+          {narrow ? (
+            <>
+              <main id="entries" className="list" aria-label={strings.entriesLabel}>
+                <h1 className="list-head">{title} <span className="count">{strings.entriesCount(rows.length)}</span></h1>
+                {body}
+              </main>
+              <aside className="detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1}>
+                {detail ?? <p className="d-empty">{strings.selectEntry}</p>}
+              </aside>
+            </>
+          ) : (
+            <div className="kp-main">
+              <main id="entries" className="list" aria-label={strings.entriesLabel}>{body}</main>
+              {details && (
+                <aside className="kp-detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1}>
+                  {current ? (
+                    <DetailLine key={current.id} entry={current} clip={clip}
+                      path={current.folderId ? vault.pathOf(current.folderId).map((f) => f.name).join(' › ') : ''} />
+                  ) : <p className="d-empty">{strings.selectEntry}</p>}
+                </aside>
+              )}
+            </div>
+          )}
         </div>
       )}
       <footer className="statusbar">
         <div role="status" aria-live="polite" className="msg">
-          {clip.toast && <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</>}
+          {clip.toast ? <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</> : !narrow && strings.ready}
         </div>
         {sync && <SyncStatusText sync={sync} />}
-        <span>{strings.entriesCount(all.length)}</span>
+        <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(selected ? 1 : 0, all.length)}</span>
         {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
       {dialog?.kind === 'editor' && (
@@ -350,6 +441,10 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
           onSave={(draft) => saveEntry(dialog.entry, draft)}
           onDelete={dialog.entry ? () => deleteEntry(dialog.entry!) : undefined}
           onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'delete' && (
+        <Confirm danger title={strings.deleteTitle(dialog.entry.title || strings.untitled)} text={strings.deleteText}
+          yes={strings.delete} no={strings.cancel} onYes={() => deleteEntry(dialog.entry)} onNo={() => setDialog(null)} />
       )}
       {dialog?.kind === 'generator' && (
         <GeneratorDialog generate={generate} onClose={() => setDialog(null)} onCopy={(pw) => void clip.copyPassword(pw)} />

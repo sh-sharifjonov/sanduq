@@ -47,7 +47,7 @@ function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev: React
   );
 }
 
-function Confirm(props: { title: string; text: string; yes: string; no: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
+export function Confirm(props: { title: string; text: string; yes: string; no: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
   return (
     <Dialog title={props.title} role="alertdialog" onEscape={props.onNo}>
       <p>{props.text}</p>
