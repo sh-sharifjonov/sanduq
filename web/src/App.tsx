@@ -1,21 +1,31 @@
 import { useEffect, useState } from 'react';
 import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
+import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createGoogleAuth } from './google/GoogleAuth';
 import { strings } from './strings';
-import { workerVaultService } from './vault/vaultService';
+import { SettingsPage } from './SettingsPage';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings, type Theme } from './settings';
+import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStorage';
+import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
+import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
 
 // Token lives only in this tab's memory (ADR 0007).
 const googleAuth = createGoogleAuth();
 const noAuth = () => Promise.reject(new Error('Google sign-in is not configured.'));
+// With auth === null the sign-in button is disabled, so the remote is never reached.
+const remote = new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, refreshAccessToken: noAuth });
+const local = new FallbackLocalStorage(createIndexedDbStorage());
 const defaultDeps: FlowDeps = {
   auth: googleAuth,
-  // With auth === null the sign-in button is disabled, so the remote is never reached.
-  remote: new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, refreshAccessToken: noAuth }),
+  remote,
   vaults: workerVaultService,
+  local,
+  engine: new SyncEngine({ remote, local, sodium: getSodium }),
+  generate: generateForOpenVault,
 };
 
-type Theme = 'system' | 'light' | 'dark';
+const defaultSettingsKv = indexedDbKeyValue();
 
 const themes: { value: Theme; label: string }[] = [
   { value: 'system', label: strings.themeSystem },
@@ -23,9 +33,29 @@ const themes: { value: Theme; label: string }[] = [
   { value: 'dark', label: strings.themeDark },
 ];
 
-export function App({ deps = defaultDeps }: { deps?: FlowDeps } = {}) {
-  // shortcut: theme choice is not persisted; it moves to settings storage (IndexedDB) in a later W1 task.
-  const [theme, setTheme] = useState<Theme>('system');
+function useRoute(): string {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const on = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return hash;
+}
+
+export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { deps?: FlowDeps; settingsKv?: KeyValue } = {}) {
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const onSettings = useRoute() === '#/settings';
+  const theme = settings.theme;
+
+  useEffect(() => {
+    void loadSettings(settingsKv).then(setSettings);
+  }, [settingsKv]);
+
+  function change(s: Settings) {
+    setSettings(s);
+    void saveSettings(settingsKv, s);
+  }
 
   useEffect(() => {
     const root = document.documentElement;
@@ -38,13 +68,14 @@ export function App({ deps = defaultDeps }: { deps?: FlowDeps } = {}) {
       <header className="topbar">
         <img className="logo" src="/favicon.svg" alt="" width={28} height={28} />
         <span className="brand">{strings.appName}</span>
+        <a className="btn" href="#/settings">{strings.settings}</a>
         <div className="theme-switch" role="group" aria-label={strings.themeLabel}>
           {themes.map((t) => (
             <button
               key={t.value}
               type="button"
               aria-pressed={theme === t.value}
-              onClick={() => setTheme(t.value)}
+              onClick={() => change({ ...settings, theme: t.value })}
             >
               {t.label}
             </button>
@@ -52,7 +83,11 @@ export function App({ deps = defaultDeps }: { deps?: FlowDeps } = {}) {
         </div>
       </header>
       <main className="empty">
-        <VaultFlow deps={deps} />
+        {onSettings && <SettingsPage settings={settings} onChange={change} />}
+        {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
+        <div hidden={onSettings} className="flow-host">
+          <VaultFlow deps={deps} settings={settings} />
+        </div>
       </main>
     </div>
   );

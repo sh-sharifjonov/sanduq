@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
 import { safeUrl, useClipboard } from './useClipboard';
+import { EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
+import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
 import './main.css';
 
-export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock'>;
+export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete'>;
 
 type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'tag'; tag: string };
 type SortKey = 'title' | 'username' | 'url' | 'updatedAt';
@@ -40,12 +42,40 @@ function useHashEntry(): string | null {
 const flatten = (nodes: FolderNode[]): FolderNode[] => nodes.flatMap((n) => [n, ...flatten(n.children)]);
 const hasSelection = () => (window.getSelection()?.toString() ?? '') !== '';
 
-export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => void }) {
+export interface MainScreenProps {
+  vault: VaultView;
+  onLock: () => void;
+  /** Persists the browser copy after every edit (and schedules the upload). Rejects when the copy cannot be written. */
+  onSaved?: () => Promise<void> | void;
+  generate: Generate;
+  sync?: SyncView;
+  /** Bumped when a sync merge changed the vault behind the UI's back. */
+  revision?: number;
+  /** Ms until the inactivity lock; shown in the status bar (UI.md §5.4). */
+  lockMsLeft?: () => number;
+}
+
+function LockCountdown({ msLeft }: { msLeft: () => number }) {
+  const [sec, setSec] = useState(() => Math.max(0, Math.ceil(msLeft() / 1000)));
+  useEffect(() => {
+    const t = setInterval(() => setSec(Math.max(0, Math.ceil(msLeft() / 1000))), 1000);
+    return () => clearInterval(t);
+  }, [msLeft]);
+  return <span aria-hidden="true">{strings.lockIn(sec)}</span>;
+}
+
+type DialogState = { kind: 'editor'; entry: VaultEntry | null } | { kind: 'generator' };
+
+export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft }: MainScreenProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [rev, setRev] = useState(0); // the vault is mutated in place: this re-reads it
+  const [notice, setNotice] = useState<string | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const narrow = useNarrow();
   const pageId = useHashEntry();
   const clip = useClipboard();
@@ -53,9 +83,9 @@ export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => 
   const gridRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLElement>(null);
 
-  const all = vault.entriesList;
-  const folders = useMemo(() => flatten(vault.folderTree), [vault]);
-  const tags = vault.tags;
+  const all = useMemo(() => vault.entriesList, [vault, rev, revision]);
+  const folders = useMemo(() => flatten(vault.folderTree), [vault, rev, revision]);
+  const tags = useMemo(() => vault.tags, [vault, rev, revision]);
 
   const rows = useMemo(() => {
     // Search always covers the whole vault (UI.md §5.8), the folder/tag filter applies without a query.
@@ -97,10 +127,53 @@ export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => 
     setDrawer(false);
   }
 
+  // ---- editor / generator ----
+  const folderOptions: FolderOption[] = folders.map((n) => ({ id: n.folder.id, name: n.folder.name, depth: n.depth - 1 }));
+  const afterClose = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    // Focus returns to the row (or whatever opened the dialog) once the dialog is gone.
+    if (dialog !== null) return;
+    const f = afterClose.current;
+    afterClose.current = null;
+    f?.();
+  }, [dialog]);
+
+  function openDialog(d: DialogState) {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    afterClose.current = () => opener.current?.focus();
+    setDialog(d);
+  }
+  async function persist() {
+    setRev((r) => r + 1);
+    try {
+      await onSaved?.();
+      setNotice(null);
+    } catch {
+      setNotice(strings.noIndexedDb); // the edit stays in memory; the copy in the browser could not be written
+    }
+  }
+  function saveEntry(existing: VaultEntry | null, draft: EntryDraft) {
+    const saved = existing ? vault.update({ ...existing, ...draft }) : vault.add(draft);
+    setSelectedId(saved.id);
+    afterClose.current = () => focusRow(saved.id);
+    setDialog(null);
+    void persist();
+  }
+  function deleteEntry(e: VaultEntry) {
+    vault.delete(e.id);
+    setSelectedId(null);
+    afterClose.current = () => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    setDialog(null);
+    void persist();
+  }
+
   function onRootKey(ev: ReactKeyboardEvent) {
     const mod = ev.ctrlKey || ev.metaKey;
     const inField = ev.target instanceof HTMLInputElement;
     if (ev.altKey && ev.code === 'KeyL') return void (ev.preventDefault(), lock());
+    if (ev.altKey && ev.code === 'KeyN') return void (ev.preventDefault(), openDialog({ kind: 'editor', entry: null }));
+    if (mod && ev.code === 'KeyG') return void (ev.preventDefault(), openDialog({ kind: 'generator' }));
+    if (mod && ev.code === 'KeyE' && current) return void (ev.preventDefault(), openDialog({ kind: 'editor', entry: current }));
     if ((mod && ev.code === 'KeyF') || (ev.key === '/' && !inField && !mod)) {
       ev.preventDefault();
       return searchRef.current?.focus();
@@ -169,6 +242,11 @@ export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => 
         </h2>
         <p>{searching ? strings.noResultsText : all.length === 0 ? strings.emptyVaultText : ''}</p>
         {searching && <button type="button" onClick={() => setQuery('')}>{strings.clearSearch}</button>}
+        {!searching && (
+          <button type="button" className="primary" onClick={() => openDialog({ kind: 'editor', entry: null })}>
+            {filter.kind === 'folder' && all.length > 0 ? strings.newEntryInFolder : strings.newEntry}
+          </button>
+        )}
       </div>
     );
   } else if (narrow) {
@@ -225,7 +303,7 @@ export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => 
 
   const detail = current && (
     <Detail key={current.id} entry={current} path={current.folderId ? vault.pathOf(current.folderId).map((f) => f.name).join(' › ') : ''}
-      clip={clip} onOpenSite={() => openSite(current)} onBack={pageEntry ? () => history.back() : undefined} />
+      clip={clip} onOpenSite={() => openSite(current)} onEdit={() => openDialog({ kind: 'editor', entry: current })} onBack={pageEntry ? () => history.back() : undefined} />
   );
 
   return (
@@ -237,8 +315,12 @@ export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => 
         <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
         <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
           autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}>+ {strings.newEntry}</button>
+        <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
         <button type="button" className="lock" title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}>🔒 {strings.lock}</button>
       </header>
+      {sync && <SyncBanner sync={sync} />}
+      {notice && <div className="banner" role="alert"><span aria-hidden="true">⚠</span><p>{notice}</p></div>}
       {pageEntry ? (
         <main className="page" aria-label={strings.entryLabel}>{detail}</main>
       ) : (
@@ -258,13 +340,25 @@ export function MainScreen({ vault, onLock }: { vault: VaultView; onLock: () => 
         <div role="status" aria-live="polite" className="msg">
           {clip.toast && <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</>}
         </div>
+        {sync && <SyncStatusText sync={sync} />}
         <span>{strings.entriesCount(all.length)}</span>
+        {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
+      {dialog?.kind === 'editor' && (
+        <EntryEditor entry={dialog.entry} generate={generate} folders={folderOptions}
+          defaultFolderId={filter.kind === 'folder' ? filter.id : ''}
+          onSave={(draft) => saveEntry(dialog.entry, draft)}
+          onDelete={dialog.entry ? () => deleteEntry(dialog.entry!) : undefined}
+          onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'generator' && (
+        <GeneratorDialog generate={generate} onClose={() => setDialog(null)} onCopy={(pw) => void clip.copyPassword(pw)} />
+      )}
     </div>
   );
 }
 
-function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard>; onOpenSite: () => void; onBack?: () => void }) {
+function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard>; onOpenSite: () => void; onEdit: () => void; onBack?: () => void }) {
   const { entry: e, clip } = props;
   const [shown, setShown] = useState(false);
   const href = safeUrl(e.url);
@@ -276,6 +370,7 @@ function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeo
       <div className="d-acts">
         <button type="button" className="primary" title={strings.copyPasswordHint} onClick={() => void clip.copyPassword(e.password)}>{strings.copyPassword}</button>
         <button type="button" title={strings.copyLoginHint} onClick={() => void clip.copyLogin(e.username)}>{strings.copyLogin}</button>
+        <button type="button" title={strings.editHint} aria-keyshortcuts="Control+E" onClick={props.onEdit}>{strings.edit}</button>
         {href && <a className="btn" href={href} target="_blank" rel="noopener noreferrer" title={strings.openSiteHint}>{strings.openSite}</a>}
       </div>
       <dl className="fields">

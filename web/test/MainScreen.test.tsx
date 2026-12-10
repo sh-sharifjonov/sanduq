@@ -40,7 +40,7 @@ const byLabel = (label: string) => container.querySelector<HTMLElement>(`[aria-l
 const btn = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label)!;
 const nav = (name: string) => [...container.querySelectorAll('nav button')].find((b) => b.textContent?.startsWith(name))!;
 function mount(vault = fakeVault(entries, folders), onLock = () => {}) {
-  act(() => root.render(<MainScreen vault={vault} onLock={onLock} />));
+  act(() => root.render(<MainScreen vault={vault} onLock={onLock} generate={() => "x"} />));
   return vault;
 }
 function type(el: HTMLInputElement, value: string) {
@@ -72,9 +72,9 @@ describe('main screen: filtering', () => {
     expect(text()).toContain(strings.noResultsTitle('zzz'));
     act(() => btn(strings.clearSearch).click());
     expect(rowIds()).toHaveLength(3);
-    act(() => root.render(<MainScreen vault={fakeVault([], folders)} onLock={() => {}} />));
+    act(() => root.render(<MainScreen vault={fakeVault([], folders)} onLock={() => {}} generate={() => "x"} />));
     expect(text()).toContain(strings.emptyVaultTitle);
-    act(() => root.render(<MainScreen vault={fakeVault([entries[2]!], folders)} onLock={() => {}} />));
+    act(() => root.render(<MainScreen vault={fakeVault([entries[2]!], folders)} onLock={() => {}} generate={() => "x"} />));
     act(() => (nav('Работа') as HTMLElement).click());
     expect(text()).toContain(strings.emptyFolderTitle('Работа'));
   });
@@ -185,7 +185,7 @@ describe('main screen: clipboard', () => {
     expect(onLock).toHaveBeenCalled();
 
     writeText.mockRejectedValue(new Error('denied'));
-    act(() => root.render(<MainScreen vault={fakeVault(entries, folders)} onLock={() => {}} />));
+    act(() => root.render(<MainScreen vault={fakeVault(entries, folders)} onLock={() => {}} generate={() => "x"} />));
     act(() => row('a').click());
     await act(async () => { btn(strings.copyLogin).click(); });
     expect(text()).toContain(strings.copyFailed);
