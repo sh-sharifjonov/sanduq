@@ -1,8 +1,8 @@
 // Sync triggers and status for the open vault (UI.md §5.7, SYNC.md). All merging is SyncEngine's job:
 // every save goes engine.saveLocal (browser copy, dirty) -> debounced engine.sync, never a direct upload.
 // Idea ported from mobile/app/src/sync/SyncController.ts; no secrets are held here.
-import type { Vault } from 'sanduq-core/src/sanduq';
-import { isAbortError, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
+import { WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
+import { isAbortError, isSuccess, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
 import { GoogleAuthError } from '../google/GoogleAuth';
 
 export const SAVE_DEBOUNCE_MS = 2_000;
@@ -16,6 +16,10 @@ export interface EnginePort {
   saveLocal(vault: Vault): Promise<void>;
   sync(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
   getState(): Promise<SyncState>;
+  mergeWithPassword(vault: Vault, remoteJson: string, masterPassword: string, signal?: AbortSignal): Promise<SyncResult>;
+  recreateRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
+  /** Opens the Drive file with its password and makes it the browser copy; null: no file in Drive. */
+  openRemote(masterPassword: string, signal?: AbortSignal): Promise<Vault | null>;
 }
 
 export interface SignInPort { signIn(): Promise<void> }
@@ -52,6 +56,8 @@ export class SyncController {
   private mergedTimer: ReturnType<typeof setTimeout> | null = null;
   private lastRunAt = 0;
   private cleanup: (() => void) | null = null;
+  /** Drive ciphertext from `needsPassword`; only for mergeWithPassword (never the password). */
+  private remoteJson: string | null = null;
   private readonly saving = new Set<Promise<void>>();
 
   constructor(
@@ -103,7 +109,7 @@ export class SyncController {
     this.periodic = null;
     this.cleanup?.();
     this.cleanup = null;
-    this.vault = this.onChanged = null;
+    this.vault = this.onChanged = this.remoteJson = null;
     this.lastRunAt = 0;
     this.ui = INITIAL;
     this.emit();
@@ -145,6 +151,51 @@ export class SyncController {
     );
   }
 
+  /** Dialog «новый пароль»: merges the Drive file with the typed password. The password is not kept. */
+  async submitPassword(password: string): Promise<'ok' | 'wrongPassword' | 'differentVault' | 'failed'> {
+    const vault = this.vault;
+    const json = this.remoteJson;
+    if (!vault || json === null) return 'failed';
+    const gen = this.gen;
+    this.set({ indicator: 'syncing' });
+    let r: SyncResult;
+    try {
+      r = await this.engine.mergeWithPassword(vault, json, password, this.abort?.signal);
+    } catch {
+      if (gen === this.gen) this.set({ indicator: 'needsPassword' });
+      return 'failed';
+    }
+    if (gen !== this.gen) return 'failed';
+    if (r.status === 'wrongPassword') { this.set({ indicator: 'needsPassword' }); return 'wrongPassword'; }
+    this.apply(r);
+    if (isSuccess(r)) { this.onChanged?.(); return 'ok'; }
+    return r.status === 'differentVault' ? 'differentVault' : 'failed';
+  }
+
+  /** `remoteMissing` confirmed: upload this browser's copy as a new Drive file. */
+  async recreateRemote(): Promise<void> {
+    const vault = this.vault;
+    if (!vault) return;
+    const gen = this.gen;
+    this.set({ indicator: 'syncing' });
+    try {
+      const r = await this.engine.recreateRemote(vault, this.abort?.signal);
+      if (gen === this.gen) this.apply(r);
+    } catch (e) {
+      if (gen === this.gen && !isAbortError(e)) this.set({ indicator: 'problem', problem: 'remoteMissing' });
+    }
+  }
+
+  /** `differentVault` → «Открыть из Drive»: opens the Drive file; the caller confirms and swaps the vault. */
+  async openFromDrive(password: string): Promise<{ vault: Vault } | 'wrongPassword' | 'failed'> {
+    try {
+      const vault = await this.engine.openRemote(password, this.abort?.signal);
+      return vault ? { vault } : 'failed';
+    } catch (e) {
+      return e instanceof WrongPasswordError ? 'wrongPassword' : 'failed';
+    }
+  }
+
   private async run(): Promise<SyncResult | null> {
     const vault = this.vault;
     if (!vault) return null;
@@ -181,7 +232,9 @@ export class SyncController {
         return;
       case 'authRequired': return this.set({ indicator: 'authRequired' });
       case 'accessRevoked': return this.set({ indicator: 'accessRevoked' });
-      case 'needsPassword': return this.set({ indicator: 'needsPassword' });
+      case 'needsPassword':
+        this.remoteJson = r.remoteJson ?? null;
+        return this.set({ indicator: 'needsPassword' });
       default: return this.set({ indicator: 'problem', problem: r.status });
     }
   }
