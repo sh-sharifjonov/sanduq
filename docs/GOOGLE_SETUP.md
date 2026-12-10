@@ -85,6 +85,29 @@ Desktop-клиентов проекта.
 Client secret desktop-клиента секретом не является (Google считает такие клиенты публичными),
 но в публичный репозиторий его всё равно не кладём.
 
+## 4a. Electron-desktop (D1): Desktop-клиент, loopback + PKCE
+Тот же клиент типа **Desktop app**, что и у C#-приложения (тот же проект; нового клиента создавать не нужно).
+Модуль — `packages/sync/src/GoogleInstalledAuth.ts` (источник: https://developers.google.com/identity/protocols/oauth2/native-app,
+прочитано 2026-12-10).
+- **Поток:** main-процесс Electron поднимает одноразовый HTTP-сервер на `127.0.0.1` (случайный порт), открывает системный
+  браузер (`shell.openExternal`, не `BrowserWindow`), принимает `?code&state`, обменивает код на `oauth2.googleapis.com/token`
+  с PKCE (S256) и `client_secret`. Контракт сервера — в doc-комментарии модуля. В renderer по IPC уходит только access token.
+- **Параметры:** `scope` строго `drive.appdata`; `access_type=offline`; `prompt=consent` (вход запускается, только когда
+  refresh-токена нет, а Google надёжно выдаёт refresh-токен при показе согласия); `state` 256 бит; `redirect_uri`
+  в обмене кода точно равен переданному при входе.
+- **Проверки:** `state` (постоянное время), `scope` в ответе (гранулярное согласие: галочку Drive могли снять),
+  наличие refresh-токена. `invalid_grant` при refresh -> `GoogleAuthError('reauth_required')` -> «нужен повторный вход»
+  (refresh-токен стирается); сеть/5xx/429 -> `transient`; `invalid_client` -> `misconfigured`.
+- **Куда положить client ID/secret локально:** `electron/.env.local` (`SANDUQ_GOOGLE_CLIENT_ID`, `SANDUQ_GOOGLE_CLIENT_SECRET`;
+  в `.gitignore`, в репо только `electron/.env.example`) или значения из скачанного `sanduq.oauth.json`. Точные имена
+  переменных задаёт каркас `electron/`. Секрет Desktop-клиента Google секретом не считает, но в git он не попадает.
+- **CI/релиз:** значения подставляются при сборке из секретов окружения **`release`** (тот же `SANDUQ_OAUTH_JSON`
+  либо пара `SANDUQ_GOOGLE_CLIENT_ID`/`SANDUQ_GOOGLE_CLIENT_SECRET`); из PR и веток секретов нет.
+- **Нужен живой тест:** (1) Google требует `client_secret` у Desktop-клиента в обмене с PKCE (по обзору - да; не проверено);
+  (2) `refresh_token` приходит при каждом входе с `prompt=consent`; (3) нет предупреждения о неверифицированном
+  приложении для `drive.appdata`; (4) refresh-токен в статусе Testing живёт 7 дней; (5) один `appDataFolder` у Desktop-
+  и Web-клиентов проекта; (6) redirect на `http://127.0.0.1:{port}` не блокируют прокси/антивирус.
+
 ## 5. Android-клиент
 1. Console → APIs & Services → Credentials → Create credentials → OAuth client ID → **Android**.
 2. Package name: **`tj.sanduq`** (как `android.package` в `mobile/app/app.json`).
