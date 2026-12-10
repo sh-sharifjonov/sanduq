@@ -13,7 +13,11 @@
 ## 2. OAuth consent screen
 - User type: **External**.
 - App name: Sanduq, support email — ваш.
-- Scopes: добавить только `https://www.googleapis.com/auth/drive.appdata`.
+- Scopes: добавить только `https://www.googleapis.com/auth/drive.appdata`. Это **non-sensitive** scope (в списке
+  Google «Non-sensitive scopes»), поэтому верификация приложения Google для него не требуется; экран
+  «Google hasn't verified this app» связан со sensitive/restricted scope и для `drive.appdata` не ожидается
+  (источник: https://developers.google.com/identity/protocols/oauth2/scopes#drive, прочитано 2026-12-10; *проверить живым тестом*).
+  Не добавляйте `drive` / `drive.file`: они sensitive/restricted.
 - Статус публикации:
   - **Testing** — refresh-токен живёт ~7 дней, придётся периодически входить заново; нужно добавить себя в Test users.
   - **In production** без верификации — для личного использования (до ~100 пользователей) с экраном
@@ -26,10 +30,41 @@
 | Android debug | **Android**: package `tj.sanduq` + SHA-1 debug-ключа | dev build |
 | Android release | **Android**: тот же package + SHA-1 release-ключа | релиз |
 | iOS | **iOS**: bundle ID `tj.sanduq` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
-| Web (необязательно) | **Web application** | `webClientId` для google-signin; нужен лишь для idToken/serverAuthCode, приложение их не использует |
+| Web | **Web application** | веб-хранилище `web/`: popup-поток implicit (см. §3a). Тот же клиент подходит как `webClientId` для google-signin на mobile (необязательно) |
 
 Подробности по Android и iOS — в разделах 5 и 6 ниже. **Все клиенты создаются в том же проекте Google Cloud,
 что и Desktop** (иначе `appDataFolder` у устройств разная и они не увидят общий файл).
+
+## 3a. Web-клиент (веб-хранилище)
+Владелец в Google Cloud Console (проект тот же, что у остальных клиентов): Credentials → Create credentials →
+OAuth client ID → **Web application**.
+- **Authorized JavaScript origins**: `https://<домен-хранилища>` и `http://localhost:5173` (dev).
+- **Authorized redirect URIs**: `https://<домен-хранилища>/oauth/callback` и `http://localhost:5173/oauth/callback`.
+  Должны совпадать с `location.origin + '/oauth/callback'` до символа.
+- Client ID → `web/.env.local`: `VITE_GOOGLE_CLIENT_ID=…` (пример — `web/.env.example`; `web/.env*` в `.gitignore`).
+  Переменная подставляется при сборке; в CI/Cloudflare Pages задаётся как build variable. Секрет не нужен и не используется.
+
+Как работает (`web/src/google/GoogleAuth.ts`): без скриптов Google (CSP `script-src 'self'`). По клику открывается popup
+на `accounts.google.com/o/oauth2/v2/auth` с `response_type=token`, `scope=drive.appdata`, случайным `state`
+(256 бит, CSPRNG). Страница `/oauth/callback` (собранный скрипт, без inline JS) читает фрагмент URL, стирает его из
+адресной строки и передаёт результат вкладке хранилища через `BroadcastChannel`, затем закрывается. Вкладка
+проверяет `state`, вызывает `https://oauth2.googleapis.com/tokeninfo` и сверяет `aud` (= наш client ID) и выданный
+scope (при гранулярном согласии пользователь мог снять галочку Drive → состояние `scope-denied`). Токен хранится только в
+памяти вкладки. **Тихого обновления нет**: implicit-поток не выдаёт refresh-токен, а `prompt=none` в скрытом iframe
+зависит от сторонних cookie. Токен живёт ~1 час; после истечения — состояние «нужен клик» (`needs-user-gesture`,
+«Переподключить Google»), popup открывается только из обработчика клика. Заблокированный popup — отдельное
+состояние `popup-blocked`.
+
+Источник (прочитано 2026-12-10): https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow
+(implicit flow, `state`, проверка токена через tokeninfo, гранулярное согласие).
+**Выведено, не задокументировано:** что Google продолжает принимать прямой implicit-запрос от Web-клиента без GIS
+(в документации поток описан, но Google рекомендует GIS; мы его отвергли в ADR 0007); поведение COOP/`window.close()`.
+
+**Нужен живой тест:** (1) доходит ли результат через `BroadcastChannel` от callback-окна к вкладке после COOP-страниц
+Google в Chrome, Firefox, Safari; (2) закрывается ли callback-окно само, иначе пользователь видит подсказку на странице;
+(3) закрытие popup крестиком не детектируется: вход завершается по «Отмена» или таймауту 10 мин; (4) нет предупреждения о
+неверифицированном приложении для `drive.appdata`; (5) реальный `expires_in`; (6) один `appDataFolder` у Web- и
+Desktop-клиентов проекта.
 
 ## 4. Где хранить идентификаторы (не в git)
 - Desktop: `desktop/src/Sanduq.App/sanduq.oauth.json` и `desktop/tools/Sanduq.Cli/sanduq.oauth.json`

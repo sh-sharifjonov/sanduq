@@ -104,7 +104,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
 - [x] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
 - [ ] Cloudflare Pages: проект, свой домен, HSTS; аналитика и скрипты Cloudflare выключены
-- [ ] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте), тихое обновление токена
+- [x] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте); тихого обновления нет — popup по клику (`web/src/google/`, `docs/GOOGLE_SETUP.md` §3a); живой тест — после создания клиента владельцем
 - [ ] Создание и открытие хранилища из Drive; Argon2 в Web Worker (UI не замирает)
 - [ ] Главный экран: папки, теги, список, поиск, просмотр, редактор, генератор (`UI.md`)
 - [ ] Синхронизация через `packages/sync` (открытие, сохранение, фокус вкладки, таймер); зашифрованная копия в IndexedDB

@@ -31,3 +31,7 @@ mobile/app/ios/
 *.p8
 *.mobileprovision
 password.txt
+
+web/.env
+web/.env.*
+!web/.env.example
