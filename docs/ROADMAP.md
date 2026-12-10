@@ -98,7 +98,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] `test-vectors/` — эталонные файлы: TS проверяет их без генерации C#-ом (crosscheck C# ↔ TS остаётся, пока жив `desktop/`)
 
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
-- [ ] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
+- [x] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
 - [ ] Cloudflare Pages: проект, свой домен, HSTS; аналитика и скрипты Cloudflare выключены
 - [ ] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте), тихое обновление токена
 - [ ] Создание и открытие хранилища из Drive; Argon2 в Web Worker (UI не замирает)
