@@ -4,11 +4,21 @@ import type { RemoteVaultStorage, RemoteFileInfo } from 'sanduq-sync/src/syncTyp
 import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
+import { MainScreen } from './main/MainScreen';
 import { VaultOpenError, type VaultService } from './vault/vaultService';
 
 /** Same limit as mobile (MIN_MASTER_PASSWORD_LENGTH). */
 export const MIN_MASTER_PASSWORD_LENGTH = 12;
 const SLOW_KDF_HINT_MS = 1500;
+
+/** The browser must not offer to save the master password (SECURITY.md §4.2). */
+const noSaveProps = {
+  autoComplete: 'off',
+  spellCheck: false,
+  translate: 'no',
+  'data-1p-ignore': true,
+  'data-lpignore': 'true',
+} as const;
 
 export interface AuthPort {
   signIn(prompt?: GooglePrompt): Promise<void>;
@@ -101,12 +111,11 @@ export function VaultFlow({ deps }: { deps: FlowDeps }) {
           onDone={(vault) => setStage({ name: 'open', vault })}
         />
       );
-    case 'open':
-      return (
-        <section className="card" aria-labelledby="flow-title">
-          <h1 id="flow-title">{strings.vaultOpened(stage.vault.entriesList.length)}</h1>
-        </section>
-      );
+    case 'open': {
+      const vault = stage.vault;
+      // Lock: drop the key and entries, then back to the unlock screen (re-download keeps the file fresh).
+      return <MainScreen vault={vault} onLock={() => { vault.lock(); search(); }} />;
+    }
   }
 }
 
@@ -149,9 +158,10 @@ function UnlockScreen(props: { info: RemoteFileInfo; open: (password: string) =>
       <form onSubmit={submit}>
         <label>
           {strings.masterPassword}
-          <input ref={input} type="password" autoComplete="current-password" spellCheck={false}
+          <input ref={input} type="password" {...noSaveProps}
             value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
         </label>
+        <p className="hint">{strings.noSavePasswordHint}</p>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : strings.open}</button>
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
@@ -204,13 +214,14 @@ function CreateScreen(props: { remote: RemoteVaultStorage; vaults: VaultService;
       <form onSubmit={submit}>
         <label>
           {strings.masterPassword}
-          <input type="password" autoComplete="new-password" spellCheck={false} value={password}
+          <input type="password" {...noSaveProps} value={password}
             disabled={phase !== 'idle'} onChange={(e) => setPassword(e.target.value)} />
         </label>
+        <p className="hint">{strings.noSavePasswordHint}</p>
         {tooShort && <p role="alert">{strings.passwordTooShort}</p>}
         <label>
           {strings.repeatPassword}
-          <input type="password" autoComplete="new-password" spellCheck={false} value={repeat}
+          <input type="password" {...noSaveProps} value={repeat}
             disabled={phase !== 'idle'} onChange={(e) => setRepeat(e.target.value)} />
         </label>
         {mismatch && <p role="alert">{strings.passwordMismatch}</p>}
