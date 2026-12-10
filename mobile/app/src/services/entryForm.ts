@@ -1,5 +1,5 @@
 // Модель формы редактора записи: чистые функции без UI.
-import { MAX_TAG_LENGTH, normalizeTags, type VaultEntry } from '../../../core/src/sanduq';
+import { MAX_TAG_LENGTH, normalizeTags, type VaultEntry } from '../../../../packages/core/src/sanduq';
 
 export interface EntryForm {
   title: string;

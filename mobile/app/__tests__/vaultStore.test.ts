@@ -1,4 +1,4 @@
-import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { createVaultStore, type VaultStoreDeps } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { MemFs, testSodium } from './helpers';

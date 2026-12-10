@@ -1,4 +1,4 @@
-import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import {
   createVaultStore, LOCKED_TEXT, SAVE_FAILED_TEXT, INVALID_VALUE_TEXT, type VaultStoreDeps,
 } from '../src/store/vaultStore';

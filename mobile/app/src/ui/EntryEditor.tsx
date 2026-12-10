@@ -7,7 +7,7 @@ import { pathLabel } from '../services/vaultView';
 import {
   addTags, canSave, emptyForm, formFromEntry, isDirty, removeTag, suggestTags, toDraft, type EntryForm,
 } from '../services/entryForm';
-import { PASSWORD_LIMITS, type PasswordOptions } from '../../../core/src/sanduq';
+import { PASSWORD_LIMITS, type PasswordOptions } from '../../../../packages/core/src/sanduq';
 import { getSodium } from '../services/sodium';
 import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, initialOptions, regenerate, setLength, toggleSet,

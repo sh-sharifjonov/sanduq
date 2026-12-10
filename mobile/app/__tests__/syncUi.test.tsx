@@ -8,7 +8,7 @@ import { HomeScreen } from '../src/ui/HomeScreen';
 import { useRecents } from '../src/store/recentsStore';
 import { SettingsView } from '../src/ui/SettingsView';
 import { useVaultStore } from '../src/store/vaultStore';
-import { Vault } from '../../core/src/sanduq';
+import { Vault } from '../../../packages/core/src/sanduq';
 import { router } from 'expo-router';
 import Welcome from '../app/(auth)/welcome';
 import OpenRemote from '../app/(auth)/open-remote';

@@ -2,10 +2,14 @@ const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-const core = path.resolve(__dirname, '../core');
+const packages = path.resolve(__dirname, '../../packages');
 
-// Ядро формата — общий TS-код вне корня приложения.
-config.watchFolders = [core, path.resolve(__dirname, '../../test-vectors')];
+// Общие TS-пакеты (ядро формата, синхронизация) — вне корня приложения.
+config.watchFolders = [
+  path.join(packages, 'core', 'src'),
+  path.join(packages, 'sync', 'src'),
+  path.resolve(__dirname, '../../test-vectors'),
+];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 // Векторы совместимости встраиваются в самопроверку (.json уже в sourceExts).
 

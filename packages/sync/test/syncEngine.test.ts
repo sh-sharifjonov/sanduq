@@ -1,7 +1,7 @@
 // Порт desktop/tests/Sanduq.Sync.Tests/SyncEngineTests.cs: обязательные тесты SYNC.md (T1–T9) + служебные сценарии.
 import { Vault, VaultFormatError, WrongPasswordError } from '../../core/src/sanduq';
-import { SyncEngine } from '../src/sync/SyncEngine';
-import { EMPTY_SYNC_STATE, RemoteStorageError, SyncBackoff, isSuccess, type RemoteErrorKind, type SyncStatus } from '../src/sync/syncTypes';
+import { SyncEngine } from '../src/SyncEngine';
+import { EMPTY_SYNC_STATE, RemoteStorageError, SyncBackoff, isSuccess, type RemoteErrorKind, type SyncStatus } from '../src/syncTypes';
 import {
   Device, FakeRemoteStorage, MemoryLocalStore, PASSWORD, entry, sodiumReady, titlesIn,
 } from './syncHelpers';

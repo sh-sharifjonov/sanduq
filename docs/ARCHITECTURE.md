@@ -6,11 +6,11 @@
 ┌──── Desktop: Windows · macOS · Linux (C#) ────┐      ┌──── Mobile: Android · iOS (React Native) ─────┐
 │ Sanduq.App (Avalonia, MVVM)                   │      │ app/ (Expo Router, экраны, zustand)           │
 │   ↓                                           │      │   ↓                                           │
-│ Sanduq.Sync  SyncEngine                       │      │ app/src/sync  SyncEngine (та же логика)       │
+│ Sanduq.Sync  SyncEngine                       │      │ packages/sync SyncEngine (та же логика)       │
 │   ├─ LocalVaultStore   (IAppPaths)            │      │   ├─ LocalVaultStore (expo-file-system)       │
 │   └─ GoogleDriveRemote (Drive REST v3)        │      │   └─ GoogleDriveRemote (fetch + REST v3)      │
 │   ↓                                           │      │   ↓                                           │
-│ Sanduq.Core  формат v1, крипто, merge  ◄──── VAULT_FORMAT.md ────►  core/sanduq.ts (то же ядро)      │
+│ Sanduq.Core  формат v1, крипто, merge  ◄──── VAULT_FORMAT.md ────►  packages/core (то же ядро)       │
 │   └─ libsodium (P/Invoke)                     │      │   └─ react-native-libsodium                   │
 └───────────────────────┬───────────────────────┘      └───────────────────────┬───────────────────────┘
                         │  HTTPS, OAuth 2.0 (scope drive.appdata)              │
@@ -336,7 +336,7 @@ NuGet-пакет `libsodium` содержит нативные библиоте�
 | Задача | Решение |
 |---|---|
 | Фреймворк | Expo (актуальный SDK), **dev build** (`expo-dev-client`), Expo Router, сборки через EAS |
-| Крипто | `react-native-libsodium` → передаётся в `../core/src/sanduq.ts` как `Sodium` |
+| Крипто | `react-native-libsodium` → передаётся в `packages/core/src/sanduq.ts` как `Sodium` |
 | Google вход | `@react-native-google-signin/google-signin`, scope `drive.appdata`, `getTokens()` → access token |
 | Drive | REST v3 через `fetch` (multipart upload), без SDK |
 | Локальные файлы | `expo-file-system` (`documentDirectory/vault.sanduq`, `sync-state.json`) |
@@ -361,13 +361,16 @@ NuGet-пакет `libsodium` содержит нативные библиоте�
 Код, зависящий от платформы, — только в `src/services/*.android.ts` / `*.ios.ts` (разрешение по
 расширению в Metro). Экраны и `src/sync` — общие.
 
-Подключение ядра: `metro.config.js` → `watchFolders: [path.resolve(__dirname, '../core')]`,
-импорт `../core/src/sanduq`. Ядро не знает про React/Expo.
+Подключение общих пакетов (`packages/core`, `packages/sync`): `metro.config.js` → `watchFolders` с их `src/`,
+импорт относительным путём `../../../../packages/core/src/sanduq`, `…/packages/sync/src/SyncEngine`. npm workspaces
+не используются: у `mobile/app` свой `package-lock.json`, Expo/metro и сборка Android не зависят от корня репо.
+Пакеты не знают про React/Expo/DOM; у каждого свой `package.json` (только devDependencies для тестов).
 
 ```
 mobile/app/
   app/                      Expo Router: (auth)/welcome, (auth)/unlock, (vault)/index, entry/[id], entry/edit, settings
-  src/sync/                 SyncEngine, GoogleDriveRemote, LocalVaultStore — зеркало Sanduq.Sync
+  src/sync/                 GoogleAuth, LocalVaultStore, SyncController, runtime (SyncEngine и GoogleDriveRemote —
+                            в packages/sync) — зеркало Sanduq.Sync
   src/services/             sodium.ts, clipboard.ts, biometric.ts, autolock.ts
                             + screenGuard(.android|.ios).ts, supportInfo.ts; modules/sanduq-clipboard — локальный Expo-модуль
                             (Kotlin/Swift: IS_SENSITIVE / localOnly+expirationDate; без него — запасной expo-clipboard)

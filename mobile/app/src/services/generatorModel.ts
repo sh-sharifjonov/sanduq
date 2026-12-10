@@ -2,7 +2,7 @@
 import {
   DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, generatePassword, passwordEntropyBits,
   type PasswordOptions, type Sodium,
-} from '../../../core/src/sanduq';
+} from '../../../../packages/core/src/sanduq';
 
 export type CharSetKey = 'lowercase' | 'uppercase' | 'digits' | 'symbols';
 export const CHAR_SET_KEYS: readonly CharSetKey[] = ['lowercase', 'uppercase', 'digits', 'symbols'];

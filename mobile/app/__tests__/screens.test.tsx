@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, Linking } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { useUiStore } from '../src/store/uiStore';
 import { useRecents } from '../src/store/recentsStore';

@@ -3,7 +3,7 @@ import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import {
   Vault, DEFAULT_KDF, WrongPasswordError, VaultFormatError,
   type KdfParams, type Sodium, type VaultEntry, type VaultFolder,
-} from '../../../core/src/sanduq';
+} from '../../../../packages/core/src/sanduq';
 import { LocalVaultStore } from '../sync/LocalVaultStore';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
 import { getSodium } from '../services/sodium';

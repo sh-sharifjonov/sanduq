@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import type { FolderNode } from '../../../core/src/sanduq';
+import type { FolderNode } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel, ROOT_LABEL } from '../services/vaultView';

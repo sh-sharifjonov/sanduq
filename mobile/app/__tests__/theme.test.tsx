@@ -3,7 +3,7 @@ import path from 'path';
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
-import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';

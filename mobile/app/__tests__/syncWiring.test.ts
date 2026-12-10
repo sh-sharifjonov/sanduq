@@ -1,8 +1,8 @@
 // Подключение синка к vaultStore: сохранения через движок, хуки unlock/lock, открытие из Drive.
-import { Vault, WrongPasswordError, VaultFormatError, type KdfParams } from '../../core/src/sanduq';
+import { Vault, WrongPasswordError, VaultFormatError, type KdfParams } from '../../../packages/core/src/sanduq';
 import { createVaultStore, type VaultStoreDeps } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
-import { RemoteStorageError } from '../src/sync/syncTypes';
+import { RemoteStorageError } from '../../../packages/sync/src/syncTypes';
 import { iosUrlScheme, withGoogleSignIn, UNCONFIGURED_URL_SCHEME } from '../app.config';
 import { MemFs, testSodium } from './helpers';
 

@@ -2,7 +2,7 @@
 // чтение требует биометрии (`requireAuthentication`), iOS — WhenPasscodeSetThisDeviceOnly.
 // Сбрасывается: при смене биометрии (ключ инвалидирован — чтение даёт null/ошибку) и через 7 дней
 // после последнего ввода мастер-пароля. Ключ — Uint8Array, затирается после использования, нигде не логируется.
-import type { Sodium } from '../../../core/src/sanduq';
+import type { Sodium } from '../../../../packages/core/src/sanduq';
 
 export const BIOMETRIC_KEY_NAME = 'sanduq.vaultKey';
 export const BIOMETRIC_META_NAME = 'sanduq.biometricMeta';

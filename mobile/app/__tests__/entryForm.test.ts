@@ -1,5 +1,5 @@
 import { addTags, canSave, emptyForm, formFromEntry, isDirty, removeTag, suggestTags, toDraft } from '../src/services/entryForm';
-import type { VaultEntry } from '../../core/src/sanduq';
+import type { VaultEntry } from '../../../packages/core/src/sanduq';
 
 const entry: VaultEntry = {
   id: 'id', title: 'GH', username: 'u', password: 'p', url: 'https://github.com', folderId: 'f', notes: 'n',

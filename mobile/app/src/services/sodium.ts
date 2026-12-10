@@ -2,7 +2,7 @@
 // `from_string`, `memzero` и `base64_variants` в default-экспорте. Адаптер добавляет только их, без криптографии;
 // всё остальное — напрямую из библиотеки.
 import _sodium, { base64_variants } from 'react-native-libsodium';
-import type { Sodium } from '../../../core/src/sanduq';
+import type { Sodium } from '../../../../packages/core/src/sanduq';
 
 const encoder = new TextEncoder();
 // fatal: AAD ядра — всегда UTF-8 текст (заголовок + "/key" | "/data"); невалидный UTF-8 — ошибка, а не тихая замена.

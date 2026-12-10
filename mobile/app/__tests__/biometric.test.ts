@@ -1,4 +1,4 @@
-import { Vault, type KdfParams } from '../../core/src/sanduq';
+import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import {
   BIOMETRIC_KEY_NAME, BIOMETRIC_MAX_AGE_MS, BIOMETRIC_META_NAME, createBiometric,
   type LocalAuthLike, type SecureStoreLike,

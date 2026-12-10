@@ -25,7 +25,9 @@
 ## Структура
 ```
 desktop/            Sanduq.sln — Sanduq.Core, тесты, VectorGen
-mobile/core/        ядро формата на TypeScript для React Native
+packages/core/      ядро формата на TypeScript (общее для клиентов)
+packages/sync/      SyncEngine и GoogleDriveRemote на TypeScript (без React/Expo/DOM)
+mobile/app/         Expo-приложение (Android, iOS)
 test-vectors/       файлы для перекрёстной проверки C# ↔ TS
 docs/               дизайн
 ```
@@ -34,7 +36,7 @@ docs/               дизайн
 ```bash
 dotnet test desktop/Sanduq.sln
 dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
-(cd mobile/core && npm ci && npm run typecheck && npm test)
+(cd packages/core && npm ci && npm run typecheck && npm test)
 dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 ```
 Если libsodium уже установлен в системе: добавьте `-p:UseSystemSodium=true` к командам dotnet.

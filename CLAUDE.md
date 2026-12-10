@@ -31,9 +31,11 @@ desktop/Sanduq.sln
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
   tools/Sanduq.Cli         (M2) консоль `sanduq`: login/init/list/add/sync — ручная проверка с Drive
+packages/                  общие TS-пакеты (T0): свой package.json и lockfile у каждого, без npm workspaces
+  core/                    ядро формата на TS (src/sanduq.ts) + crosscheck — ГОТОВО
+  sync/                    SyncEngine, GoogleDriveRemote, syncTypes + jest-тесты на фейках; импортирует ../core
 mobile/
-  core/                    ядро формата на TS (sanduq.ts) + crosscheck — ГОТОВО
-  app/                     (M4) Expo-приложение (Android + iOS), импортирует ../core
+  app/                     (M4) Expo-приложение (Android + iOS), импортирует ../../packages/{core,sync}/src
 test-vectors/              файлы для перекрёстной проверки
 docs/                      дизайн
 ```
@@ -42,8 +44,10 @@ docs/                      дизайн
 ```bash
 dotnet test desktop/Sanduq.sln
 dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
-(cd mobile/core && npm ci && npm run typecheck && npm test)
+(cd packages/core && npm ci && npm run typecheck && npm test)
 dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
+(cd packages/sync && npm ci && npm run typecheck && npm test)
+(cd mobile/app && npm ci && npm run typecheck && npm test)
 ```
 Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
 Полный набор проверок = то, что делает `.github/workflows/ci.yml`. Перед коммитом — всё зелёное.
@@ -76,7 +80,7 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
   разделители — `Path.Combine`. Новая функция, недоступная на какой-то ОС, — явный запасной вариант
   и пункт в Настройках → «что поддерживается», не тихое отключение.
 - CI гоняет тесты на Windows, macOS и Linux — платформенный тест помечай пропуском по ОС, а не удаляй.
-- TS: strict, без `any` в публичных API, ядро (`mobile/core`) не импортирует React/Expo.
+- TS: strict, без `any` в публичных API, пакеты (`packages/core`, `packages/sync`) не импортируют React/Expo/DOM (из сети — только `fetch`).
 - Каждое поведение — с тестом. Для Sync — тесты на `FakeRemoteStorage` без сети.
 - Сообщения коммитов: Conventional Commits (`feat(sync): …`, `fix(core): …`, `docs: …`).
 - **`main` — только через PR.** Работа в ветке (`feat/…`, `fix/…`, `docs/…`) → push → `gh pr create`. Ревью и мерж делает

@@ -93,7 +93,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## T0 — Общие TS-пакеты (ADR 0007)
 - [ ] npm workspaces в корне; `mobile/core` → `packages/core` без изменения кода; metro, CI и импорты — на новый путь
-- [ ] `packages/sync`: `SyncEngine.ts`, `GoogleDriveRemote.ts`, `syncTypes.ts` из `mobile/app/src/sync` (без React/Expo/DOM);
+- [x] `packages/sync`: `SyncEngine.ts`, `GoogleDriveRemote.ts`, `syncTypes.ts` из `mobile/app/src/sync` (без React/Expo/DOM);
   те же 9 тестов на fake remote; `mobile/app` импортирует пакет
 - [ ] `test-vectors/` — эталонные файлы: TS проверяет их без генерации C#-ом (crosscheck C# ↔ TS остаётся, пока жив `desktop/`)
 

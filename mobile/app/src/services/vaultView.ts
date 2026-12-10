@@ -1,5 +1,5 @@
 // Представление списка: только склейка API ядра (folderTree, entriesIn, pathOf, tags, search).
-import type { FolderNode, Vault, VaultEntry } from '../../../core/src/sanduq';
+import type { FolderNode, Vault, VaultEntry } from '../../../../packages/core/src/sanduq';
 
 export interface ListView {
   title: string;

@@ -56,7 +56,7 @@ describe('адаптер sodium с нативным контрактом (AAD �
   const KDF = { ops: 1, mem: 8 * 1024 * 1024 };
 
   it('создание и открытие хранилища', () => {
-    const { Vault } = require('../../core/src/sanduq');
+    const { Vault } = require('../../../packages/core/src/sanduq');
     const s = createSodium(nativeLike(_sumo) as never, _sumo.base64_variants);
     const v = Vault.create(s, 'пароль-12345', KDF);
     v.add({ title: 'Почта' });
@@ -65,7 +65,7 @@ describe('адаптер sodium с нативным контрактом (AAD �
   });
 
   it('открывает файл, созданный C#, и совместим с ядром на чистом libsodium', () => {
-    const { Vault } = require('../../core/src/sanduq');
+    const { Vault } = require('../../../packages/core/src/sanduq');
     const s = createSodium(nativeLike(_sumo) as never, _sumo.base64_variants);
     const json = require('fs').readFileSync(require('path').join(__dirname, '../../../test-vectors/vault-from-csharp.json'), 'utf8');
     expect(Vault.open(s, json, expected.password).allEntries.length).toBe(expected.entries.length);

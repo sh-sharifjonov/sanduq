@@ -1,4 +1,4 @@
-import { type KdfParams } from '../../core/src/sanduq';
+import { type KdfParams } from '../../../packages/core/src/sanduq';
 import { createVaultStore, type VaultStoreDeps } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { unlockWithBiometric } from '../src/services/biometricFlow';
