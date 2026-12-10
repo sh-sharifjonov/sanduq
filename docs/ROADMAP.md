@@ -135,13 +135,14 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [ ] Упаковка в ASAR и применение Fuses к упакованному бинарнику — вместе с упаковщиком (пункт «Сборка `win-x64`/`win-arm64`»)
   - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
     - [x] платформонезависимый модуль `packages/sync/src/GoogleInstalledAuth.ts` + тесты
-    - [ ] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/`)
+    - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
+      - хвост: показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
     - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
 - [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
-  - [ ] хранилище секретов (`safeStorage`, запасной вариант при `basic_text`)
+  - [x] хранилище секретов (`safeStorage`; при `basic_text` или без шифрования — только в памяти) — `electron/src/refreshTokenStore.ts`
   - [x] блокировка при блокировке экрана и сне (`powerMonitor`), закрытие окна = блокировка и выход, «блокировать при сворачивании», один экземпляр — `electron/src/secureShell.ts`
   - [x] буфер с маркерами Windows одной атомарной записью (`clipboard.write([ClipboardItem])`), очистка через 30 с только своего текста; веб идёт через `window.sanduqDesktop.secure`. Проверить на живой Windows 11: Win+V, облачный буфер
-- [ ] Меню: Electron добавляет нативное `Menu` (с акселераторами `Ctrl+…` из `UI.md` §5.10) вместо строки меню внутри страницы — те же пункты и порядок (`UI.md` §5.1, §5.5); в окне Electron страничное меню скрыто, на macOS — системное
+- [x] Меню: Electron добавляет нативное `Menu` (с акселераторами `Ctrl+…` из `UI.md` §5.10) вместо строки меню внутри страницы — те же пункты и порядок (`UI.md` §5.1, §5.5); в окне Electron страничное меню скрыто, на macOS — системное
   - спецификация: `UI.md` §5.12 (дерево меню, окно, блокировка, буфер, паритет); перед реализацией — переименовать «Правка» → «Запись» в вебе, preload-флаг `sanduqShell` скрывает `MenuBar`, закрытие окна = блокировка и выход, без трея
 - [ ] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки
 - [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)

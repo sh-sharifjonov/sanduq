@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
 import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
-import { createGoogleAuth } from './google/GoogleAuth';
+import { createSessionAuth } from './google/desktopAuth';
 import { strings } from './strings';
 import { SettingsPage } from './SettingsPage';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings, type Theme } from './settings';
@@ -11,7 +11,7 @@ import { generateForOpenVault, getSodium, workerVaultService } from './vault/vau
 import { VaultFlow, type FlowDeps } from './VaultFlow';
 
 // Token lives only in this tab's memory (ADR 0007).
-const googleAuth = createGoogleAuth();
+const googleAuth = createSessionAuth();
 const noAuth = () => Promise.reject(new Error('Google sign-in is not configured.'));
 // With auth === null the sign-in button is disabled, so the remote is never reached.
 const remote = new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, refreshAccessToken: noAuth });

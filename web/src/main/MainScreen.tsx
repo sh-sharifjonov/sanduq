@@ -5,6 +5,7 @@ import { safeUrl, useClipboard } from './useClipboard';
 import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
 import { DetailLine, MASK } from './DetailLine';
 import { MenuBar, type MenuDef, type MenuItem } from './MenuBar';
+import { useDesktopMenu } from './desktopMenu';
 import { GroupNameDialog, HelpDialog, PopupMenu } from './KpParts';
 import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
@@ -275,12 +276,12 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   // ---- row actions: shared by the Edit menu and the row's context menu ----
   const entryItems = (e: VaultEntry | null): MenuItem[] => [
-    { label: `${strings.editEntry}…`, onSelect: () => e && openDialog({ kind: 'editor', entry: e }), disabled: !e, keys: 'Ctrl+E' },
-    { label: strings.deleteEntry, onSelect: () => e && openDialog({ kind: 'delete', entry: e }), disabled: !e, keys: 'Del' },
-    { label: strings.copyLogin, onSelect: () => e && void clip.copyLogin(e.username), disabled: !e, keys: 'Ctrl+B' },
-    { label: strings.copyPassword, onSelect: () => e && void clip.copyPassword(e.password), disabled: !e, keys: 'Ctrl+C' },
-    { label: strings.copyUrl, onSelect: () => e && void clip.copyUrl(e.url), disabled: !e?.url, keys: 'Ctrl+Shift+U' },
-    { label: strings.openSite, onSelect: () => openSite(e), disabled: !(e && safeUrl(e.url)), keys: 'Ctrl+U' },
+    { id: 'editEntry', sep: true, accelLabel: 'Ctrl+E', label: `${strings.editEntry}…`, onSelect: () => e && openDialog({ kind: 'editor', entry: e }), disabled: !e, keys: 'Ctrl+E' },
+    { id: 'deleteEntry', accelLabel: 'Delete', label: strings.deleteEntry, onSelect: () => e && openDialog({ kind: 'delete', entry: e }), disabled: !e, keys: 'Del' },
+    { id: 'copyLogin', sep: true, accel: 'Ctrl+B', label: strings.copyLogin, onSelect: () => e && void clip.copyLogin(e.username), disabled: !e, keys: 'Ctrl+B' },
+    { id: 'copyPassword', accelLabel: 'Ctrl+C', label: strings.copyPassword, onSelect: () => e && void clip.copyPassword(e.password), disabled: !e, keys: 'Ctrl+C' },
+    { id: 'copyUrl', accel: 'Ctrl+Shift+U', label: strings.copyUrl, onSelect: () => e && void clip.copyUrl(e.url), disabled: !e?.url, keys: 'Ctrl+Shift+U' },
+    { id: 'openSite', accel: 'Ctrl+U', label: strings.openSite, onSelect: () => openSite(e), disabled: !(e && safeUrl(e.url)), keys: 'Ctrl+U' },
   ];
   function openRowMenu(e: VaultEntry, x: number, y: number) {
     setSelectedId(e.id);
@@ -318,7 +319,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     const mod = ev.ctrlKey || ev.metaKey;
     const inField = ev.target instanceof HTMLInputElement;
     if (ev.altKey && ev.code === 'KeyL') return void (ev.preventDefault(), lock());
-    if (!narrow && ev.altKey && ev.code === 'KeyM') return void (ev.preventDefault(), document.querySelector<HTMLElement>('[role=menubar] > button[tabindex="0"]')?.focus());
+    if (!narrow && !native && ev.altKey && ev.code === 'KeyM') return void (ev.preventDefault(), document.querySelector<HTMLElement>('[role=menubar] > button[tabindex="0"]')?.focus());
     if (!narrow && ev.altKey && ev.code === 'KeyR' && sync) return void (ev.preventDefault(), sync.retry());
     if (!narrow && ev.altKey && ev.shiftKey && ev.code === 'KeyN') return void (ev.preventDefault(), addGroup());
     if (mod && ev.shiftKey && ev.code === 'KeyU' && current?.url) return void (ev.preventDefault(), void clip.copyUrl(current.url));
@@ -501,31 +502,32 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   const menus: MenuDef[] = [
     { label: strings.menuFile, items: [
-      { label: strings.syncNow, onSelect: () => sync?.retry(), disabled: !sync, keys: 'Alt+R' },
+      { id: 'sync', accel: 'Ctrl+Shift+S', label: strings.syncNow, onSelect: () => sync?.retry(), disabled: !sync, keys: 'Alt+R' },
       ...(transfer ? [
-        { label: `${strings.importCsv}…`, onSelect: () => openDialog({ kind: 'import' }) },
-        { label: `${strings.exportCsv}…`, onSelect: () => openDialog({ kind: 'exportCsv' }) },
-        { label: strings.exportSanduq, onSelect: () => downloadSanduq(transfer) },
+        { id: 'importCsv', sep: true, label: `${strings.importCsv}…`, onSelect: () => openDialog({ kind: 'import' }) },
+        { id: 'exportCsv', label: `${strings.exportCsv}…`, onSelect: () => openDialog({ kind: 'exportCsv' }) },
+        { id: 'exportSanduq', label: strings.exportSanduq, onSelect: () => downloadSanduq(transfer) },
       ] : []),
-      { label: strings.lock, onSelect: lock, keys: 'Alt+L' },
+      { id: 'lock', sep: true, accel: 'Ctrl+L', label: strings.lock, onSelect: lock, keys: 'Alt+L' },
+      { id: 'exit', sep: true, nativeOnly: true, label: strings.exitItem, onSelect: () => {} },
     ] },
     { label: strings.menuGroup, items: [
-      { label: strings.addGroup, onSelect: addGroup, keys: 'Alt+Shift+N' },
-      { label: strings.editGroup, onSelect: () => curFolder && renameGroup(curFolder), disabled: !curFolder, keys: 'F2' },
-      { label: strings.deleteGroup, onSelect: () => curFolder && openDialog({ kind: 'groupDelete', node: curFolder }), disabled: !curFolder },
+      { id: 'addGroup', accel: 'Ctrl+Shift+N', label: strings.addGroup, onSelect: addGroup, keys: 'Alt+Shift+N' },
+      { id: 'editGroup', accelLabel: 'F2', label: strings.editGroup, onSelect: () => curFolder && renameGroup(curFolder), disabled: !curFolder, keys: 'F2' },
+      { id: 'deleteGroup', label: strings.deleteGroup, onSelect: () => curFolder && openDialog({ kind: 'groupDelete', node: curFolder }), disabled: !curFolder },
     ] },
-    { label: strings.menuEdit, items: [
-      { label: `${strings.addEntry}…`, onSelect: () => openDialog({ kind: 'editor', entry: null }), keys: 'Alt+N' },
+    { label: strings.menuEntry, items: [
+      { id: 'addEntry', accel: 'Ctrl+N', label: `${strings.addEntry}…`, onSelect: () => openDialog({ kind: 'editor', entry: null }), keys: 'Alt+N' },
       ...entryItems(current),
     ] },
     { label: strings.menuSearch, items: [
-      { label: strings.findEntries, onSelect: () => searchRef.current?.focus(), keys: 'Ctrl+F' },
-      { label: strings.allEntriesItem, onSelect: () => pick({ kind: 'all' }) },
+      { id: 'find', accelLabel: 'Ctrl+F', label: strings.findEntries, onSelect: () => searchRef.current?.focus(), keys: 'Ctrl+F' },
+      { id: 'allEntries', label: strings.allEntriesItem, onSelect: () => pick({ kind: 'all' }) },
     ] },
     { label: strings.menuView, items: [
-      { label: strings.detailsPanel, checked: details, onSelect: () => { writeDetails(!details); setDetails(!details); } },
-      ...OPT_COLS.map((c) => ({
-        label: strings.columnItem(c.label), checked: cols.includes(c.key),
+      { id: 'viewDetails', label: strings.detailsPanel, checked: details, onSelect: () => { writeDetails(!details); setDetails(!details); } },
+      ...OPT_COLS.map((c, n) => ({
+        id: `viewCol:${c.key}`, sep: n === 0, label: strings.columnItem(c.label), checked: cols.includes(c.key),
         onSelect: () => {
           const next = OPT_COLS.map((o) => o.key).filter((k) => (k === c.key ? !cols.includes(k) : cols.includes(k)));
           setCols(next);
@@ -534,13 +536,16 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       })),
     ] },
     { label: strings.menuTools, items: [
-      { label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
+      { id: 'generator', accel: 'Ctrl+G', label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
     ] },
     { label: strings.menuHelp, items: [
-      { label: strings.shortcutsItem, onSelect: () => openDialog({ kind: 'help', tab: 'shortcuts' }) },
-      { label: strings.aboutItem, onSelect: () => openDialog({ kind: 'help', tab: 'about' }) },
+      { id: 'helpShortcuts', label: strings.shortcutsItem, onSelect: () => openDialog({ kind: 'help', tab: 'shortcuts' }) },
+      { id: 'helpAbout', label: strings.aboutItem, onSelect: () => openDialog({ kind: 'help', tab: 'about' }) },
     ] },
   ];
+
+  const native = useDesktopMenu(menus, strings.menuHelp); // Electron: the native menu replaces the page MenuBar (UI.md 5.12)
+  const pageMenus = menus.map((m) => ({ ...m, items: m.items.filter((i) => !i.nativeOnly) }));
 
   return (
     <div className={narrow ? 'vault-screen' : 'vault-screen wide'} onKeyDown={onRootKey}>
@@ -551,7 +556,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         <div className="menurow">
           <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
           <span className="brand">{strings.appName}</span>
-          <MenuBar label={strings.menuBar} menus={menus} />
+          {!native && <MenuBar label={strings.menuBar} menus={pageMenus} />}
         </div>
       )}
       <header className="toolbar">

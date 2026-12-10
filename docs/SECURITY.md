@@ -64,6 +64,9 @@ vault key (base64) в `expo-secure-store` с `requireAuthentication` и `WHEN_PA
 Срок 7 дней считается от момента ввода мастер-пароля в сессии (`passwordEnteredAt` в `vaultStore`), а не от
 включения: в сессии, открытой биометрией, включить её заново нельзя — иначе выкл/вкл продлевали бы срок без пароля.
 
+### 4.0 Electron-desktop (TS): refresh-токен Google
+`electron/src/refreshTokenStore.ts`: `safeStorage.encryptString` → `userData/google-refresh-token.bin` (`0600`). Если `isEncryptionAvailable() == false` или `getSelectedStorageBackend() == 'basic_text'` (Linux без keyring) — **на диск не пишется**: токен живёт в памяти main-процесса до выхода, вход повторяется при каждом запуске, UI получает `persistent: false` от `auth.signIn()`. Шифрование vault key (как в §4.1 ниже) в Electron пока не делается. В renderer уходит только access token; IPC-каналы `sanduq:auth:*` принимают вызовы лишь от `app://sanduq` (`senderFrame`); loopback-сервер — `127.0.0.1`, порт 0, один запрос, 5 мин, проверка Host/метода. Токены, коды и PKCE verifier не логируются.
+
 ### 4.1 Хранение токена Google на Desktop (`ISecretStore`, `Sanduq.Platform`)
 | ОС | Где | Детали |
 |---|---|---|
