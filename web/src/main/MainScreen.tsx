@@ -51,11 +51,22 @@ export interface MainScreenProps {
   sync?: SyncView;
   /** Bumped when a sync merge changed the vault behind the UI's back. */
   revision?: number;
+  /** Ms until the inactivity lock; shown in the status bar (UI.md §5.4). */
+  lockMsLeft?: () => number;
+}
+
+function LockCountdown({ msLeft }: { msLeft: () => number }) {
+  const [sec, setSec] = useState(() => Math.max(0, Math.ceil(msLeft() / 1000)));
+  useEffect(() => {
+    const t = setInterval(() => setSec(Math.max(0, Math.ceil(msLeft() / 1000))), 1000);
+    return () => clearInterval(t);
+  }, [msLeft]);
+  return <span aria-hidden="true">{strings.lockIn(sec)}</span>;
 }
 
 type DialogState = { kind: 'editor'; entry: VaultEntry | null } | { kind: 'generator' };
 
-export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0 }: MainScreenProps) {
+export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft }: MainScreenProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
@@ -331,6 +342,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         </div>
         {sync && <SyncStatusText sync={sync} />}
         <span>{strings.entriesCount(all.length)}</span>
+        {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
       {dialog?.kind === 'editor' && (
         <EntryEditor entry={dialog.entry} generate={generate} folders={folderOptions}

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { LocalVaultStorage, RemoteVaultStorage, RemoteFileInfo } from 'sanduq-sync/src/syncTypes';
 import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
 import { MainScreen } from './main/MainScreen';
+import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
+import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { Generate } from './main/Editor';
 import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
 import { SyncController, type EnginePort } from './sync/SyncController';
@@ -48,9 +51,10 @@ type Stage =
   | { name: 'unlock'; json: string; info: RemoteFileInfo | null; adopt: boolean }
   | { name: 'open'; vault: Vault };
 
-export function VaultFlow({ deps }: { deps: FlowDeps }) {
+export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDeps; settings?: Settings }) {
   const { auth, remote, vaults, local } = deps;
   const [stage, setStage] = useState<Stage>({ name: 'signed-out', status: 'idle' });
+  const [lockedReason, setLockedReason] = useState<string | null>(null);
   const [hasLocal, setHasLocal] = useState(false);
   // The key lives in the Vault object in tab memory only (SECURITY.md §4.2).
 
@@ -96,6 +100,23 @@ export function VaultFlow({ deps }: { deps: FlowDeps }) {
     );
   }
 
+  /** Drop every React reference to entries first, then wipe the key once the browser copy has all edits. */
+  function lockNow(vault: Vault, reason: LockReason, flushed: Promise<void>) {
+    const apply = () => {
+      setLockedReason(reasonText(reason, settings.autoLockMin));
+      search();
+    };
+    // pagehide: the DOM must be clean synchronously, the bfcache snapshot is taken right after the event.
+    if (reason === 'pagehide') flushSync(apply);
+    else apply();
+    if (window.location.hash === '#/settings') window.location.hash = '#/';
+    void flushed.finally(() => vault.lock());
+  }
+  const opened = (vault: Vault) => {
+    setLockedReason(null);
+    setStage({ name: 'open', vault });
+  };
+
   switch (stage.name) {
     case 'signed-out': {
       const s = stage.status;
@@ -133,29 +154,36 @@ export function VaultFlow({ deps }: { deps: FlowDeps }) {
         </section>
       );
     case 'create':
-      return <CreateScreen remote={remote} local={local} vaults={vaults} onDone={(vault) => setStage({ name: 'open', vault })} />;
+      return <CreateScreen remote={remote} local={local} vaults={vaults} onDone={opened} />;
     case 'unlock':
       return (
         <UnlockScreen
           info={stage.info}
+          reason={lockedReason}
           open={async (password) => {
             const vault = await vaults.open(stage.json, password);
             // First visit in this browser: the file from Drive becomes the local copy (nothing to upload).
             if (stage.adopt && stage.info) await adoptRemote(local, stage.json, stage.info).catch(() => undefined);
             return vault;
           }}
-          onDone={(vault) => setStage({ name: 'open', vault })}
+          onDone={opened}
         />
       );
     case 'open':
-      // Lock: drop the key and entries, then back to the unlock screen.
-      return <OpenVault vault={stage.vault} deps={deps} onLock={() => { stage.vault.lock(); search(); }} />;
+      // Lock: drop the entries from React, flush pending saves, wipe the key, back to the unlock screen.
+      return <OpenVault vault={stage.vault} deps={deps} settings={settings} onLock={(r, flushed) => lockNow(stage.vault, r, flushed)} />;
   }
 }
 
-function OpenVault({ vault, deps, onLock }: { vault: Vault; deps: FlowDeps; onLock: () => void }) {
+function OpenVault({ vault, deps, settings, onLock }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>) => void }) {
   const { auth, engine, generate } = deps;
   const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null), [engine, auth]);
+  const lock = (r: LockReason) => {
+    const flushed = controller.flush();
+    controller.stop();
+    onLock(r, flushed);
+  };
+  const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   useEffect(() => {
@@ -164,7 +192,8 @@ function OpenVault({ vault, deps, onLock }: { vault: Vault; deps: FlowDeps; onLo
   }, [controller, vault]);
   return (
     <MainScreen vault={vault} generate={generate} revision={revision}
-      onLock={() => { controller.stop(); onLock(); }}
+      lockMsLeft={autoLock.msLeft}
+      onLock={() => lock('manual')}
       onSaved={async () => {
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
         if (deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
@@ -185,7 +214,7 @@ function useSlowHint(busy: boolean): boolean {
   return slow;
 }
 
-function UnlockScreen(props: { info: RemoteFileInfo | null; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void }) {
+function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -209,6 +238,7 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; open: (password: str
   return (
     <section className="card" aria-labelledby="flow-title">
       <h1 id="flow-title">{props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : strings.unlockLocalTitle}</h1>
+      {props.reason && <p role="status">{props.reason}</p>}
       <form onSubmit={submit}>
         <label>
           {strings.masterPassword}

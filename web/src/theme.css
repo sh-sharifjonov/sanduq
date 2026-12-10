@@ -108,7 +108,7 @@ body {
 }
 
 .theme-switch {
-  margin-left: auto;
+  margin-left: 0;
   display: flex;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -180,3 +180,35 @@ button:focus-visible {
   cursor: not-allowed;
 }
 .hint { font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
+
+.topbar > .btn {
+  margin-left: auto;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.flow-host {
+  display: contents;
+}
+
+.flow-host[hidden] {
+  display: none;
+}
+
+.settings {
+  max-width: 720px;
+  text-align: left;
+}
+
+.settings table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.settings th,
+.settings td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
