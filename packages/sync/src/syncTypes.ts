@@ -88,6 +88,8 @@ export type SyncStatus =
   | 'differentVault'
   /** Файл был в Drive, а теперь его нет. Загрузить заново — только с подтверждением. */
   | 'remoteMissing'
+  /** `overwriteRemote`: файл в Drive изменился между чтением и записью (или идёт синк). Ничего не записано. */
+  | 'remoteChanged'
   /** Нет сети / 5xx / 429: dirty сохранён, повтор через `retryAfterMs`. */
   | 'offline'
   /** 401 и токен не обновился — нужен вход в Google. */

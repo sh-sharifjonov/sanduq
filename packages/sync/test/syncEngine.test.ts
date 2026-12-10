@@ -377,3 +377,50 @@ describe('SyncEngine — служебные сценарии', () => {
     expect(() => SyncBackoff.delayMs(0)).toThrow(RangeError);
   });
 });
+
+describe('SyncEngine — overwriteRemote', () => {
+  test('локальная копия записана поверх файла без слияния', async () => {
+    const { drive, a, b } = await twoDevices();
+    await b.edit((v) => v.add(entry('Wi-Fi')));
+    await b.sync();
+    await a.edit((v) => v.add(entry('Bank')));
+
+    expect((await a.engine.overwriteRemote(a.vault)).status).toBe('uploaded');
+    expect(await titlesIn(drive.json!, PASSWORD)).toBe('Bank,Mail');   // «Wi-Fi» не вернулся
+    expect(a.local.state.dirty).toBe(false);
+    expect(a.local.state.lastSyncedVersion).toBe(drive.version);
+    expect((await a.sync()).status).toBe('upToDate');
+  });
+
+  test('файл изменился между чтением и записью: remoteChanged, Drive не затёрт', async () => {
+    const { drive, a, b } = await twoDevices();
+    await b.edit((v) => v.add(entry('Wi-Fi')));
+    drive.before.set('info', async () => {
+      drive.before.set('info', async () => drive.writeExternally(b.vault.save()));
+    });
+    const uploads = drive.uploadCalls;
+
+    expect((await a.engine.overwriteRemote(a.vault)).status).toBe('remoteChanged');
+    expect(drive.uploadCalls).toBe(uploads);
+    expect(await titlesIn(drive.json!, PASSWORD)).toBe('Mail,Wi-Fi');
+  });
+
+  test('файла в Drive нет: remoteMissing, ничего не создано', async () => {
+    const { drive, a } = await twoDevices();
+    drive.json = null;
+    expect((await a.engine.overwriteRemote(a.vault)).status).toBe('remoteMissing');
+    expect(drive.json).toBeNull();
+  });
+
+  test('отмена: AbortError, Drive не тронут, движок пригоден дальше', async () => {
+    const { drive, a } = await twoDevices();
+    await a.edit((v) => v.add(entry('Bank')));
+    const before = drive.json;
+    const ctl = new AbortController();
+    drive.before.set('upload', async () => { ctl.abort(); });
+
+    await expect(a.engine.overwriteRemote(a.vault, ctl.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(drive.json).toBe(before);
+    expect((await a.sync()).status).toBe('uploaded');
+  });
+});

@@ -129,6 +129,31 @@ export class SyncEngine {
   }
 
   /**
+   * После `differentVault` и подтверждения пользователя: записать локальную копию поверх файла в Drive
+   * без слияния. Файла нет — `remoteMissing`; файл изменился между чтением и записью или идёт синк —
+   * `remoteChanged` (ничего не записано). Прежняя версия остаётся в ревизиях Drive (SYNC.md).
+   */
+  async overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
+    if (this.running) return { status: 'remoteChanged' };
+    this.running = true;
+    try {
+      throwIfAborted(signal);
+      const seen = await this.remote.getInfo(signal);
+      if (seen === null) return { status: 'remoteMissing' };
+      const { json, edits } = await this.snapshot(vault);
+      const now = await this.remote.getInfo(signal);
+      if (now === null || now.fileId !== seen.fileId || now.version !== seen.version) return { status: 'remoteChanged' };
+      const info = await this.remote.upload(json, now, signal);
+      await this.commit(info, edits);
+      return { status: 'uploaded' };
+    } catch (e) {
+      const kind = remoteErrorKind(e, signal);
+      if (kind === null) throw e;
+      return fromRemoteError(kind, e);
+    } finally { this.running = false; }
+  }
+
+  /**
    * Первый запуск «локально нет, в Drive есть»: скачать, открыть паролем, сохранить локально.
    * null — в Drive файла нет. Бросает WrongPasswordError / VaultFormatError / RemoteStorageError.
    */
