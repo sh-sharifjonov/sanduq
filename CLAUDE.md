@@ -31,11 +31,13 @@ desktop/Sanduq.sln
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
   tools/Sanduq.Cli         (M2) консоль `sanduq`: login/init/list/add/sync — ручная проверка с Drive
-packages/                  общие TS-пакеты (T0): свой package.json и lockfile у каждого; пока без npm workspaces — решение ждёт подтверждения владельца (см. PR #7)
+packages/                  общие TS-пакеты (T0): свой package.json и lockfile у каждого. npm workspaces — позже и только
+                           для packages/* и web/; mobile/app остаётся отдельно (решение владельца 2026-12-10)
   core/                    ядро формата на TS (src/sanduq.ts) + crosscheck — ГОТОВО
   sync/                    SyncEngine, GoogleDriveRemote, syncTypes + jest-тесты на фейках; импортирует ../core
 mobile/
   app/                     (M4) Expo-приложение (Android + iOS), импортирует ../../packages/{core,sync}/src
+web/                       (W1) веб-хранилище: Vite + React + TS, `public/_headers` — CSP (ADR 0007)
 test-vectors/              файлы для перекрёстной проверки
 docs/                      дизайн
 ```
@@ -48,9 +50,10 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
 dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 (cd packages/sync && npm ci && npm run typecheck && npm test)
 (cd mobile/app && npm ci && npm run typecheck && npm test)
+(cd web && npm ci && npm run typecheck && npm test && npm run build)
 ```
 Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
-Полный набор проверок = то, что делает `.github/workflows/ci.yml`. Перед коммитом — всё зелёное.
+Полный набор проверок = то, что делают `.github/workflows/ci.yml` и `.github/workflows/web.yml`. Перед коммитом — всё зелёное.
 
 ## Неприкосновенные правила
 
@@ -86,6 +89,14 @@ dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 - **`main` — только через PR.** Работа в ветке (`feat/…`, `fix/…`, `docs/…`) → push → `gh pr create`. Ревью и мерж делает
   только владелец: агент никогда не пушит в `main` и не выполняет `gh pr merge`. Автор коммитов — GitHub-noreply email
   (репозиторий публичный).
+
+## Команда агентов
+Основная сессия Claude — тимлид и архитектор: разбивает этапы `ROADMAP.md` на задачи, раздаёт их ролям,
+ревьюит PR (`/code-review`) и докладывает владельцу. Роли — `.claude/agents/`:
+`platform-engineer` (монорепо, пакеты, CI), `web-engineer` (`web/`, позже UI Electron),
+`security-engineer` (формат, крипто, модель угроз, ADR безопасности), `integration-engineer` (Google OAuth и Drive),
+`designer` (UX, `UI.md`, токены, доступность, дизайн-ревью UI-PR). Сторонние skills — `.claude/skills/` (README там).
+Каждая роль работает в своей ветке/worktree и открывает PR; мержит только владелец.
 
 ## Чего не делать без вопроса пользователю
 - Менять архитектурные решения из `docs/adr/` (UI-фреймворк, библиотеки, scope, формат).

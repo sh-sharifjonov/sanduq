@@ -90,16 +90,19 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] Mobile: недавние записи — хранить локально (только id, не данные) в настройках приложения
 - [x] Аудит UI по `UI.md`: Mobile — Е/Ё-разделы, избранное, чипы темы, «Ввод мастер-пароль», «Сайт», тексты Drive;
   Desktop — `Del`/`Enter`/type-to-search/`F2`, CanExecute, мультивыбор-копирование, `Cmd+G` в NativeMenu, «Выход», плитки-буквы
+- [ ] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
+  пересобрать `.ico`/`.icns`/Linux PNG/трей/`mobile/app/assets/*` из `sanduq-icon-light/-fullbleed/-glyph-*`,
+  iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
 
 ## T0 — Общие TS-пакеты (ADR 0007)
 - [x] `mobile/core` → `packages/core` без изменения кода; metro, CI и импорты — на новый путь
-- [ ] npm workspaces для `packages/*` и `web/` (`mobile/app` остаётся отдельным) — ждёт решения владельца (PR #7)
+- [ ] npm workspaces для `packages/*` и `web/` (`mobile/app` остаётся отдельным) — принято владельцем 2026-12-10, сделать до кода веба на пакетах (W1)
 - [x] `packages/sync`: `SyncEngine.ts`, `GoogleDriveRemote.ts`, `syncTypes.ts` из `mobile/app/src/sync` (без React/Expo/DOM);
   те же 9 тестов на fake remote; `mobile/app` импортирует пакет относительным путём (`../../../../packages/sync/src/…`)
 - [ ] `test-vectors/` — эталонные файлы: TS проверяет их без генерации C#-ом (crosscheck C# ↔ TS остаётся, пока жив `desktop/`)
 
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
-- [ ] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
+- [x] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
 - [ ] Cloudflare Pages: проект, свой домен, HSTS; аналитика и скрипты Cloudflare выключены
 - [ ] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте), тихое обновление токена
 - [ ] Создание и открытие хранилища из Drive; Argon2 в Web Worker (UI не замирает)
@@ -125,12 +128,15 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`
 - [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
 
-## F2 — Формат v2 (до публичного выпуска, пока нет пользователей)
-- [ ] ADR: код восстановления (второй слот vault key, «аварийный набор»; сброс только через Google невозможен — `SECURITY.md` §1),
-  ротация vault key при смене пароля (сейчас старый пароль + старая ревизия файла раскрывают все будущие версии),
-  поле TOTP (`schema: 2`); `version: 2` с чтением v1
-- [ ] `VAULT_FORMAT.md`, `packages/core`, новые эталонные векторы (RFC 6238 для TOTP)
-- [ ] UI на всех клиентах: «аварийный набор», восстановление по коду, TOTP-коды
+## F2 — Формат v2 (до публичного выпуска, пока нет пользователей) — `adr/0008-format-v2.md`
+- [ ] ADR 0008 принят владельцем (сейчас «предложено», вопросы — в конце ADR): код восстановления — второй слот vault key
+  (сброс через Google невозможен — `SECURITY.md` §1.1), новый vault key при любом изменении слотов + `keyring`,
+  `vaultId`/`kid`, AAD `data` на весь конверт, TOTP (`schema: 2`), `version: 2` с чтением v1, строгий разбор конверта
+- [ ] `VAULT_FORMAT.md` v2 и `packages/core` по ADR 0008 §1–§6; эталонные векторы v2, v1 → v2, испорченный слот;
+  TOTP — RFC 6238, HMAC — зависимость из ADR 0008 §4
+- [ ] `packages/sync`: слияние по `kid`/keyring, принятие ротации и `DifferentVault` (ADR 0008 §1), тесты на fake remote;
+  биометрия и локальные секреты при ротации (§3)
+- [ ] UI на всех клиентах: «аварийный набор», восстановление по коду, смена пароля с кодом, TOTP-коды
 
 ## I1 — iOS
 - [ ] `react-native-libsodium`: самопроверка векторов на устройстве; замер Argon2id 64 MiB (цель < 1,5 с)

@@ -1,0 +1,25 @@
+# Cloudflare Pages response headers for every path (ADR 0007, "Веб-хранилище: безопасность").
+# Checked by web/test/headers.test.ts; change the test together with this file.
+#
+# Content-Security-Policy, directive by directive:
+#   default-src 'self'                  ADR 0007: everything not listed below comes only from our origin.
+#   script-src 'self' 'wasm-unsafe-eval' ADR 0007: bundled JS only; wasm compile for libsodium (Argon2id). No inline JS, no eval.
+#   connect-src googleapis              ADR 0007: Drive API and OAuth token endpoints are the only network peers.
+#   frame-ancestors 'none'              ADR 0007: no framing (clickjacking on the master-password field).
+#   style-src 'self'                    Vite emits CSS as files; no inline <style>/style="" needed (stated explicitly, not via default-src, so it is reviewed).
+#   img-src 'self' data:                favicon/logo from our origin; data: because Vite inlines small imported images as data: URIs.
+#   object-src 'none'                   no plugins (<object>/<embed>) ever.
+#   base-uri 'none'                     a <base> tag injected by markup could repoint every relative script URL.
+#   form-action 'none'                  forms never submit anywhere; the master password must not be postable to another origin.
+#   (no frame-src)                      iframes are intentionally blocked via default-src; OAuth token renewal is a user-gesture popup, not a hidden iframe.
+#
+# Strict-Transport-Security: 1 day only, no includeSubDomains, no preload: the domain is not chosen yet and browsers
+#   cannot be told to forget HSTS. The ROADMAP W1 custom-domain task raises max-age once the domain is final.
+# Referrer-Policy no-referrer: no URL leaks to Google API requests or outgoing links.
+# Permissions-Policy: deny powerful features the vault never uses. clipboard-write is NOT denied (copy password).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src https://www.googleapis.com https://oauth2.googleapis.com; frame-ancestors 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'
+  Strict-Transport-Security: max-age=86400
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: accelerometer=(), autoplay=(), browsing-topics=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
