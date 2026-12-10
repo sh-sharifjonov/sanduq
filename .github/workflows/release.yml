@@ -17,6 +17,7 @@ permissions:
 jobs:
   desktop:
     runs-on: ubuntu-latest
+    environment: release   # секреты подписи — только в окружении release (теги v*)
     steps:
       - uses: actions/checkout@v4
 
@@ -62,6 +63,7 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    environment: release
     steps:
       - uses: actions/checkout@v4
 
