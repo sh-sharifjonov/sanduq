@@ -1,0 +1,24 @@
+{
+  "name": "sanduq-electron",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sanduq desktop shell (Electron): serves the built web/ from app://, hardened window. No packager yet (ROADMAP D1).",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "fuses": "node scripts/apply-fuses.mjs"
+  },
+  "dependencies": {
+    "@electron/fuses": "2.1.3",
+    "electron": "45.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

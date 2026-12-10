@@ -364,7 +364,7 @@ NuGet-пакет `libsodium` содержит нативные библиоте�
 Подключение общих пакетов (`packages/core`, `packages/sync`): `metro.config.js` → `watchFolders` с их `src/`,
 импорт относительным путём `../../../../packages/core/src/sanduq`, `…/packages/sync/src/SyncEngine`. npm workspaces для
 `mobile/app` не используются (решение владельца 2026-12-10); у него свой `package-lock.json`.
-Пакеты не знают про React/Expo/DOM; `packages/*` и `web/` — npm workspaces с одним корневым `package-lock.json`.
+Пакеты не знают про React/Expo/DOM; `packages/*`, `web/` и `electron/` — npm workspaces с одним корневым `package-lock.json`.
 
 ```
 mobile/app/
@@ -384,3 +384,14 @@ mobile/app/
   Офлайн-режим работает всегда.
 - **Синхронизация идемпотентна и самоисцеляется** (см. `SYNC.md`): любая гонка исправляется следующим синком.
 - **Одинаковая логика Sync на двух платформах**: при изменении `SYNC.md` правятся обе реализации и тесты.
+
+## 5. Electron-каркас (`electron/`, ROADMAP D1)
+Решения — ADR 0007 «Desktop — Electron». Сейчас это только оболочка; секреты, меню, `powerMonitor`, буфер и вход в Google — следующие пункты D1.
+- `src/main.ts` — процесс main. UI — собранный `web/dist`, отдаётся своим протоколом `app://sanduq/` (`registerSchemesAsPrivileged`: standard + secure; `protocol.handle`).
+  Заголовки ответа (CSP и др., без HSTS) читаются из `web/dist/_headers` (копия `web/public/_headers`) — единственный источник CSP; тест сверяет разбор с файлом.
+- `src/policy.ts` — чистые функции: `resolveAppPath` (только файлы внутри `dist`; отказ на `\`, `..`, NUL, чужой хост/схему), `isSafeExternalUrl` (http/https), `isAppUrl`, `parseHeaders`.
+- Окно: `contextIsolation`, `sandbox`, `nodeIntegration: false`, `webSecurity`, без `webview`; `will-navigate`/`will-frame-navigate` только в `app://sanduq`, новые окна запрещены (http/https уходят в системный браузер через `shell.openExternal`); все запросы разрешений отклоняются.
+- `src/preload.cts` — `contextBridge`: только `window.sanduqDesktop = { platform, version }`. IPC-каналов пока нет; общий `ipcRenderer` не отдаётся.
+- `scripts/apply-fuses.mjs` — Fuses (`@electron/fuses`) для **упакованного** бинарника; запускается шагом упаковки (D1, сборка), не на `node_modules/electron`.
+- Вход Google (Desktop-клиент, loopback + PKCE, ADR 0007 п. 7) подключается в `main.ts` + узкий `ipcMain.handle`; пока веб-вход в окне не работает.
+- Запуск: `npm run build -w web`, затем `npm start -w electron`. Без `electron-updater` и без упаковщика.

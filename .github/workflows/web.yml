@@ -3,9 +3,12 @@ name: Web
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/web.yml']
+    paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/web.yml']
   pull_request:
-    paths: ['web/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/web.yml']
+    paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/web.yml']
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
 permissions:
   contents: read
@@ -27,3 +30,19 @@ jobs:
       - run: npm run typecheck -w web
       - run: npm test -w web
       - run: npm run build -w web
+
+  electron:
+    name: Electron (typecheck, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck -w electron
+      - run: npm test -w electron

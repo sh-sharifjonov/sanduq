@@ -131,6 +131,9 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## D1 — Desktop на TS: Windows
 - [ ] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
+  - [x] `electron/`: `app://` из `web/dist`, жёсткое окно, узкий preload, запреты навигации/окон/разрешений, скрипт Fuses, тесты, CI
+  - [ ] Упаковка в ASAR и применение Fuses к упакованному бинарнику — вместе с упаковщиком (пункт «Сборка `win-x64`/`win-arm64`»)
+  - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, refresh-токен в `safeStorage`)
 - [ ] Хранилище секретов (`safeStorage`, запасной вариант при `basic_text`), блокировка при блокировке экрана и сне (`powerMonitor`), буфер с маркерами (`ARCHITECTURE.md` §2.3)
 - [ ] Меню: Electron добавляет нативное `Menu` (с акселераторами `Ctrl+…` из `UI.md` §5.10) вместо строки меню внутри страницы — те же пункты и порядок (`UI.md` §5.1, §5.5); в окне Electron страничное меню скрыто, на macOS — системное
 - [ ] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки
