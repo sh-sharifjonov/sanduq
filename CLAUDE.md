@@ -31,8 +31,7 @@ desktop/Sanduq.sln
   tests/*                  xUnit
   tools/Sanduq.VectorGen   векторы совместимости C# <-> TS
   tools/Sanduq.Cli         (M2) консоль `sanduq`: login/init/list/add/sync — ручная проверка с Drive
-packages/                  общие TS-пакеты (T0): свой package.json и lockfile у каждого. npm workspaces — позже и только
-                           для packages/* и web/; mobile/app остаётся отдельно (решение владельца 2026-12-10)
+packages/                  общие TS-пакеты (T0); npm workspaces с web/ — один корневой package-lock.json; mobile/app — отдельно
   core/                    ядро формата на TS (src/sanduq.ts) + crosscheck — ГОТОВО
   sync/                    SyncEngine, GoogleDriveRemote, syncTypes + jest-тесты на фейках; импортирует ../core
 mobile/
@@ -46,11 +45,11 @@ docs/                      дизайн
 ```bash
 dotnet test desktop/Sanduq.sln
 dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
-(cd packages/core && npm ci && npm run typecheck && npm test)
+npm ci && npm run typecheck -w packages/core && npm test -w packages/core   # корень: workspaces
 dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
-(cd packages/sync && npm ci && npm run typecheck && npm test)
+npm run typecheck -w packages/sync && npm test -w packages/sync
 (cd mobile/app && npm ci && npm run typecheck && npm test)
-(cd web && npm ci && npm run typecheck && npm test && npm run build)
+npm run typecheck -w web && npm test -w web && npm run build -w web
 ```
 Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
 Полный набор проверок = то, что делают `.github/workflows/ci.yml` и `.github/workflows/web.yml`. Перед коммитом — всё зелёное.
