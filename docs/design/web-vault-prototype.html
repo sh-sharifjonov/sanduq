@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sanduq — прототип веб-хранилища</title>
 <!--
-  Прототип для владельца (docs/UI.md §5). Не код для web/: один файл, без сети, без шрифтов и CDN.
+  Прототип для владельца (docs/UI.md §5): главный экран ≥ 768 px — в стиле KeePass 2 (§5.5), < 768 — модель Mobile. Не код для web/: один файл, без сети, без шрифтов и CDN.
   Все данные вымышлены: домены example.*, адрес 192.0.2.1 (TEST-NET), пароли — заведомо не пароли.
   Цвета — токены UI.md §1 с исправлениями из §6.3 (danger, ok, borderField, focusRing, warnSoft).
 -->
@@ -21,7 +21,7 @@
   --scrim: rgba(22,22,58,0.30); --shadow: 0 6px 24px rgba(22,22,58,0.14);
   --font-ui: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  --row: 32px; --radius: 6px; --radius-card: 8px;
+  --row: 28px; --radius: 6px; --radius-card: 8px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -153,7 +153,7 @@ kbd { font: 11px var(--font-ui); color: var(--muted); border: 1px solid var(--bo
 .banner p { margin: 0; flex: 1; max-width: 80ch; }
 .banner .btn { flex: none; }
 
-.body { flex: 1; display: grid; grid-template-columns: 232px minmax(0, 1fr) 400px; min-height: 0; }
+.body { flex: 1; display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 0; }
 .sidebar { background: var(--chrome); border-right: 1px solid var(--border); overflow: auto; padding: 8px; }
 .nav-item {
   display: flex; width: 100%; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 0;
@@ -177,7 +177,7 @@ kbd { font: 11px var(--font-ui); color: var(--muted); border: 1px solid var(--bo
 .chips { display: none; gap: 6px; overflow-x: auto; padding: 0 16px 8px; scrollbar-width: none; }
 .grid { flex: 1; overflow: auto; }
 .cols, .row {
-  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) 96px 0px; align-items: center;
+  display: grid; grid-template-columns: var(--cols, minmax(0, 1fr)); align-items: center;
 }
 .cols { position: sticky; top: 0; background: var(--chrome); border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); z-index: 1; }
 .cols button { border: 0; background: none; text-align: left; padding: 6px 12px; color: var(--muted); font-weight: 600; display: flex; gap: 4px; align-items: center; }
@@ -232,25 +232,71 @@ dl.fields .tools { display: flex; gap: 2px; }
   display: flex; gap: 16px; align-items: center; padding: 4px 12px; min-height: 28px; background: var(--chrome);
   border-top: 1px solid var(--border); color: var(--muted); font-size: 12px;
 }
-.statusbar .msg { flex: 1; text-align: center; color: var(--text); }
-.statusbar .right { font-variant-numeric: tabular-nums; }
+.statusbar .msg { flex: 1; color: var(--text); }
+.statusbar .msg:empty::before { content: "Готово"; }
+.statusbar .left::after { content: " · "; }
+.statusbar .right { display: flex; gap: 16px; align-items: center; }
+#autolock { font-variant-numeric: tabular-nums; }
 .fab { display: none; }
 .drawer-scrim { display: none; }
 
-/* 768–1199: папки — выдвижная панель, таблица в одну колонку */
+
+/* ── KeePass 2 (UI.md §5.5): меню, панель инструментов, таблица с сеткой, панель сведений ── */
+.menubar, .toolbar, .split, .pane { display: none; }
+.mb-item { border: 0; background: none; padding: 3px 10px; min-height: 26px; border-radius: 4px; }
+.mb-item:hover, .mb-item[aria-expanded="true"] { background: var(--accent-soft); }
+.mb-brand { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-right: 8px; }
+.mb-brand .glyph { width: 20px; height: 20px; }
+.tb-sep { width: 1px; height: 20px; background: var(--border-strong); margin: 0 4px; }
+.split-btn { display: inline-flex; }
+.split-btn .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.split-btn .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; width: 24px; padding: 0; border-left-color: rgba(255,255,255,.35); }
+.qs { width: 220px; }
+.qs .field { padding-right: 10px; }
+.menu { position: fixed; z-index: 40; min-width: 250px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow); padding: 4px; }
+.mi { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 10px; border: 0; background: none; text-align: left; border-radius: 4px; min-height: 28px; }
+.mi:hover, .mi:focus-visible { background: var(--accent-soft); }
+.mi:focus-visible { outline-offset: -2px; }
+.mi:disabled { color: var(--muted); opacity: .6; cursor: default; background: none; }
+.mi .ck { width: 14px; color: var(--accent-text); }
+.mi .k { margin-left: auto; padding-left: 24px; color: var(--muted); }
+.menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.menu .mh { padding: 4px 10px 2px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.chev { color: var(--muted); width: 10px; font-size: 10px; }
+.plate { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--sunken); line-height: 1.2; }
+.plate:hover { background: var(--accent-soft); }
+.plate svg { color: var(--muted); width: 13px; height: 13px; }
+.pane .k { color: var(--muted); }
+.pane .notes { margin: 6px 0 0; }
+.pane .badge { margin-left: 6px; }
+@media (min-width: 768px) {
+  .topbar, .detail { display: none; }
+  .menubar, .toolbar { display: flex; align-items: center; background: var(--chrome); border-bottom: 1px solid var(--border); }
+  .menubar { gap: 2px; padding: 2px 8px; }
+  .toolbar { gap: 4px; padding: 4px 8px; }
+  .menu-btn2 { display: none; }
+  .list-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; }
+  .cols, .row { align-items: stretch; }
+  .cols > span { border-right: 1px solid var(--border); }
+  .cols button { padding: 4px 8px; width: 100%; }
+  .row { border-bottom: 1px solid var(--border); }
+  .row .c { border-right: 1px solid var(--border); line-height: calc(var(--row) - 1px); }
+  .row .name { line-height: 1.2; padding: 0 8px; }
+  .row .act { display: none; }
+  .split { display: block; flex: none; height: 7px; cursor: row-resize; background: var(--chrome); border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border); }
+  .split:hover, .split[data-drag] { background: var(--accent-soft); }
+  .pane { display: block; flex: none; height: var(--pane-h, 150px); overflow: auto; padding: 8px 14px; line-height: 1.75; background: var(--panel); }
+  .pane[hidden], .split[hidden] { display: none; }
+}
+
+/* 768–1199: папки — выдвижная панель, таблица до 4 колонок (меню, панель инструментов и сведения — как ≥ 1200) */
 @media (max-width: 1199px) {
-  .body { grid-template-columns: minmax(0, 1fr) 340px; }
-  .menu-btn { display: inline-flex; }
+  .menu-btn2 { display: inline-flex !important; }
+  .body { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: 280px; box-shadow: var(--shadow); transform: translateX(-105%); transition: transform .2s; }
   .app[data-drawer="open"] .sidebar { transform: none; }
   .app[data-drawer="open"] .drawer-scrim { display: block; position: fixed; inset: 0; background: var(--scrim); z-index: 19; }
-  .cols { display: none; }
-  .row { grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; }
-  .row .c:not(.name):not(.act) { display: none; }
-  .row .name small { display: block; }
-  .row .name .t { display: flex; flex-direction: column; }
-  .search { flex-basis: 320px; }
-  .btn .label-wide { display: none; }
+  .qs { width: 160px !important; }
 }
 /* < 768: модель Mobile — чипы папок, A–Z, 🔑 в строке, карточка — отдельная страница */
 @media (max-width: 767px) {
@@ -264,6 +310,10 @@ dl.fields .tools { display: flex; gap: 2px; }
   .btn.icon { width: 44px; }
   .search svg { top: 15px; }
   .body { grid-template-columns: minmax(0, 1fr); }
+  .cols { display: none; }
+  .row .c:not(.name):not(.act) { display: none; }
+  .row .name small { display: block; }
+  .row .name .t { display: flex; flex-direction: column; }
   .list-head { display: none; }
   .chips { display: flex; padding-top: 10px; }
   .chip { min-height: 36px; padding: 4px 14px; white-space: nowrap; }
@@ -278,7 +328,7 @@ dl.fields .tools { display: flex; gap: 2px; }
   .d-acts .btn { min-height: 44px; }
   .statusbar { position: fixed; left: 16px; right: 16px; bottom: 88px; border-radius: 12px; border: 0; justify-content: center; background: var(--text); color: var(--bg); box-shadow: var(--shadow); z-index: 30; padding: 10px 16px; font-size: 14px; }
   .statusbar .left, .statusbar .right { display: none; }
-  .statusbar .msg { color: var(--bg); }
+  .statusbar .msg { color: var(--bg); text-align: center; }
   .statusbar[data-empty="true"] { display: none; }
   .fab { display: grid; place-items: center; position: fixed; right: 16px; bottom: 20px; width: 56px; height: 56px; border-radius: 18px; border: 0; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); z-index: 10; }
   .fab svg { width: 22px; height: 22px; }
@@ -307,6 +357,11 @@ dl.fields .tools { display: flex; gap: 2px; }
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4M4 4v4h4M4 13a8 8 0 0 0 14 4M20 20v-4h-4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-gen" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h.01M15 15h.01M12 12h.01"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 14l4 4 4-4"/></symbol>
 </svg>
 
@@ -356,6 +411,35 @@ dl.fields .tools { display: flex; gap: 2px; }
 <!-- ── W6 Главный экран ──────────────────────────────────────────────── -->
 <div class="app" id="app" hidden>
   <a class="skip" href="#grid">К списку записей</a>
+  <div class="menubar">
+    <button class="btn ghost icon menu-btn2" id="menu2" aria-label="Папки" aria-expanded="false" aria-controls="sidebar" style="display:none"><svg class="i"><use href="#i-menu"/></svg></button>
+    <span class="mb-brand"><span class="glyph" aria-hidden="true"><svg width="12" height="12"><use href="#glyph"/></svg></span>sanduq</span>
+    <div id="menubar" role="menubar" aria-label="Главное меню" style="display:flex;gap:2px"></div>
+  </div>
+  <div class="toolbar" role="toolbar" aria-label="Панель инструментов">
+    <button class="btn ghost icon" data-tb="sync" aria-label="Синхронизировать" title="Синхронизировать (Alt+R)"><svg class="i"><use href="#i-sync"/></svg></button>
+    <button class="btn ghost icon" data-tb="lock" aria-label="Заблокировать" title="Заблокировать (Alt+L)"><svg class="i"><use href="#i-lock"/></svg></button>
+    <span class="tb-sep" role="separator"></span>
+    <span class="split-btn">
+      <button class="btn primary" data-tb="new" title="Добавить запись (Alt+N)"><svg class="i"><use href="#i-plus"/></svg>Добавить запись</button>
+      <button class="btn primary" id="addmenu" aria-haspopup="menu" aria-expanded="false" aria-label="Шаблоны записи" title="Шаблоны записи"><svg class="i"><use href="#i-chev"/></svg></button>
+    </span>
+    <button class="btn ghost icon" data-tb="edit" aria-label="Изменить запись" title="Изменить запись (Enter)"><svg class="i"><use href="#i-edit"/></svg></button>
+    <button class="btn ghost icon" data-tb="del" aria-label="Удалить запись" title="Удалить запись (Del)"><svg class="i"><use href="#i-trash"/></svg></button>
+    <span class="tb-sep" role="separator"></span>
+    <button class="btn ghost icon" data-copy="login" aria-label="Копировать логин" title="Копировать логин (Ctrl+B)"><svg class="i"><use href="#i-user"/></svg></button>
+    <button class="btn ghost icon" data-copy="pw" aria-label="Копировать пароль" title="Копировать пароль (Ctrl+C)"><svg class="i"><use href="#i-key"/></svg></button>
+    <button class="btn ghost icon" data-act="open" aria-label="Открыть URL" title="Открыть URL (Ctrl+U)"><svg class="i"><use href="#i-ext"/></svg></button>
+    <span class="tb-sep" role="separator"></span>
+    <button class="btn ghost icon" data-tb="find" aria-label="Найти" title="Найти (Ctrl+F)"><svg class="i"><use href="#i-search"/></svg></button>
+    <button class="btn ghost icon" data-tb="gen" aria-label="Генератор паролей" title="Генератор паролей (Ctrl+G)"><svg class="i"><use href="#i-gen"/></svg></button>
+    <span class="spacer"></span>
+    <div class="search qs" role="search" style="flex:none; margin-left:0">
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <label class="sr-only" for="qs">Быстрый поиск</label>
+      <input class="field" id="qs" type="search" placeholder="Поиск" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
   <header class="topbar">
     <button class="btn ghost icon menu-btn" id="menu" aria-label="Папки и теги" aria-expanded="false" aria-controls="sidebar"><svg class="i"><use href="#i-menu"/></svg></button>
     <div class="brand"><span class="glyph" aria-hidden="true"><svg width="14" height="14"><use href="#glyph"/></svg></span><span class="brand-text">sanduq</span></div>
@@ -367,7 +451,7 @@ dl.fields .tools { display: flex; gap: 2px; }
     </div>
     <div class="spacer"></div>
     <span class="sync" id="sync-top"><span class="dot"></span><span class="label"></span></span>
-    <button class="btn new-btn" id="new" title="Новая запись (Alt+N)" aria-label="Новая запись"><svg class="i"><use href="#i-plus"/></svg><span class="label-wide">Новая запись</span></button>
+    <button class="btn new-btn" id="new" title="Добавить запись (Alt+N)" aria-label="Добавить запись"><svg class="i"><use href="#i-plus"/></svg><span class="label-wide">Добавить запись</span></button>
     <button class="btn icon" id="lock" title="Заблокировать (Alt+L)" aria-label="Заблокировать"><svg class="i"><use href="#i-lock"/></svg></button>
     <button class="avatar" style="border:0" title="d•••@example.com — настройки" aria-label="Аккаунт и настройки">Д</button>
   </header>
@@ -379,27 +463,24 @@ dl.fields .tools { display: flex; gap: 2px; }
   <div class="body">
     <nav class="sidebar" id="sidebar" aria-label="Папки"></nav>
     <div class="drawer-scrim" id="scrim"></div>
-    <main class="list" aria-labelledby="list-title">
+    <main class="list" id="list" aria-labelledby="list-title">
       <div class="chips" id="chips" aria-label="Папки"></div>
       <div class="list-head"><h1 id="list-title">Все записи</h1><span class="count" id="count"></span></div>
       <div class="grid" id="grid" role="grid" aria-labelledby="list-title" aria-rowcount="-1">
-        <div class="cols" role="row">
-          <span role="columnheader" aria-sort="ascending"><button data-sort="title">Название <svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button></span>
-          <span role="columnheader"><button data-sort="login">Логин</button></span>
-          <span role="columnheader"><button data-sort="url">Сайт</button></span>
-          <span role="columnheader"><button data-sort="mod">Изменено</button></span>
-        </div>
+        <div class="cols" id="cols" role="row"></div>
         <div id="rows"></div>
       </div>
+      <div class="split" id="split" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Высота панели сведений" aria-valuemin="80" aria-valuemax="400" aria-valuenow="150"></div>
+      <section class="pane" id="pane" aria-label="Сведения о записи"></section>
     </main>
     <aside class="detail" id="detail" aria-label="Запись"></aside>
   </div>
   <footer class="statusbar" id="status" data-empty="true">
-    <span class="left sync" id="sync-bottom" aria-live="polite"><span class="dot"></span><span class="label"></span></span>
+    <span class="left" id="selinfo"></span>
     <span class="msg" id="msg" aria-live="polite"></span>
-    <span class="right" id="right"></span>
+    <span class="right"><span class="sync" id="sync-bottom" aria-live="polite"><span class="dot"></span><span class="label"></span></span><span id="acct">d•••@example.com</span><span id="autolock"></span></span>
   </footer>
-  <button class="fab" id="fab" aria-label="Новая запись"><svg class="i"><use href="#i-plus"/></svg></button>
+  <button class="fab" id="fab" aria-label="Добавить запись"><svg class="i"><use href="#i-plus"/></svg></button>
 </div>
 
 <script>
@@ -445,11 +526,14 @@ const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ico = (n, label = '') => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>${label}`;
 const fmtDate = d => { const [y, m, dd] = d.split('-'); return `${dd}.${m}.${y.slice(2)}`; };
-const st = { filter: 'all', tag: null, q: '', sel: '02', reveal: false, sort: 'title', idleLeft: 300, copyLeft: 0, sync: 'ok', empty: false };
+const st = { filter: 'all', tag: null, q: '', sel: '02', reveal: false, sort: 'title', idleLeft: 300, copyLeft: 0, sync: 'ok', empty: false, pane: true, paneH: 150, cols: new Set(['title', 'login', 'pw', 'url', 'notes']) };
 const narrow = () => matchMedia('(max-width: 767px)').matches;
+const Q = () => narrow() ? $('q') : $('qs');                       // видимое поле поиска
+const syncQ = () => { $('q').value = $('qs').value = st.q; };
 
 /* ── Экран и тема ─────────────────────────────────────────────────────── */
 function show(screen, reason) {
+  if (typeof closeMenu === 'function') closeMenu(false);
   $('unlock').hidden = screen !== 'unlock';
   $('app').hidden = screen !== 'main';
   $('p-screen').value = screen;
@@ -514,9 +598,9 @@ const count = f => st.empty ? 0 : ENTRIES.filter(e => f === 'all' || (f === 'fav
 function renderSidebar() {
   const item = (id, label, cls = '', icon = '') =>
     `<button class="nav-item ${cls}" data-f="${id}" aria-current="${st.filter === id && !st.q}">${icon}${esc(label)}<span class="n">${count(id)}</span></button>`;
-  let h = item('all', 'Все записи') + item('fav', 'Избранное', '', ico('star'));
+  let h = item('all', 'Sanduq', '', '') + item('fav', 'Избранное', '', ico('star'));
   for (const f of FOLDERS.filter(f => !f.parent)) {
-    h += item(f.id, f.name);
+    h += item(f.id, f.name, '', '<span class="chev" aria-hidden="true">▾</span>');
     for (const c of FOLDERS.filter(c => c.parent === f.id)) h += item(c.id, c.name, 'sub');
   }
   const tags = [...new Set(ENTRIES.flatMap(e => e.tags))];
@@ -529,6 +613,7 @@ function renderSidebar() {
 
 function renderRows() {
   const list = visible();
+  renderCols(); renderStatus();
   $('list-title').textContent = filterName();
   $('count').textContent = list.length ? `· ${list.length}` : '';
   if (!list.some(e => e.id === st.sel)) st.sel = list[0] ? list[0].id : null;
@@ -536,31 +621,54 @@ function renderRows() {
     const folder = !st.q && !['all', 'fav'].includes(st.filter) ? FOLDERS.find(f => f.id === st.filter).name : null;
     $('rows').innerHTML = `<div class="empty" role="row"><div role="gridcell">${
       st.empty ? `<h2>Здесь будут ваши пароли</h2><p>Добавьте первую запись или перенесите пароли из Bitwarden, KeePassXC или Chrome.</p>
-        <div class="acts"><button class="btn primary" data-act="new">${ico('plus', 'Новая запись')}</button><button class="btn" data-act="import">Импорт CSV</button></div>`
+        <div class="acts"><button class="btn primary" data-act="new">${ico('plus', 'Добавить запись')}</button><button class="btn" data-act="import">Импорт CSV</button></div>`
       : st.q ? `<h2>Ничего не найдено по «${esc(st.q)}»</h2><p>Поиск идёт по всем папкам.</p><div class="acts"><button class="btn" data-act="clear">Очистить поиск</button></div>`
       : st.filter === 'fav' ? `<h2>Избранного пока нет</h2><p>Отметьте запись звёздочкой — она появится здесь.</p>`
-      : `<h2>В папке «${esc(folder)}» пока пусто</h2><div class="acts"><button class="btn primary" data-act="new">Новая запись в этой папке</button></div>`
+      : `<h2>В папке «${esc(folder)}» пока пусто</h2><div class="acts"><button class="btn primary" data-act="new">Добавить запись в эту папку</button></div>`
     }</div></div>`;
     return;
   }
   let last = '';
+  const keys = shownCols();
   $('rows').innerHTML = list.map(e => {
     const L = st.sort === 'title' ? initial(e.title) : '';
     const letter = L && L !== last ? `<div class="letter" aria-hidden="true">${(last = L)}</div>` : '';
     const sel = e.id === st.sel;
-    return letter + `<div class="row" role="row" data-id="${e.id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}">
-      <span class="c name" role="gridcell"><span class="tile" style="background:${avatar(e.title)}" aria-hidden="true">${esc(initial(e.title))}</span>
-        <span class="t">${esc(e.title)}<small>${esc(e.login)}</small></span></span>
-      <span class="c muted" role="gridcell">${esc(e.login)}</span>
-      <span class="c muted" role="gridcell">${esc(e.url || '—')}</span>
-      <span class="c muted" role="gridcell">${fmtDate(e.mod)}</span>
+    const cell = k => k === 'title'
+      ? `<span class="c name" role="gridcell" data-cell="title"><span class="tile" style="background:${avatar(e.title)}" aria-hidden="true">${esc(initial(e.title))}</span>
+        <span class="t">${esc(e.title)}<small>${esc(e.login)}</small></span></span>`
+      : `<span class="c muted${k === 'pw' ? ' secret' : ''}" role="gridcell" data-cell="${k}">${esc(CELL[k](e))}</span>`;
+    return letter + `<div class="row" role="row" data-id="${e.id}" aria-selected="${sel}" tabindex="${sel ? 0 : -1}">${keys.map(cell).join('')}
       <span class="c act" role="gridcell"><button class="btn ghost icon key" tabindex="-1" data-copy="pw" aria-label="Копировать пароль «${esc(e.title)}»">${ico('key')}</button></span>
     </div>`;
   }).join('');
 }
 
+/* ── Колонки таблицы (Вид → Колонки); на 768–1199 — не больше четырёх ─── */
+const COLS = {
+  title: { t: 'Название', w: 'minmax(0, 1.4fr)', sort: 1 }, login: { t: 'Логин', w: 'minmax(0, 1.2fr)', sort: 1 },
+  pw: { t: 'Пароль', w: '104px' }, url: { t: 'URL', w: 'minmax(0, 1.2fr)', sort: 1 }, notes: { t: 'Заметки', w: 'minmax(0, 1.6fr)' },
+  mod: { t: 'Изменено', w: '92px', sort: 1 }, tags: { t: 'Теги', w: 'minmax(0, 1fr)' },
+};
+const CELL = { login: e => e.login, pw: () => '••••••••', url: e => e.url || '—', notes: e => e.notes.split('\n')[0], mod: e => fmtDate(e.mod), tags: e => e.tags.map(t => '#' + t).join(' ') };
+const shownCols = () => {
+  const k = Object.keys(COLS).filter(c => st.cols.has(c));
+  return matchMedia('(min-width: 1200px)').matches ? k : k.slice(0, 4);
+};
+function renderCols() {
+  const keys = shownCols();
+  $('grid').style.setProperty('--cols', keys.map(k => COLS[k].w).join(' '));
+  $('cols').innerHTML = keys.map(k => {
+    const on = st.sort === k;
+    return `<span role="columnheader" aria-sort="${on ? (k === 'mod' ? 'descending' : 'ascending') : 'none'}">${COLS[k].sort
+      ? `<button data-sort="${k}">${COLS[k].t}${on ? ' ' + ico('sort') : ''}</button>` : `<button tabindex="-1" style="cursor:default">${COLS[k].t}</button>`}</span>`;
+  }).join('');
+}
+matchMedia('(min-width: 1200px)').addEventListener('change', () => { renderCols(); renderRows(); });
+
 function renderDetail() {
   const e = ENTRIES.find(x => x.id === st.sel);
+  renderPane(e);
   if (!e || st.empty) { $('detail').innerHTML = `<div class="d-empty">Выберите запись в списке</div>`; return; }
   const f = FOLDERS.find(x => x.id === e.folder), p = f.parent ? FOLDERS.find(x => x.id === f.parent).name + ' › ' : '';
   $('detail').innerHTML = `
@@ -591,6 +699,21 @@ function renderDetail() {
     <div class="meta">Изменено ${fmtDate(e.mod)} · создано 12.01.26</div>`;
 }
 
+/* Панель сведений как в KeePass: сплошной текст; логин и пароль — кнопки-плашки (клик = копировать) */
+function renderPane(e) {
+  $('pane').hidden = $('split').hidden = !st.pane;
+  if (!e || st.empty) { $('pane').innerHTML = '<span class="k">Выберите запись в таблице.</span>'; return; }
+  const f = FOLDERS.find(x => x.id === e.folder), p = f.parent ? FOLDERS.find(x => x.id === f.parent).name + ' › ' : '';
+  $('pane').innerHTML = `<span class="tile" style="background:${avatar(e.title)};width:20px;height:20px;font-size:11px;display:inline-grid;vertical-align:middle" aria-hidden="true">${esc(initial(e.title))}</span>
+    <span class="k">Группа:</span> ${esc(p + f.name)}, <span class="k">Название:</span> <b>${esc(e.title)}</b>,
+    <span class="k">Логин:</span> <button class="plate" data-copy="login" aria-label="Логин ${esc(e.login)}, копировать" title="Копировать логин (Ctrl+B)">${esc(e.login)}${ico('copy')}</button>,
+    <span class="k">Пароль:</span> <button class="plate secret" data-copy="pw" aria-label="Пароль, копировать" title="Копировать пароль (Ctrl+C)">${st.reveal ? esc(e.pw) : '••••••••••'}${ico('copy')}</button>
+    <button class="btn ghost" style="min-height:22px;padding:0 6px" data-act="reveal" aria-pressed="${st.reveal}" title="${st.reveal ? 'Скрыть пароль' : 'Показать пароль'}">${st.reveal ? 'скрыть' : 'показать'}</button><span class="badge" data-s="${e.s}" style="${e.s < 3 ? 'background:var(--warn-soft);color:var(--warn)' : ''}">${STRENGTH[e.s]}</span>,
+    <span class="k">URL:</span> ${esc(e.url || '—')}, <span class="k">Теги:</span> ${e.tags.length ? e.tags.map(t => '#' + esc(t)).join(' ') : '—'},
+    <span class="k">Создано:</span> 12.01.26, <span class="k">Изменено:</span> ${fmtDate(e.mod)}
+    ${e.notes ? `<div class="notes">${esc(e.notes)}</div>` : ''}`;
+}
+
 function renderSync() {
   const s = SYNC[st.sync];
   for (const id of ['sync-top', 'sync-bottom']) {
@@ -607,8 +730,10 @@ function renderSync() {
   }
 }
 function renderStatus() {
-  const m = Math.floor(st.idleLeft / 60), s = String(st.idleLeft % 60).padStart(2, '0');
-  $('right').textContent = `${st.empty ? 0 : ENTRIES.length} записей · d•••@example.com · Автоблок ${m}:${s}`;
+  const m = Math.floor(st.idleLeft / 60), sec = String(st.idleLeft % 60).padStart(2, '0');
+  const n = visible().length;
+  $('selinfo').textContent = `Выбрано ${st.sel && n ? 1 : 0} из ${n}`;
+  $('autolock').textContent = `Автоблок ${m}:${sec}`;
 }
 function render() { renderSidebar(); renderRows(); renderDetail(); renderSync(); renderStatus(); }
 
@@ -622,6 +747,7 @@ function say(text, ms = 4000) {
 function copy(what) {
   const e = ENTRIES.find(x => x.id === st.sel); if (!e) return;
   if (what === 'login') return say('Логин скопирован');
+  if (what === 'url') return say('URL скопирован');
   st.copyLeft = 30; tickCopy();
 }
 function tickCopy() {
@@ -643,61 +769,66 @@ function select(id, focus = true) {
   for (const r of document.querySelectorAll('.row')) {
     const on = r.dataset.id === id; r.setAttribute('aria-selected', on); r.tabIndex = on ? 0 : -1;
   }
-  renderDetail();
+  renderDetail(); renderStatus();
   if (focus) focusRow();
 }
 const focusRow = () => { const r = document.querySelector('.row[aria-selected="true"]'); if (r) r.focus(); };
 function openEntry() {
   if (narrow()) { $('app').dataset.page = 'entry'; history.pushState({ entry: st.sel }, ''); $('detail').querySelector('.back').focus(); }
-  else ($('detail').querySelector('[data-copy="pw"]') || {}).focus?.();
+  else outOfScope('Диалог записи');
 }
 function closeEntry() { delete $('app').dataset.page; focusRow(); }
 addEventListener('popstate', () => { if ($('app').dataset.page) closeEntry(); });
 function setDrawer(open) {
   $('app').dataset.drawer = open ? 'open' : '';
-  $('menu').setAttribute('aria-expanded', open);
-  if (open) $('sidebar').querySelector('button').focus(); else $('menu').focus();
+  $('menu2').setAttribute('aria-expanded', open);
+  if (open) $('sidebar').querySelector('button').focus(); else $('menu2').focus();
 }
 const outOfScope = what => say(`${what} — вне прототипа (UI.md §5.6)`);
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button, .row'); if (!t) return;
-  if (t.dataset.f) { st.filter = t.dataset.f; st.q = ''; $('q').value = ''; renderSidebar(); renderRows(); renderDetail(); if ($('app').dataset.drawer) setDrawer(false); return; }
+  if (t.dataset.f) { st.filter = t.dataset.f; st.q = ''; syncQ(); renderSidebar(); renderRows(); renderDetail(); if ($('app').dataset.drawer) setDrawer(false); return; }
   if (t.dataset.tag) { st.tag = st.tag === t.dataset.tag ? null : t.dataset.tag; renderSidebar(); renderRows(); renderDetail(); return; }
   if (t.dataset.sort) { st.sort = t.dataset.sort; renderRows(); return; }
   if (t.dataset.copy) { const row = t.closest('.row'); if (row) select(row.dataset.id, false); return copy(t.dataset.copy); }
   if (t.classList.contains('row')) { select(t.dataset.id); if (narrow()) openEntry(); return; }
   switch (t.dataset.act) {
-    case 'reveal': st.reveal = !st.reveal; renderDetail(); $('detail').querySelector('[data-act="reveal"]').focus(); break;
+    case 'reveal': st.reveal = !st.reveal; renderDetail(); (narrow() ? $('detail') : $('pane')).querySelector('[data-act="reveal"]').focus(); break;
     case 'back': history.back(); break;
     case 'fav': { const x = ENTRIES.find(v => v.id === st.sel); x.fav = !x.fav; renderSidebar(); renderDetail(); break; }
     case 'edit': outOfScope('Редактор записи'); break;
-    case 'new': outOfScope('Новая запись'); break;
+    case 'new': outOfScope('Добавить запись'); break;
     case 'import': outOfScope('Импорт'); break;
     case 'open': say('Сайт откроется в новой вкладке'); break;
-    case 'clear': st.q = ''; $('q').value = ''; render(); $('q').focus(); break;
+    case 'clear': st.q = ''; syncQ(); render(); Q().focus(); break;
   }
 });
-$('new').onclick = $('fab').onclick = () => outOfScope('Новая запись');
+$('new').onclick = $('fab').onclick = () => outOfScope('Добавить запись');
 $('lock').onclick = () => show('unlock', 'Заблокировано вручную');
-$('menu').onclick = () => setDrawer($('app').dataset.drawer !== 'open');
+$('menu2').onclick = () => setDrawer($('app').dataset.drawer !== 'open');
 $('scrim').onclick = () => setDrawer(false);
 $('banner-act').onclick = () => {
   if (st.sync === 'password') return outOfScope('Диалог нового пароля');
   st.sync = 'syncing'; $('p-sync').value = 'syncing'; renderSync();
   setTimeout(() => { st.sync = 'ok'; $('p-sync').value = 'ok'; renderSync(); say('Google переподключён · изменения отправлены'); }, 1200);
 };
-$('q').addEventListener('input', e => { st.q = e.target.value; renderSidebar(); renderRows(); renderDetail(); });
+for (const el of [$('q'), $('qs')]) el.addEventListener('input', e => { st.q = e.target.value; syncQ(); renderSidebar(); renderRows(); renderDetail(); });
 
 /* ── Клавиатура (UI.md §5.10) ─────────────────────────────────────────── */
 document.addEventListener('keydown', e => {
   if ($('app').hidden) return;
   const mod = e.ctrlKey || e.metaKey, inField = e.target.matches('input, select, textarea');
   const noSelection = !String(getSelection()).length;
-  if (mod && e.code === 'KeyF') { e.preventDefault(); return $('q').focus(); }
-  if (e.key === '/' && !inField) { e.preventDefault(); return $('q').focus(); }
+  if (mod && e.code === 'KeyF') { e.preventDefault(); return Q().focus(); }
+  if (e.key === '/' && !inField) { e.preventDefault(); return Q().focus(); }
   if (e.altKey && e.code === 'KeyL') { e.preventDefault(); return show('unlock', 'Заблокировано вручную'); }
-  if (e.altKey && e.code === 'KeyN') { e.preventDefault(); return outOfScope('Новая запись'); }
+  if (e.altKey && e.code === 'KeyN') { e.preventDefault(); return outOfScope(e.shiftKey ? 'Новая группа' : 'Добавить запись'); }
+  if (e.altKey && e.code === 'KeyR') { e.preventDefault(); return doSync(); }
+  if (e.altKey && e.code === 'KeyK') { e.preventDefault(); return outOfScope('Дублирование записи'); }
+  if (e.altKey && e.code === 'KeyM') { e.preventDefault(); return $('menubar').querySelector('[tabindex="0"]').focus(); }
+  if (mod && e.shiftKey && e.code === 'KeyU' && !inField) { e.preventDefault(); return copy('url'); }
+  if (e.key === 'F2' && !inField) { e.preventDefault(); return outOfScope('Переименование группы'); }
   if (mod && e.code === 'KeyG') { e.preventDefault(); return outOfScope('Генератор'); }
   if (mod && e.code === 'KeyE' && !inField) { e.preventDefault(); return outOfScope('Редактор записи'); }
   if (mod && e.code === 'KeyU' && !inField) { e.preventDefault(); return say('Сайт откроется в новой вкладке'); }
@@ -705,11 +836,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('app').dataset.drawer === 'open') return setDrawer(false);
     if ($('app').dataset.page) return history.back();
-    if (e.target === $('q') && st.q) { st.q = ''; $('q').value = ''; renderSidebar(); renderRows(); renderDetail(); }
+    if (e.target === Q() && st.q) { st.q = ''; syncQ(); renderSidebar(); renderRows(); renderDetail(); }
     return;
   }
   const rows = [...document.querySelectorAll('.row')], i = rows.findIndex(r => r.dataset.id === st.sel);
-  if (e.target === $('q') && e.key === 'ArrowDown' && rows.length) { e.preventDefault(); return select(rows[Math.max(i, 0)].dataset.id); }
+  if (e.target === Q() && e.key === 'ArrowDown' && rows.length) { e.preventDefault(); return select(rows[Math.max(i, 0)].dataset.id); }
   if (e.key === 'ArrowLeft' && e.target.classList.contains('key')) { e.preventDefault(); return focusRow(); }
   if (!e.target.classList.contains('row')) return;
   const key = e.target.querySelector('.key');
@@ -718,7 +849,138 @@ document.addEventListener('keydown', e => {
   if (go !== undefined) { e.preventDefault(); if (rows[go]) select(rows[go].dataset.id); return; }
   if (e.key === 'Enter') { e.preventDefault(); return openEntry(); }
   if (e.key === 'Delete') return outOfScope('Удаление');
-  if (e.key.length === 1 && !mod && !e.altKey) { $('q').focus(); }  // ввод текста в таблице = поиск
+  if (e.key.length === 1 && !mod && !e.altKey) { Q().focus(); }  // ввод текста в таблице = поиск
+});
+
+/* ── Меню (UI.md §5.5): role=menubar, стрелки, Esc; те же пункты — в контекстном меню строки ── */
+const cur = () => ENTRIES.find(x => x.id === st.sel);
+const I = (t, k, fn, extra = {}) => ({ t, k, fn, ...extra });
+const lockNow = () => show('unlock', 'Заблокировано вручную');
+const doSync = () => {
+  st.sync = 'syncing'; $('p-sync').value = 'syncing'; renderSync();
+  setTimeout(() => { st.sync = 'ok'; $('p-sync').value = 'ok'; renderSync(); say('Синхронизировано'); }, 1200);
+};
+const openUrl = () => { const e = cur(); if (e && e.url) say('Сайт откроется в новой вкладке'); };
+const noUrl = () => !(cur() && cur().url);
+const toWhere = f => () => { st.filter = f; st.q = ''; st.tag = null; syncQ(); renderSidebar(); renderRows(); renderDetail(); };
+const setTheme = v => { $('p-theme').value = v; $('p-theme').dispatchEvent(new Event('change')); };
+const theme = () => $('p-theme').value;
+const todo = t => () => outOfScope(t);
+const copyItems = [
+  I('Копировать логин', 'Ctrl+B', () => copy('login')), I('Копировать пароль', 'Ctrl+C', () => copy('pw')),
+  I('Копировать URL', 'Ctrl+Shift+U', () => copy('url'), { off: noUrl }), I('Открыть URL', 'Ctrl+U', openUrl, { off: noUrl }),
+];
+const MENUS = {
+  'Файл': [I('Синхронизировать', 'Alt+R', doSync), I('Сменить мастер-пароль…', '', todo('Смена мастер-пароля')), '-',
+    I('Импорт…', '', todo('Импорт')), I('Экспорт…', '', todo('Экспорт')), '-', I('Заблокировать', 'Alt+L', lockNow), I('Выйти из Google', '', todo('Выход из Google'))],
+  'Группа': [I('Добавить группу…', 'Alt+Shift+N', todo('Новая группа')), I('Изменить группу…', 'F2', todo('Переименование группы')),
+    I('Переместить группу…', '', todo('Перемещение группы')), I('Удалить группу…', '', todo('Удаление группы'))],
+  'Запись': [I('Добавить запись…', 'Alt+N', todo('Добавить запись')), I('Изменить запись…', 'Enter', todo('Диалог записи')), I('Дублировать запись', 'Alt+K', todo('Дублирование записи')), '-',
+    ...copyItems, '-', I('Переместить в…', '', todo('Перемещение записи')), I('Удалить запись…', 'Del', todo('Удаление записи'))],
+  'Поиск': [I('Найти…', 'Ctrl+F', () => Q().focus()), I('Все записи', '', toWhere('all')), I('Избранное', '', toWhere('fav')),
+    I('По тегу…', '', todo('Поиск по тегу')), I('Недавно изменённые', '', todo('Недавно изменённые'))],
+  'Вид': [{ h: 'Колонки' }, ...['pw', 'url', 'notes', 'mod', 'tags'].map(k => I(COLS[k].t, '', () => { st.cols.has(k) ? st.cols.delete(k) : st.cols.add(k); renderCols(); renderRows(); }, { chk: () => st.cols.has(k) })),
+    '-', { h: 'Тема' }, ...[['system', 'Системная'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([v, t]) => I(t, '', () => setTheme(v), { radio: () => theme() === v })),
+    '-', I('Панель сведений', '', () => { st.pane = !st.pane; renderDetail(); }, { chk: () => st.pane })],
+  'Сервис': [I('Генератор паролей…', 'Ctrl+G', todo('Генератор')), I('Настройки…', '', todo('Настройки')), I('Что поддерживается…', '', todo('Что поддерживается'))],
+  'Справка': [I('О программе', '', todo('О программе')), I('Горячие клавиши', '', todo('Горячие клавиши'))],
+};
+const MENU_ROW = [...copyItems, '-', I('Изменить запись…', 'Enter', todo('Диалог записи')), I('Переместить в…', '', todo('Перемещение записи')), I('Удалить запись…', 'Del', todo('Удаление записи'))];
+const MENU_ADD = ['Логин', 'Wi-Fi', 'Банковская карта', 'Заметка'].map(t => I(t, '', todo('Добавить запись: ' + t)));
+
+$('menubar').insertAdjacentHTML('beforeend', Object.keys(MENUS).map((n, i) =>
+  `<button class="mb-item" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="${i ? -1 : 0}" data-m="${n}">${n}</button>`).join(''));
+const tops = () => [...document.querySelectorAll('.mb-item')];
+let openM = null;
+function closeMenu(ret = true) {
+  if (!openM) return;
+  const o = openM.opener; openM.el.remove(); openM = null;
+  o.setAttribute?.('aria-expanded', 'false');
+  if (ret && o.isConnected) o.focus();
+}
+function showMenu(items, opener, x, y, top, focusFirst = true) {
+  closeMenu(false);
+  const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = items.map((it, i) => it === '-' ? '<hr role="separator">' : it.h ? `<div class="mh" role="presentation">${it.h}</div>` :
+    `<button class="mi" tabindex="-1" data-i="${i}" ${it.off && it.off() ? 'disabled' : ''} role="${it.radio ? 'menuitemradio' : it.chk ? 'menuitemcheckbox' : 'menuitem'}"${it.radio || it.chk ? ` aria-checked="${(it.radio || it.chk)()}"` : ''}><span class="ck" aria-hidden="true">${it.radio || it.chk ? ((it.radio || it.chk)() ? '✓' : '') : ''}</span>${esc(it.t)}<span class="k">${it.k || ''}</span></button>`).join('');
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px';
+  m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  openM = { el: m, opener, top, items };
+  opener.setAttribute?.('aria-expanded', 'true');
+  const btns = () => [...m.querySelectorAll('.mi:not(:disabled)')];
+  if (focusFirst) btns()[0]?.focus();
+  m.addEventListener('click', e => {
+    const b = e.target.closest('.mi'); if (!b) return;
+    const it = items[b.dataset.i]; closeMenu(); it.fn();
+  });
+  m.addEventListener('keydown', e => {
+    const l = btns(), i = l.indexOf(document.activeElement), k = e.key;
+    const move = n => { e.preventDefault(); e.stopPropagation(); l[(n + l.length) % l.length].focus(); };
+    if (k === 'ArrowDown') return move(i + 1);
+    if (k === 'ArrowUp') return move(i - 1);
+    if (k === 'Home') return move(0);
+    if (k === 'End') return move(l.length - 1);
+    if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); return closeMenu(); }
+    if (k === 'Tab') { e.preventDefault(); return closeMenu(); }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && top && opener.classList.contains('mb-item')) {
+      e.preventDefault(); e.stopPropagation();
+      const t = tops(), n = t[(t.indexOf(opener) + (k === 'ArrowRight' ? 1 : -1) + t.length) % t.length];
+      n.focus(); n.click();
+    }
+  });
+}
+$('menubar').addEventListener('click', e => {
+  const b = e.target.closest('.mb-item'); if (!b) return;
+  if (openM && openM.opener === b) return closeMenu();
+  const r = b.getBoundingClientRect();
+  tops().forEach(t => t.tabIndex = t === b ? 0 : -1);
+  showMenu(MENUS[b.dataset.m], b, r.left, r.bottom + 2, true);
+});
+$('menubar').addEventListener('mouseover', e => {                  // при открытом меню наведение переключает пункт
+  const b = e.target.closest('.mb-item');
+  if (b && openM && openM.top && openM.opener !== b) { const r = b.getBoundingClientRect(); showMenu(MENUS[b.dataset.m], b, r.left, r.bottom + 2, true, false); }
+});
+$('menubar').addEventListener('keydown', e => {
+  const b = e.target.closest('.mb-item'); if (!b || openM) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault(); e.stopPropagation();
+    const t = tops(), n = t[(t.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1) + t.length) % t.length];
+    t.forEach(x => x.tabIndex = x === n ? 0 : -1); n.focus();
+  }
+  if (e.key === 'Escape') { e.stopPropagation(); focusRow(); }
+});
+$('addmenu').onclick = () => {
+  if (openM && openM.opener === $('addmenu')) return closeMenu();
+  const r = $('addmenu').getBoundingClientRect(); showMenu(MENU_ADD, $('addmenu'), r.left, r.bottom + 2, false);
+};
+document.addEventListener('pointerdown', e => { if (openM && !openM.el.contains(e.target) && !e.target.closest('.mb-item, #addmenu')) closeMenu(false); });
+document.addEventListener('contextmenu', e => {
+  const r = e.target.closest('.row'); if (!r || narrow()) return;
+  e.preventDefault(); select(r.dataset.id, false);
+  let x = e.clientX, y = e.clientY;
+  if (!x && !y) { const b = r.getBoundingClientRect(); x = b.left + 40; y = b.bottom; }
+  showMenu(MENU_ROW, r, x, y, false);
+});
+document.addEventListener('dblclick', e => {                        // как в KeePass: двойной клик по ячейке
+  const c = e.target.closest('.c[data-cell]'), r = e.target.closest('.row'); if (!c || !r || narrow()) return;
+  select(r.dataset.id, false);
+  const k = c.dataset.cell;
+  if (k === 'login' || k === 'pw' || k === 'url') copy(k); else if (k === 'title') outOfScope('Диалог записи');
+});
+document.querySelector('.toolbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-tb]'); if (!b) return;
+  ({ sync: doSync, lock: lockNow, new: todo('Добавить запись'), edit: todo('Диалог записи'), del: todo('Удаление записи'), find: () => Q().focus(), gen: todo('Генератор') })[b.dataset.tb]();
+});
+/* Разделитель таблицы и панели сведений: мышь и стрелки ↑ ↓ */
+const setPane = h => { st.paneH = Math.max(80, Math.min(400, h)); $('list').style.setProperty('--pane-h', st.paneH + 'px'); $('split').setAttribute('aria-valuenow', st.paneH); };
+$('split').addEventListener('pointerdown', e => { $('split').setPointerCapture(e.pointerId); $('split').dataset.drag = 1; });
+$('split').addEventListener('pointermove', e => { if ($('split').dataset.drag) setPane($('list').getBoundingClientRect().bottom - e.clientY); });
+$('split').addEventListener('pointerup', () => delete $('split').dataset.drag);
+$('split').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault(); e.stopPropagation(); setPane(st.paneH + (e.key === 'ArrowUp' ? 24 : -24));
 });
 
 show(location.hash === '#main' ? 'main' : 'unlock');  // #main — сразу главный экран
