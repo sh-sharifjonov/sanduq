@@ -43,6 +43,8 @@ Parallelism в libsodium всегда 1 — это часть формата.
 
 - Base64 — стандартный алфавит (`+/`) с паддингом `=` (в libsodium.js: `base64_variants.ORIGINAL`).
 - Порядок полей и пробелы в JSON значения не имеют.
+- Неизвестные поля конверта клиент v1 игнорирует и при сохранении не пишет: они не защищены AEAD, и чужое поле
+  из удалённого файла не должно размножаться через merge.
 - `key.ct` = `AEAD(vaultKey, key = KEK, nonce = key.nonce, ad = header + "/key")`.
 - `data.ct` = `AEAD(payloadUtf8, key = vaultKey, nonce = data.nonce, ad = header + "/data")`.
 - `data.nonce` генерируется заново при **каждом** сохранении.

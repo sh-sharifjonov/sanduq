@@ -219,6 +219,20 @@ public class VaultTests
         Assert.Empty(data.FolderTree);
     }
 
+    [Theory]
+    [InlineData("""{"schema":1,"entries":[{"id":"a1","password":hunter2-payload}]}""")]
+    [InlineData("""{"schema":1,"entries":[{"id":"a1","createdAt":"hunter2-payload"}]}""")]
+    [InlineData("""{"schema":1,"entries":[{"id":"a1","password":"hunter2-payload""")]
+    public void InvalidPayload_ErrorMessageHasNoPayloadText(string payload)
+    {
+        var ex = Assert.Throws<VaultFormatException>(
+            () => VaultData.FromUtf8Json(System.Text.Encoding.UTF8.GetBytes(payload)));
+        Assert.StartsWith("Invalid payload at $", ex.Message);
+        Assert.DoesNotContain("hunter", ex.Message);
+        Assert.DoesNotContain("'h'", ex.Message); // JsonException цитирует символ: "'h' is an invalid start of a value"
+        Assert.Null(ex.InnerException);
+    }
+
     [Fact]
     public void MergeFrom_FolderDeletedOnOneDevice_EntryAddedOnOther_IsNotLost()
     {

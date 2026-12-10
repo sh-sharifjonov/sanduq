@@ -417,7 +417,13 @@ export class Vault {
     Vault.unb64(s, e.key?.ct, KEY_BYTES + TAG_BYTES);
     Vault.unb64(s, e.data?.nonce, NONCE_BYTES);
     if (Vault.unb64(s, e.data?.ct).length < TAG_BYTES) throw new VaultFormatError('Bad data ciphertext.');
-    return e as VaultEnvelope;
+    // Только проверенные поля: прочие поля конверта не защищены AEAD и не должны попасть в наш save() (как в C#).
+    return {
+      format: 'sanduq', version: 1,
+      kdf: { alg: 'argon2id13', ops: e.kdf.ops, mem: e.kdf.mem, salt: String(e.kdf.salt) },
+      key: { nonce: String(e.key.nonce), ct: String(e.key.ct) },
+      data: { nonce: String(e.data.nonce), ct: String(e.data.ct) },
+    };
   }
 
   // --- публичный API ---

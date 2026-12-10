@@ -83,6 +83,25 @@ test('tampered data with same header: throws, nothing changes', () => {
   assert.deepEqual(desktop.allEntries, before);
 });
 
+test('unknown envelope fields (not covered by AEAD) are not adopted or re-saved', () => {
+  const { desktop, phone } = twoDevices();
+  const env = JSON.parse(phone.save());
+  env.injected = 'top-level-marker';
+  env.kdf.injected = 'kdf-marker';
+  env.data.injected = 'data-marker';
+  const tampered = JSON.stringify(env);
+  const hasMarker = (json: string) => /injected|marker/.test(json);
+
+  const opened = Vault.open(s, tampered, PW);
+  assert.equal(opened.entriesList.length, 1);
+  assert.ok(!hasMarker(opened.save()));
+
+  assert.equal(desktop.tryMergeFrom(tampered), 'merged');
+  assert.ok(!hasMarker(desktop.save()));
+  desktop.mergeFrom(tampered, PW);
+  assert.ok(!hasMarker(desktop.save()));
+});
+
 test('garbage and locked vault throw', () => {
   const v = Vault.create(s, PW, FAST_KDF);
   const json = v.save();

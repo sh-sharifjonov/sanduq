@@ -287,7 +287,12 @@ public sealed class VaultData
     {
         Payload? payload;
         try { payload = JsonSerializer.Deserialize<Payload>(json, JsonOptions); }
-        catch (JsonException e) { throw new VaultFormatException($"Invalid payload: {e.Message}"); }
+        // e.Message может цитировать расшифрованный текст — только позиция (SECURITY.md §8).
+        catch (JsonException e)
+        {
+            throw new VaultFormatException(
+                $"Invalid payload at {e.Path ?? "?"} (line {e.LineNumber}, byte {e.BytePositionInLine}).");
+        }
         if (payload is null) throw new VaultFormatException("Empty payload.");
         if (payload.Schema != CurrentSchema) throw new VaultFormatException($"Unsupported schema {payload.Schema}.");
 
