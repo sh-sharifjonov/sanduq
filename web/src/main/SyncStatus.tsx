@@ -2,12 +2,15 @@
 import { useEffect, useState } from 'react';
 import { strings } from '../strings';
 import type { SyncUiState } from '../sync/SyncController';
+import { SyncDialog, type SyncActions, type SyncDialogKind } from './SyncDialogs';
 
 export interface SyncView {
   state: SyncUiState;
   retry(): void;
   /** Must call GoogleAuth.signIn() synchronously (popup from the click). */
   reconnect(): void;
+  /** Without it the banners have no dialog buttons. */
+  actions?: SyncActions;
 }
 
 const ICON = { synced: '●', merged: '●', syncing: '⟳', pending: '◐', offline: '○', authRequired: '◔', needsPassword: '⚠', accessRevoked: '⚠', problem: '⚠', idle: '' } as const;
@@ -45,15 +48,17 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
   );
 }
 
-function bannerFor(s: SyncUiState): { text: string; action?: 'reconnect' | 'signInAgain'; danger?: boolean } | null {
+type Banner = { text: string; action?: 'reconnect' | 'signInAgain'; dialog?: SyncDialogKind; danger?: boolean };
+
+function bannerFor(s: SyncUiState): Banner | null {
   switch (s.indicator) {
     case 'authRequired': return { text: s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
     case 'accessRevoked': return { text: strings.bannerRevoked, action: 'signInAgain' };
-    case 'needsPassword': return { text: strings.bannerNeedsPassword };
+    case 'needsPassword': return { text: strings.bannerNeedsPassword, dialog: 'password' };
     case 'problem':
       switch (s.problem) {
-        case 'differentVault': return { text: strings.bannerDifferentVault };
-        case 'remoteMissing': return { text: strings.bannerRemoteMissing };
+        case 'differentVault': return { text: strings.bannerDifferentVault, dialog: 'differentVault' };
+        case 'remoteMissing': return { text: strings.bannerRemoteMissing, dialog: 'remoteMissing' };
         case 'remoteCorrupted': return { text: strings.bannerCorrupted, danger: true };
         case 'updateRequired': return { text: strings.bannerUpdateRequired };
         default: return { text: strings.bannerUnknown };
@@ -67,13 +72,25 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
   const b = bannerFor(sync.state);
   const key = `${sync.state.indicator}:${sync.state.problem ?? ''}:${sync.state.popupBlocked}`;
   const [closed, setClosed] = useState<string | null>(null);
-  if (!b || closed === key) return null;
+  const [open, setOpen] = useState<SyncDialogKind | null>(null);
+  // The dialog follows the state: when sync resolves the problem the banner and the dialog go away together.
+  const dialog = sync.actions && b?.dialog && open === b.dialog
+    ? <SyncDialog kind={b.dialog} actions={sync.actions} onClose={() => setOpen(null)} /> : null;
+  if (!b || (closed === key && !dialog)) return null;
   return (
+    <>
     <div className={`banner${b.danger ? ' danger' : ''}`} role="status">
       <span aria-hidden="true">{b.danger || sync.state.indicator === 'accessRevoked' || sync.state.indicator === 'needsPassword' ? '⚠' : 'ⓘ'}</span>
       <p>{b.text}</p>
       {b.action && <button type="button" className="primary" onClick={sync.reconnect}>{b.action === 'reconnect' ? strings.reconnectGoogle : strings.signInAgain}</button>}
+      {b.dialog && sync.actions && (
+        <button type="button" className="primary" onClick={() => setOpen(b.dialog ?? null)}>
+          {b.dialog === 'password' ? strings.syncEnterPassword : b.dialog === 'remoteMissing' ? strings.syncUploadToDrive : strings.syncChoose}
+        </button>
+      )}
       <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}>×</button>
     </div>
+    {dialog}
+    </>
   );
 }

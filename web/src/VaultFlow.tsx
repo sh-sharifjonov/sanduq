@@ -7,6 +7,7 @@ import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
 import { MainScreen } from './main/MainScreen';
 import type { TransferPort } from './main/Transfer';
+import { openCrossTabLock } from './main/crossTabLock';
 import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import type { Generate } from './main/Editor';
@@ -102,9 +103,9 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
   }
 
   /** Drop every React reference to entries first, then wipe the key once the browser copy has all edits. */
-  function lockNow(vault: Vault, reason: LockReason, flushed: Promise<void>) {
+  function lockNow(vault: Vault, reason: LockReason, flushed: Promise<void>, draftLost = false) {
     const apply = () => {
-      setLockedReason(reasonText(reason, settings.autoLockMin));
+      setLockedReason([reasonText(reason, settings.autoLockMin), draftLost ? strings.lockedDraftLost : null].filter(Boolean).join(' ') || null);
       search();
     };
     // pagehide: the DOM must be clean synchronously, the bfcache snapshot is taken right after the event.
@@ -172,18 +173,32 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
       );
     case 'open':
       // Lock: drop the entries from React, flush pending saves, wipe the key, back to the unlock screen.
-      return <OpenVault vault={stage.vault} deps={deps} settings={settings} onLock={(r, flushed) => lockNow(stage.vault, r, flushed)} />;
+      return <OpenVault vault={stage.vault} deps={deps} settings={settings} onLock={(r, flushed, draftLost) => lockNow(stage.vault, r, flushed, draftLost)}
+        onReplace={(v) => setStage({ name: 'open', vault: v })} />;
   }
 }
 
-function OpenVault({ vault, deps, settings, onLock }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>) => void }) {
+function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void }) {
   const { auth, engine, generate } = deps;
   const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null), [engine, auth]);
+  const draftDirty = useRef(false);
+  const crossTab = useRef<ReturnType<typeof openCrossTabLock> | null>(null);
+  const locked = useRef(false);
   const lock = (r: LockReason) => {
+    if (locked.current) return;
+    locked.current = true;
+    if (r !== 'otherTab') crossTab.current?.post();
     const flushed = controller.flush();
     controller.stop();
-    onLock(r, flushed);
+    onLock(r, flushed, draftDirty.current);
   };
+  const lockRef = useRef(lock);
+  lockRef.current = lock;
+  useEffect(() => {
+    const ch = openCrossTabLock(() => lockRef.current('otherTab'));
+    crossTab.current = ch;
+    return () => { crossTab.current = null; ch.close(); };
+  }, []);
   const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
   const transfer = useMemo<TransferPort>(() => ({
@@ -208,13 +223,26 @@ function OpenVault({ vault, deps, settings, onLock }: { vault: Vault; deps: Flow
   return (
     <MainScreen vault={vault} generate={generate} revision={revision}
       lockMsLeft={autoLock.msLeft}
+      draftDirty={draftDirty}
       transfer={transfer}
       onLock={() => lock('manual')}
       onSaved={async () => {
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
         if (deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
       }}
-      sync={{ state, retry: () => void controller.refresh(), reconnect: () => controller.reconnect() }} />
+      sync={{ state, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
+        actions: {
+          submitPassword: (pw) => controller.submitPassword(pw),
+          recreateRemote: () => controller.recreateRemote(),
+          openFromDrive: async (pw) => {
+            const r = await controller.openFromDrive(pw);
+            if (typeof r === 'string') return r;
+            await controller.flush();
+            vault.lock();
+            onReplace(r.vault);
+            return 'ok';
+          },
+        } }} />
   );
 }
 

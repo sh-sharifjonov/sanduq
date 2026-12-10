@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { strings } from '../strings';
 
-export type LockReason = 'manual' | 'idle' | 'hidden' | 'pagehide';
+export type LockReason = 'manual' | 'idle' | 'hidden' | 'pagehide' | 'otherTab';
 
 export const reasonText = (r: LockReason, autoLockMin: number): string | null =>
-  r === 'idle' ? strings.lockedIdle(autoLockMin) : r === 'hidden' ? strings.lockedHidden : r === 'pagehide' ? strings.lockedPagehide : null;
+  r === 'idle' ? strings.lockedIdle(autoLockMin) : r === 'hidden' ? strings.lockedHidden : r === 'pagehide' ? strings.lockedPagehide : r === 'otherTab' ? strings.lockedOtherTab : null;
 
 const ACTIVITY = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'] as const;
 
