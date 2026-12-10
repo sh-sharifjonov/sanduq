@@ -11,23 +11,43 @@ export function entry(o: Partial<VaultEntry> & { id: string; title: string }): V
 export const folder = (id: string, name: string): VaultFolder =>
   ({ id, name, parentId: '', createdAt: 1, updatedAt: 1, deleted: false });
 
+/** Mutable like the real Vault: add/update/delete change what the getters return. */
 export function fakeVault(entries: VaultEntry[], folders: VaultFolder[] = []): VaultView {
-  const list = [...entries].sort((a, b) => a.title.localeCompare(b.title));
-  const count = (id: string) => list.filter((e) => e.folderId === id).length;
-  const tree: FolderNode[] = folders.map((f) => ({ folder: f, depth: 1, children: [], entryCount: count(f.id), totalEntryCount: count(f.id) }));
-  const tagCounts = new Map<string, number>();
-  for (const e of list) for (const t of e.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  const all = [...entries];
+  const live = () => all.filter((e) => !e.deleted).sort((a, b) => a.title.localeCompare(b.title));
+  let seq = 0;
   return {
-    entriesList: list,
+    get entriesList() { return live(); },
     search: (q) => {
       const n = q.trim().toLowerCase();
-      return n === '' ? list : list.filter((e) => [e.title, e.username, e.url, ...e.tags].some((v) => v.toLowerCase().includes(n)));
+      return n === '' ? live() : live().filter((e) => [e.title, e.username, e.url, ...e.tags].some((v) => v.toLowerCase().includes(n)));
     },
-    entriesIn: (id) => list.filter((e) => e.folderId === id),
-    folderTree: tree,
-    tags: [...tagCounts].map(([tag, c]) => ({ tag, count: c })),
+    entriesIn: (id) => live().filter((e) => e.folderId === id),
+    get folderTree(): FolderNode[] {
+      return folders.map((f) => {
+        const n = live().filter((e) => e.folderId === f.id).length;
+        return { folder: f, depth: 1, children: [], entryCount: n, totalEntryCount: n };
+      });
+    },
+    get tags() {
+      const counts = new Map<string, number>();
+      for (const e of live()) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+      return [...counts].map(([tag, count]) => ({ tag, count }));
+    },
     pathOf: (id) => folders.filter((f) => f.id === id),
-    find: (id) => list.find((e) => e.id === id),
+    find: (id) => live().find((e) => e.id === id),
+    add: (draft) => {
+      const e = entry({ ...draft, id: `new-${++seq}`, title: draft.title ?? '', updatedAt: Date.now(), createdAt: Date.now() });
+      all.push(e);
+      return e;
+    },
+    update: (changed) => {
+      const i = all.findIndex((e) => e.id === changed.id);
+      if (i < 0) throw new Error('not found');
+      all[i] = { ...changed, updatedAt: Date.now() };
+      return all[i]!;
+    },
+    delete: (id) => { const e = all.find((x) => x.id === id); if (e) e.deleted = true; },
     lock: vi.fn() as never,
   };
 }

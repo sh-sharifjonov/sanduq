@@ -1,0 +1,79 @@
+// Status-bar text and §5.7 banners for the sync state. Neutral tone unless data is at risk.
+import { useEffect, useState } from 'react';
+import { strings } from '../strings';
+import type { SyncUiState } from '../sync/SyncController';
+
+export interface SyncView {
+  state: SyncUiState;
+  retry(): void;
+  /** Must call GoogleAuth.signIn() synchronously (popup from the click). */
+  reconnect(): void;
+}
+
+const ICON = { synced: '●', merged: '●', syncing: '⟳', pending: '◐', offline: '○', authRequired: '◔', needsPassword: '⚠', accessRevoked: '⚠', problem: '⚠', idle: '' } as const;
+
+function useMinuteClock(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+export function SyncStatusText({ sync }: { sync: SyncView }) {
+  const now = useMinuteClock();
+  const s = sync.state;
+  const text = {
+    idle: '',
+    syncing: strings.syncSyncing,
+    pending: strings.syncPending,
+    merged: strings.syncMerged,
+    synced: s.lastSyncedAt === null ? strings.syncSynced(0) : strings.syncSynced(Math.max(0, Math.floor((Math.max(now, s.lastSyncedAt) - s.lastSyncedAt) / 60_000))),
+    offline: strings.syncOffline,
+    authRequired: strings.syncAuth,
+    accessRevoked: strings.syncRevoked,
+    needsPassword: strings.syncNeedsPassword,
+    problem: strings.syncProblem,
+  }[s.indicator];
+  if (text === '') return null;
+  return (
+    <span className="sync-status" data-sync={s.indicator}>
+      <span aria-hidden="true">{ICON[s.indicator]}</span> {text}
+      {s.indicator === 'offline' && <button type="button" onClick={sync.retry}>{strings.syncRetry}</button>}
+    </span>
+  );
+}
+
+function bannerFor(s: SyncUiState): { text: string; action?: 'reconnect' | 'signInAgain'; danger?: boolean } | null {
+  switch (s.indicator) {
+    case 'authRequired': return { text: s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
+    case 'accessRevoked': return { text: strings.bannerRevoked, action: 'signInAgain' };
+    case 'needsPassword': return { text: strings.bannerNeedsPassword };
+    case 'problem':
+      switch (s.problem) {
+        case 'differentVault': return { text: strings.bannerDifferentVault };
+        case 'remoteMissing': return { text: strings.bannerRemoteMissing };
+        case 'remoteCorrupted': return { text: strings.bannerCorrupted, danger: true };
+        case 'updateRequired': return { text: strings.bannerUpdateRequired };
+        default: return { text: strings.bannerUnknown };
+      }
+    default: return null;
+  }
+}
+
+/** Above the table; closable, the status bar keeps the state. Reappears when the state changes. */
+export function SyncBanner({ sync }: { sync: SyncView }) {
+  const b = bannerFor(sync.state);
+  const key = `${sync.state.indicator}:${sync.state.problem ?? ''}:${sync.state.popupBlocked}`;
+  const [closed, setClosed] = useState<string | null>(null);
+  if (!b || closed === key) return null;
+  return (
+    <div className={`banner${b.danger ? ' danger' : ''}`} role="status">
+      <span aria-hidden="true">{b.danger || sync.state.indicator === 'accessRevoked' || sync.state.indicator === 'needsPassword' ? '⚠' : 'ⓘ'}</span>
+      <p>{b.text}</p>
+      {b.action && <button type="button" className="primary" onClick={sync.reconnect}>{b.action === 'reconnect' ? strings.reconnectGoogle : strings.signInAgain}</button>}
+      <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}>×</button>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import _sodium from 'libsodium-wrappers-sumo';
-import { Vault, type Sodium } from 'sanduq-core/src/sanduq';
+import { Vault, generatePassword, type PasswordOptions, type Sodium } from 'sanduq-core/src/sanduq';
 import type { VaultJob, VaultJobError, VaultJobResult } from './vaultJob';
 
 export class VaultOpenError extends Error {
@@ -38,6 +38,16 @@ async function finish(json: string | undefined, res: VaultJobResult): Promise<{ 
     s.memzero(res.key);
   }
 }
+
+/** Ready libsodium for the sync engine and the password generator. */
+export async function getSodium(): Promise<Sodium> {
+  await _sodium.ready;
+  return _sodium as unknown as Sodium;
+}
+
+/** Only after a vault was opened or created: libsodium is ready by then (the key derivation awaited it). */
+export const generateForOpenVault = (options: Partial<PasswordOptions>): string =>
+  generatePassword(_sodium as unknown as Sodium, options);
 
 export const workerVaultService: VaultService = {
   create: async (password) => finish(undefined, await runInWorker({ op: 'create', password })),
