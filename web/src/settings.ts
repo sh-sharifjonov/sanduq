@@ -6,9 +6,11 @@ export interface Settings {
   autoLockMin: number;
   hiddenLockSec: number;
   theme: Theme;
+  /** Electron only: lock when the window is minimised (UI.md §5.12). */
+  lockOnMinimize: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { autoLockMin: 5, hiddenLockSec: 30, theme: 'system' };
+export const DEFAULT_SETTINGS: Settings = { autoLockMin: 5, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false };
 const KEY = 'settings';
 
 const int = (v: unknown, min: number, max: number, def: number) =>
@@ -20,6 +22,7 @@ export function normalize(o: Partial<Record<keyof Settings, unknown>>): Settings
     autoLockMin: int(o.autoLockMin, 1, 60, d.autoLockMin),
     hiddenLockSec: int(o.hiddenLockSec, 0, 300, d.hiddenLockSec),
     theme: o.theme === 'light' || o.theme === 'dark' ? o.theme : 'system',
+    lockOnMinimize: o.lockOnMinimize === true,
   };
 }
 

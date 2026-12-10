@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { strings } from './strings';
+import { desktopSecure } from './desktopSecure';
 import { normalize, type Settings, type Theme } from './settings';
 
 const themes: { value: Theme; label: string }[] = [
@@ -34,7 +35,12 @@ export function SettingsPage({ settings, onChange }: { settings: Settings; onCha
       <h1 id="settings-title">{strings.settings}</h1>
       <h2>{strings.settingsSecurity}</h2>
       {num(strings.settingsAutoLock, 'autoLockMin', 1, 60)}
-      {num(strings.settingsHiddenLock, 'hiddenLockSec', 0, 300)}
+      {desktopSecure() ? (
+        <label>
+          <input type="checkbox" checked={settings.lockOnMinimize} onChange={(e) => onChange({ ...settings, lockOnMinimize: e.target.checked })} />
+          {strings.settingsLockMinimize}
+        </label>
+      ) : num(strings.settingsHiddenLock, 'hiddenLockSec', 0, 300)}
       <h2>{strings.settingsAppearance}</h2>
       <div role="group" aria-label={strings.themeLabel}>
         {themes.map((t) => (

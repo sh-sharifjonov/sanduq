@@ -7,6 +7,10 @@ import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolv
 // Built web/ (`npm run build -w web`). Packaging (later) must copy it into the ASAR and change this path.
 const webRoot = join(import.meta.dirname, '..', '..', 'web', 'dist');
 
+import { attachSecureShell, setupSecureShell } from './secureShell.js';
+
+setupSecureShell();
+
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -29,6 +33,7 @@ function createWindow(): void {
       additionalArguments: [`--sanduq-version=${app.getVersion()}`],
     },
   });
+  attachSecureShell(win);
   void win.loadURL(`${APP_SCHEME}://${APP_HOST}/index.html`);
 }
 
