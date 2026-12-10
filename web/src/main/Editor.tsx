@@ -19,7 +19,7 @@ const secretProps = {
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** Modal: focus moves in, Tab stays inside, Esc → onEscape. All keys stop here so the main screen's shortcuts stay quiet. */
-function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev: ReactKeyboardEvent) => void; children: ReactNode; role?: 'dialog' | 'alertdialog' }) {
+export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev: ReactKeyboardEvent) => void; children: ReactNode; role?: 'dialog' | 'alertdialog' }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>('input:not([type=range]), select, textarea, button');

@@ -5,6 +5,7 @@ import { safeUrl, useClipboard } from './useClipboard';
 import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
 import { DetailLine, MASK } from './DetailLine';
 import { MenuBar, type MenuDef } from './MenuBar';
+import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
 import './main.css';
 
@@ -55,6 +56,8 @@ export interface MainScreenProps {
   revision?: number;
   /** Ms until the inactivity lock; shown in the status bar (UI.md §5.4). */
   lockMsLeft?: () => number;
+  /** Import/export (File menu); without it the items are not shown. */
+  transfer?: TransferPort;
 }
 
 function LockCountdown({ msLeft }: { msLeft: () => number }) {
@@ -75,9 +78,9 @@ function writeDetails(on: boolean) {
 }
 const firstLine = (s: string) => s.split('\n', 1)[0] ?? '';
 
-type DialogState = { kind: 'editor'; entry: VaultEntry | null } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry };
+type DialogState = { kind: 'editor'; entry: VaultEntry | null } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'import' } | { kind: 'exportCsv' };
 
-export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft }: MainScreenProps) {
+export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer }: MainScreenProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
@@ -325,6 +328,13 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             onClick={() => pick({ kind: 'tag', tag: t.tag })}>#{t.tag} <span className="n">{t.count}</span></button>
         ))}
       </div>
+      {narrow && transfer && (
+        <div className="drawer-acts">
+          <button type="button" onClick={() => (setDrawer(false), openDialog({ kind: 'import' }))}>{strings.importCsv}…</button>
+          <button type="button" onClick={() => (setDrawer(false), openDialog({ kind: 'exportCsv' }))}>{strings.exportCsv}…</button>
+          <button type="button" onClick={() => downloadSanduq(transfer)}>{strings.exportSanduq}</button>
+        </div>
+      )}
     </nav>
   );
 
@@ -337,6 +347,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const menus: MenuDef[] = [
     { label: strings.menuFile, items: [
       { label: strings.syncNow, onSelect: () => sync?.retry(), disabled: !sync },
+      ...(transfer ? [
+        { label: `${strings.importCsv}…`, onSelect: () => openDialog({ kind: 'import' }) },
+        { label: `${strings.exportCsv}…`, onSelect: () => openDialog({ kind: 'exportCsv' }) },
+        { label: strings.exportSanduq, onSelect: () => downloadSanduq(transfer) },
+      ] : []),
       { label: strings.lock, onSelect: lock, keys: 'Alt+L' },
     ] },
     { label: strings.menuEdit, items: [
@@ -446,6 +461,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         <Confirm danger title={strings.deleteTitle(dialog.entry.title || strings.untitled)} text={strings.deleteText}
           yes={strings.delete} no={strings.cancel} onYes={() => deleteEntry(dialog.entry)} onNo={() => setDialog(null)} />
       )}
+      {dialog?.kind === 'import' && transfer && (
+        <ImportDialog vault={vault} port={transfer} onClose={() => setDialog(null)}
+          onImported={() => { setDialog(null); void persist(); }} />
+      )}
+      {dialog?.kind === 'exportCsv' && transfer && <ExportCsvDialog vault={vault} port={transfer} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'generator' && (
         <GeneratorDialog generate={generate} onClose={() => setDialog(null)} onCopy={(pw) => void clip.copyPassword(pw)} />
       )}

@@ -157,3 +157,4 @@
 .modal button.danger-text { color: var(--danger, inherit); }
 .modal :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (max-width: 767px) { .modal-scrim { place-items: stretch; } .modal { width: 100%; height: 100%; border-radius: 0; } }
+.drawer-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-strong); }
