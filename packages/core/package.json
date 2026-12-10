@@ -5,7 +5,7 @@
   "description": "Sanduq vault format v1 core shared by web, desktop and mobile (no UI, no React/Expo/DOM)",
   "main": "src/sanduq.ts",
   "scripts": {
-    "test": "tsx test/crosscheck.ts && tsx test/folders.ts && tsx test/tryMerge.ts && tsx test/generator.ts && tsx test/search.ts && tsx test/vaultKey.ts",
+    "test": "tsx test/vectors.ts && tsx test/crosscheck.ts && tsx test/folders.ts && tsx test/tryMerge.ts && tsx test/generator.ts && tsx test/search.ts && tsx test/vaultKey.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

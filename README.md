@@ -36,9 +36,10 @@ docs/               дизайн
 ```bash
 dotnet test desktop/Sanduq.sln
 dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
-(cd packages/core && npm ci && npm run typecheck && npm test)
+npm ci   # корень: npm workspaces packages/* + web
+npm run typecheck -w packages/core && npm test -w packages/core
 dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
-(cd packages/sync && npm ci && npm run typecheck && npm test)
+npm run typecheck -w packages/sync && npm test -w packages/sync
 (cd mobile/app && npm ci && npm run typecheck && npm test)
 ```
 Если libsodium уже установлен в системе: добавьте `-p:UseSystemSodium=true` к командам dotnet.

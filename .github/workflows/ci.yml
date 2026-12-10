@@ -14,9 +14,9 @@ jobs:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -32,27 +32,26 @@ jobs:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: packages/core/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Generate C# vectors
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
 
       - name: TS core — typecheck & crosscheck (C# -> TS, writes TS vectors)
-        working-directory: packages/core
         run: |
           npm ci
-          npm run typecheck
-          npm test
+          npm run typecheck -w packages/core
+          npm test -w packages/core
 
       - name: Verify all TS vectors in C# (TS -> C#)
         run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
@@ -65,28 +64,27 @@ jobs:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: packages/sync/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Typecheck & tests
-        working-directory: packages/sync
         run: |
           npm ci
-          npm run typecheck
-          npm test
+          npm run typecheck -w packages/sync
+          npm test -w packages/sync
 
   mobile-app:
     name: Mobile app — typecheck, tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -104,15 +102,15 @@ jobs:
     needs: mobile-app
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: mobile/app/package-lock.json
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -137,7 +135,7 @@ jobs:
         working-directory: mobile/app/android
         run: ./gradlew assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sanduq-android-debug-apk
           path: mobile/app/android/app/build/outputs/apk/debug/*.apk
