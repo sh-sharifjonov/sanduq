@@ -12,7 +12,8 @@ export const folder = (id: string, name: string): VaultFolder =>
   ({ id, name, parentId: '', createdAt: 1, updatedAt: 1, deleted: false });
 
 /** Mutable like the real Vault: add/update/delete change what the getters return. */
-export function fakeVault(entries: VaultEntry[], folders: VaultFolder[] = []): VaultView {
+export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] = []): VaultView {
+  const folders = [...initialFolders];
   const all = [...entries];
   const live = () => all.filter((e) => !e.deleted).sort((a, b) => a.title.localeCompare(b.title));
   let seq = 0;
@@ -48,6 +49,20 @@ export function fakeVault(entries: VaultEntry[], folders: VaultFolder[] = []): V
       return all[i]!;
     },
     delete: (id) => { const e = all.find((x) => x.id === id); if (e) e.deleted = true; },
+    addFolder: (name, parentId = '') => {
+      const f = { ...folder(`g${++seq}`, name), parentId };
+      folders.push(f);
+      return f;
+    },
+    renameFolder: (id, name) => {
+      const i = folders.findIndex((f) => f.id === id);
+      folders[i] = { ...folders[i]!, name };
+      return folders[i]!;
+    },
+    deleteFolder: (id) => {
+      folders.splice(folders.findIndex((f) => f.id === id), 1);
+      for (const e of all) if (e.folderId === id) e.folderId = ''; // like core: contents go up to the parent (the root here)
+    },
     lock: vi.fn() as never,
   };
 }

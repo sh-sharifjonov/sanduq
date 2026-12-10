@@ -115,6 +115,8 @@ const splitTags = (text: string) => text.split(',').map((t) => t.trim()).filter(
 
 export function EntryEditor(props: {
   entry: VaultEntry | null;
+  /** Prefill for a new entry («Добавить запись ▼»): only fields of format v1. */
+  template?: Partial<Pick<EntryDraft, 'title' | 'notes' | 'tags'>>;
   defaultFolderId: string;
   folders: FolderOption[];
   generate: Generate;
@@ -124,11 +126,11 @@ export function EntryEditor(props: {
 }) {
   const { entry } = props;
   const [initial] = useState(() => ({
-    title: entry?.title ?? '', username: entry?.username ?? '',
+    title: entry?.title ?? props.template?.title ?? '', username: entry?.username ?? '',
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    tags: (entry?.tags ?? []).join(', '), notes: entry?.notes ?? '',
+    tags: (entry?.tags ?? props.template?.tags ?? []).join(', '), notes: entry?.notes ?? props.template?.notes ?? '',
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
