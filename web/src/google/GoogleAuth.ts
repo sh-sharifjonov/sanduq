@@ -2,8 +2,8 @@
 // our own popup to the OAuth 2.0 implicit endpoint, result relayed by /oauth/callback over BroadcastChannel.
 // Token lives only in this object (tab memory). No silent renewal: a new token needs a user click.
 // Never log the token or put it in error messages.
-import { RemoteStorageError } from '../../../packages/sync/src/syncTypes';
-import { DRIVE_APPDATA_SCOPE, type TokenProvider } from '../../../packages/sync/src/GoogleDriveRemote';
+import { RemoteStorageError } from 'sanduq-sync/src/syncTypes';
+import { DRIVE_APPDATA_SCOPE, type TokenProvider } from 'sanduq-sync/src/GoogleDriveRemote';
 
 export const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const TOKENINFO_ENDPOINT = 'https://oauth2.googleapis.com/tokeninfo';

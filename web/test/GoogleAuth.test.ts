@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DRIVE_APPDATA_SCOPE } from '../../packages/sync/src/GoogleDriveRemote';
+import { DRIVE_APPDATA_SCOPE } from 'sanduq-sync/src/GoogleDriveRemote';
 import { AUTH_ENDPOINT, GoogleAuth, GoogleAuthError, OAUTH_CHANNEL } from '../src/google/GoogleAuth';
 
 const CLIENT = 'client-123.apps.googleusercontent.com';

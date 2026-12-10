@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
-import { createGoogleAuth, GoogleAuthError, type GoogleAuthReason } from './google/GoogleAuth';
+import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
+import { createGoogleAuth } from './google/GoogleAuth';
 import { strings } from './strings';
+import { workerVaultService } from './vault/vaultService';
+import { VaultFlow, type FlowDeps } from './VaultFlow';
 
 // Token lives only in this tab's memory (ADR 0007).
 const googleAuth = createGoogleAuth();
-type SignInStatus = 'idle' | 'waiting' | 'done' | GoogleAuthReason;
+const noAuth = () => Promise.reject(new Error('Google sign-in is not configured.'));
+const defaultDeps: FlowDeps = {
+  auth: googleAuth,
+  // With auth === null the sign-in button is disabled, so the remote is never reached.
+  remote: new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, refreshAccessToken: noAuth }),
+  vaults: workerVaultService,
+};
 
 type Theme = 'system' | 'light' | 'dark';
 
@@ -14,28 +23,9 @@ const themes: { value: Theme; label: string }[] = [
   { value: 'dark', label: strings.themeDark },
 ];
 
-export function App() {
+export function App({ deps = defaultDeps }: { deps?: FlowDeps } = {}) {
   // shortcut: theme choice is not persisted; it moves to settings storage (IndexedDB) in a later W1 task.
   const [theme, setTheme] = useState<Theme>('system');
-  // shortcut: sign-in status only, to exercise the popup flow; W2 (search Drive) is the vault-UI task.
-  const [signIn, setSignIn] = useState<SignInStatus>('idle');
-
-  function startSignIn() {
-    if (!googleAuth) return;
-    setSignIn('waiting');
-    // Opened synchronously in the click handler (popup blockers); consent again only after Drive was unticked.
-    googleAuth.signIn(signIn === 'scope-denied' ? 'consent' : undefined).then(
-      () => setSignIn('done'),
-      (e: unknown) => setSignIn(e instanceof GoogleAuthError ? e.reason : 'invalid-token'),
-    );
-  }
-
-  const signInMessage =
-    !googleAuth ? strings.signInNotConfigured
-    : signIn === 'idle' ? null
-    : signIn === 'waiting' ? strings.signInWaiting
-    : signIn === 'done' ? strings.signInDone
-    : strings[`signIn:${signIn}`];
 
   useEffect(() => {
     const root = document.documentElement;
@@ -62,25 +52,7 @@ export function App() {
         </div>
       </header>
       <main className="empty">
-        <section className="card" aria-labelledby="open-vault-title">
-          <img src="/favicon.svg" alt="" width={64} height={64} />
-          <h1 id="open-vault-title">{strings.openVaultTitle}</h1>
-          <p>{strings.openVaultHint}</p>
-          <button
-            type="button"
-            className="primary"
-            disabled={!googleAuth || signIn === 'waiting'}
-            onClick={startSignIn}
-          >
-            {strings.signIn}
-          </button>
-          {signIn === 'waiting' && (
-            <button type="button" onClick={() => googleAuth?.cancel()}>
-              {strings.cancel}
-            </button>
-          )}
-          <p role="status">{signInMessage}</p>
-        </section>
+        <VaultFlow deps={deps} />
       </main>
     </div>
   );
