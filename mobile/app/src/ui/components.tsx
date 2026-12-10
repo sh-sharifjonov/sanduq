@@ -64,7 +64,7 @@ export function Field(props: TextInputProps & { label: string }) {
         placeholderTextColor={t.muted}
         selectionColor={t.accentText}
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
-        style={[s.input, { backgroundColor: t.panel, color: t.text, borderColor: t.borderStrong, fontFamily: fontFamily.regular }, style]}
+        style={[s.input, { backgroundColor: t.panel, color: t.text, borderColor: t.borderField, fontFamily: fontFamily.regular }, style]}
         {...rest}
       />
     </View>
@@ -77,7 +77,7 @@ export function MasterPasswordField(props: TextInputProps & { label: string; inp
   const { label, style, secureTextEntry: _ignored, inputRef, ...rest } = props;
   const [shown, setShown] = useState(false);
   return (
-    <View style={[s.masterWrap, { backgroundColor: t.panel, borderColor: t.borderStrong }]}>
+    <View style={[s.masterWrap, { backgroundColor: t.panel, borderColor: t.borderField }]}>
       <Icon name="key" color={t.muted} />
       <TextInput
         ref={inputRef as never}

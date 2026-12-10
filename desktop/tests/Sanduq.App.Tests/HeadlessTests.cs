@@ -99,7 +99,7 @@ public sealed class HeadlessTests
         {
             var window = await StartAsync(app);
             var res = Application.Current.Resources;
-            foreach (var key in new[] { "BgBrush", "PanelBrush", "SunkenBrush", "BorderBrush", "BorderStrongBrush", "TextBrush",
+            foreach (var key in new[] { "BgBrush", "PanelBrush", "SunkenBrush", "BorderBrush", "BorderStrongBrush", "BorderFieldBrush", "FocusRingBrush", "TextBrush",
                 "MutedBrush", "AccentBrush", "OnAccentBrush", "AccentSoftBrush", "AccentTextBrush", "OkBrush", "OkSoftBrush",
                 "DangerBrush", "ScrimBrush", "FocusRing", "PanelShadow" })
                 Assert.True(res.TryGetResource(key, theme, out var v) && v is not null, $"{variant}: нет токена {key}");

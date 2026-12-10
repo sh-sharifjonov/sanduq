@@ -83,6 +83,11 @@ describe('тема', () => {
     expect(dark.chrome).toBe('#121224');
   });
 
+  test('исправления контраста UI.md §6.3: ok, danger, borderField, warnSoft', () => {
+    expect([light.ok, light.danger, light.borderField, light.warnSoft]).toEqual(['#147A3A', '#C81E1E', '#8686A3', '#FEF5E7']);
+    expect([dark.ok, dark.danger, dark.borderField, dark.warnSoft]).toEqual(['#4ADE80', '#F87171', '#6464A0', 'rgba(251,191,36,0.14)']);
+  });
+
   test('аватар: цвет стабилен по названию, из палитры; инициал — первая буква заглавной', () => {
     expect(avatarColor('GitHub')).toBe(avatarColor('GitHub'));
     expect(AVATAR_COLORS).toContain(avatarColor('Банк'));

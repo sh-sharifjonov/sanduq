@@ -84,7 +84,7 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
               maxLength={64} onSubmitEditing={() => onSubmit(value)}
               autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
               placeholder={label} placeholderTextColor={t.muted} selectionColor={t.accentText}
-              style={[w.input, { backgroundColor: t.panel, color: t.text, borderColor: t.borderStrong }]} />
+              style={[w.input, { backgroundColor: t.panel, color: t.text, borderColor: t.borderField }]} />
           )}
           {error ? <Txt tone="danger">{error}</Txt> : null}
           <Button title={confirmLabel} onPress={() => onSubmit(value)} busy={busy} disabled={value.trim().length === 0} />

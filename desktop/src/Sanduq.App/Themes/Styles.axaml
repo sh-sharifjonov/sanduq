@@ -8,7 +8,7 @@
   </Style>
 
   <!-- «Плавающая панель» (UI.md §1): скруглённая карточка на фоне окна. -->
-  <!-- Кнопки и поля: радиус 10; фокус поля — рамка accent + мягкое кольцо (макет Main). -->
+  <!-- Кнопки и поля: радиус 10; граница поля — borderField, фокус — рамка и кольцо focusRing (UI.md §1, §6.3). -->
   <Style Selector="Button">
     <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     <Setter Property="FontWeight" Value="Medium" />
@@ -70,15 +70,15 @@
   <Style Selector="TextBox">
     <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderFieldBrush}" />
     <Setter Property="MinHeight" Value="34" />
   </Style>
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
     <Setter Property="BoxShadow" Value="{DynamicResource FocusRing}" />
   </Style>
   <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderFieldBrush}" />
   </Style>
   <Style Selector="Border.panel, Border.dialog">
     <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />

@@ -196,7 +196,7 @@ export function HomeScreen() {
           )}
         />
         <View style={s.bottom}>
-          <View style={[s.search, { backgroundColor: t.panel, borderColor: t.borderStrong }]}>
+          <View style={[s.search, { backgroundColor: t.panel, borderColor: t.borderField }]}>
             <Icon name="search" color={t.muted} />
             <TextInput
               accessibilityLabel="Поиск" placeholder="Поиск по всему хранилищу" placeholderTextColor={t.muted}
