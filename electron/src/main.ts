@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, net, protocol, session, shell } from 'electron';
+import { installAppMenu } from './appMenu.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
 // Built web/ (`npm run build -w web`). Packaging (later) must copy it into the ASAR and change this path.
@@ -62,6 +63,7 @@ void app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
 
+  installAppMenu();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
