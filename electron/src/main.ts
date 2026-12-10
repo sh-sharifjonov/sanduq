@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, net, protocol, session, shell } from 'electron';
 import { registerGoogleSignIn } from './googleSignIn.js';
+import { installAppMenu } from './appMenu.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
 // Built web/ (`npm run build -w web`). Packaging (later) must copy it into the ASAR and change this path.
@@ -64,6 +65,7 @@ void app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler(() => false);
 
   registerGoogleSignIn();
+  installAppMenu();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
