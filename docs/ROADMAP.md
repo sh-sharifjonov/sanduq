@@ -90,6 +90,9 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] Mobile: недавние записи — хранить локально (только id, не данные) в настройках приложения
 - [x] Аудит UI по `UI.md`: Mobile — Е/Ё-разделы, избранное, чипы темы, «Ввод мастер-пароль», «Сайт», тексты Drive;
   Desktop — `Del`/`Enter`/type-to-search/`F2`, CanExecute, мультивыбор-копирование, `Cmd+G` в NativeMenu, «Выход», плитки-буквы
+- [ ] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
+  пересобрать `.ico`/`.icns`/Linux PNG/трей/`mobile/app/assets/*` из `sanduq-icon-light/-fullbleed/-glyph-*`,
+  iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
 
 ## T0 — Общие TS-пакеты (ADR 0007)
 - [ ] npm workspaces в корне; `mobile/core` → `packages/core` без изменения кода; metro, CI и импорты — на новый путь
