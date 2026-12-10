@@ -52,6 +52,7 @@ export class SyncController {
   private mergedTimer: ReturnType<typeof setTimeout> | null = null;
   private lastRunAt = 0;
   private cleanup: (() => void) | null = null;
+  private readonly saving = new Set<Promise<void>>();
 
   constructor(
     private readonly engine: EnginePort,
@@ -112,11 +113,20 @@ export class SyncController {
   async saveLocal(): Promise<void> {
     const vault = this.vault;
     if (!vault) return;
-    await this.engine.saveLocal(vault);
+    const write = this.engine.saveLocal(vault);
+    const tracked = write.then(() => undefined, () => undefined);
+    this.saving.add(tracked);
+    void tracked.then(() => this.saving.delete(tracked));
+    await write;
     if (!this.vault) return;
     if (!STICKY.includes(this.ui.indicator)) this.set({ indicator: 'pending' });
     if (this.debounce) clearTimeout(this.debounce);
     this.debounce = setTimeout(() => { this.debounce = null; void this.run(); }, SAVE_DEBOUNCE_MS);
+  }
+
+  /** Before lock: waits until every edit is written to the browser copy (no upload needed: `dirty` stays set for the next unlock). */
+  async flush(): Promise<void> {
+    await Promise.all([...this.saving]);
   }
 
   /** «Повторить». */
