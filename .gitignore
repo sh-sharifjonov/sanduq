@@ -35,3 +35,6 @@ password.txt
 web/.env
 web/.env.*
 !web/.env.example
+
+# Electron: сборка main/preload
+electron/dist/

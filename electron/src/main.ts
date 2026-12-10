@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { app, BrowserWindow, net, protocol, session, shell } from 'electron';
+import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
+
+// Built web/ (`npm run build -w web`). Packaging (later) must copy it into the ASAR and change this path.
+const webRoot = join(import.meta.dirname, '..', '..', 'web', 'dist');
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+function openExternal(url: string): void {
+  if (isSafeExternalUrl(url)) void shell.openExternal(url);
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1100,
+    height: 720,
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      webviewTag: false,
+      preload: join(import.meta.dirname, 'preload.cjs'),
+      additionalArguments: [`--sanduq-version=${app.getVersion()}`],
+    },
+  });
+  void win.loadURL(`${APP_SCHEME}://${APP_HOST}/index.html`);
+}
+
+// Applies to every webContents, including any created later.
+app.on('web-contents-created', (_event, contents) => {
+  const guard = (event: { preventDefault(): void; url: string }): void => {
+    if (isAppUrl(event.url)) return;
+    event.preventDefault();
+    openExternal(event.url);
+  };
+  contents.on('will-navigate', guard);
+  contents.on('will-frame-navigate', guard);
+  contents.on('will-attach-webview', (event) => event.preventDefault());
+  contents.setWindowOpenHandler(({ url }) => {
+    openExternal(url);
+    return { action: 'deny' };
+  });
+});
+
+void app.whenReady().then(() => {
+  // CSP etc. come from the same _headers file the web host uses (Vite copies it into dist).
+  const headers = parseHeaders(readFileSync(join(webRoot, '_headers'), 'utf8'));
+
+  protocol.handle(APP_SCHEME, async (request) => {
+    const file = resolveAppPath(webRoot, request.url);
+    if (!file) return new Response('Not found', { status: 404 });
+    const res = await net.fetch(pathToFileURL(file).toString());
+    return new Response(res.body, { status: res.status, headers: { ...Object.fromEntries(res.headers), ...headers } });
+  });
+
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+// Google sign-in (Desktop client, system browser + loopback 127.0.0.1 + PKCE, refresh token in safeStorage; ADR 0007)
+// is a later D1 task and plugs in here: a main-process module + a narrow ipcMain.handle exposed via preload.cts.
+// Until then web sign-in inside this window does not work.
