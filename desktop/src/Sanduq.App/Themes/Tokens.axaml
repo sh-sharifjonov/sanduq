@@ -10,6 +10,7 @@
       <SolidColorBrush x:Key="SunkenBrush" Color="#F4F4FA" />
       <SolidColorBrush x:Key="BorderBrush" Color="#E3E3EE" />
       <SolidColorBrush x:Key="BorderStrongBrush" Color="#C9C9DA" />
+      <SolidColorBrush x:Key="BorderFieldBrush" Color="#8686A3" />
       <SolidColorBrush x:Key="TextBrush" Color="#16163A" />
       <SolidColorBrush x:Key="MutedBrush" Color="#5E5E7A" />
       <SolidColorBrush x:Key="AccentBrush" Color="#3B3BD6" />
@@ -18,6 +19,7 @@
       <SolidColorBrush x:Key="AccentTextBrush" Color="#3434C2" />
       <SolidColorBrush x:Key="SelBrush" Color="#3B3BD6" />
       <SolidColorBrush x:Key="SelTextBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="FocusRingBrush" Color="#3B3BD6" />
       <SolidColorBrush x:Key="RowAltBrush" Color="#F9F9FD" />
       <!-- Переключатели (👁 пароля): включённое состояние — AccentSoft/AccentText, без серого Fluent. -->
       <SolidColorBrush x:Key="ToggleButtonBackground" Color="#F4F4FA" />
@@ -33,11 +35,11 @@
       <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#ECECF5" />
-      <SolidColorBrush x:Key="OkBrush" Color="#15803D" />
+      <SolidColorBrush x:Key="OkBrush" Color="#147A3A" />
       <SolidColorBrush x:Key="OkSoftBrush" Color="#E3F4E6" />
-      <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#C81E1E" />
       <SolidColorBrush x:Key="ScrimBrush" Color="#4D16163A" />
-      <BoxShadows x:Key="FocusRing">0 0 0 3 #E8E8FB</BoxShadows>
+      <BoxShadows x:Key="FocusRing">0 0 0 1 #3B3BD6</BoxShadows>
       <BoxShadows x:Key="PanelShadow">0 6 24 0 #3316163A</BoxShadows>
 
       <!-- Кнопка-акцент Fluent (Classes="accent"): индиго с белой надписью. -->
@@ -84,6 +86,7 @@
       <SolidColorBrush x:Key="SunkenBrush" Color="#1B1B33" />
       <SolidColorBrush x:Key="BorderBrush" Color="#1F8E8EFF" />
       <SolidColorBrush x:Key="BorderStrongBrush" Color="#428E8EFF" />
+      <SolidColorBrush x:Key="BorderFieldBrush" Color="#6464A0" />
       <SolidColorBrush x:Key="TextBrush" Color="#EDEDF7" />
       <SolidColorBrush x:Key="MutedBrush" Color="#9A9AB8" />
       <SolidColorBrush x:Key="AccentBrush" Color="#8E8EFF" />
@@ -92,6 +95,7 @@
       <SolidColorBrush x:Key="AccentTextBrush" Color="#A9A9FF" />
       <SolidColorBrush x:Key="SelBrush" Color="#8E8EFF" />
       <SolidColorBrush x:Key="SelTextBrush" Color="#0E0E1A" />
+      <SolidColorBrush x:Key="FocusRingBrush" Color="#8E8EFF" />
       <SolidColorBrush x:Key="RowAltBrush" Color="#191932" />
       <!-- Переключатели (👁 пароля): включённое состояние — AccentSoft/AccentText, без серого Fluent. -->
       <SolidColorBrush x:Key="ToggleButtonBackground" Color="#1B1B33" />
@@ -111,7 +115,7 @@
       <SolidColorBrush x:Key="OkSoftBrush" Color="#1F4ADE80" />
       <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
       <SolidColorBrush x:Key="ScrimBrush" Color="#99000000" />
-      <BoxShadows x:Key="FocusRing">0 0 0 3 #298E8EFF</BoxShadows>
+      <BoxShadows x:Key="FocusRing">0 0 0 1 #8E8EFF</BoxShadows>
       <BoxShadows x:Key="PanelShadow">0 6 24 0 #66000000</BoxShadows>
 
       <SolidColorBrush x:Key="AccentButtonBackground" Color="#8E8EFF" />
