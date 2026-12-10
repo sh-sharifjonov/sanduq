@@ -45,6 +45,7 @@ export const strings = {
   // Main screen (UI.md §5.5, §5.8, §5.10, §5.11)
   searchLabel: 'Поиск по хранилищу',
   lock: 'Заблокировать',
+  exitItem: 'Выход',
   lockHint: 'Заблокировать (Alt+L)',
   menu: 'Папки',
   skipToList: 'К списку записей',
@@ -96,7 +97,7 @@ export const strings = {
   // KeePass-style main screen, >= 768 px (UI.md §5.5)
   menuBar: 'Главное меню',
   menuFile: 'Файл',
-  menuEdit: 'Правка',
+  menuEntry: 'Запись',
   menuView: 'Вид',
   menuTools: 'Сервис',
   syncNow: 'Синхронизировать',

@@ -2,6 +2,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 export interface MenuItem {
+  /** Command id: the native Electron menu reports clicks by id (UI.md 5.12). Items without id stay page-only. */
+  id?: string;
+  /** Native only: registered accelerator (Electron syntax) / label-only accelerator the page handles itself. */
+  accel?: string;
+  accelLabel?: string;
+  /** Native only: separator before this item. */
+  sep?: boolean;
+  /** Native only: no page counterpart (Exit); filtered out of the page MenuBar. */
+  nativeOnly?: boolean;
   label: string;
   onSelect: () => void;
   disabled?: boolean;
