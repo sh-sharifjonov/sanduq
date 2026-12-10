@@ -364,7 +364,7 @@ NuGet-пакет `libsodium` содержит нативные библиоте�
 Подключение общих пакетов (`packages/core`, `packages/sync`): `metro.config.js` → `watchFolders` с их `src/`,
 импорт относительным путём `../../../../packages/core/src/sanduq`, `…/packages/sync/src/SyncEngine`. npm workspaces для
 `mobile/app` не используются (решение владельца 2026-12-10); у него свой `package-lock.json`.
-Пакеты не знают про React/Expo/DOM; у каждого свой `package.json` (только devDependencies для тестов).
+Пакеты не знают про React/Expo/DOM; `packages/*` и `web/` — npm workspaces с одним корневым `package-lock.json`.
 
 ```
 mobile/app/

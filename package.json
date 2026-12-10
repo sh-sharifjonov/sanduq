@@ -1,0 +1,9 @@
+{
+  "name": "sanduq",
+  "private": true,
+  "description": "npm workspaces: shared TS packages and the web vault. mobile/app is standalone (own lockfile).",
+  "workspaces": [
+    "packages/*",
+    "web"
+  ]
+}
