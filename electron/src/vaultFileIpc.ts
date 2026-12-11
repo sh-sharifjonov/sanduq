@@ -24,7 +24,7 @@ export function registerVaultFile(store: VaultFileStore): void {
     const r = await (w ? dialog.showOpenDialog(w, opts) : dialog.showOpenDialog(opts));
     const p = r.filePaths[0];
     if (r.canceled || !isSanduqPath(p)) return false;
-    await store.setPath(p);
+    await store.switchTo(p);
     return true;
   });
   on('save-as', async (e) => {

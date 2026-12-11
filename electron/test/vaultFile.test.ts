@@ -83,6 +83,20 @@ describe('input validation', () => {
   });
 });
 
+describe('switchTo (Open file)', () => {
+  it('refuses late writes of the old vault until the new file is read', async () => {
+    const other = join(dir, 'other.sanduq');
+    await writeFile(other, 'OTHER', 'utf8');
+    await store.switchTo(other);
+    await expect(store.write('OLD')).rejects.toThrow();
+    await expect(store.writeState('{"dirty":true}')).rejects.toThrow();
+    expect(await readFile(other, 'utf8')).toBe('OTHER');
+    expect(await store.read()).toBe('OTHER');
+    await store.write('NEW');
+    expect(await readFile(other, 'utf8')).toBe('NEW');
+  });
+});
+
 describe('saveAs', () => {
   it('copies content and sync state, then switches', async () => {
     await store.write('VAULT');

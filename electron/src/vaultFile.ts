@@ -42,6 +42,8 @@ export function isSanduqPath(p: unknown): p is string {
 
 export class VaultFileStore {
   private current: string | null = null;
+  // After "Open file" the old vault must not land in the new file: writes wait until the new file is read.
+  private switching = false;
   constructor(private readonly userData: string, private readonly documents: string) {}
 
   private get configFile(): string { return join(this.userData, 'vault-file.json'); }
@@ -64,9 +66,22 @@ export class VaultFileStore {
     this.current = p;
   }
 
-  async read(): Promise<string | null> { return readOrNull(await this.path()); }
+  /** "Open file": switch to `p`; writes are refused until the page reads it (unlock of the new file). */
+  async switchTo(p: string): Promise<void> {
+    await this.setPath(p);
+    this.switching = true;
+  }
+
+  async read(): Promise<string | null> {
+    const json = await readOrNull(await this.path());
+    this.switching = false;
+    return json;
+  }
+
+  private assertWritable(): void { if (this.switching) throw new Error('another file was opened'); }
 
   async write(json: unknown): Promise<void> {
+    this.assertWritable();
     const text = checkText(json, MAX_VAULT_BYTES);
     const file = await this.path();
     await mkdir(dirname(file), { recursive: true });
@@ -76,6 +91,7 @@ export class VaultFileStore {
   async readState(): Promise<string | null> { return readOrNull(this.stateFile(await this.path())); }
 
   async writeState(state: unknown): Promise<void> {
+    this.assertWritable();
     const text = checkText(state, MAX_STATE_BYTES);
     const file = this.stateFile(await this.path());
     await mkdir(dirname(file), { recursive: true });
