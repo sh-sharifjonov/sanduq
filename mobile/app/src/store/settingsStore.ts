@@ -16,8 +16,11 @@ export const DEFAULT_THEME_MODE: ThemeMode = 'system';
 export interface AppSettings {
   autolockSeconds: number;
   themeMode: ThemeMode;
+  /** «Хранить копию на устройстве» (офлайн-доступ). По умолчанию выкл: база читается из Drive (решение владельца). */
+  keepLocalCopy: boolean;
 }
 export const DEFAULT_SETTINGS: AppSettings = {
+  keepLocalCopy: false,
   autolockSeconds: AUTOLOCK_DEFAULT_SECONDS,
   themeMode: DEFAULT_THEME_MODE,
 };
@@ -38,10 +41,11 @@ export function parseSettings(raw: string): AppSettings {
   try {
     const v: unknown = JSON.parse(raw);
     if (typeof v !== 'object' || v === null) return DEFAULT_SETTINGS;
-    const s = v as { autolockSeconds?: unknown; themeMode?: unknown };
+    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; keepLocalCopy?: unknown };
     return {
       autolockSeconds: clampAutolockSeconds(s.autolockSeconds),
       themeMode: parseThemeMode(s.themeMode),
+      keepLocalCopy: s.keepLocalCopy === true,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -53,12 +57,14 @@ export interface SettingsState extends AppSettings {
   load(): Promise<void>;
   setAutolockSeconds(seconds: number): Promise<void>;
   setThemeMode(mode: ThemeMode): Promise<void>;
+  setKeepLocalCopy(keep: boolean): Promise<void>;
 }
 
 export function createSettingsStore(fs: VaultFs): UseBoundStore<StoreApi<SettingsState>> {
   const path = () => fs.documentDirectory + SETTINGS_FILE_NAME;
   const persist = async (s: AppSettings) => {
-    try { await fs.write(path(), JSON.stringify(s)); } catch { /* останется до закрытия приложения */ }
+    const { autolockSeconds, themeMode, keepLocalCopy } = s;
+    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy })); } catch { /* останется до закрытия приложения */ }
   };
   return create<SettingsState>((set, get) => ({
     ...DEFAULT_SETTINGS,
@@ -72,11 +78,15 @@ export function createSettingsStore(fs: VaultFs): UseBoundStore<StoreApi<Setting
     async setAutolockSeconds(seconds) {
       const autolockSeconds = clampAutolockSeconds(seconds);
       set({ autolockSeconds });
-      await persist({ autolockSeconds, themeMode: get().themeMode });
+      await persist({ ...get(), autolockSeconds });
     },
     async setThemeMode(themeMode) {
       set({ themeMode });
-      await persist({ autolockSeconds: get().autolockSeconds, themeMode });
+      await persist({ ...get(), themeMode });
+    },
+    async setKeepLocalCopy(keepLocalCopy) {
+      set({ keepLocalCopy });
+      await persist({ ...get(), keepLocalCopy });
     },
   }));
 }

@@ -38,9 +38,9 @@ export function onSyncStatusPress(indicator: SyncIndicator, notify: (text: strin
 /** Статус синка — pill из макета: точка + короткий текст; ошибки — danger. */
 export function SyncStatusBadge() {
   const t = useTheme();
-  const { indicator, lastSyncedAt } = useSyncStatus();
-  const bad = indicator !== 'idle' && indicator !== 'syncing' && indicator !== 'synced';
-  const text = syncStatusText(indicator, lastSyncedAt, Date.now());
+  const { indicator, lastSyncedAt, pending } = useSyncStatus();
+  const bad = pending || (indicator !== 'idle' && indicator !== 'syncing' && indicator !== 'synced');
+  const text = syncStatusText(indicator, lastSyncedAt, Date.now(), pending);
   const color = bad ? t.danger : indicator === 'synced' ? t.ok : t.muted;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Синхронизация: ${text}`} onPress={() => onSyncStatusPress(indicator)}

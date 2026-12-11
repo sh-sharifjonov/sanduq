@@ -11,7 +11,11 @@ export function agoText(from: number | null, now: number): string {
   return h < 24 ? `${h} ч назад` : `${Math.floor(h / 24)} дн назад`;
 }
 
-export function syncStatusText(indicator: SyncIndicator, lastSyncedAt: number | null, now: number): string {
+export const PENDING_TEXT = 'Изменения не отправлены в Drive';
+
+/** `pending` — режим «только Drive»: правки лежат на устройстве, пока не загружены. */
+export function syncStatusText(indicator: SyncIndicator, lastSyncedAt: number | null, now: number, pending = false): string {
+  if (pending && indicator !== 'syncing') return PENDING_TEXT;
   switch (indicator) {
     case 'idle': return lastSyncedAt === null ? 'Не синхронизировано' : `Проверено ${agoText(lastSyncedAt, now)}`;
     case 'syncing': return 'Синхронизация…';

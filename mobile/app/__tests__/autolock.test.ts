@@ -97,7 +97,7 @@ describe('настройка таймаута', () => {
     expect(a.getState().autolockSeconds).toBe(30);
     expect(a.getState().themeMode).toBe('system');
     await a.getState().setAutolockSeconds(0);
-    expect(JSON.parse(fs.files.get('mem://' + SETTINGS_FILE_NAME)!)).toEqual({ autolockSeconds: 0, themeMode: 'system' });
+    expect(JSON.parse(fs.files.get('mem://' + SETTINGS_FILE_NAME)!)).toEqual({ autolockSeconds: 0, themeMode: 'system', keepLocalCopy: false });
     const b = createSettingsStore(fs);
     await b.getState().load();
     expect(b.getState().autolockSeconds).toBe(0);
@@ -112,7 +112,7 @@ describe('настройка таймаута', () => {
     const a = createSettingsStore(fs);
     await a.getState().load();
     await a.getState().setThemeMode('dark');
-    expect(JSON.parse(fs.files.get('mem://' + SETTINGS_FILE_NAME)!)).toEqual({ autolockSeconds: 30, themeMode: 'dark' });
+    expect(JSON.parse(fs.files.get('mem://' + SETTINGS_FILE_NAME)!)).toEqual({ autolockSeconds: 30, themeMode: 'dark', keepLocalCopy: false });
     const b = createSettingsStore(fs);
     await b.getState().load();
     expect(b.getState().themeMode).toBe('dark');

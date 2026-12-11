@@ -22,7 +22,10 @@ export const BIO_NEEDS_PASSWORD_TEXT = 'Чтобы включить быстру
 
 export function SettingsView() {
   const lock = useVaultStore((s) => s.lock);
-  const { indicator, lastSyncedAt } = useSyncStatus();
+  const { indicator, lastSyncedAt, pending } = useSyncStatus();
+  const keepLocalCopy = useSettings((s) => s.keepLocalCopy);
+  const setKeepLocalCopy = useSettings((s) => s.setKeepLocalCopy);
+  const vault = useVaultStore((s) => s.vault);
   const [message, setMessage] = useState<string | null>(null);
   const autolockSeconds = useSettings((s) => s.autolockSeconds);
   const setAutolockSeconds = useSettings((s) => s.setAutolockSeconds);
@@ -61,7 +64,7 @@ export function SettingsView() {
       </View>
       <SectionLabel>Google Drive</SectionLabel>
       <Card style={{ padding: 16, gap: 12 }}>
-        <Txt tone="muted">{syncStatusText(indicator, lastSyncedAt, Date.now())}</Txt>
+        <Txt tone="muted">{syncStatusText(indicator, lastSyncedAt, Date.now(), pending)}</Txt>
         {message ? <Body danger>{message}</Body> : null}
         <View style={{ gap: 10 }}>
           {signedIn ? (
@@ -73,6 +76,14 @@ export function SettingsView() {
             <Button title="Войти в Google" secondary onPress={() => { void signInWithMessage().then(setMessage); }} />
           )}
         </View>
+      </Card>
+      <Card style={{ padding: 16, gap: 12 }}>
+        <Txt weight="semibold">Хранить копию на устройстве</Txt>
+        <Txt tone="muted" size={13}>{keepLocalCopy
+          ? 'Зашифрованная копия лежит на устройстве: хранилище открывается без сети.'
+          : 'Копии нет: хранилище читается из Google Drive при каждой разблокировке, без сети открыть его нельзя.'}</Txt>
+        <Button title={keepLocalCopy ? 'Не хранить копию' : 'Хранить копию (офлайн-доступ)'} secondary
+          onPress={() => { void setKeepLocalCopy(!keepLocalCopy).then(() => syncController.applyKeepCopy(vault)); }} />
       </Card>
       <SectionLabel>Внешний вид</SectionLabel>
       <Card style={{ padding: 16, gap: 12 }}>

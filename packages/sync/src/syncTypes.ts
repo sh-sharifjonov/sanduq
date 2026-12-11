@@ -30,6 +30,8 @@ export interface LocalVaultStorage {
   /** Нет файла или он испорчен — `EMPTY_SYNC_STATE`. */
   readState(): Promise<SyncState>;
   writeState(state: SyncState): Promise<void>;
+  /** Удалить только файл хранилища (состояние синка остаётся). Нужен режиму «база только в Drive» (мобильный). */
+  deleteVault?(): Promise<void>;
 }
 
 /** Состояние синхронизации (секретов не содержит). `dirty` — правки, не загруженные в Drive. */

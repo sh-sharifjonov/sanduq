@@ -12,7 +12,7 @@ export default function Index() {
   const unlocked = useVaultStore((s) => s.vault !== null);
   const [target, setTarget] = useState<'/welcome' | '/unlock' | null>(null);
   useEffect(() => {
-    store.exists().then((e) => setTarget(e ? '/unlock' : '/welcome'), () => setTarget('/welcome'));
+    store.hasVault().then((e) => setTarget(e ? '/unlock' : '/welcome'), () => setTarget('/welcome'));
   }, []);
   if (unlocked) return <Redirect href="/vault" />;
   if (!target) return <Screen><ActivityIndicator /></Screen>;

@@ -15,6 +15,7 @@ function setup() {
     mergeWithPassword: jest.fn(async (): Promise<SyncResult> => ({ status: 'merged' })),
     recreateRemote: jest.fn(async (): Promise<SyncResult> => ({ status: 'uploaded' })),
     getState: jest.fn(async (): Promise<SyncState> => ({ remoteFileId: null, lastSyncedVersion: null, lastSyncedAt: null, dirty: false })),
+    discardLocalIfClean: jest.fn(async () => true),
   };
   const account = {
     configured: true, signedIn: true,
