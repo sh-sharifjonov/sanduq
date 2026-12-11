@@ -176,3 +176,8 @@
 .sidebar .twisty { width: 16px; min-height: 16px; padding: 0; border: none; background: none; font-size: 11px; color: var(--muted); flex: none; display: inline-block; }
 .pick-list { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow: auto; }
 .pick-list button { text-align: left; }
+
+/* Drag and drop (UI.md 5.12): drop target in the tree; column resize handle. */
+.sidebar .nav-item[data-drop='true'] { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--accent-soft); }
+.khead > [role=columnheader] { position: relative; }
+.khead .rsz { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }

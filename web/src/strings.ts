@@ -322,6 +322,7 @@ export const strings = {
   tplWifiTag: 'wifi',
   tplCardTag: 'карта',
   tplNoteTag: 'заметка',
+  colsReset: 'Колонки: сбросить',
   columnItem: (name: string) => `Колонка: ${name}`,
   colCreated: 'Создано',
   colTags: 'Теги',
