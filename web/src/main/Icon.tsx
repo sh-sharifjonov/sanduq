@@ -13,8 +13,12 @@ const PATHS = {
   copy: 'M9 9h11v11H9zM5 15V4h11',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  all: 'M4 6h16M4 12h16M4 18h16',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   root: 'M3 9a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10H3zM3 12h18',
 } as const;
+
+export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, size = 19, filled = false }: { name: keyof typeof PATHS; size?: number; filled?: boolean }) {
   return (

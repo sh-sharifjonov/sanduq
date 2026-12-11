@@ -162,16 +162,34 @@ describe('settings page', () => {
     await settle();
     expect(text()).toContain(strings.supportedTitle);
     expect(text()).toContain('только пока вкладка открыта');
-    const [auto] = container.querySelectorAll<HTMLInputElement>('input[type=number]');
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(auto, '500');
-      auto.dispatchEvent(new Event('input', { bubbles: true }));
+    const dlg = container.querySelector('[role=dialog]')!;
+    expect(dlg.getAttribute('aria-modal')).toBe('true');
+    const pick = (label: string, v: string) => act(() => {
+      const el = [...container.querySelectorAll<HTMLSelectElement>('select')].find((s) => s.getAttribute('aria-label') === label)!;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set?.call(el, v);
+      el.dispatchEvent(new Event('change', { bubbles: true }));
     });
+    pick(strings.settingsAutoLockShort, '60');
     await settle();
     expect((await loadSettings(kv)).autoLockMin).toBe(60);
-    act(() => button(strings.themeLight).click());
+    pick(strings.themeLabel, 'light');
     await settle();
     expect(await loadSettings(kv)).toMatchObject({ autoLockMin: 60, theme: 'light' });
+  });
+
+  it('Esc and «Готово» close the dialog (the route goes back to the vault)', async () => {
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    act(() => void container.querySelector('[role=dialog]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await settle();
+    expect(container.querySelector('[role=dialog]')).toBeNull();
+    expect(window.location.hash).toBe('#/');
+    window.location.hash = '#/settings';
+    await settle();
+    act(() => button(strings.settingsDone).click());
+    await settle();
+    expect(container.querySelector('[role=dialog]')).toBeNull();
   });
 
   it('ignores garbage in the store', async () => {

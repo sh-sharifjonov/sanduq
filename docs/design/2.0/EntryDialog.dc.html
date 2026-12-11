@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sanduq — диалог записи с генератором</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; position: relative; display: flex; justify-content: center; background: #E9E9EC; color: #1D1D1F; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 13px">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column; background: #FFFFFF">
+    <span style="height: 52px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2"></span>
+    <span style="height: 46px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2"></span>
+    <span style="flex: 1; display: flex"><span style="width: 244px; background: #F0F1F0; border-right: 1px solid #DEDEE2"></span><span style="flex: 1"></span></span>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(29, 29, 31, 0.28)"></div>
+
+  <section role="dialog" aria-label="Изменить запись" style="position: relative; margin-top: 98px; width: 100%; max-width: 720px; height: fit-content; display: flex; flex-direction: column; border-radius: 14px; background: #FFFFFF; box-shadow: 0 30px 80px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.06)">
+    <header style="display: flex; align-items: center; gap: 12px; padding: 16px 20px 0">
+      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: #FFFFFF; background: #24292F">G</span>
+      <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">Изменить запись</span><span style="font-size: 12px; color: #6E6E73">Работа › Разработка</span></span>
+    </header>
+    <div role="tablist" style="display: flex; justify-content: center; padding: 14px 20px 0">
+      <div style="display: flex; padding: 2px; border-radius: 8px; background: #EFEFF2">
+        <button role="tab" aria-selected="true" style="height: 26px; padding: 0 16px; border: 0; border-radius: 6px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.12); color: #1D1D1F; font: inherit; font-weight: 600">Запись</button>
+        <button role="tab" aria-selected="false" style="height: 26px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; color: #3A3A3C; font: inherit">Дополнительно</button>
+        <button role="tab" aria-selected="false" style="height: 26px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; color: #3A3A3C; font: inherit">Свойства</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 18px 24px 8px">
+      <label for="t" style="text-align: right; color: #3A3A3C">Название</label>
+      <input id="t" value="GitHub" style="height: 30px; padding: 0 10px; border: 1px solid #D2D2D7; border-radius: 7px; font: inherit; color: #1D1D1F">
+      <label for="u" style="text-align: right; color: #3A3A3C">Логин</label>
+      <input id="u" value="shuhrat" style="height: 30px; padding: 0 10px; border: 1px solid #D2D2D7; border-radius: 7px; font: inherit; color: #1D1D1F">
+      <label for="p" style="text-align: right; color: #3A3A3C">Пароль</label>
+      <div style="display: flex; gap: 6px; min-width: 0">
+        <input id="p" value="{{pw}}" style="flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid #047857; border-radius: 7px; box-shadow: 0 0 0 3px rgba(4,120,87,0.16); font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #1D1D1F">
+        <button type="button" aria-label="Скрыть пароль" style="width: 32px; height: 32px; border: 1px solid #D2D2D7; border-radius: 7px; background: #FFFFFF; display: grid; place-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3A3A3C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+        <button type="button" aria-label="Генератор паролей" aria-expanded="true" style="width: 32px; height: 32px; border: 1px solid #047857; border-radius: 7px; background: #D9EFE5; display: grid; place-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9"></path></svg></button>
+      </div>
+      <span></span>
+      <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 12px; background: #F5F5F7; border: 1px solid #E5E5EA">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px" aria-hidden="true"><span style="height: 5px; border-radius: 3px; background: #16A34A"></span><span style="height: 5px; border-radius: 3px; background: #16A34A"></span><span style="height: 5px; border-radius: 3px; background: #16A34A"></span><span style="height: 5px; border-radius: 3px; background: {{bar4}}"></span></span>
+          <span style="font-size: 12px; font-weight: 600; color: #15803D">{{strength}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 70px; color: #3A3A3C">Длина</span>
+          <button type="button" onClick="{{minus}}" aria-label="Короче" style="width: 28px; height: 28px; border: 1px solid #D2D2D7; border-radius: 7px; background: #FFFFFF; font: inherit; font-size: 15px; cursor: pointer">−</button>
+          <span style="min-width: 28px; text-align: center; font-weight: 600">{{len}}</span>
+          <button type="button" onClick="{{plus}}" aria-label="Длиннее" style="width: 28px; height: 28px; border: 1px solid #D2D2D7; border-radius: 7px; background: #FFFFFF; font: inherit; font-size: 15px; cursor: pointer">+</button>
+          <span style="flex: 1"></span>
+          <button type="button" onClick="{{regen}}" style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid #D2D2D7; border-radius: 7px; background: #FFFFFF; font: inherit; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3A3A3C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5"></path></svg>Сгенерировать</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; color: #3A3A3C">
+          <label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="accent-color: #047857">A–Z</label>
+          <label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="accent-color: #047857">a–z</label>
+          <label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="accent-color: #047857">0–9</label>
+          <label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="accent-color: #047857">!@#$%</label>
+          <label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="accent-color: #047857">Без похожих (Il1O0)</label>
+        </div>
+      </div>
+      <label for="url" style="text-align: right; color: #3A3A3C">URL</label>
+      <input id="url" value="https://github.com" style="height: 30px; padding: 0 10px; border: 1px solid #D2D2D7; border-radius: 7px; font: inherit; color: #1D1D1F">
+      <label for="g" style="text-align: right; color: #3A3A3C">Группа</label>
+      <select id="g" style="height: 30px; padding: 0 8px; border: 1px solid #D2D2D7; border-radius: 7px; background: #FFFFFF; font: inherit; color: #1D1D1F"><option>Работа › Разработка</option></select>
+      <label for="tg" style="text-align: right; color: #3A3A3C">Теги</label>
+      <div style="display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 6px; border: 1px solid #D2D2D7; border-radius: 7px">
+        <span style="display: flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 5px; background: #E8F1FF; color: #0B4FB0; font-size: 12px; font-weight: 500"><span style="width: 7px; height: 7px; border-radius: 50%; background: #0A84FF"></span>2fa</span>
+        <input id="tg" placeholder="Добавить тег" style="flex: 1; min-width: 0; border: 0; outline: 0; font: inherit">
+      </div>
+      <label for="n" style="text-align: right; align-self: start; padding-top: 7px; color: #3A3A3C">Заметки</label>
+      <textarea id="n" rows="3" style="padding: 7px 10px; border: 1px solid #D2D2D7; border-radius: 7px; font: inherit; color: #1D1D1F; resize: vertical; line-height: 1.5">Личный аккаунт.
+Ключ 2FA — в приложении-аутентификаторе.</textarea>
+    </div>
+
+    <footer style="display: flex; align-items: center; gap: 10px; padding: 16px 24px 20px">
+      <span style="font-size: 12px; color: #6E6E73">Создано 12.03.2026 · изменено 26.11.2026</span>
+      <span style="flex: 1"></span>
+      <button style="height: 30px; padding: 0 16px; border: 1px solid #D2D2D7; border-radius: 7px; background: #FFFFFF; color: #1D1D1F; font: inherit; font-weight: 500">Отмена</button>
+      <button style="height: 30px; padding: 0 18px; border: 0; border-radius: 7px; background: #047857; color: #FFFFFF; font: inherit; font-weight: 600">Сохранить</button>
+    </footer>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { len: 20, seed: 0 };
+  }
+  renderVals() {
+    const samples = ['vR7#qT2!mKx9@Lp4wZs8&Nd3eJ5hYb6', 'Hc4!zQ8#tWm2@Xr7kPv9&Ls5nBf3yGd6', 'pN6&eY3!uRk8#Va2qMx7@Tj4wCz9hLs5'];
+    const s = this.state;
+    return {
+      pw: samples[s.seed % samples.length].slice(0, s.len), len: s.len,
+      bar4: s.len >= 16 ? '#16A34A' : '#D2D2D7', strength: s.len >= 16 ? 'Очень надёжный · ' + s.len + ' символов' : 'Надёжный · ' + s.len + ' символов',
+      regen: () => this.setState({ seed: s.seed + 1 }),
+      minus: () => this.setState({ len: Math.max(8, s.len - 1) }),
+      plus: () => this.setState({ len: Math.min(32, s.len + 1) }),
+    };
+  }
+}
+</script>
+</body>
+</html>

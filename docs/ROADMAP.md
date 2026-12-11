@@ -93,6 +93,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
   пересобрать `.ico`/`.icns`/Linux PNG/трей/`mobile/app/assets/*` из `sanduq-icon-light/-fullbleed/-glyph-*`,
   iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
+  - **Sanduq 2.0 (владелец, 2026-12-11; `docs/design/2.0`, UI.md §1): web + Electron переведены — изумрудная палитра, Inter/JetBrains Mono (самохост), новая иконка A (`sanduq-icon-v2.svg`, PNG 16–512, favicon, знак в UI).** Осталось: mobile, C#-desktop, `.ico`/`.icns`, трей
   - Electron сделано: `icon` в `electron-builder.config.mjs` (`sanduq-512.png` → .ico exe/установщика) и `BrowserWindow.icon` в dev; не сделано: знак в UI веба (`favicon.svg`), трей
 - [ ] ~~Desktop в духе KeePass 2~~ — перенесено в W1 «Главный экран в стиле KeePass 2»: C#-desktop заменяется TS-desktop на UI веба (ADR 0007), в `Sanduq.App` не переделываем
 

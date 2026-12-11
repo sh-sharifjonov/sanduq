@@ -1,4 +1,5 @@
 import { Logo } from './Logo';
+import { DriveInfo, Opt, WelcomeLinks, icons } from './Welcome';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Vault } from 'sanduq-core/src/sanduq';
@@ -188,13 +189,14 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
       const message =
         !auth ? strings.signInNotConfigured : s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : strings[`signIn:${s}`];
       return (
-        <section className="card" aria-labelledby="flow-title">
-          <Logo size={64} />
+        <section className="card welcome" aria-labelledby="flow-title">
+          <Logo size={104} />
           <h1 id="flow-title">{strings.openVaultTitle}</h1>
           <p>{strings.openVaultHint}</p>
-          <button type="button" className="primary" disabled={!auth || s === 'waiting'} onClick={signIn}>
-            {strings.signIn}
-          </button>
+          <div className="opts">
+            <Opt id="o-signin" icon={icons.cloud} label={strings.signIn} hint={strings.signInHint} primary disabled={!auth || s === 'waiting'} onClick={signIn} />
+          </div>
+          <DriveInfo /><WelcomeLinks />
           {s === 'waiting' && (
             <button type="button" onClick={() => auth?.cancel()}>
               {strings.cancel}
@@ -210,14 +212,17 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
       const message = s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : s === 'no-drive-vault' ? strings.noDriveVault : s === 'failed' ? strings.searchFailed : strings[`signIn:${s}`];
       const vaultFile = desktopVaultFile();
       return (
-        <section className="card" aria-labelledby="flow-title" aria-busy={!stage.ready}>
-          <img src="/favicon.svg" alt="" width={64} height={64} />
+        <section className="card welcome" aria-labelledby="flow-title" aria-busy={!stage.ready}>
+          <Logo size={120} />
           <h1 id="flow-title">{strings.startTitle}</h1>
           <p>{strings.startHint}</p>
           {stage.ready && <>
-            <button type="button" className="primary" disabled={s === 'waiting'} onClick={() => setStage({ name: 'create' })}>{strings.createLocal}</button>
-            {vaultFile && <button type="button" disabled={s === 'waiting'} onClick={() => void vaultFile.open().then((ok) => ok && startOffline(), () => undefined)}>{strings.openFileDots}</button>}
-            <button type="button" disabled={!auth || s === 'waiting'} onClick={takeFromDrive}>{strings.takeFromDrive}</button>
+            <div className="opts">
+              <Opt id="o-create" icon={icons.desktop} label={strings.createLocal} hint={strings.createLocalHint} primary disabled={s === 'waiting'} onClick={() => setStage({ name: 'create' })} />
+              {vaultFile && <Opt id="o-open" icon={icons.file} label={strings.openFileDots} hint={strings.openFileHint} disabled={s === 'waiting'} onClick={() => void vaultFile.open().then((ok) => ok && startOffline(), () => undefined)} />}
+              <Opt id="o-drive" icon={icons.cloud} label={strings.takeFromDrive} hint={strings.takeFromDriveHint} disabled={!auth || s === 'waiting'} onClick={takeFromDrive} />
+            </div>
+            <DriveInfo /><WelcomeLinks />
             {s === 'waiting' && <button type="button" onClick={() => auth?.cancel()}>{strings.cancel}</button>}
           </>}
           <p role="status">{!auth && stage.ready ? strings.signInNotConfigured : message}</p>
@@ -398,6 +403,7 @@ function useSlowHint(busy: boolean): boolean {
 function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const slow = useSlowHint(busy);
@@ -418,20 +424,22 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
 
   return (
     <section className="card" aria-labelledby="flow-title">
-      <Logo size={72} />
-      <h1 id="flow-title">{props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
+      <Logo size={104} />
+      <h1 id="flow-title">{props.reason ? strings.lockedTitle : props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
       {props.reason && <p role="status">{props.reason}</p>}
       <form onSubmit={submit}>
-        <label>
-          {strings.masterPassword}
-          <input ref={input} type="password" {...noSaveProps}
+        <label htmlFor="mp">{strings.masterPassword}</label>
+        <div className="pw-field">
+          <input id="mp" ref={input} type={shown ? 'text' : 'password'} {...noSaveProps}
             value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
-        </label>
+          <button type="button" className="eye" aria-label={shown ? strings.hidePassword : strings.showPassword} aria-pressed={shown} onClick={() => setShown(!shown)}>{icons.eye}</button>
+        </div>
         <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : strings.open}</button>
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
       </form>
+      {desktopVaultFile() && <div className="notice">{icons.warn}<span>{strings.offlineOpenNotice}</span></div>}
     </section>
   );
 }

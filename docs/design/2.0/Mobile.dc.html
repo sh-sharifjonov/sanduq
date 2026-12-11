@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sanduq — мобильный экран</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: {{c.bg}}; color: {{c.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 15px">
+  <div aria-hidden="true" style="flex: none; display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 30px 0 34px; font-size: 15px; font-weight: 600">
+    <span>9:41</span>
+    <span style="width: 120px; height: 34px; border-radius: 20px; background: #000000"></span>
+    <span style="display: flex; gap: 5px; align-items: center"><span style="width: 17px; height: 11px; border-radius: 2px; background: {{c.text}}; opacity: 0.9"></span><span style="width: 24px; height: 12px; border-radius: 3px; border: 1.5px solid {{c.text}}; opacity: 0.9"></span></span>
+  </div>
+
+  <sc-if value="{{isUnlock}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; padding: 70px 24px 34px">
+      <div style="border-radius: 22px; ">
+        <dc-import name="AppIcon" variant="a" mode="icon" size="{{ 96 }}" hint-size="96px,96px"></dc-import>
+      </div>
+      <h1 style="margin: 24px 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Sanduq</h1>
+      <p style="margin: 0; color: {{c.muted}}">shuhrat@gmail.com</p>
+      <span style="flex: 1"></span>
+      <button style="width: 88px; height: 88px; border-radius: 24px; border: 0; background: {{c.soft}}; display: grid; place-items: center" aria-label="Разблокировать по лицу">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="{{c.accent}}" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.6 1.2 4.4 1.2 6 0"></path></svg>
+      </button>
+      <p style="margin: 14px 0 26px; color: {{c.muted}}; font-size: 14px">Face ID</p>
+      <div style="width: 100%; display: flex; align-items: center; height: 54px; padding: 0 6px 0 18px; border-radius: 14px; background: {{c.card}}; border: 1px solid {{c.hair}}">
+        <span style="flex: 1; color: {{c.muted}}">Мастер-пароль</span>
+        <button aria-label="Открыть" style="width: 42px; height: 42px; border: 0; border-radius: 11px; background: {{c.accent}}; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{c.onAccent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; display: flex; flex-direction: column; min-height: 0">
+      <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 20px 4px">
+        <h1 style="flex: 1; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.03em">Записи</h1>
+        <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: {{c.muted}}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{c.ok}}"></span>Синхр.</span>
+        <button aria-label="Заблокировать" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: {{c.soft}}; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{c.accent}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"></path></svg></button>
+      </div>
+      <div style="flex: none; display: flex; gap: 8px; padding: 10px 20px 6px; overflow: hidden">
+        <sc-for list="{{chips}}" as="ch" hint-placeholder-count="5">
+          <span style="flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 16px; background: {{ch.bg}}; color: {{ch.fg}}; font-size: 14px; font-weight: 500">{{ch.label}}</span>
+        </sc-for>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow: hidden; padding: 4px 16px 0">
+        <div style="padding: 10px 6px 6px; font-size: 13px; font-weight: 600; color: {{c.muted}}">Недавние</div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 8px">
+          <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; border-radius: 14px; background: {{c.card}}">
+              <span style="width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; color: #FFFFFF; background: {{r.color}}">{{r.initial}}</span>
+              <span style="max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.short}}</span>
+            </span>
+          </sc-for>
+        </div>
+        <sc-for list="{{sectionsList}}" as="sec" hint-placeholder-count="3">
+          <div style="padding: 12px 6px 6px; font-size: 13px; font-weight: 600; color: {{c.muted}}">{{sec.letter}}</div>
+          <div style="border-radius: 14px; background: {{c.card}}; overflow: hidden">
+            <sc-for list="{{sec.items}}" as="e" hint-placeholder-count="2">
+              <div style="display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 14px; border-top: 1px solid {{e.line}}">
+                <span style="flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; color: #FFFFFF; background: {{e.color}}">{{e.initial}}</span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</span><span style="font-size: 13px; color: {{c.muted}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.username}}</span></span>
+                <button type="button" aria-label="Копировать пароль" title="Копировать пароль" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: grid; place-items: center; background: {{c.soft}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.accent}}" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke-linejoin="round"></rect><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" stroke-linejoin="round"></path></svg></button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px 34px; background: {{c.barBg}}; border-top: 1px solid {{c.hair}}">
+        <span style="flex: 1; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border-radius: 14px; background: {{c.field}}; color: {{c.muted}}">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Поиск
+        </span>
+        <button aria-label="Новая запись" style="width: 46px; height: 46px; border: 0; border-radius: 14px; background: {{c.accent}}; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(4,120,87,0.35)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{c.onAccent}}" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isEntry}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; inset: 50px 0 0; padding: 6px 20px; opacity: 0.5">
+      <div style="font-size: 32px; font-weight: 700">Записи</div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,0.35)"></div>
+    <section role="dialog" aria-label="GitHub" style="position: absolute; left: 0; right: 0; bottom: 0; top: 150px; display: flex; flex-direction: column; border-radius: 22px 22px 0 0; background: {{c.bg}}; padding: 8px 16px 34px">
+      <span aria-hidden="true" style="align-self: center; width: 38px; height: 5px; border-radius: 3px; background: {{c.hair2}}"></span>
+      <div style="display: flex; align-items: center; gap: 14px; padding: 18px 4px 16px">
+        <span style="width: 54px; height: 54px; border-radius: 15px; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: #FFFFFF; background: #24292F">G</span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 21px; font-weight: 700">GitHub</span><span style="font-size: 13px; color: {{c.muted}}">Работа › Разработка</span></span>
+        <span style="font-size: 16px; font-weight: 500; color: {{c.link}}">Изменить</span>
+      </div>
+      <div style="border-radius: 14px; background: {{c.card}}; overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 0 14px">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: {{c.muted}}">Логин</span><span>shuhrat</span></span>
+          <button type="button" aria-label="Копировать логин" style="height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: {{c.soft}}; color: {{c.link}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Копировать</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 0 14px; border-top: 1px solid {{c.line}}">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: {{c.muted}}">Пароль</span><span style="font-family: 'JetBrains Mono', monospace; letter-spacing: 0.1em">••••••••••••</span></span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" aria-label="Показать"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 0 14px; border-top: 1px solid {{c.line}}">
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: {{c.muted}}">Сайт</span><span style="color: {{c.link}}">github.com</span></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" aria-label="Открыть"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>
+        </div>
+      </div>
+      <div style="margin-top: 14px; padding: 14px; border-radius: 14px; background: {{c.card}}; line-height: 1.5">
+        <span style="display: block; font-size: 12px; color: {{c.muted}}; margin-bottom: 4px">Заметки</span>Личный аккаунт. Ключ 2FA — в приложении-аутентификаторе.
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 14px"><span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 14px; background: {{c.soft}}; font-size: 13px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #0A84FF"></span>2fa</span></div>
+      <span style="flex: 1"></span>
+      <button style="height: 54px; border: 0; border-radius: 14px; background: {{c.accent}}; color: {{c.onAccent}}; font: inherit; font-size: 17px; font-weight: 600">Копировать пароль</button>
+      <p style="margin: 10px 0 0; text-align: center; font-size: 12px; color: {{c.muted}}">Буфер очистится через 30 с</p>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; flex-direction: column; min-height: 0">
+      <div style="flex: none; display: flex; align-items: center; height: 48px; padding: 0 18px">
+        <span style="flex: 1; color: {{c.link}}; font-size: 16px">Отмена</span>
+        <span style="font-weight: 600; font-size: 16px">Новая запись</span>
+        <span style="flex: 1; text-align: right; color: {{c.link}}; font-size: 16px; font-weight: 600">Готово</span>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow: hidden; padding: 10px 16px 0; display: flex; flex-direction: column; gap: 16px">
+        <div style="border-radius: 14px; background: {{c.card}}">
+          <div style="display: flex; flex-direction: column; gap: 3px; padding: 11px 14px"><span style="font-size: 12px; color: {{c.muted}}">Название</span><span>Госуслуги</span></div>
+          <div style="display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; border-top: 1px solid {{c.line}}"><span style="font-size: 12px; color: {{c.muted}}">Логин</span><span>shuhrat@gmail.com</span></div>
+          <div style="display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; border-top: 1px solid {{c.line}}"><span style="font-size: 12px; color: {{c.muted}}">Сайт</span><span style="color: {{c.muted}}">https://</span></div>
+        </div>
+        <div style="border-radius: 14px; background: {{c.card}}; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; color: {{c.muted}}">Пароль</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 17px; letter-spacing: 0.02em; word-break: break-all">vR7#qT2!mKx9@Lp4wZs8</span>
+          <span style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px" aria-hidden="true"><span style="height: 5px; border-radius: 3px; background: #16A34A"></span><span style="height: 5px; border-radius: 3px; background: #16A34A"></span><span style="height: 5px; border-radius: 3px; background: #16A34A"></span><span style="height: 5px; border-radius: 3px; background: #16A34A"></span></span>
+          <span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 13px; color: {{c.muted}}">Очень надёжный · 20 символов</span>
+            <span style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; background: {{c.soft}}; color: {{c.link}}; font-size: 14px; font-weight: 600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5"></path></svg>Новый</span></span>
+          <span style="display: flex; align-items: center; gap: 10px; padding-top: 4px">
+            <span style="font-size: 14px">Длина</span>
+            <span style="flex: 1; position: relative; height: 4px; border-radius: 2px; background: {{c.hair}}"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 2px; background: {{c.accent}}"></span><span style="position: absolute; left: calc(50% - 12px); top: -10px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.3)"></span></span>
+            <span style="width: 22px; text-align: right; font-weight: 600">20</span>
+          </span>
+          <span style="display: flex; flex-wrap: wrap; gap: 8px">
+            <span style="height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; background: {{c.chipOn}}; color: {{c.chipOnText}}; font-size: 13px; font-weight: 500">A–Z</span>
+            <span style="height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; background: {{c.chipOn}}; color: {{c.chipOnText}}; font-size: 13px; font-weight: 500">a–z</span>
+            <span style="height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; background: {{c.chipOn}}; color: {{c.chipOnText}}; font-size: 13px; font-weight: 500">0–9</span>
+            <span style="height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; background: {{c.chipOn}}; color: {{c.chipOnText}}; font-size: 13px; font-weight: 500">!@#</span>
+            <span style="height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; background: {{c.soft}}; color: {{c.muted}}; font-size: 13px; font-weight: 500">Слова</span>
+          </span>
+        </div>
+        <div style="border-radius: 14px; background: {{c.card}}">
+          <div style="display: flex; align-items: center; padding: 14px"><span style="flex: 1">Папка</span><span style="color: {{c.muted}}">Личное ›</span></div>
+          <div style="display: flex; align-items: center; padding: 14px; border-top: 1px solid {{c.line}}"><span style="flex: 1">Теги</span><span style="color: {{c.muted}}">Добавить ›</span></div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <span aria-hidden="true" style="position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: {{c.text}}; opacity: 0.85"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","options":["unlock","home","entry","edit"],"default":"home"},"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const screen = this.props.screen ?? 'home';
+    const c = dark
+      ? { bg: '#000000', card: '#1C1C1E', field: '#1C1C1E', barBg: 'rgba(18,18,20,0.94)', soft: 'rgba(48,209,88,0.14)', hair: 'rgba(255,255,255,0.12)', hair2: 'rgba(255,255,255,0.3)', line: 'rgba(255,255,255,0.08)',
+          text: '#F5F5F7', muted: '#98989D', accent: '#30D158', onAccent: '#052E1B', link: '#4ADE9A', ok: '#30D158', chipOn: '#30D158', chipOnText: '#052E1B', chipText: '#F5F5F7' }
+      : { bg: '#F2F2F7', card: '#FFFFFF', field: '#E9E9EE', barBg: 'rgba(248,248,250,0.94)', soft: '#E3F3EB', hair: '#D1D1D6', hair2: '#C7C7CC', line: '#EFEFF2',
+          text: '#1D1D1F', muted: '#6E6E73', accent: '#047857', onAccent: '#FFFFFF', link: '#047857', ok: '#16A34A', chipOn: '#047857', chipOnText: '#FFFFFF', chipText: '#1D1D1F' };
+    const chipsDef = ['Все', 'Работа', 'Личное', 'Финансы', 'Дом'];
+    const chips = chipsDef.map((label, i) => ({ label, bg: i === 0 ? c.chipOn : c.card, fg: i === 0 ? c.chipOnText : c.chipText }));
+    const recent = [['GitHub', '#24292F'], ['Банк', '#059669'], ['Telegram', '#0EA5E9'], ['Почта', '#FF375F']].map(([short, color]) => ({ short, color, initial: short[0] }));
+    const all = [
+      ['Банк', '+992 900 00 00 00', '#059669'], ['GitHub', 'shuhrat', '#24292F'], ['GitLab', 'sh.sharifjonov', '#E24329'],
+      ['Google', 'shuhrat@gmail.com', '#2563EB'], ['Jira', 'shuhrat@company.tj', '#0A84FF'],
+    ];
+    const groupsMap = {};
+    all.forEach(([title, username, color]) => { const L = title[0].toUpperCase(); (groupsMap[L] = groupsMap[L] || []).push({ title, username, color, initial: title[0] }); });
+    const sectionsList = Object.keys(groupsMap).sort().map((letter) => ({ letter, items: groupsMap[letter].map((e, i) => ({ ...e, line: i ? c.line : 'transparent' })) }));
+    return { c, chips, recent, sectionsList,
+      isUnlock: screen === 'unlock', isHome: screen === 'home', isEntry: screen === 'entry', isEdit: screen === 'edit' };
+  }
+}
+</script>
+</body>
+</html>

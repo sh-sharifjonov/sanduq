@@ -6,6 +6,7 @@ import { registerGoogleSignIn } from './googleSignIn.js';
 import { registerVaultFile } from './vaultFileIpc.js';
 import { VaultFileStore } from './vaultFile.js';
 import { installAppMenu } from './appMenu.js';
+import { isDark, registerTitleBar, titleBarOptions } from './titleBar.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
 // Built web/ (`npm run build -w web`); packaged: electron-builder copies it into the ASAR as web/dist.
@@ -33,6 +34,7 @@ function createWindow(): void {
     width: 1100,
     height: 720,
     icon: windowIcon,
+    ...titleBarOptions(process.platform, isDark()),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -79,7 +81,8 @@ void app.whenReady().then(() => {
 
   registerGoogleSignIn();
   registerVaultFile(new VaultFileStore(app.getPath('userData'), app.getPath('documents')));
-  installAppMenu();
+  installAppMenu(); // kept for accelerators; the visible menu is drawn by the page in its title row
+  registerTitleBar();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

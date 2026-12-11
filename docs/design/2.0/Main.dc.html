@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sanduq — главное окно</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; background: {{c.window}}; color: {{c.text}}; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 13px; position: relative">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; background: {{c.titlebar}}; border-bottom: 1px solid {{c.hair}}">
+    <span aria-hidden="true" style="display: flex; gap: 8px; padding-right: 6px">
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+    </span>
+    <dc-import name="AppIcon" variant="a" mode="icon" size="{{ 22 }}" hint-size="22px,22px"></dc-import>
+    <span style="font-weight: 600; font-size: 14px">Sanduq</span>
+    <nav aria-label="Меню" style="display: flex; flex-wrap: wrap; gap: 2px">
+      <sc-for list="{{menu}}" as="m" hint-placeholder-count="7">
+        <button style="height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: {{c.text2}}; font: inherit; cursor: pointer">{{m}}</button>
+      </sc-for>
+    </nav>
+    <span style="flex: 1"></span>
+    <label style="display: flex; align-items: center; gap: 7px; width: 260px; max-width: 100%; height: 30px; padding: 0 10px; border-radius: 8px; background: {{c.field}}; border: 1px solid {{c.hair}}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input aria-label="Быстрый поиск" placeholder="Быстрый поиск" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: {{c.text}}; font: inherit">
+      <span style="font-size: 11px; color: {{c.muted}}">⌘F</span>
+    </label>
+  </header>
+
+  <div role="toolbar" aria-label="Панель инструментов" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; background: {{c.titlebar}}; border-bottom: 1px solid {{c.hair}}">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+      <sc-if value="{{g.primary}}" hint-placeholder-val="{{ false }}">
+        <button style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 12px; border: 0; border-radius: 8px; background: {{c.accent}}; color: {{c.onAccent}}; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.12)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          Добавить запись
+          <span aria-hidden="true" style="margin-left: 2px; padding-left: 7px; border-left: 1px solid {{c.onAccentLine}}; font-size: 9px">▼</span>
+        </button>
+      </sc-if>
+      <sc-if value="{{g.plain}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; border-radius: 8px; background: {{c.seg}}; border: 1px solid {{c.hair}}; overflow: hidden">
+          <sc-for list="{{g.items}}" as="t" hint-placeholder-count="2">
+            <button onClick="{{t.act}}" title="{{t.tip}}" aria-label="{{t.tip}}" style="width: 36px; height: 28px; border: 0; border-left: 1px solid {{t.divider}}; background: transparent; display: grid; place-items: center; cursor: pointer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.icon}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside aria-label="Группы" style="flex: 1 1 220px; max-width: 244px; display: flex; flex-direction: column; gap: 1px; padding: 12px 10px; background: {{c.sidebar}}; border-right: 1px solid {{c.hair}}">
+      <div style="padding: 4px 8px 6px; font-size: 11px; font-weight: 600; color: {{c.muted}}">Хранилище</div>
+      <sc-for list="{{tree}}" as="n" hint-placeholder-count="9">
+        <sc-if value="{{n.header}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 14px 8px 6px; font-size: 11px; font-weight: 600; color: {{c.muted}}">Группы</div>
+        </sc-if>
+        <sc-if value="{{n.item}}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{n.pick}}" style="display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 {{n.indent}}; border: 0; border-radius: 6px; background: {{n.bg}}; color: {{n.fg}}; font: inherit; font-weight: {{n.weight}}; text-align: left; width: 100%; cursor: pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="{{n.fill}}" stroke="{{n.stroke}}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg>
+            <span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{n.name}}</span>
+            <span style="font-size: 11px; color: {{n.countColor}}">{{n.count}}</span>
+          </button>
+        </sc-if>
+      </sc-for>
+      <div style="padding: 14px 8px 6px; font-size: 11px; font-weight: 600; color: {{c.muted}}">Теги</div>
+      <div style="display: flex; flex-direction: column; gap: 1px">
+        <span style="display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #0A84FF"></span>2fa</span>
+        <span style="display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #FF9F0A"></span>важное</span>
+        <span style="display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #BF5AF2"></span>сменить</span>
+      </div>
+    </aside>
+
+    <section aria-label="Записи" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; background: {{c.content}}">
+      <div style="flex: 1; min-height: 340px; overflow-x: auto">
+        <table style="width: 100%; min-width: 680px; border-collapse: collapse; table-layout: fixed">
+          <thead>
+            <tr style="height: 28px; background: {{c.thead}}">
+              <sc-for list="{{cols}}" as="h" hint-placeholder-count="6">
+                <th scope="col" style="width: {{h.w}}; padding: 0; text-align: left; border-bottom: 1px solid {{c.hair}}; border-right: 1px solid {{c.grid}}">
+                  <button onClick="{{h.sort}}" style="display: flex; align-items: center; gap: 5px; width: 100%; height: 28px; padding: 0 10px; border: 0; background: transparent; color: {{h.color}}; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">{{h.label}}<span style="font-size: 9px">{{h.arrow}}</span></button>
+                </th>
+              </sc-for>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+              <tr style="height: 30px; background: {{r.bg}}; color: {{r.fg}}">
+                <td style="padding: 0 10px; border-right: 1px solid {{r.grid}}; white-space: nowrap; overflow: hidden">
+                  <button onClick="{{r.pick}}" style="display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: default">
+                    <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: #FFFFFF; background: {{r.color}}">{{r.initial}}</span>
+                    <span style="font-weight: 500; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+                  </button>
+                </td>
+                <td style="padding: 0 10px; border-right: 1px solid {{r.grid}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.username}}</td>
+                <td style="padding: 0 10px; border-right: 1px solid {{r.grid}}; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.06em">••••••••</td>
+                <td style="padding: 0 10px; border-right: 1px solid {{r.grid}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{r.link}}">{{r.url}}</td>
+                <td style="padding: 0 10px; border-right: 1px solid {{r.grid}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{r.soft}}">{{r.noteLine}}</td>
+                <td style="padding: 0 10px; white-space: nowrap; color: {{r.soft}}">{{r.modified}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+
+      <div aria-hidden="true" style="height: 6px; display: grid; place-items: center; background: {{c.thead}}; border-top: 1px solid {{c.hair}}; border-bottom: 1px solid {{c.hair}}"><span style="width: 34px; height: 2px; border-radius: 1px; background: {{c.handle}}"></span></div>
+
+      <div aria-label="Сведения о записи" style="display: flex; gap: 16px; padding: 14px 18px 18px; line-height: 1.8">
+        <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; font-weight: 700; color: #FFFFFF; background: {{sel.color}}">{{sel.initial}}</span>
+        <p style="margin: 0; min-width: 0">
+          <b>Группа:</b> <a href="#" style="color: {{c.link}}">{{sel.path}}</a>, <b>Название:</b> {{sel.title}},
+          <b>Логин:</b> <button onClick="{{copyLogin}}" title="Скопировать" style="padding: 1px 7px; border: 0; border-radius: 6px; background: {{c.chip}}; color: {{c.text}}; font: inherit; cursor: pointer">{{sel.username}}</button>,
+          <b>Пароль:</b> <button onClick="{{copyPassword}}" title="Скопировать" style="padding: 1px 7px; border: 0; border-radius: 6px; background: {{c.chip}}; color: {{c.text}}; font-family: 'JetBrains Mono', monospace; font-size: 12px; cursor: pointer">{{passwordShown}}</button>
+          <button onClick="{{toggleReveal}}" aria-label="{{revealLabel}}" style="width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; vertical-align: middle; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>,
+          <b>URL:</b> <a href="#" style="color: {{c.link}}">{{sel.url}}</a>, <b>Теги:</b> {{sel.tagLabel}},
+          <b>Создано:</b> 12.03.2026 10:41, <b>Изменено:</b> {{sel.modified}}
+          <span style="display: block; margin-top: 4px; white-space: pre-line; color: {{c.text2}}">{{sel.notes}}</span>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; min-height: 26px; padding: 0 14px; background: {{c.titlebar}}; border-top: 1px solid {{c.hair}}; font-size: 12px; color: {{c.muted}}">
+    <span>{{countText}}</span>
+    <span aria-hidden="true" style="width: 1px; height: 12px; background: {{c.hair}}"></span>
+    <span style="color: {{statusColor}}">{{statusText}}</span>
+    <span style="flex: 1"></span>
+    <span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{c.ok}}"></span>Google Drive · Sanduq/vault.sanduq · 1 мин назад</span>
+    <span>Автоблокировка через 4:32</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { folder: '', selected: 'gh', sortKey: 'title', sortDir: 1, reveal: false, status: null };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  flash(text) {
+    clearTimeout(this.t);
+    this.setState({ status: text });
+    this.t = setTimeout(() => this.setState({ status: null }), 3000);
+  }
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const c = dark
+      ? { window: '#1E1E20', titlebar: '#2A2A2D', sidebar: '#232325', content: '#1C1C1E', thead: '#242427', field: '#1C1C1E', seg: '#323236',
+          hair: 'rgba(255,255,255,0.10)', grid: 'rgba(255,255,255,0.05)', handle: 'rgba(255,255,255,0.22)', chip: 'rgba(255,255,255,0.08)',
+          text: '#F5F5F7', text2: '#D1D1D6', muted: '#98989D', icon: '#E5E5EA', zebra: 'rgba(255,255,255,0.03)',
+          accent: '#30D158', accentSel: '#0F8A5F', onAccent: '#052E1B', onAccentLine: 'rgba(5,46,27,0.35)', link: '#4ADE9A', ok: '#30D158', sideSel: 'rgba(48,209,88,0.22)', sideSelText: '#F5F5F7', folder: '#4ADE9A' }
+      : { window: '#FFFFFF', titlebar: '#F6F6F7', sidebar: '#F0F1F0', content: '#FFFFFF', thead: '#FAFAFA', field: '#FFFFFF', seg: '#FFFFFF',
+          hair: '#DEDEE2', grid: '#EFEFF2', handle: '#C7C7CC', chip: '#EEF1EF',
+          text: '#1D1D1F', text2: '#3A3A3C', muted: '#6E6E73', icon: '#3A3A3C', zebra: '#F7F8F7',
+          accent: '#047857', accentSel: '#047857', onAccent: '#FFFFFF', onAccentLine: 'rgba(255,255,255,0.4)', link: '#047857', ok: '#16A34A', sideSel: '#D9EFE5', sideSelText: '#065F46', folder: '#059669' };
+    const s = this.state;
+    const folders = [
+      { id: 'w', name: 'Работа', parent: '' }, { id: 'w-dev', name: 'Разработка', parent: 'w' }, { id: 'w-srv', name: 'Серверы', parent: 'w' },
+      { id: 'p', name: 'Личное', parent: '' }, { id: 'p-fin', name: 'Финансы', parent: 'p' }, { id: 'p-home', name: 'Дом', parent: 'p' },
+    ];
+    const byId = Object.fromEntries(folders.map((f) => [f.id, f]));
+    const pathOf = (id) => { const o = []; let f = byId[id]; while (f) { o.unshift(f.name); f = byId[f.parent]; } return o.join(' › ') || 'Корень'; };
+    const within = (fid, root) => { if (!root || root === '*' ) return true; let f = byId[fid]; while (f) { if (f.id === root) return true; f = byId[f.parent]; } return false; };
+    const data = [
+      { id: 'gh', title: 'GitHub', username: 'shuhrat', url: 'github.com', folder: 'w-dev', tag: '2fa', color: '#24292F', pw: 'gh-7Qm#t2Vx!pL9', mod: '2026-11-26 14:20', notes: 'Личный аккаунт.\nКлюч 2FA — в приложении-аутентификаторе.' },
+      { id: 'gl', title: 'GitLab (компания)', username: 'sh.sharifjonov', url: 'gitlab.company.tj', folder: 'w-dev', tag: '', color: '#E24329', pw: 'Gl-9vT!q2Lm#8', mod: '2026-10-02 09:12', notes: '' },
+      { id: 'st', title: 'Сервер staging', username: 'deploy', url: 'staging.example.tj', folder: 'w-srv', tag: 'сменить', color: '#5E5CE6', pw: 'st-Xk9!m2Qp#7', mod: '2026-09-14 18:03', notes: 'SSH только по ключу, пароль для sudo.' },
+      { id: 'pr', title: 'Сервер prod', username: 'root', url: 'prod.example.tj', folder: 'w-srv', tag: 'важное', color: '#BF5AF2', pw: 'Pr-!7Hq2#Lx9m', mod: '2026-11-01 11:47', notes: 'Только через VPN.' },
+      { id: 'ml', title: 'Почта (работа)', username: 'shuhrat@company.tj', url: 'mail.company.tj', folder: 'w', tag: '2fa', color: '#FF375F', pw: 'Wk-p2#Lr8!Vn4', mod: '2026-08-20 08:30', notes: '' },
+      { id: 'jr', title: 'Jira', username: 'shuhrat@company.tj', url: 'company.atlassian.net', folder: 'w', tag: '', color: '#0A84FF', pw: 'Jr-3m!Kq8#Tz1', mod: '2026-07-11 16:05', notes: '' },
+      { id: 'go', title: 'Google', username: 'shuhrat@gmail.com', url: 'accounts.google.com', folder: 'p', tag: '2fa', color: '#2563EB', pw: 'G00g-r8!Kd2#wq', mod: '2026-11-20 21:14', notes: 'Основная почта.' },
+      { id: 'tg', title: 'Telegram', username: '+992 900 00 00 00', url: 'web.telegram.org', folder: 'p', tag: '2fa', color: '#0EA5E9', pw: 'tg-Cloud#93!xQ', mod: '2026-06-03 12:00', notes: 'Облачный пароль.' },
+      { id: 'bk', title: 'Банк', username: '+992 900 00 00 00', url: 'online.bank.tj', folder: 'p-fin', tag: 'важное', color: '#059669', pw: 'Bk-4z!Hq9#Lm2', mod: '2026-10-28 19:40', notes: 'Кодовое слово — на бумаге дома.' },
+      { id: 'ns', title: 'Налоговый кабинет', username: 'ИНН 000000000', url: 'soliq.tj', folder: 'p-fin', tag: '', color: '#A16207', pw: 'Ns-8q!Vt3#Pk2', mod: '2026-04-15 10:22', notes: '' },
+      { id: 'wf', title: 'Wi-Fi дома', username: 'Home-5G', url: '192.168.1.1', folder: 'p-home', tag: '', color: '#FF9F0A', pw: 'w1f1-Sanduq-2026', mod: '2026-05-09 20:15', notes: 'Роутер в коридоре.' },
+      { id: 'cm', title: 'Камера подъезда', username: 'admin', url: '192.168.1.20', folder: 'p-home', tag: 'сменить', color: '#636366', pw: 'Cm-2x!Lp7#Rq4', mod: '2025-12-30 13:50', notes: 'Сменить заводской пароль.' },
+    ];
+    const ICON_FOLDER = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z';
+    const ICON_ALL = 'M4 6h16M4 12h16M4 18h16';
+    const ICON_STAR = 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.5 2.9 1-6.1-4.4-4.3 6.1-.9z';
+    const ICON_CLOCK = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2';
+    const count = (k) => data.filter((d) => within(d.folder, k)).length;
+    const node = (key, name, depth, icon, filled, cnt) => {
+      const on = s.folder === key;
+      return { item: true, header: false, name, icon, count: cnt ?? count(key), indent: (8 + depth * 16) + 'px',
+        bg: on ? c.sideSel : 'transparent', fg: on ? c.sideSelText : c.text, weight: on ? 600 : 400, countColor: c.muted,
+        fill: filled ? (on ? c.sideSelText : c.folder) : 'none', stroke: filled ? (on ? c.sideSelText : c.folder) : (on ? c.sideSelText : c.icon),
+        pick: () => this.setState({ folder: key }) };
+    };
+    const tree = [
+      node('', 'Все записи', 0, ICON_ALL, false),
+      { ...node('*', 'Избранное', 0, ICON_STAR, false, 3), pick: () => {} },
+      { ...node('~', 'Недавние', 0, ICON_CLOCK, false, 5), pick: () => {} },
+      { item: false, header: true },
+      ...folders.map((f) => node(f.id, f.name, f.parent ? 1 : 0, ICON_FOLDER, true)),
+    ];
+    const colsDef = [['title', 'Название', '24%'], ['username', 'Логин', '20%'], ['pw', 'Пароль', '11%'], ['url', 'URL', '17%'], ['notes', 'Заметки', '16%'], ['mod', 'Изменено', '12%']];
+    const cols = colsDef.map(([key, label, w]) => ({ label, w,
+      arrow: s.sortKey === key ? (s.sortDir > 0 ? '▲' : '▼') : '',
+      color: s.sortKey === key ? c.text : c.muted,
+      sort: () => key === 'pw' ? null : this.setState({ sortKey: key, sortDir: s.sortKey === key ? -s.sortDir : 1 }) }));
+    const visible = data.filter((d) => within(d.folder, s.folder))
+      .sort((a, b) => (a[s.sortKey] < b[s.sortKey] ? -1 : a[s.sortKey] > b[s.sortKey] ? 1 : 0) * s.sortDir);
+    const selRow = visible.find((d) => d.id === s.selected) || visible[0] || data[0];
+    const fmt = (m) => { const [d, t] = m.split(' '); const [y, mo, da] = d.split('-'); return da + '.' + mo + '.' + y.slice(2) + ' ' + t; };
+    const rows = visible.map((d, i) => {
+      const on = d.id === selRow.id;
+      return { ...d, initial: d.title.charAt(0), modified: fmt(d.mod), noteLine: d.notes.split('\n')[0],
+        bg: on ? c.accentSel : (i % 2 ? c.zebra : 'transparent'), fg: on ? '#FFFFFF' : c.text,
+        link: on ? '#FFFFFF' : c.link, soft: on ? 'rgba(255,255,255,0.85)' : c.muted, grid: on ? 'rgba(255,255,255,0.18)' : c.grid,
+        pick: () => this.setState({ selected: d.id, reveal: false }) };
+    });
+    const t = (icon, tip, act) => ({ icon, tip, act: act || (() => {}) });
+    const seg = (items) => ({ plain: true, primary: false, items: items.map((x, i) => ({ ...x, divider: i ? c.hair : 'transparent' })) });
+    const groups = [
+      seg([t('M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5', 'Синхронизировать (⌘S)', () => this.flash('Синхронизировано')), t('M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', 'Заблокировать (⌘L)')]),
+      { plain: false, primary: true, items: [] },
+      seg([t('M4 20h4L19 9l-4-4L4 16zM14 6l4 4', 'Изменить запись (Enter)'), t('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', 'Удалить запись (Del)')]),
+      seg([t('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', 'Копировать логин (⌘B)', () => this.flash('Логин скопирован')),
+           t('M8 15a4 4 0 1 0 0-.01zM10.8 12.2 19 4M17 6l2 2M15 8l2 2', 'Копировать пароль (⌘C)', () => this.flash('Пароль скопирован · очистится через 30 с')),
+           t('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5', 'Открыть URL (⌘U)')]),
+      seg([t('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4', 'Найти (⌘F)'), t('M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9', 'Генератор паролей (⌘G)')]),
+    ];
+    return {
+      c, tree, cols, rows, groups,
+      menu: ['Файл', 'Группа', 'Запись', 'Поиск', 'Вид', 'Сервис', 'Справка'],
+      sel: { ...selRow, initial: selRow.title.charAt(0), path: pathOf(selRow.folder), modified: fmt(selRow.mod),
+        tagLabel: selRow.tag ? '#' + selRow.tag : 'нет', notes: selRow.notes || 'Заметок нет.' },
+      passwordShown: s.reveal ? selRow.pw : '•'.repeat(12),
+      revealLabel: s.reveal ? 'Скрыть пароль' : 'Показать пароль',
+      toggleReveal: () => this.setState({ reveal: !s.reveal }),
+      copyPassword: () => this.flash('Пароль скопирован · очистится через 30 с'),
+      copyLogin: () => this.flash('Логин скопирован'),
+      statusText: s.status ?? 'Готово', statusColor: s.status ? c.text : c.muted,
+      countText: 'Выбрано 1 из ' + visible.length,
+    };
+  }
+}
+</script>
+</body>
+</html>
