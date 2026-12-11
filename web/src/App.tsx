@@ -3,7 +3,7 @@ import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
 import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createSessionAuth } from './google/desktopAuth';
 import { strings } from './strings';
-import { SettingsPage } from './SettingsPage';
+import { SettingsDialog } from './SettingsPage';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings, type Theme } from './settings';
 import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStorage';
 import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStorage';
@@ -55,7 +55,6 @@ function useRoute(): string {
 export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { deps?: FlowDeps; settingsKv?: KeyValue } = {}) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const onSettings = useRoute() === '#/settings';
-  const [settingsTitle, setSettingsTitle] = useState<string>(strings.settings);
   const theme = settings.theme;
 
   useEffect(() => {
@@ -68,6 +67,15 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   }
 
   useEffect(() => {
+    // Ctrl+, / Cmd+, opens the settings dialog (the same route as Сервис → Настройки).
+    const on = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ',') { e.preventDefault(); window.location.hash = '#/settings'; }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
@@ -76,7 +84,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   return (
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
-      {isDesktopShell() && <Titlebar theme={theme} title={onSettings ? settingsTitle : undefined} />}
+      {isDesktopShell() && <Titlebar theme={theme} />}
       {!isDesktopShell() && <header className="topbar">
         <Logo size={28} />
         <span className="brand">{strings.appName}</span>
@@ -95,11 +103,11 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         </div>
       </header>}
       <main className="empty">
-        {onSettings && <SettingsPage settings={settings} onChange={change} auth={deps.auth} onTitle={setSettingsTitle} />}
         {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
-        <div hidden={onSettings} className="flow-host">
+        <div className="flow-host">
           <VaultFlow deps={deps} settings={settings} />
         </div>
+        {onSettings && <SettingsDialog settings={settings} onChange={change} auth={deps.auth} local={deps.local} onClose={() => { window.location.hash = '#/'; }} />}
       </main>
     </div>
     </ThemeContext.Provider>

@@ -15,7 +15,7 @@ const hex = (rgb: string): string | null => {
  * (titleBarOverlay); this component reports the row's real colours and height so the overlay matches in every theme and screen.
  * The in-page menu and search of the main screen are portalled into #tb-slot.
  */
-export function Titlebar({ title, theme }: { title?: string; theme: string }) {
+export function Titlebar({ theme }: { theme: string }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -47,12 +47,11 @@ export function Titlebar({ title, theme }: { title?: string; theme: string }) {
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
     mq?.addEventListener('change', report);
     return () => { watchers.forEach((w) => w()); mq?.removeEventListener('change', report); };
-  }, [theme, title]);
+  }, [theme]);
   return (
     <header className="titlebar" ref={ref}>
       <span className="tb-brand"><Logo size={22} />{strings.appName}</span>
       <div id="tb-slot" className="tb-slot" />
-      {title && <span className="tb-title">{title}</span>}
     </header>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import type { LocalVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { strings } from './strings';
 import { desktopSecure } from './desktopSecure';
 import type { AuthPort } from './VaultFlow';
@@ -22,6 +23,25 @@ function usePersist(): string {
   return text;
 }
 
+/** Argon2id parameters of the local vault file: the header is not secret. Null if there is no file or it is unreadable. */
+function useKdf(local: LocalVaultStorage | undefined): { ops: number; mem: number } | null {
+  const [kdf, setKdf] = useState<{ ops: number; mem: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void local?.read().then((json) => {
+      const k = json === null ? undefined : (JSON.parse(json) as { kdf?: { ops?: unknown; mem?: unknown } }).kdf;
+      if (live && typeof k?.ops === 'number' && typeof k.mem === 'number') setKdf({ ops: k.ops, mem: k.mem });
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [local]);
+  return kdf;
+}
+
+const plural = (n: number, one: string, few: string, many: string) =>
+  n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+export const kdfText = (k: { ops: number; mem: number }): string =>
+  `${Math.round(k.mem / 1048576)} МиБ памяти · ${k.ops} ${plural(k.ops, 'проход', 'прохода', 'проходов')}`;
+
 // Section list, tints and icon paths exactly as drawn in docs/design/2.0/Settings.dc.html.
 const SECTIONS = [
   { id: 'gen', label: strings.settingsGeneral, tint: '#8E8E93', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
@@ -40,92 +60,165 @@ const Group = ({ title, children }: { title?: string; children: ReactNode }) => 
     <div className="sgroup">{children}</div>
   </section>
 );
+const Row = ({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) => (
+  <div className="srow">
+    <span className="stxt"><span>{label}</span>{hint && <small>{hint}</small>}</span>
+    {children}
+  </div>
+);
+/** Pill dropdown («5 минут ▼»): a native select, so the keyboard and screen readers work as is. */
+function Pick({ label, value, options, onPick }: { label: string; value: number; options: [number, string][]; onPick: (n: number) => void }) {
+  const all = options.some(([v]) => v === value) ? options : [...options, [value, String(value)] as [number, string]].sort((a, b) => a[0] - b[0]);
+  return (
+    <select className="pill-select" aria-label={label} value={value} onChange={(e) => onPick(Number(e.target.value))}>
+      {all.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+    </select>
+  );
+}
+const min = (n: number): [number, string] => [n, `${n} ${plural(n, 'минута', 'минуты', 'минут')}`];
+const sec = (n: number): [number, string] => [n, `${n} ${plural(n, 'секунда', 'секунды', 'секунд')}`];
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-export function SettingsPage({ settings, onChange, auth = null, onTitle }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null; onTitle?: (title: string) => void }) {
+/** Settings as a modal dialog over the main window (docs/design/2.0/Settings.dc.html). Opened by #/settings (Сервис → Настройки, Ctrl+,). */
+export function SettingsDialog({ settings, onChange, auth = null, local, onClose }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null; local?: LocalVaultStorage; onClose: () => void }) {
   const persist = usePersist();
+  const kdf = useKdf(local);
   const [signedOut, setSignedOut] = useState(false);
   const [section, setSection] = useState<SectionId>('sec');
+  const ref = useRef<HTMLDivElement>(null);
   const current = SECTIONS.find((s) => s.id === section)!;
   useEffect(() => {
-    onTitle?.(current.label);
-    return () => onTitle?.(strings.settings);
-  }, [current.label, onTitle]);
+    const back = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
+    return () => { if (back?.isConnected) back.focus(); }; // focus returns to where the dialog was opened from
+  }, []);
+  function onKeyDown(ev: ReactKeyboardEvent) {
+    ev.stopPropagation(); // the main screen's shortcuts stay quiet while the dialog is open
+    if (ev.key === 'Escape') return void (ev.preventDefault(), onClose());
+    if (ev.key === 'Tab' && ref.current) {
+      const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => e.offsetParent !== null || e === document.activeElement);
+      const [first, last] = [items[0], items[items.length - 1]];
+      if (ev.shiftKey && document.activeElement === first) return void (ev.preventDefault(), last?.focus());
+      if (!ev.shiftKey && document.activeElement === last) return void (ev.preventDefault(), first?.focus());
+    }
+  }
+  function onNavKey(ev: ReactKeyboardEvent) {
+    const at = SECTIONS.findIndex((s) => s.id === section);
+    const to = ev.key === 'ArrowDown' ? at + 1 : ev.key === 'ArrowUp' ? at - 1 : null;
+    if (to === null) return;
+    ev.preventDefault();
+    const next = SECTIONS[(to + SECTIONS.length) % SECTIONS.length]!.id;
+    setSection(next);
+    queueMicrotask(() => document.getElementById(`st-${next}`)?.focus());
+  }
   const signOut = () => {
     void auth?.signOut?.().then(() => {
       setSignedOut(true);
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }, () => undefined); // failed: the button stays, nothing changed
   };
-  const num = (label: string, key: 'autoLockMin' | 'hiddenLockSec' | 'clipboardClearSec', min: number, max: number) => (
-    <label className="srow">
-      <span>{label}</span>
-      <input type="number" min={min} max={max} step={1} value={settings[key]}
-        onChange={(e) => e.target.value !== '' && onChange(normalize({ ...settings, [key]: Number(e.target.value) }))} />
-    </label>
-  );
-  const version = (window as unknown as { sanduqDesktop?: { version?: string } }).sanduqDesktop?.version;
+  const set = (patch: Partial<Settings>) => onChange(normalize({ ...settings, ...patch }));
+  const sdesk = (window as unknown as { sanduqDesktop?: { version?: string; vaultFile?: { path(): Promise<string | null> } } }).sanduqDesktop;
+  const shell = desktopSecure() !== undefined;
   const pane = (id: SectionId, children: ReactNode) => (
     <div role="tabpanel" id={`sp-${id}`} aria-labelledby={`st-${id}`} hidden={section !== id} className="spane">{children}</div>
   );
   return (
-    <div className="settings-page">
-      <nav className="snav" aria-label={strings.settingsSections} role="tablist" aria-orientation="vertical">
-        <a href="#/" className="sback">{strings.settingsBack}</a>
-        {SECTIONS.map((s) => (
-          <button key={s.id} type="button" role="tab" id={`st-${s.id}`} aria-selected={section === s.id} aria-controls={`sp-${s.id}`} onClick={() => setSection(s.id)}>
-            <span className="stint" aria-hidden="true" style={{ background: s.tint }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={s.icon} /></svg>
-            </span>
-            {s.label}
-          </button>
-        ))}
-      </nav>
-      <div className="smain" role="region" aria-labelledby="settings-title">
-        <h1 id="settings-title" className="sr-only">{strings.settings}</h1>
-        <div className="scol">
-          {pane('gen', <Group title={strings.settingsApp}>
-            <div className="srow"><span>{strings.settingsLanguage}</span><span className="pill">{strings.languageRu}</span></div>
-            {version && <div className="srow"><span>{strings.settingsVersion}</span><span className="pill">{version}</span></div>}
-          </Group>)}
-          {pane('sec', <>
-            <Group title={strings.settingsLock}>
-              {num(strings.settingsAutoLock, 'autoLockMin', 1, 60)}
-              {desktopSecure() ? (
-                <label className="srow">
-                  <span>{strings.settingsLockMinimize}</span>
-                  <input type="checkbox" role="switch" checked={settings.lockOnMinimize} onChange={(e) => onChange({ ...settings, lockOnMinimize: e.target.checked })} />
-                </label>
-              ) : num(strings.settingsHiddenLock, 'hiddenLockSec', 0, 300)}
-            </Group>
-            <Group title={strings.settingsClipboard}>{num(strings.settingsClipboardClear, 'clipboardClearSec', 10, 300)}</Group>
-          </>)}
-          {pane('sync', <Group title={strings.settingsGoogle}>
-            {auth?.signOut && (<>
-              {auth.persistent === false && <p className="srow" role="status">{strings.googleNotPersistent}</p>}
-              <div className="srow"><span>{strings.settingsGoogle}</span><button type="button" className="sbtn" disabled={signedOut} onClick={signOut}>{strings.settingsSignOutGoogle}</button></div>
-            </>)}
-            <p className="srow muted" role="status">{persist}</p>
-          </Group>)}
-          {pane('look', <Group title={strings.themeLabel}>
-            <div className="srow">
-              <span>{strings.settingsAppearance}</span>
-              <div className="seg" role="group" aria-label={strings.themeLabel}>
-                {themes.map((t) => (
-                  <button key={t.value} type="button" aria-pressed={settings.theme === t.value} onClick={() => onChange({ ...settings, theme: t.value })}>{t.label}</button>
-                ))}
-              </div>
+    <div className="modal-scrim sdlg-scrim">
+      <div ref={ref} className="sdlg" role="dialog" aria-modal="true" aria-label={strings.settings} onKeyDown={onKeyDown}>
+        <header className="sdlg-head">
+          <span className="sdlg-title">{strings.settings}</span>
+          <div className="sdlg-sec">
+            <span>{current.label}</span>
+            <button type="button" className="primary" title={strings.settingsCloseHint} onClick={onClose}>{strings.settingsDone}</button>
+          </div>
+        </header>
+        <div className="sdlg-body">
+          <nav className="snav" aria-label={strings.settingsSections} role="tablist" aria-orientation="vertical" onKeyDown={onNavKey}>
+            {SECTIONS.map((s) => (
+              <button key={s.id} type="button" role="tab" id={`st-${s.id}`} aria-selected={section === s.id} aria-controls={`sp-${s.id}`} tabIndex={section === s.id ? 0 : -1} onClick={() => setSection(s.id)}>
+                <span className="stint" aria-hidden="true" style={{ background: s.tint }}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={s.icon} /></svg>
+                </span>
+                {s.label}
+              </button>
+            ))}
+          </nav>
+          <div className="smain">
+            <div className="scol">
+              {pane('gen', <Group title={strings.settingsApp}>
+                <Row label={strings.settingsLanguage}><span className="pill">{strings.languageRu}</span></Row>
+                {sdesk?.version && <Row label={strings.settingsVersion}><span className="pill">{sdesk.version}</span></Row>}
+              </Group>)}
+              {pane('sec', <>
+                <Group title={strings.settingsLock}>
+                  <Row label={strings.settingsAutoLockShort} hint={strings.settingsAutoLockHint}>
+                    <Pick label={strings.settingsAutoLockShort} value={settings.autoLockMin} options={[1, 2, 5, 10, 15, 30, 60].map(min)} onPick={(n) => set({ autoLockMin: n })} />
+                  </Row>
+                  {shell ? (<>
+                    <Row label={strings.settingsLockSleep} hint={strings.settingsLockSleepHint}>
+                      <input type="checkbox" role="switch" aria-label={strings.settingsLockSleep} checked disabled readOnly />
+                    </Row>
+                    <Row label={strings.settingsLockMinimize}>
+                      <input type="checkbox" role="switch" aria-label={strings.settingsLockMinimize} checked={settings.lockOnMinimize} onChange={(e) => set({ lockOnMinimize: e.target.checked })} />
+                    </Row>
+                  </>) : (
+                    <Row label={strings.settingsHiddenLockShort} hint={strings.settingsHiddenLockHint}>
+                      <Pick label={strings.settingsHiddenLockShort} value={settings.hiddenLockSec} options={[0, 10, 30, 60, 120, 300].map((n): [number, string] => (n === 0 ? [0, strings.settingsImmediately] : sec(n)))} onPick={(n) => set({ hiddenLockSec: n })} />
+                    </Row>
+                  )}
+                </Group>
+                <Group title={strings.settingsClipboard}>
+                  <Row label={strings.settingsClipboardOn} hint={strings.settingsClipboardOnHint}>
+                    <input type="checkbox" role="switch" aria-label={strings.settingsClipboardOn} checked disabled readOnly />
+                  </Row>
+                  <Row label={strings.settingsClipboardAfter} hint={strings.settingsClipboardAfterHint}>
+                    <Pick label={strings.settingsClipboardAfter} value={settings.clipboardClearSec} options={[10, 20, 30, 60, 120, 300].map(sec)} onPick={(n) => set({ clipboardClearSec: n })} />
+                  </Row>
+                </Group>
+                {kdf && <Group title={strings.settingsMasterPassword}>
+                  <Row label={strings.settingsKdf} hint={kdfText(kdf)}><span className="pill">Argon2id</span></Row>
+                </Group>}
+              </>)}
+              {pane('sync', <>
+                <Group title={strings.settingsGoogle}>
+                  {auth?.signOut && (<>
+                    {auth.persistent === false && <p className="srow" role="status">{strings.googleNotPersistent}</p>}
+                    <Row label={strings.settingsDrive} hint={strings.settingsDriveHint}>
+                      <button type="button" className="sbtn danger" disabled={signedOut} onClick={signOut}>{strings.settingsSignOutGoogle}</button>
+                    </Row>
+                  </>)}
+                  <p className="srow muted" role="status">{persist}</p>
+                </Group>
+                {sdesk?.vaultFile && <LocalCopy path={sdesk.vaultFile.path} />}
+              </>)}
+              {pane('look', <Group title={strings.themeLabel}>
+                <Row label={strings.settingsAppearance}>
+                  <select className="pill-select" aria-label={strings.themeLabel} value={settings.theme} onChange={(e) => onChange({ ...settings, theme: e.target.value as Theme })}>
+                    {themes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </Row>
+              </Group>)}
+              {pane('gen2', <Group><p className="srow muted">{strings.settingsGeneratorNote}</p></Group>)}
+              {pane('io', <Group><p className="srow muted">{strings.settingsImportExportNote}</p></Group>)}
+              {pane('sup', <Group title={strings.supportedTitle}>
+                <table>
+                  <thead><tr><th scope="col">{strings.supportedFeature}</th><th scope="col">{strings.supportedBrowser}</th></tr></thead>
+                  <tbody>{strings.supported.map(([f, v]) => <tr key={f}><th scope="row">{f}</th><td>{v}</td></tr>)}</tbody>
+                </table>
+              </Group>)}
             </div>
-          </Group>)}
-          {pane('gen2', <Group><p className="srow muted">{strings.settingsGeneratorNote}</p></Group>)}
-          {pane('io', <Group><p className="srow muted">{strings.settingsImportExportNote}</p></Group>)}
-          {pane('sup', <Group title={strings.supportedTitle}>
-            <table>
-              <thead><tr><th scope="col">{strings.supportedFeature}</th><th scope="col">{strings.supportedBrowser}</th></tr></thead>
-              <tbody>{strings.supported.map(([f, v]) => <tr key={f}><th scope="row">{f}</th><td>{v}</td></tr>)}</tbody>
-            </table>
-          </Group>)}
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+/** Electron: where the local `.sanduq` file is (read-only here; «Файл → Открыть/Сохранить как» change it). */
+function LocalCopy({ path }: { path: () => Promise<string | null> }) {
+  const [p, setP] = useState<string | null>(null);
+  useEffect(() => { void path().then(setP, () => undefined); }, [path]);
+  if (!p) return null;
+  return <Group title={strings.settingsLocalCopy}><Row label={strings.settingsLocation} hint={p} /></Group>;
 }

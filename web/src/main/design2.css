@@ -143,12 +143,11 @@
 /* Title row (Electron, App's Titlebar): the OS draws minimize/maximize/close on the right over it (titleBarOverlay), the page draws the rest.
    Plain screens (welcome, unlock): 40 px on the window background; main window and settings: 52 px on chrome (Main/Settings .dc.html). */
 .titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw))); background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
-.titlebar:has(.tb-slot:not(:empty)), .titlebar:has(.tb-title) { height: 52px; background: var(--chrome); border-bottom: 1px solid var(--border); }
+.titlebar:has(.tb-slot:not(:empty)) { height: 52px; background: var(--chrome); border-bottom: 1px solid var(--border); }
 [data-platform='darwin'] .titlebar { padding-left: 80px; }
 .titlebar:not(:has(.tb-slot:not(:empty))) .tb-brand { display: none; }
 .tb-brand { display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 600; }
 .tb-slot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
-.tb-title { position: absolute; left: 0; right: 0; text-align: center; font-size: 14px; font-weight: 600; pointer-events: none; }
 .titlebar button, .titlebar input, .titlebar label, .titlebar .menu, .titlebar a { -webkit-app-region: no-drag; }
 .titlebar button:focus-visible, .titlebar input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .titlebar .menubar-top { height: 26px; padding: 0 9px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text2); font: inherit; cursor: pointer; }
@@ -162,4 +161,3 @@
 .menurow { height: 52px; gap: 14px; }
 
 .sync-status[data-sync="synced"] > span:first-child, .sync-status[data-sync="merged"] > span:first-child { color: var(--ok); font-size: 9px; vertical-align: 1px; }
-.titlebar:has(.tb-title) .tb-slot, .titlebar:has(.tb-title) .tb-brand { display: none; } /* settings: only the centred title, as in Settings.dc.html */

@@ -767,7 +767,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     ] },
     { label: strings.menuTools, items: [
       { id: 'generator', accel: 'Ctrl+G', label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
-      ...(shell ? [{ id: 'settings', sep: true, label: `${strings.settings}…`, onSelect: () => { window.location.hash = '#/settings'; } }] : []),
+      ...(shell ? [{ id: 'settings', sep: true, label: `${strings.settings}…`, keys: 'Ctrl+,', onSelect: () => { window.location.hash = '#/settings'; } }] : []),
     ] },
     { label: strings.menuHelp, items: [
       { id: 'helpShortcuts', label: strings.shortcutsItem, onSelect: () => openDialog({ kind: 'help', tab: 'shortcuts' }) },

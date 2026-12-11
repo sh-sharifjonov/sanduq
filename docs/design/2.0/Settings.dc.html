@@ -14,12 +14,25 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; background: #FFFFFF; color: #1D1D1F; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 13px">
-  <header style="display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 14px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2">
-    <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
-    <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
-    <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
-    <span style="flex: 1; text-align: center; font-weight: 600; font-size: 14px; margin-right: 52px">{{title}}</span>
+<div style="width: 100%; min-height: 900px; position: relative; display: flex; justify-content: center; padding: 0 16px; box-sizing: border-box; background: #E9E9EC; color: #1D1D1F; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 13px">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column; background: #FFFFFF">
+    <span style="height: 52px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2"></span>
+    <span style="height: 46px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2"></span>
+    <span style="flex: 1; display: flex"><span style="width: 244px; background: #F0F1F0; border-right: 1px solid #DEDEE2"></span><span style="flex: 1"></span></span>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(29, 29, 31, 0.28)"></div>
+<div role="dialog" aria-modal="true" aria-label="Настройки" style="position: relative; margin: 72px 0 40px; width: 100%; max-width: 920px; height: 740px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: 0 30px 80px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.06)">
+  <header style="display: flex; height: 52px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2">
+    <span style="flex: 1 1 220px; max-width: 244px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #F0F1F0; border-right: 1px solid #DEDEE2">
+    <span style="font-weight: 700; font-size: 15px">Настройки</span>
+    
+    
+    </span>
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+    
+    <span style="flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{title}}</span>
+    <button type="button" title="Закрыть (Esc)" style="flex: none; height: 30px; padding: 0 18px; border: 0; border-radius: 7px; background: #047857; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Готово</button>
+    </div>
   </header>
   <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
     <nav aria-label="Разделы настроек" style="flex: 1 1 220px; max-width: 244px; display: flex; flex-direction: column; gap: 1px; padding: 12px 10px; background: #F0F1F0; border-right: 1px solid #DEDEE2">
@@ -30,7 +43,7 @@ body{margin:0}
         </button>
       </sc-for>
     </nav>
-    <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; background: #F5F5F7">
+    <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; background: #F5F5F7; overflow-y: auto">
       <div style="max-width: 680px; display: flex; flex-direction: column; gap: 22px">
         <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
           <section style="display: flex; flex-direction: column; gap: 8px">
@@ -56,6 +69,7 @@ body{margin:0}
       </div>
     </main>
   </div>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
