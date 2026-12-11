@@ -23,7 +23,8 @@ jobs:
       - run: npm ci
       # No secrets on PR builds: SANDUQ_OAUTH_JSON is unset, so the installer has no OAuth config.
       # Signing (Azure Trusted Signing or a certificate) will plug in here and in electron-builder.config.mjs (`win`).
-      - run: npm run dist -w electron -- --x64
+      # x64 only: a target on the command line overrides the x64+arm64 list in the config.
+      - run: npm run build -w web && npm run build -w electron && npx -w electron electron-builder --config electron-builder.config.mjs --win nsis:x64
 
       - uses: actions/upload-artifact@v7
         with:

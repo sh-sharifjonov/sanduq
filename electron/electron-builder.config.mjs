@@ -10,7 +10,8 @@ export default {
   // web/dist is copied into the ASAR; main.ts reads it from <asar>/web/dist when packaged.
   files: ['dist/**', 'package.json', { from: '../web/dist', to: 'web/dist' }],
   win: { target: [{ target: 'nsis', arch: ['x64', 'arm64'] }], artifactName: 'Sanduq-Setup-${version}-${arch}.${ext}' },
-  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true },
+  // One installer per arch, no combined x64+arm64 one (it doubles the size).
+  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, buildUniversalInstaller: false },
   // Same set as scripts/apply-fuses.mjs (manual use); applied by electron-builder after ASAR integrity is embedded.
   electronFuses: {
     runAsNode: false,
