@@ -13,6 +13,8 @@ export interface SyncView {
   actions?: SyncActions;
   /** Calm notice shown when no sync banner is up (Electron: the Google sign-in will not survive a restart). */
   notice?: string;
+  /** Browser: the vault lives in Drive; unsent edits are shown as such. */
+  driveOnly?: boolean;
 }
 
 const ICON = { synced: '●', merged: '●', syncing: '⟳', pending: '◐', offline: '○', authRequired: '◔', needsPassword: '⚠', accessRevoked: '⚠', problem: '⚠', idle: '' } as const;
@@ -32,10 +34,10 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
   const text = {
     idle: '',
     syncing: strings.syncSyncing,
-    pending: strings.syncPending,
+    pending: sync.driveOnly ? strings.syncPendingDrive : strings.syncPending,
     merged: strings.syncMerged,
     synced: s.lastSyncedAt === null ? strings.syncSynced(0) : strings.syncSynced(Math.max(0, Math.floor((Math.max(now, s.lastSyncedAt) - s.lastSyncedAt) / 60_000))),
-    offline: strings.syncOffline,
+    offline: sync.driveOnly ? strings.syncOfflineDrive : strings.syncOffline,
     authRequired: strings.syncAuth,
     accessRevoked: strings.syncRevoked,
     needsPassword: strings.syncNeedsPassword,

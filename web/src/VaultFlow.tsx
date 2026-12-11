@@ -51,6 +51,8 @@ export interface FlowDeps {
   /** SyncEngine over `remote` + `local`; every save and sync goes through it. */
   engine: EnginePort;
   generate: Generate;
+  /** Browser (not Electron): the vault comes only from Drive; the encrypted copy lives while edits are unsent. */
+  driveOnly?: boolean;
 }
 
 type Stage =
@@ -63,7 +65,8 @@ type Stage =
   | { name: 'open'; vault: Vault };
 
 export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDeps; settings?: Settings }) {
-  const { auth, remote, vaults, local } = deps;
+  const { auth, remote, vaults, local, engine } = deps;
+  const driveOnly = deps.driveOnly === true;
   const [stage, setStage] = useState<Stage>({ name: 'signed-out', status: 'idle' });
   const [lockedReason, setLockedReason] = useState<string | null>(null);
   const [hasLocal, setHasLocal] = useState(false);
@@ -84,6 +87,15 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
   function search() {
     setStage({ name: 'searching' });
     (async () => {
+      if (driveOnly) {
+        // Browser: no offline work. Drive must answer first; a pending copy (unsent edits, or the old browser copy) wins and is synced after unlock.
+        const info = await remote.getInfo();
+        const pending = await local.read().catch(() => null);
+        if (pending !== null) return setStage({ name: 'unlock', json: pending, info, adopt: false });
+        const json = info === null ? null : await engine.downloadRemote();
+        if (json === null || info === null) return setStage({ name: 'create' });
+        return setStage({ name: 'unlock', json, info, adopt: false });
+      }
       const localJson = await local.read().catch(() => null);
       try {
         const info = await remote.getInfo();
@@ -153,7 +165,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
               {strings.cancel}
             </button>
           )}
-          {hasLocal && s !== 'waiting' && <button type="button" onClick={openLocal}>{desktopVaultFile() ? strings.openFromFile : strings.openFromBrowser}</button>}
+          {hasLocal && !driveOnly && s !== 'waiting' &&<button type="button" onClick={openLocal}>{desktopVaultFile() ? strings.openFromFile : strings.openFromBrowser}</button>}
           <p role="status">{message}</p>
         </section>
       );
@@ -167,12 +179,12 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
     case 'search-failed':
       return (
         <section className="card">
-          <p role="alert">{strings.searchFailed}</p>
+          <p role="alert">{driveOnly ? strings.webOffline : strings.searchFailed}</p>
           <button type="button" className="primary" onClick={search}>{strings.retry}</button>
         </section>
       );
     case 'create':
-      return <CreateScreen remote={remote} local={local} vaults={vaults} onDone={opened} />;
+      return <CreateScreen remote={remote} local={local} vaults={vaults} driveOnly={driveOnly} onDone={opened} />;
     case 'unlock':
       return (
         <UnlockScreen
@@ -196,7 +208,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
 
 function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void }) {
   const { auth, engine, generate } = deps;
-  const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults), [engine, auth, deps.vaults]);
+  const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults, deps.driveOnly === true), [engine, auth, deps.vaults, deps.driveOnly]);
   const draftDirty = useRef(false);
   const crossTab = useRef<ReturnType<typeof openCrossTabLock> | null>(null);
   const locked = useRef(false);
@@ -282,9 +294,9 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
       onLock={() => lock('manual')}
       onSaved={async () => {
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
-        if (deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
+        if (!deps.driveOnly && deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
       }}
-      sync={{ state, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
+      sync={{ state, driveOnly: deps.driveOnly === true, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
         actions: {
           submitPassword: (pw) => controller.submitPassword(pw),
           recreateRemote: () => controller.recreateRemote(),
@@ -369,7 +381,7 @@ function StrengthMeter({ password }: { password: string }) {
   );
 }
 
-function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStorage; vaults: VaultService; onDone: (v: Vault) => void }) {
+function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStorage; vaults: VaultService; driveOnly: boolean; onDone: (v: Vault) => void }) {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [understood, setUnderstood] = useState(false);
@@ -400,10 +412,16 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
       }
       setPhase('saving');
       const info = await props.remote.upload(pending.current.json, null);
-      await adoptRemote(props.local, pending.current.json, info).catch(() => undefined);
+      await adoptRemote(props.local, pending.current.json, info, Date.now(), !props.driveOnly).catch(() => undefined);
+      if (props.driveOnly) await props.local.deleteVault?.().catch(() => undefined); // an earlier failed attempt may have kept a copy
       props.onDone(pending.current.vault);
     } catch {
       setPhase('idle');
+      // Drive-only: keep the encrypted new vault as a pending copy so a reload does not lose it; it is synced at the next start.
+      if (props.driveOnly && pending.current) {
+        const { json } = pending.current;
+        void props.local.write(json).then(() => props.local.writeState({ remoteFileId: null, lastSyncedVersion: null, lastSyncedAt: null, dirty: true })).catch(() => undefined);
+      }
       setError(pending.current ? strings.saveFailed : strings.openFailed);
     }
   }
