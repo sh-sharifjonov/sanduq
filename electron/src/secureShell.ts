@@ -1,0 +1,99 @@
+import { app, BrowserWindow, clipboard, ClipboardItem, ipcMain, powerMonitor, type IpcMainInvokeEvent } from 'electron';
+import { CLEAR_MS, clipboardEntries, fingerprint, parseCopy, shouldClear } from './clipboardGuard.js';
+import { isAppUrl } from './policy.js';
+
+// Lock/clipboard shell (UI.md §5.12). Text and Windows markers go in ONE atomic clipboard.write (writeBuffer would
+// start a new write per format and empty the clipboard).
+const CLOSE_FALLBACK_MS = 10_000;
+
+let armed: string | null = null; // sha256 of the copied password; never the text itself
+let timer: ReturnType<typeof setTimeout> | null = null;
+let closing = false;
+let done = false;
+
+function trusted(e: IpcMainInvokeEvent): boolean {
+  return e.senderFrame != null && e.senderFrame === e.sender.mainFrame && isAppUrl(e.senderFrame.url);
+}
+
+function disarm(): void {
+  armed = null;
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+}
+
+async function clearIfOurs(): Promise<void> {
+  const mine = armed;
+  disarm();
+  if (shouldClear(mine, await clipboard.readText())) clipboard.clear();
+}
+
+function send(win: BrowserWindow | undefined, reason: string): void {
+  if (win && !win.isDestroyed()) win.webContents.send('sanduq:lock', reason);
+}
+
+/** Call once at module load of main.ts, before `ready`. */
+export function setupSecureShell(): void {
+  if (!app.requestSingleInstanceLock()) {
+    app.exit(0);
+    return;
+  }
+  app.on('second-instance', () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
+
+  ipcMain.handle('sanduq:copy', async (e, text: unknown, kind: unknown) => {
+    const arg = trusted(e) ? parseCopy(text, kind) : null;
+    if (!arg) throw new Error('copy rejected');
+    disarm(); // anything copied later replaces the pending password
+    try {
+      await clipboard.write([new ClipboardItem(clipboardEntries(process.platform, arg.text))]);
+    } catch {
+      console.warn('clipboard: markers not accepted, copied as plain text'); // never log the text
+      await clipboard.writeText(arg.text);
+    }
+    if (arg.kind === 'password') {
+      armed = fingerprint(arg.text);
+      timer = setTimeout(() => void clearIfOurs(), CLEAR_MS);
+    }
+  });
+  ipcMain.handle('sanduq:clear', async (e) => {
+    if (trusted(e)) await clearIfOurs();
+  });
+  ipcMain.handle('sanduq:quit', async (e) => {
+    if (!trusted(e)) return;
+    await clearIfOurs();
+    done = true;
+    app.quit();
+  });
+
+  // Quit paths other than the window button (menu Exit, Cmd+Q) go through the window close handler too.
+  app.on('before-quit', (event) => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (done || !win) return;
+    event.preventDefault();
+    win.close();
+  });
+
+  void app.whenReady().then(() => {
+    const first = () => BrowserWindow.getAllWindows()[0];
+    powerMonitor.on('lock-screen', () => { void clearIfOurs(); send(first(), 'screen'); });
+    powerMonitor.on('suspend', () => { void clearIfOurs(); send(first(), 'sleep'); });
+    powerMonitor.on('shutdown', () => { void clearIfOurs(); send(first(), 'sleep'); });
+  });
+}
+
+/** The window button = lock + quit: the page flushes the vault, then calls `quit`; a hung page cannot block exit forever. */
+export function attachSecureShell(win: BrowserWindow): void {
+  win.on('minimize', () => send(win, 'minimize')); // the page decides (setting "lock on minimize")
+  win.on('close', (event) => {
+    if (done || win.webContents.isCrashed()) return;
+    event.preventDefault();
+    if (closing) return;
+    closing = true;
+    send(win, 'close');
+    setTimeout(() => { void clearIfOurs().finally(() => { done = true; app.quit(); }); }, CLOSE_FALLBACK_MS).unref();
+  });
+}

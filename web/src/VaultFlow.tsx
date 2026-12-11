@@ -10,6 +10,7 @@ import type { TransferPort } from './main/Transfer';
 import { openCrossTabLock } from './main/crossTabLock';
 import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
+import { desktopSecure, isDesktopLockReason } from './desktopSecure';
 import type { Generate } from './main/Editor';
 import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
 import { SyncController, type EnginePort } from './sync/SyncController';
@@ -63,6 +64,13 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
   useEffect(() => {
     local.read().then((j) => setHasLocal(j !== null), () => undefined);
   }, [local]);
+
+  // Electron: window close with no open vault has nothing to flush (an open vault answers in OpenVault).
+  const stageName = useRef(stage.name);
+  stageName.current = stage.name;
+  useEffect(() => desktopSecure()?.onLock((r) => {
+    if (r === 'close' && stageName.current !== 'open') void desktopSecure()?.quit();
+  }), []);
 
   /** The browser copy is the newest state (it may hold edits not yet uploaded), so it wins; sync merges Drive into it after unlock. */
   function search() {
@@ -189,6 +197,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
     locked.current = true;
     if (r !== 'otherTab') crossTab.current?.post();
     const flushed = controller.flush();
+    if (r === 'close') void flushed.finally(() => desktopSecure()?.quit()); // window button: lock, then exit
     controller.stop();
     onLock(r, flushed, draftDirty.current);
   };
@@ -199,7 +208,14 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
     crossTab.current = ch;
     return () => { crossTab.current = null; ch.close(); };
   }, []);
-  const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: settings.hiddenLockSec, onLock: lock });
+  const secure = desktopSecure();
+  const lockOnMinimize = useRef(settings.lockOnMinimize);
+  lockOnMinimize.current = settings.lockOnMinimize;
+  useEffect(() => desktopSecure()?.onLock((r) => {
+    if (isDesktopLockReason(r) && (r !== 'minimize' || lockOnMinimize.current)) lockRef.current(r);
+  }), []);
+  // Electron: a minimised window is "hidden" to the page; minimising locks only via the setting, not by the hidden timer.
+  const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: secure ? 31_536_000 : settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
   const transfer = useMemo<TransferPort>(() => ({
     addFolder: (name, parentId) => vault.addFolder(name, parentId),

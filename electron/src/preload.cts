@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 // Narrow surface: values and named functions on fixed channels only, never ipcRenderer itself.
-// Channel names are duplicated from loopback.ts / appMenu.ts on purpose (this sandboxed preload must not pull in node modules).
+// Channel names are duplicated from loopback.ts / appMenu.ts / secureShell.ts on purpose (this sandboxed preload must not pull in node modules).
 const auth = Object.freeze({
   signIn: (): Promise<{ persistent: boolean }> => ipcRenderer.invoke('sanduq:auth:sign-in'),
   // `stale`: the token that just got a 401, so main renews instead of returning its cached copy.
@@ -17,6 +17,17 @@ const menu = Object.freeze({
     return () => { ipcRenderer.removeListener('sanduq:menu:command', h); };
   },
 });
+// Clipboard with Windows history markers and lock events (UI.md 5.12).
+const secure = Object.freeze({
+  copy: (text: string, kind: string): Promise<void> => ipcRenderer.invoke('sanduq:copy', text, kind),
+  clear: (): Promise<void> => ipcRenderer.invoke('sanduq:clear'),
+  quit: (): Promise<void> => ipcRenderer.invoke('sanduq:quit'),
+  onLock(cb: (reason: string) => void): () => void {
+    const h = (_e: unknown, reason: unknown) => { if (typeof reason === 'string') cb(reason); };
+    ipcRenderer.on('sanduq:lock', h);
+    return () => { ipcRenderer.removeListener('sanduq:lock', h); };
+  },
+});
 const prefix = '--sanduq-version=';
 const version = process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length) ?? '';
-contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu }));
+contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure }));
