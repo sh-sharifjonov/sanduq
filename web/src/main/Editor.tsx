@@ -207,8 +207,8 @@ export function EntryEditor(props: {
               {props.folders.map((o) => <option key={o.id} value={o.id}>{'  '.repeat(o.depth)}{o.name}</option>)}
             </select>
           </label>
-          <label>{strings.fieldTags} <small className="muted">({strings.tagsHint})</small>
-            <input value={f.tags} onChange={set('tags')} autoComplete="off" aria-invalid={errors.tags ? true : undefined} />
+          <label>{strings.fieldTags}
+            <input value={f.tags} onChange={set('tags')} autoComplete="off" placeholder={strings.tagsHint} aria-invalid={errors.tags ? true : undefined} />
           </label>
           {errors.tags && <p role="alert" className="field-error">{errors.tags}</p>}
           <label>{strings.fieldNotes}

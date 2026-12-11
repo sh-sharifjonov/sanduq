@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Иконка Sanduq</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{px}}; height: {{px}}; line-height: 0">
+  <svg width="{{size}}" height="{{size}}" viewBox="0 0 1024 1024" role="img" aria-label="Иконка Sanduq">
+    <defs>
+      <linearGradient id="{{gid}}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{bgTop}}"></stop><stop offset="1" stop-color="{{bgBottom}}"></stop></linearGradient>
+      <linearGradient id="{{gid}}g" gradientUnits="userSpaceOnUse" x1="170" y1="860" x2="860" y2="170"><stop offset="0" stop-color="#0E6B45"></stop><stop offset="1" stop-color="#48C891"></stop></linearGradient>
+      <linearGradient id="{{gid}}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"></stop><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"></stop></linearGradient>
+    </defs>
+    <sc-if value="{{showBg}}" hint-placeholder-val="{{ true }}">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#{{gid}})"></rect>
+      <sc-if value="{{showGloss}}" hint-placeholder-val="{{ false }}"><rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#{{gid}}s)"></rect></sc-if>
+    </sc-if>
+
+    <sc-if value="{{isA}}" hint-placeholder-val="{{ true }}">
+    <g transform="{{aScale}}">
+      <path fill="{{stroke}}" d="M162 528C162 523.6 165.6 520 170 520H398.4C403.5 578.3 452.4 624 512 624C571.6 624 620.5 578.3 625.6 520H854C858.4 520 862 523.6 862 528V657C862 743.7 791.7 814 705 814H319C232.3 814 162 743.7 162 657ZM619.5 472C603.9 427.7 561.6 396 512 396C462.4 396 420.1 427.7 404.5 472H170C165.6 472 162 468.4 162 464V366C162 279.3 232.3 209 319 209H705C791.7 209 862 279.3 862 366V464C862 468.4 858.4 472 854 472ZM222 585V657C222 710 265 753 318 753H706C759 753 802 710 802 657V585C802 582.8 800.2 581 798 581H672C644.8 642.3 583.4 685 512 685C440.6 685 379.2 642.3 352 581H226C223.8 581 222 582.8 222 585ZM222 407C222 409.2 223.8 411 226 411H367.7C399.2 365.1 452.1 335 512 335C571.9 335 624.8 365.1 656.3 411H798C800.2 411 802 409.2 802 407V366C802 313 759 270 706 270H318C265 270 222 313 222 366ZM554 468C554 486.7 541.7 502.6 524.8 508L534 580Q534.5 586 531.7 589Q529 592 523 592H501Q495 592 492.3 589Q489.5 586 490 580L499.2 508C482.3 502.6 470 486.7 470 468C470 444.8 488.8 426 512 426C535.2 426 554 444.8 554 468Z"></path>
+    </g>
+    </sc-if>
+
+    <sc-if value="{{isB}}" hint-placeholder-val="{{ false }}">
+      <g>
+        <path d="M262 760 V470 C262 360 372 300 512 300 C652 300 762 360 762 470 V760 Q762 800 722 800 H302 Q262 800 262 760 Z" fill="{{fg}}"></path>
+        <rect x="240" y="500" width="544" height="26" fill="{{cut}}"></rect>
+        <circle cx="512" cy="600" r="30" fill="{{cut}}"></circle>
+        <rect x="498" y="610" width="28" height="64" rx="14" fill="{{cut}}"></rect>
+      </g>
+    </sc-if>
+
+    <sc-if value="{{isC}}" hint-placeholder-val="{{ false }}">
+     <g>
+      <g fill="none" stroke="{{fg}}" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M232 474 V430 C232 330 362 282 512 282 C662 282 792 330 792 430 V474 Z" stroke-width="44"></path>
+        <path d="M232 474 H792 V748 Q792 790 750 790 H274 Q232 790 232 748 Z" stroke-width="44"></path>
+        
+        <path d="M290 704 V732 H318 M734 704 V732 H706" stroke-width="32"></path>
+        <rect x="458" y="420" width="108" height="128" rx="26" fill="{{cut}}" stroke-width="38"></rect>
+      </g>
+      <g fill="{{fg}}">
+        <circle cx="512" cy="476" r="14" fill="{{fg}}"></circle>
+        <rect x="504" y="482" width="16" height="34" rx="8" fill="{{fg}}"></rect>
+          
+          
+          
+          
+          
+      </g>
+      
+       
+     </g>
+    </sc-if>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["a","b","c"],"default":"a"},"mode":{"editor":"enum","options":["icon","glyph"],"default":"icon"},"size":{"editor":"int","default":512,"min":16,"max":1024},"color":{"editor":null},"cut":{"editor":null},"$preview":{"width":512,"height":512}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.gid = 'sq' + Math.random().toString(36).slice(2, 9);
+  }
+  renderVals() {
+    const size = this.props.size ?? 512;
+    const v = this.props.variant ?? 'a';
+    const icon = (this.props.mode ?? 'icon') === 'icon';
+    return {
+      size, px: size + 'px', gid: this.gid, showBg: icon, showGloss: icon && v !== 'a',
+      bgTop: v === 'a' ? '#059669' : '#34D399', bgBottom: v === 'a' ? '#059669' : '#047857',
+      aScale: !icon ? 'translate(512 512) scale(1.3) translate(-512 -512)' : (v === 'a' ? 'translate(512 512) scale(0.92) translate(-512 -512)' : ''),
+      fg: this.props.color ?? (icon ? '#FFFFFF' : '#047857'),
+      stroke: icon ? (this.props.color ?? '#FFFFFF') : (this.props.color ?? 'url(#' + this.gid + 'g)'),
+      cut: icon ? '#0A9A6C' : (this.props.cut ?? '#FFFFFF'),
+      isA: v === 'a', isB: v === 'b', isC: v === 'c',
+    };
+  }
+}
+</script>
+</body>
+</html>

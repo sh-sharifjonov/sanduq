@@ -196,7 +196,7 @@ describe('columns (Вид → Колонки)', () => {
 });
 
 describe('double click and row context menu', () => {
-  it('login / password / URL cells copy; the title cell opens the editor', async () => {
+  it('login / password / URL cells copy their value; the title cell copies the password and does not open the editor', async () => {
     mount();
     dblclick(cell('a', 1));
     await flush();
@@ -208,8 +208,11 @@ describe('double click and row context menu', () => {
     await flush();
     expect(writeText).toHaveBeenLastCalledWith('https://a.example');
     expect(dialog()).toBeNull();
+    writeText.mockClear();
     dblclick(cell('a', 0));
-    expect(dialog()?.getAttribute('aria-label')).toBe(strings.editEntry);
+    await flush();
+    expect(writeText).toHaveBeenLastCalledWith('pw-mail');
+    expect(dialog()).toBeNull();
   });
 
   it('right click opens the row menu with the Edit-menu actions; an action runs and focus returns to the row', async () => {

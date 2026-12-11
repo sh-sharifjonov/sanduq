@@ -16,6 +16,7 @@ import { Logo } from '../Logo';
 import { isDesktopShell } from '../desktopSecure';
 import { ThemeContext } from '../shellContext';
 import './main.css';
+import './design2.css';
 
 export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'deleteFolder'>;
 
@@ -652,7 +653,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             draggable
             onDragStart={(ev) => { dragIds.current = targets(e).map((t) => t.id); ev.dataTransfer?.setData('text/plain', ''); }}
             onDragEnd={() => { dragIds.current = null; setDropFid(null); }}
-            onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => openDialog({ kind: 'editor', entry: e })}
+            onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => void clip.copyPassword(e.password)}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
             <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ background: avatarColor(e.id) }}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span></div>
             <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyLogin(e.username))}>{e.username}</div>
@@ -688,6 +689,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   const sidebar = (
     <nav className="sidebar" aria-label={strings.navFolders} data-open={drawer}>
+      {!narrow && <h2 className="nav-h first">{strings.vaultHeading}</h2>}
       <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}>
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
         {shownFolders.map((n) =>
@@ -793,6 +795,10 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
         ) : (
           <>
+            <span className="tbg" role="group">
+            <button type="button" className="ibtn" disabled={!sync} aria-label={strings.syncNow} title={strings.syncNow} aria-keyshortcuts="Alt+R" onClick={() => sync?.retry()}><Icon name="sync" /></button>
+            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /></button>
+            </span>
             <span className="split">
               <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}><Icon name="plus" size={16} /><span>{strings.addEntry}</span></button>
               <button type="button" className="primary" aria-haspopup="menu" aria-label={strings.templatesLabel} title={strings.templatesLabel}
@@ -802,18 +808,19 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
                     items: TEMPLATES.map((t) => ({ label: t.label, keys: t.keys, onSelect: () => openDialog({ kind: 'editor', entry: null, template: t.template }) })) });
                 }}><span aria-hidden="true">▼</span></button>
             </span>
-            <button type="button" className="ibtn" disabled={!sync} aria-label={strings.syncNow} title={strings.syncNow} aria-keyshortcuts="Alt+R" onClick={() => sync?.retry()}><Icon name="sync" /></button>
-            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /></button>
-            <span className="tb-sep" aria-hidden="true" />
+            <span className="tbg" role="group">
             <button type="button" className="ibtn" disabled={!current} aria-label={strings.editEntry} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}><Icon name="edit" /></button>
             <button type="button" className="ibtn" disabled={!current} aria-label={strings.deleteEntry} title={strings.deleteEntry} onClick={() => askDelete(marked)}><Icon name="trash" /></button>
-            <span className="tb-sep" aria-hidden="true" />
+            </span>
+            <span className="tbg" role="group">
             {current && <button type="button" className="ibtn" aria-label={strings.copyLogin} title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}><Icon name="user" /></button>}
             {current && <button type="button" className="ibtn" aria-label={strings.copyPassword} title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}><Icon name="key" /></button>}
             {current && safeUrl(current.url) && <a className="btn ibtn" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="link" /></a>}
-            <span className="tb-sep" aria-hidden="true" />
+            </span>
+            <span className="tbg" role="group">
             <button type="button" className="ibtn" aria-label={strings.findEntries} title={`${strings.findEntries} (Ctrl+F)`} aria-keyshortcuts="Control+F" onClick={() => searchRef.current?.focus()}><Icon name="search" /></button>
             <button type="button" className="ibtn" aria-label={strings.generatorTitle} title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}><Icon name="dice" /></button>
+            </span>
             <span className="grow" />
             <label className="searchbox">
               <Icon name="search" size={15} />

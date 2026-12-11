@@ -22,6 +22,7 @@ function usePersist(): string {
   return text;
 }
 
+// Layout: docs/design/2.0/Settings.dc.html: grey page, rounded white groups with 48 px rows (label left, control right).
 export function SettingsPage({ settings, onChange, auth = null }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null }) {
   const persist = usePersist();
   const [signedOut, setSignedOut] = useState(false);
@@ -32,7 +33,7 @@ export function SettingsPage({ settings, onChange, auth = null }: { settings: Se
     }, () => undefined); // failed: the button stays, nothing changed
   };
   const num = (label: string, key: 'autoLockMin' | 'hiddenLockSec' | 'clipboardClearSec', min: number, max: number) => (
-    <label>
+    <label className="srow">
       {label}
       <input type="number" min={min} max={max} step={1} value={settings[key]}
         onChange={(e) => e.target.value !== '' && onChange(normalize({ ...settings, [key]: Number(e.target.value) }))} />
@@ -43,23 +44,27 @@ export function SettingsPage({ settings, onChange, auth = null }: { settings: Se
       <a href="#/" className="btn">{strings.settingsBack}</a>
       <h1 id="settings-title">{strings.settings}</h1>
       <h2>{strings.settingsSecurity}</h2>
-      {num(strings.settingsAutoLock, 'autoLockMin', 1, 60)}
-      {desktopSecure() ? (
-        <label>
-          <input type="checkbox" checked={settings.lockOnMinimize} onChange={(e) => onChange({ ...settings, lockOnMinimize: e.target.checked })} />
-          {strings.settingsLockMinimize}
-        </label>
-      ) : num(strings.settingsHiddenLock, 'hiddenLockSec', 0, 300)}
-      {num(strings.settingsClipboardClear, 'clipboardClearSec', 10, 300)}
+      <div className="sgroup">
+        {num(strings.settingsAutoLock, 'autoLockMin', 1, 60)}
+        {desktopSecure() ? (
+          <label className="srow">
+            {strings.settingsLockMinimize}
+            <input type="checkbox" checked={settings.lockOnMinimize} onChange={(e) => onChange({ ...settings, lockOnMinimize: e.target.checked })} />
+          </label>
+        ) : num(strings.settingsHiddenLock, 'hiddenLockSec', 0, 300)}
+        {num(strings.settingsClipboardClear, 'clipboardClearSec', 10, 300)}
+      </div>
       {auth?.signOut && (
         <>
           <h2>{strings.settingsGoogle}</h2>
-          {auth.persistent === false && <p role="status">{strings.googleNotPersistent}</p>}
-          <button type="button" disabled={signedOut} onClick={signOut}>{strings.settingsSignOutGoogle}</button>
+          <div className="sgroup">
+            {auth.persistent === false && <p className="srow" role="status">{strings.googleNotPersistent}</p>}
+            <div className="srow"><button type="button" disabled={signedOut} onClick={signOut}>{strings.settingsSignOutGoogle}</button></div>
+          </div>
         </>
       )}
       <h2>{strings.settingsAppearance}</h2>
-      <div role="group" aria-label={strings.themeLabel}>
+      <div className="seg" role="group" aria-label={strings.themeLabel}>
         {themes.map((t) => (
           <button key={t.value} type="button" aria-pressed={settings.theme === t.value} onClick={() => onChange({ ...settings, theme: t.value })}>
             {t.label}

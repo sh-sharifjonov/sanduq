@@ -92,7 +92,7 @@ export const SHORTCUTS: [string, string][] = [
   ['Alt+N', strings.newEntry], ['Alt+Shift+N', strings.addGroup], ['Ctrl+E', strings.editEntry], ['Del', strings.deleteEntry],
   ['Ctrl+B', strings.copyLogin], ['Ctrl+C', strings.copyPassword], ['Ctrl+Shift+U', strings.copyUrl], ['Ctrl+U', strings.openSite],
   ['Ctrl+F', strings.findEntries], ['Ctrl+G', strings.generatorTitle], ['Alt+R', strings.syncNow], ['Alt+L', strings.lock],
-  ['Alt+K', strings.duplicateEntry], ['Ctrl+A', strings.selectAll], ['Alt+M', strings.menuBar], ['F2', strings.editGroup], ['Shift+F10', strings.rowMenu],
+  ['Alt+K', strings.duplicateEntry], ['Ctrl+A', strings.selectAll], ['Alt+M', strings.menuBar], ['F2', strings.editGroup], ['Shift+F10', strings.rowMenu], ['2× клик', strings.dblClickCopy],
 ];
 
 export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onClose: () => void }) {
