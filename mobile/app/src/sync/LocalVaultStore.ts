@@ -38,6 +38,17 @@ export class LocalVaultStore implements LocalVaultStorage {
 
   exists(): Promise<boolean> { return this.fs.exists(this.path); }
 
+  /** Хранилище известно устройству: есть файл или состояние синка помнит файл в Drive (режим «только Drive»). */
+  async hasVault(): Promise<boolean> {
+    return (await this.exists()) || (await this.readState()).remoteFileId !== null;
+  }
+
+  /** Убрать только зашифрованный файл; состояние синка (без секретов) остаётся. */
+  async deleteVault(): Promise<void> {
+    await this.fs.remove(this.path);
+    await this.fs.remove(this.tmpPath);
+  }
+
   /** Содержимое файла или null, если хранилища ещё нет. */
   async read(): Promise<string | null> {
     if (await this.fs.exists(this.path)) return this.fs.read(this.path);

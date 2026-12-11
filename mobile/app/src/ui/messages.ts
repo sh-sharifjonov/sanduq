@@ -13,6 +13,7 @@ export const authErrorText: Record<AuthError, string> = {
   busy: 'Подождите, идёт проверка пароля.',
   failed: 'Не удалось выполнить операцию.',
   noRemote: 'В Google Drive хранилища нет.',
+  driveOffline: 'Нет связи с Google Drive — база хранится только в Drive. Включите «Хранить копию на устройстве», чтобы открывать без сети.',
   network: 'Не удалось связаться с Google Drive. Проверьте сеть и вход в Google.',
 };
 export const NO_RECOVERY_WARNING =

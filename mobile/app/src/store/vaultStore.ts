@@ -10,7 +10,7 @@ import { getSodium } from '../services/sodium';
 
 export type AuthError =
   | 'tooShort' | 'mismatch' | 'notConfirmed' | 'wrongPassword' | 'corrupted' | 'noVault' | 'alreadyExists' | 'busy' | 'failed'
-  | 'noRemote' | 'network';
+  | 'noRemote' | 'network' | 'driveOffline';
 export type AuthResult = { ok: true } | { ok: false; error: AuthError };
 
 /** Результат правки: текст ошибки — без данных хранилища (только общая формулировка). */
@@ -33,6 +33,10 @@ export interface VaultStoreDeps {
   saveLocal?: (vault: Vault) => Promise<void>;
   /** «Локально нет, в Drive есть»: скачать и открыть мастер-паролем; null — в Drive пусто. */
   openRemote?: (password: string) => Promise<Vault | null>;
+  /** Режим «только Drive» (настройка «Хранить копию на устройстве» выкл): локального файла нет — берём из Drive. */
+  driveOnly?: () => boolean;
+  /** Скачать зашифрованный файл из Drive, не сохраняя его; null — в Drive пусто. Бросает при сбое сети. */
+  fetchRemoteJson?: () => Promise<string | null>;
   /** Хранилище открыто (создано / разблокировано / открыто из Drive). `notifyChanged` — vault изменён слиянием. */
   onUnlocked?: (vault: Vault, notifyChanged: () => void) => void;
   /** Блокировка: остановить синк, очистить буфер. Вызывается до очистки vault. */
@@ -101,6 +105,15 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
     }
 
     const saveLocal = (vault: Vault) => deps.saveLocal ? deps.saveLocal(vault) : deps.files.write(vault.save());
+    /** Файл для открытия: локальный (в т.ч. неотправленные правки) или, в режиме «только Drive», из Drive. */
+    async function readJson(): Promise<{ json: string } | { error: AuthError }> {
+      const local = await deps.files.read();
+      if (local !== null) return { json: local };
+      if (!deps.driveOnly?.() || !deps.fetchRemoteJson) return { error: 'noVault' };
+      let remote: string | null;
+      try { remote = await deps.fetchRemoteJson(); } catch { return { error: 'driveOffline' }; }
+      return remote === null ? { error: 'noRemote' } : { json: remote };
+    }
     const notifyChanged = () => set((st) => ({ rev: st.rev + 1 }));
     const opened = (vault: Vault, byPassword = true) => {
       set({ vault, passwordEnteredAt: byPassword ? (deps.now ?? Date.now)() : null });
@@ -148,11 +161,11 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       },
 
       unlock: (password) => guarded(async () => {
-        const json = await deps.files.read();
-        if (json === null) return { ok: false, error: 'noVault' };
+        const r = await readJson();
+        if ('error' in r) return { ok: false, error: r.error };
         const s = await deps.sodium();
         try {
-          opened(Vault.open(s, json, password));
+          opened(Vault.open(s, r.json, password));
           return { ok: true };
         } catch (e) {
           if (e instanceof WrongPasswordError) return { ok: false, error: 'wrongPassword' };
@@ -164,9 +177,9 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       unlockWithKey: (key) => guarded(async () => {
         const s = await deps.sodium();
         try {
-          const json = await deps.files.read();
-          if (json === null) return { ok: false, error: 'noVault' };
-          opened(Vault.openWithKey(s, json, key), false);
+          const r = await readJson();
+          if ('error' in r) return { ok: false, error: r.error };
+          opened(Vault.openWithKey(s, r.json, key), false);
           return { ok: true };
         } catch (e) {
           if (e instanceof VaultFormatError) return { ok: false, error: 'corrupted' };   // ключ не подошёл

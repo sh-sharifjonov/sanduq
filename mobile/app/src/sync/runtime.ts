@@ -17,7 +17,9 @@ const local = new LocalVaultStore();
 export const googleAccount = new GoogleAccount(nativeGoogleSdk, configFromEnv());
 const remote = new GoogleDriveRemote(googleAccount);
 export const syncEngine = new SyncEngine({ remote, local, sodium: getSodium });
-export const syncController = new SyncController({ engine: syncEngine, remote, account: googleAccount, appState: AppState });
+export const syncController = new SyncController({ engine: syncEngine, remote, account: googleAccount, appState: AppState,
+  keepCopy: () => useSettings.getState().keepLocalCopy,
+});
 export const useSyncStatus = syncController.useStatus;
 
 /** Автоблокировка по AppState (SECURITY.md §4): таймаут берётся из Настроек в момент ухода в фон. */
@@ -37,7 +39,12 @@ export function installAutolock(): () => void {
 export function installSync(): void {
   defaultDeps.files = local;
   defaultDeps.saveLocal = (vault) => syncController.saveLocal(vault);
-  defaultDeps.openRemote = (password) => syncEngine.openRemote(password);
+  defaultDeps.openRemote = (password) => syncEngine.openRemote(password, undefined, undefined, useSettings.getState().keepLocalCopy);
+  defaultDeps.driveOnly = () => !useSettings.getState().keepLocalCopy;
+  defaultDeps.fetchRemoteJson = async () => {
+    if (!googleAccount.isSignedIn()) await googleAccount.restore();   // разблокировка идёт раньше start()
+    return syncEngine.downloadRemote();
+  };
   defaultDeps.onUnlocked = (vault, notifyChanged) => syncController.start(vault, notifyChanged);
   defaultDeps.onMasterPasswordEntered = () => { void biometric.notePasswordEntered(); };
   defaultDeps.onLock = () => {

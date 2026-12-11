@@ -40,11 +40,13 @@ export interface SyncUiState {
   missingPrompt: boolean;
   /** Есть ли прогон, ждущий повтора (для отладки/тестов). */
   retryInMs: number | null;
+  /** Режим «только Drive»: на устройстве лежат правки, ещё не отправленные в Drive. */
+  pending: boolean;
 }
 
 const INITIAL_UI: SyncUiState = {
   indicator: 'idle', lastSyncedAt: null, passwordPrompt: false, passwordWrong: false, passwordBusy: false,
-  missingPrompt: false, retryInMs: null,
+  missingPrompt: false, retryInMs: null, pending: false,
 };
 
 export interface AppStateLike {
@@ -52,7 +54,7 @@ export interface AppStateLike {
 }
 
 export interface SyncControllerDeps {
-  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'mergeWithPassword' | 'recreateRemote' | 'getState'>;
+  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'getState'>;
   remote: Pick<RemoteVaultStorage, 'getInfo'>;
   account: {
     isConfigured(): boolean;
@@ -62,6 +64,8 @@ export interface SyncControllerDeps {
     signOut(): Promise<void>;
   };
   appState: AppStateLike;
+  /** Настройка «Хранить копию на устройстве»; без неё — true (копия хранится всегда). */
+  keepCopy?: () => boolean;
   /** Unix ms. */
   now?: () => number;
 }
@@ -108,8 +112,9 @@ export class SyncController {
     this.periodicTimer = setInterval(() => void this.run(), PERIODIC_SYNC_MS);
     void (async () => {
       try {
-        const saved = (await this.deps.engine.getState()).lastSyncedAt;
-        if (gen === this.generation && saved) this.setUi({ lastSyncedAt: Date.parse(saved) || null });
+        const st = await this.deps.engine.getState();
+        if (gen === this.generation && st.lastSyncedAt) this.setUi({ lastSyncedAt: Date.parse(st.lastSyncedAt) || null });
+        if (gen === this.generation && !this.keepCopy()) this.setUi({ pending: st.dirty });
       } catch { /* состояние не прочитано — индикатор без времени */ }
       if (gen !== this.generation) return;
       if (this.deps.account.isConfigured() && !this.deps.account.isSignedIn()) await this.deps.account.restore();
@@ -142,8 +147,16 @@ export class SyncController {
   async saveLocal(vault: Vault): Promise<void> {
     await this.deps.engine.saveLocal(vault);
     if (!this.started) return;
+    if (!this.keepCopy()) this.setUi({ pending: true });
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     this.debounceTimer = setTimeout(() => { this.debounceTimer = null; void this.run(); }, SAVE_DEBOUNCE_MS);
+  }
+
+  /** Переключатель «Хранить копию на устройстве» (настройка уже изменена): включили — пишем файл, выключили — удаляем, когда всё отправлено. */
+  async applyKeepCopy(vault: Vault | null): Promise<void> {
+    if (vault && !vault.isLocked && this.keepCopy()) await this.deps.engine.saveLocal(vault);
+    else await this.discardIfClean();
+    if (this.started) void this.run();
   }
 
   /** Кнопка / pull-to-refresh. */
@@ -220,6 +233,18 @@ export class SyncController {
 
   // ---- прогон ----
 
+  private keepCopy(): boolean { return this.deps.keepCopy?.() ?? true; }
+
+  /** Режим «только Drive»: всё отправлено — локальный файл удаляем; иначе показываем «не отправлено». */
+  private async discardIfClean(): Promise<void> {
+    if (this.keepCopy()) { this.setUi({ pending: false }); return; }
+    const gen = this.generation;
+    try {
+      const gone = await this.deps.engine.discardLocalIfClean();
+      if (gen === this.generation) this.setUi({ pending: !gone });
+    } catch { /* файл остаётся — это безопасно, повторим после следующего синка */ }
+  }
+
   private async run(): Promise<SyncResult | null> {
     const vault = this.vault;
     if (!vault || vault.isLocked) return null;
@@ -255,6 +280,7 @@ export class SyncController {
       case 'uploaded':
       case 'merged':
         this.setUi({ indicator: 'synced', lastSyncedAt: this.now() });
+        void this.discardIfClean();
         if (result.status === 'merged') this.onChanged?.();
         break;
       case 'offline': {

@@ -151,6 +151,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)
 
 ## A1 — Android
+- [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
 - [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно
 - [ ] Release-сборка: подпись, SHA-1 release в Google Cloud
 

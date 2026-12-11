@@ -171,19 +171,45 @@ export class SyncEngine {
    * Первый запуск «локально нет, в Drive есть»: скачать, открыть паролем, сохранить локально.
    * null — в Drive файла нет. Бросает WrongPasswordError / VaultFormatError / RemoteStorageError.
    */
-  async openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<Vault | null> {
+  async openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener, persistLocal = true): Promise<Vault | null> {
     if ((await this.remote.getInfo(signal)) === null) return null;
     const { json, info } = await this.remote.download(signal);
     const vault = open ? await open(json, masterPassword) : Vault.open(await this.getSodium(), json, masterPassword, this.now);
     try {
       await this.io.run(async () => {
-        await this.local.write(json);
+        if (persistLocal) await this.local.write(json);   // false — режим «только Drive»: файл остаётся в памяти
         await this.storeState({
           remoteFileId: info.fileId, lastSyncedVersion: info.version, lastSyncedAt: this.iso(), dirty: false,
         });
       });
       return vault;
     } catch (e) { vault.lock(); throw e; }
+  }
+
+  /**
+   * Режим «только Drive»: скачать файл, не сохраняя его локально, и запомнить версию (иначе первый синк
+   * заново скачал бы и загрузил слияние). null — в Drive файла нет. Бросает RemoteStorageError / сетевые ошибки.
+   */
+  async downloadRemote(signal?: AbortSignal): Promise<string | null> {
+    if ((await this.remote.getInfo(signal)) === null) return null;
+    const { json, info } = await this.remote.download(signal);
+    await this.io.run(() => this.storeState({
+      remoteFileId: info.fileId, lastSyncedVersion: info.version, lastSyncedAt: this.iso(), dirty: false,
+    }));
+    return json;
+  }
+
+  /**
+   * Режим «только Drive»: удалить локальный файл, если всё загружено (под тем же замком, что и saveLocal —
+   * правка, сделанная во время загрузки, не потеряется). true — локальной копии больше нет.
+   */
+  discardLocalIfClean(): Promise<boolean> {
+    return this.io.run(async () => {
+      const state = await this.loadState();
+      if (state.dirty || state.remoteFileId === null || !this.local.deleteVault) return false;
+      await this.local.deleteVault();
+      return true;
+    });
   }
 
   // ---- прогоны ----
