@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
+import { VaultFormatError, WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeVault } from './fakeVault';
@@ -12,7 +12,7 @@ import type { SyncView } from '../src/main/SyncStatus';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
 import { SyncController } from '../src/sync/SyncController';
-import type { VaultService } from '../src/vault/vaultService';
+import { VaultOpenError, type VaultService } from '../src/vault/vaultService';
 import { fakeEngine, memoryKv, memoryLocal } from './syncFakes';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -77,6 +77,57 @@ describe('SyncController: answers to blocked sync states', () => {
   });
 });
 
+describe('SyncController: Argon2 of the dialogs runs through the vault worker service', () => {
+  const vault = {} as Vault;
+  const opened = {} as Vault;
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const run = async (vaults: VaultService, call: (c: SyncController, engine: ReturnType<typeof fakeEngine>) => Promise<unknown>) => {
+    const engine = fakeEngine({ status: 'needsPassword', remoteJson: 'CIPHER' });
+    const c = new SyncController(engine, null, Date.now, vaults);
+    c.start(vault, () => {});
+    await vi.advanceTimersByTimeAsync(0);
+    try { return await call(c, engine); } finally { c.stop(); }
+  };
+  const service = (open: VaultService['open']): VaultService => ({ create: vi.fn(), open });
+
+  it('submitPassword and openFromDrive hand the engine an opener that calls vaults.open (the worker)', async () => {
+    const open = vi.fn().mockResolvedValue(opened);
+    await run(service(open), async (c, engine) => {
+      engine.mergeWithPassword.mockImplementationOnce(async (_v, json, pw, _s, o) => { expect(await o!(json, pw)).toBe(opened); return { status: 'uploaded' }; });
+      engine.openRemote.mockImplementationOnce(async (pw, _s, o) => o!('J', pw));
+      expect(await c.submitPassword('p1')).toBe('ok');
+      expect(await c.openFromDrive('p2')).toEqual({ vault: opened });
+    });
+    expect(open).toHaveBeenCalledWith('CIPHER', 'p1');
+    expect(open).toHaveBeenCalledWith('J', 'p2');
+  });
+
+  it('worker errors become the core errors, so the status mapping is the engine one', async () => {
+    const open = vi.fn()
+      .mockRejectedValueOnce(new VaultOpenError('wrong-password'))
+      .mockRejectedValueOnce(new VaultOpenError('format'))
+      .mockRejectedValueOnce(new VaultOpenError('failed'));
+    await run(service(open), async (c, engine) => {
+      let opener!: NonNullable<Parameters<typeof engine.openRemote>[2]>;
+      engine.openRemote.mockImplementationOnce(async (_pw, _s, o) => { opener = o!; return null; });
+      await c.openFromDrive('x');
+      await expect(opener('j', 'p')).rejects.toBeInstanceOf(WrongPasswordError);
+      await expect(opener('j', 'p')).rejects.toBeInstanceOf(VaultFormatError);
+      await expect(opener('j', 'p')).rejects.toBeInstanceOf(VaultOpenError);
+    });
+  });
+
+  it('without a service the engine opens the file itself (no opener)', async () => {
+    const engine = fakeEngine();
+    const c = new SyncController(engine, null);
+    c.start(vault, () => {});
+    await c.openFromDrive('p');
+    expect(engine.openRemote).toHaveBeenCalledWith('p', expect.anything());
+    c.stop();
+  });
+});
+
 describe('sync dialogs', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -98,6 +149,7 @@ describe('sync dialogs', () => {
   const actions = (): SyncActions & { [K in keyof SyncActions]: ReturnType<typeof vi.fn> } => ({
     submitPassword: vi.fn().mockResolvedValue('wrongPassword'),
     recreateRemote: vi.fn().mockResolvedValue(undefined),
+    overwriteRemote: vi.fn().mockResolvedValue(undefined),
     openFromDrive: vi.fn().mockResolvedValue('ok'),
   });
   const show = (patch: Partial<SyncView['state']>, a: SyncActions) => {
@@ -158,6 +210,20 @@ describe('sync dialogs', () => {
     await flush();
     expect(a.openFromDrive).toHaveBeenCalledWith('drive-pass');
     expect(container.querySelector('[role=dialog]')).toBeNull();
+  });
+
+  it('differentVault: overwrite Drive only after confirming; cancel does nothing', () => {
+    const a = actions();
+    show({ indicator: 'problem', problem: 'differentVault' }, a);
+    act(() => btn(strings.syncChoose).click());
+    act(() => btn(strings.syncOverwriteDrive).click());
+    expect(container.querySelector('[role=alertdialog]')?.textContent).toContain(strings.syncOverwriteWarning);
+    act(() => btn(strings.cancel).click());
+    expect(a.overwriteRemote).not.toHaveBeenCalled();
+    act(() => btn(strings.syncChoose).click());
+    act(() => btn(strings.syncOverwriteDrive).click());
+    act(() => btn(strings.syncOverwriteYes).click());
+    expect(a.overwriteRemote).toHaveBeenCalledTimes(1);
   });
 
   it('differentVault: cancel in the confirmation replaces nothing', () => {

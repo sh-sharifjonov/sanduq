@@ -23,6 +23,11 @@ export interface SyncEngineDeps {
   now?: () => number;
 }
 
+/** Открывает файл паролем (KDF) вне вызывающего потока; ошибки — WrongPasswordError / VaultFormatError, как у Vault.open. */
+export type VaultOpener = (json: string, password: string) => Promise<Vault>;
+
+class OpenerFailure { constructor(readonly cause: unknown) {} }
+
 /** Поддерживаемая версия формата (VAULT_FORMAT.md): всё новее — «обновите приложение». */
 const CURRENT_FORMAT_VERSION = 1;
 
@@ -102,10 +107,19 @@ export class SyncEngine {
    * сохранить локально и повторить синк. Неверный пароль, чужое хранилище, повреждённый файл —
    * статусом, ничего не изменив.
    */
-  async mergeWithPassword(vault: Vault, remoteJson: string, masterPassword: string, signal?: AbortSignal): Promise<SyncResult> {
+  async mergeWithPassword(vault: Vault, remoteJson: string, masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<SyncResult> {
     try {
-      vault.mergeFrom(remoteJson, masterPassword);
+      // An opener's own failure (not a password/format error) is not "different vault": it propagates.
+      let remote: Vault;
+      try {
+        remote = open ? await open(remoteJson, masterPassword) : Vault.open(await this.getSodium(), remoteJson, masterPassword, this.now);
+      } catch (e) {
+        if (open && !(e instanceof WrongPasswordError || e instanceof VaultFormatError)) throw new OpenerFailure(e);
+        throw e;
+      }
+      vault.mergeFromOpened(remote);
     } catch (e) {
+      if (e instanceof OpenerFailure) throw e.cause;
       if (e instanceof WrongPasswordError) return { status: 'wrongPassword', error: e };
       if (e instanceof VaultFormatError) return fromBadRemote(remoteJson, e);
       // mergeFrom бросает обычную Error ровно в одном случае: пароль подошёл, а vault key другой.
@@ -129,13 +143,38 @@ export class SyncEngine {
   }
 
   /**
+   * После `differentVault` и подтверждения пользователя: записать локальную копию поверх файла в Drive
+   * без слияния. Файла нет — `remoteMissing`; файл изменился между чтением и записью или идёт синк —
+   * `remoteChanged` (ничего не записано). Прежняя версия остаётся в ревизиях Drive (SYNC.md).
+   */
+  async overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
+    if (this.running) return { status: 'remoteChanged' };
+    this.running = true;
+    try {
+      throwIfAborted(signal);
+      const seen = await this.remote.getInfo(signal);
+      if (seen === null) return { status: 'remoteMissing' };
+      const { json, edits } = await this.snapshot(vault);
+      const now = await this.remote.getInfo(signal);
+      if (now === null || now.fileId !== seen.fileId || now.version !== seen.version) return { status: 'remoteChanged' };
+      const info = await this.remote.upload(json, now, signal);
+      await this.commit(info, edits);
+      return { status: 'uploaded' };
+    } catch (e) {
+      const kind = remoteErrorKind(e, signal);
+      if (kind === null) throw e;
+      return fromRemoteError(kind, e);
+    } finally { this.running = false; }
+  }
+
+  /**
    * Первый запуск «локально нет, в Drive есть»: скачать, открыть паролем, сохранить локально.
    * null — в Drive файла нет. Бросает WrongPasswordError / VaultFormatError / RemoteStorageError.
    */
-  async openRemote(masterPassword: string, signal?: AbortSignal): Promise<Vault | null> {
+  async openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<Vault | null> {
     if ((await this.remote.getInfo(signal)) === null) return null;
     const { json, info } = await this.remote.download(signal);
-    const vault = Vault.open(await this.getSodium(), json, masterPassword, this.now);
+    const vault = open ? await open(json, masterPassword) : Vault.open(await this.getSodium(), json, masterPassword, this.now);
     try {
       await this.io.run(async () => {
         await this.local.write(json);

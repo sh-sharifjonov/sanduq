@@ -11,6 +11,10 @@ const webRoot = app.isPackaged
   ? join(import.meta.dirname, '..', 'web', 'dist')
   : join(import.meta.dirname, '..', '..', 'web', 'dist');
 
+import { attachSecureShell, setupSecureShell } from './secureShell.js';
+
+setupSecureShell();
+
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
@@ -33,6 +37,7 @@ function createWindow(): void {
       additionalArguments: [`--sanduq-version=${app.getVersion()}`],
     },
   });
+  attachSecureShell(win);
   void win.loadURL(`${APP_SCHEME}://${APP_HOST}/index.html`);
 }
 

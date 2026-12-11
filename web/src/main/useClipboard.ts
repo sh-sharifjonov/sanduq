@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { strings } from '../strings';
+import { desktopSecure } from '../desktopSecure';
 
 export const CLIPBOARD_CLEAR_S = 30;
 
@@ -10,12 +11,12 @@ export interface Toast {
 }
 
 /**
- * Copy with auto-clear. The password is wiped 30 s after copying, measured by a deadline (hidden tabs throttle
+ * Copy with auto-clear. The password is wiped `clearSec` (30 by default) after copying, measured by a deadline (hidden tabs throttle
  * timers), and on unmount (lock) / pagehide (SECURITY.md §4.2). A wipe stays pending until writeText('') succeeds:
  * it rejects while the document is unfocused, so it is retried on every tick, on focus and when the tab is visible
  * again. Closing the tab cannot be guaranteed (UI.md §5.9).
  */
-export function useClipboard() {
+export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const deadline = useRef(0);
@@ -31,7 +32,7 @@ export function useClipboard() {
   };
   const wipe = useCallback(() => {
     if (!pending.current) return;
-    Promise.resolve(navigator.clipboard?.writeText('')).then(
+    Promise.resolve(desktopSecure()?.clear() ?? navigator.clipboard?.writeText('')).then(
       () => {
         pending.current = false;
         stopTimer();
@@ -67,9 +68,11 @@ export function useClipboard() {
     };
   }, [wipe, tick]);
 
-  async function write(value: string): Promise<boolean> {
+  async function write(value: string, kind: 'password' | 'login' | 'url'): Promise<boolean> {
     try {
-      await navigator.clipboard.writeText(value);
+      const secure = desktopSecure(); // Electron: main-process clipboard (the page has no clipboard permission there)
+      if (secure) await secure.copy(value, kind, clearSec);
+      else await navigator.clipboard.writeText(value);
       return true;
     } catch {
       setToast({ text: strings.copyFailed });
@@ -78,23 +81,23 @@ export function useClipboard() {
   }
 
   async function copyLogin(login: string) {
-    if (!(await write(login))) return;
+    if (!(await write(login, 'login'))) return;
     cancel(); // the clipboard now holds the login; a pending wipe would only destroy it
     setToast({ text: strings.loginCopied });
   }
 
   async function copyUrl(url: string) {
-    if (!(await write(url))) return;
+    if (!(await write(url, 'url'))) return;
     cancel();
     setToast({ text: strings.urlCopied });
   }
 
   async function copyPassword(password: string) {
-    if (!(await write(password))) return;
+    if (!(await write(password, 'password'))) return;
     stopTimer();
     pending.current = true;
-    deadline.current = Date.now() + CLIPBOARD_CLEAR_S * 1000;
-    setToast({ text: strings.passwordCopied, left: CLIPBOARD_CLEAR_S });
+    deadline.current = Date.now() + clearSec * 1000;
+    setToast({ text: strings.passwordCopied, left: clearSec });
     timer.current = setInterval(tick, 1000);
   }
 

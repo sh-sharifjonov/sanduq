@@ -83,7 +83,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         </div>
       </header>
       <main className="empty">
-        {onSettings && <SettingsPage settings={settings} onChange={change} />}
+        {onSettings && <SettingsPage settings={settings} onChange={change} auth={deps.auth} />}
         {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
         <div hidden={onSettings} className="flow-host">
           <VaultFlow deps={deps} settings={settings} />

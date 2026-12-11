@@ -197,6 +197,10 @@ export const strings = {
   syncDifferentText:
     'В этом Google-аккаунте уже есть другое хранилище Sanduq. Правки продолжают сохраняться в этом браузере, а Drive остаётся нетронутым.',
   syncOpenFromDrive: 'Открыть хранилище из Drive',
+  syncOverwriteDrive: 'Заменить файл в Drive моим',
+  syncOverwriteWarning:
+    'Файл в Drive будет перезаписан копией из этого браузера. Другое хранилище будет потеряно, если у вас нет его копии (прежняя версия какое-то время остаётся в ревизиях Drive).',
+  syncOverwriteYes: 'Заменить файл в Drive',
   syncReplaceLocalWarning:
     'Копия в этом браузере будет заменена хранилищем из Drive, несинхронизированные правки пропадут. Сначала сохраните копию: «Файл» → «Экспорт .sanduq».',
   syncReplaceLocalYes: 'Заменить копию в браузере',
@@ -205,6 +209,17 @@ export const strings = {
   lockedOtherTab: 'Заблокировано в другой вкладке',
   lockedDraftLost: 'Несохранённые правки в открытой записи не сохранены: они стираются при блокировке.',
   lockedHidden: 'Заблокировано: вкладка была скрыта',
+  lockedScreen: 'Заблокировано: экран был заблокирован',
+  lockedSleep: 'Заблокировано: компьютер уходил в сон',
+  lockedMinimize: 'Заблокировано: окно было свёрнуто',
+  settingsClipboardClear: 'Очищать буфер обмена после копирования пароля, с (10–300)',
+  settingsGoogle: 'Google',
+  settingsSignOutGoogle: 'Выйти из Google',
+  googleNotPersistent: 'Вход в Google не сохранится — после перезапуска войдите снова.',
+  closeStay: 'Остаться',
+  closeDraftTitle: 'Отменить изменения?',
+  closeDraftText: 'Окно закрывается, несохранённые правки в записи пропадут.',
+  settingsLockMinimize: 'Блокировать при сворачивании окна',
   lockedPagehide: 'Заблокировано: страница закрыта или покинута',
   lockIn: (sec: number) => `Блокировка через ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`,
   settings: 'Настройки',

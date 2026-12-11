@@ -11,6 +11,8 @@ export interface SyncView {
   reconnect(): void;
   /** Without it the banners have no dialog buttons. */
   actions?: SyncActions;
+  /** Calm notice shown when no sync banner is up (Electron: the Google sign-in will not survive a restart). */
+  notice?: string;
 }
 
 const ICON = { synced: '●', merged: '●', syncing: '⟳', pending: '◐', offline: '○', authRequired: '◔', needsPassword: '⚠', accessRevoked: '⚠', problem: '⚠', idle: '' } as const;
@@ -69,8 +71,8 @@ function bannerFor(s: SyncUiState): Banner | null {
 
 /** Above the table; closable, the status bar keeps the state. Reappears when the state changes. */
 export function SyncBanner({ sync }: { sync: SyncView }) {
-  const b = bannerFor(sync.state);
-  const key = `${sync.state.indicator}:${sync.state.problem ?? ''}:${sync.state.popupBlocked}`;
+  const b = bannerFor(sync.state) ?? (sync.notice ? { text: sync.notice } : null);
+  const key = `${sync.notice ?? ''}${sync.state.indicator}:${sync.state.problem ?? ''}:${sync.state.popupBlocked}`;
   const [closed, setClosed] = useState<string | null>(null);
   const [open, setOpen] = useState<SyncDialogKind | null>(null);
   // The dialog follows the state: when sync resolves the problem the banner and the dialog go away together.
