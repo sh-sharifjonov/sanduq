@@ -27,6 +27,7 @@ export function syncStatusText(indicator: SyncIndicator, lastSyncedAt: number | 
     case 'accessRevoked': return 'Доступ к Drive отозван';
     case 'needsPassword': return 'Нужен пароль';
     case 'differentVault': return 'Другое хранилище в Drive';
+    case 'remoteChanged': return 'Файл в Drive изменился — синхронизирую заново';
     case 'remoteMissing': return 'Файл пропал из Drive';
     case 'remoteCorrupted': return 'Файл в Drive повреждён';
     case 'updateRequired': return 'Обновите приложение';
@@ -53,5 +54,9 @@ export const SIGN_IN_FAILED_TEXT: Record<'notConfigured' | 'cancelled' | 'noDriv
   failed: `Не удалось войти в Google. Проверьте настройки OAuth-клиента (${GOOGLE_SETUP_DOC}) и повторите.`,
   network: 'Не удалось связаться с Google Drive. Проверьте сеть.',
 };
+
+export const OVERWRITE_LABEL = 'Заменить файл в Drive моим';
+export const OVERWRITE_CONFIRM = 'Хранилище в Drive будет заменено вашим. Другое хранилище пропадёт, если у вас нет его копии.';
+export const MISSING_TRASH_HINT = 'Если вы удалили vault.sanduq в Drive — восстановите его из корзины, иначе будет загружена копия с устройства.';
 
 export const NO_REMOTE_HINT = 'В вашем Google Drive хранилища нет. Создайте новое — первая синхронизация загрузит его в Drive.';

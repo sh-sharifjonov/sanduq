@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import type { SyncIndicator } from '../sync/SyncController';
-import { SIGN_IN_FAILED_TEXT, syncDetailText, syncStatusText } from './syncText';
+import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, SIGN_IN_FAILED_TEXT, syncDetailText, syncStatusText } from './syncText';
 import { PromptModal } from './widgets';
 import { Txt } from './components';
 import { radius, useTheme } from './theme';
@@ -12,6 +12,13 @@ import { radius, useTheme } from './theme';
 export async function signInWithMessage(): Promise<string | null> {
   const r = await syncController.signIn();
   return r.ok ? null : SIGN_IN_FAILED_TEXT[r.reason];
+}
+
+export function confirmOverwrite(): void {
+  Alert.alert(OVERWRITE_LABEL, OVERWRITE_CONFIRM, [
+    { text: 'Отмена', style: 'cancel' },
+    { text: 'Заменить', style: 'destructive', onPress: () => { void syncController.overwriteRemote(); } },
+  ]);
 }
 
 /** Действие по тапу на статус. */
@@ -27,7 +34,13 @@ export function onSyncStatusPress(indicator: SyncIndicator, notify: (text: strin
         { text: 'Войти в Google', onPress: () => { void signInWithMessage().then((m) => { if (m) notify(m); }); } },
       ]);
       return;
-    case 'notConfigured': case 'differentVault': case 'remoteCorrupted': case 'updateRequired': case 'error':
+    case 'differentVault':
+      Alert.alert('Другое хранилище в Drive', syncDetailText.differentVault, [
+        { text: 'Отмена', style: 'cancel' },
+        { text: OVERWRITE_LABEL, style: 'destructive', onPress: confirmOverwrite },
+      ]);
+      return;
+    case 'notConfigured': case 'remoteCorrupted': case 'updateRequired': case 'error':
       notify(syncDetailText[indicator]!);
       return;
     default:
@@ -65,7 +78,7 @@ export function SyncDialogs() {
     if (!missingPrompt) return;
     Alert.alert(
       'Файла нет в Google Drive',
-      'Файл хранилища пропал из Drive (удалён или вы вошли в другой аккаунт). Загрузить локальную копию заново?',
+      `Файл хранилища пропал из Drive (удалён или вы вошли в другой аккаунт). Загрузить локальную копию заново?\n\n${MISSING_TRASH_HINT}`,
       [
         { text: 'Не сейчас', style: 'cancel', onPress: () => syncController.dismissMissingPrompt() },
         { text: 'Загрузить заново', onPress: () => { void syncController.recreateRemote(); } },
