@@ -3,7 +3,7 @@
 **Sanduq** («сандуқ» — сундук) — личный zero-knowledge менеджер паролей.
 Платформы: **Windows, macOS, Linux** — Desktop на C# (.NET 8, Avalonia);
 **Android, iOS** — Mobile на React Native (Expo). См. `docs/adr/0005-platforms.md`. Без backend: зашифрованный
-файл хранится в Google Drive пользователя (`appDataFolder`), синхронизация — клиентская.
+файл хранится в Google Drive пользователя (видимый `Sanduq/vault.sanduq`, ADR 0009; C#-desktop пока в `appDataFolder`), синхронизация — клиентская.
 
 **Переход (ADR 0007, 2026-12-09):** всё на TypeScript, первым — веб-хранилище `web/`, общие пакеты `packages/core`
 и `packages/sync`. C#-desktop работает, пока TS-desktop его не догонит (этап L1), — до тех пор правила про
@@ -74,7 +74,7 @@ npm run typecheck -w electron && npm test -w electron   # запуск: build -w
 - Сеть — только к Google API (`oauth2.googleapis.com`, `accounts.google.com`, `www.googleapis.com`).
   Никакой телеметрии, аналитики, crash-reporting сторонних сервисов.
 - OAuth client ID не коммитить: `sanduq.oauth.json` / `.env` — в `.gitignore`, в репо только `*.example`.
-- Scope Google — только `drive.appdata`. Не расширять.
+- Scope Google — только `drive.file` (только файлы, созданные приложением; ADR 0009). Не расширять. C#-desktop остаётся на `drive.appdata` до L1.
 
 ### Код
 - C#: .NET 8, nullable enable, file-scoped namespaces, records для моделей, без `async void`

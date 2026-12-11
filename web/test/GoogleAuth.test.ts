@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DRIVE_APPDATA_SCOPE } from 'sanduq-sync/src/GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE } from 'sanduq-sync/src/GoogleDriveRemote';
 import { AUTH_ENDPOINT, GoogleAuth, GoogleAuthError, OAUTH_CHANNEL } from '../src/google/GoogleAuth';
 
 const CLIENT = 'client-123.apps.googleusercontent.com';
@@ -24,7 +24,7 @@ let tokeninfo: (url: string) => Promise<Response>;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const goodInfo = (over: Record<string, unknown> = {}) =>
-  json({ aud: CLIENT, scope: `openid ${DRIVE_APPDATA_SCOPE}`, expires_in: '3599', ...over });
+  json({ aud: CLIENT, scope: `openid ${DRIVE_FILE_SCOPE}`, expires_in: '3599', ...over });
 
 /** What /oauth/callback does: relay the parsed fragment over the channel. */
 function callback(data: Record<string, string>) {
@@ -55,13 +55,13 @@ async function signedIn(): Promise<GoogleAuth> {
 const reasonOf = (p: Promise<unknown>) => p.then(() => 'ok', (e: unknown) => (e instanceof GoogleAuthError ? e.reason : 'other'));
 
 describe('GoogleAuth', () => {
-  it('opens the popup with drive.appdata only, implicit flow and a random state', async () => {
+  it('opens the popup with drive.file only, implicit flow and a random state', async () => {
     const auth = new GoogleAuth(CLIENT, REDIRECT);
     void auth.signIn().catch(() => {});
     expect(openedUrl!.origin + openedUrl!.pathname).toBe(AUTH_ENDPOINT);
     const q = openedUrl!.searchParams;
     expect(q.get('response_type')).toBe('token');
-    expect(q.get('scope')).toBe(DRIVE_APPDATA_SCOPE);
+    expect(q.get('scope')).toBe(DRIVE_FILE_SCOPE);
     expect(q.get('client_id')).toBe(CLIENT);
     expect(q.get('redirect_uri')).toBe(REDIRECT);
     expect(q.get('state')).toMatch(/^[0-9a-f]{64}$/);
@@ -96,7 +96,7 @@ describe('GoogleAuth', () => {
     expect(auth.hasToken()).toBe(false);
   });
 
-  it('reports scope-denied when drive.appdata was not granted', async () => {
+  it('reports scope-denied when drive.file was not granted', async () => {
     tokeninfo = async () => goodInfo({ scope: 'openid' });
     const auth = new GoogleAuth(CLIENT, REDIRECT);
     const p = reasonOf(auth.signIn());

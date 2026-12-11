@@ -1,4 +1,4 @@
-// RemoteVaultStorage поверх Google Drive v3 через fetch: appDataFolder/vault.sanduq, scope drive.appdata.
+// RemoteVaultStorage поверх Google Drive v3 через fetch: видимый файл Sanduq/vault.sanduq, scope drive.file (ADR 0009).
 // Порт C# Sanduq.Sync.GoogleDriveRemote. Ошибки HTTP/сети → RemoteStorageError по docs/SYNC.md.
 // Содержимое файла и токены в сообщения исключений не попадают. Сеть — только www.googleapis.com.
 import {
@@ -7,15 +7,18 @@ import {
 } from './syncTypes';
 
 export const FILE_NAME = 'vault.sanduq';
-export const APP_DATA_FOLDER = 'appDataFolder';
+export const FOLDER_NAME = 'Sanduq';
+export const FOLDER_MIME = 'application/vnd.google-apps.folder';
 export const MIME_TYPE = 'application/octet-stream';
 /** Единственный scope приложения (CLAUDE.md: не расширять). */
-export const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const DRIVE_ORIGIN = 'https://www.googleapis.com';
 export const REQUEST_TIMEOUT_MS = 30_000;
 
 const INFO_FIELDS = 'id,version,modifiedTime,createdTime';
-const LIST_QUERY = `name = '${FILE_NAME}' and trashed = false`;
+// Файл ищем по свойству, а не по пути/имени: переименование и перенос пользователем не ломают поиск.
+export const LIST_QUERY = "appProperties has { key='sanduqVault' and value='1' } and trashed = false";
+export const FOLDER_QUERY = `appProperties has { key='sanduqFolder' and value='1' } and mimeType = '${FOLDER_MIME}' and trashed = false`;
 const PAGE_SIZE = 100;
 
 /** Источник access-токена. Реализация (GoogleAccount) сама бросает RemoteStorageError. */
@@ -52,7 +55,7 @@ export class GoogleDriveRemote implements RemoteVaultStorage {
 
   async upload(json: string, existing: RemoteFileInfo | null, signal?: AbortSignal): Promise<RemoteFileInfo> {
     const metadata = existing === null
-      ? { name: FILE_NAME, parents: [APP_DATA_FOLDER], mimeType: MIME_TYPE }
+      ? { name: FILE_NAME, parents: [await this.ensureFolder(signal)], mimeType: MIME_TYPE, appProperties: { sanduqVault: '1' } }
       : {};
     const boundary = `sanduq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     const body =
@@ -88,12 +91,28 @@ export class GoogleDriveRemote implements RemoteVaultStorage {
     }
   }
 
-  /** Все `vault.sanduq` в appDataFolder (все страницы), основной — первый. */
+  /** Папка `Sanduq` в корне «Моего диска» (находим по свойству, нет — создаём). */
+  private async ensureFolder(signal?: AbortSignal): Promise<string> {
+    const url = `${DRIVE_ORIGIN}/drive/v3/files?spaces=drive&q=${encodeURIComponent(FOLDER_QUERY)}` +
+      `&orderBy=createdTime&pageSize=1&fields=${encodeURIComponent('files(id)')}`;
+    const found = await readJson(await this.request(url, { method: 'GET' }, signal)) as { files?: DriveFile[] };
+    if (found.files?.[0]?.id) return found.files[0].id;
+    const res = await this.request(`${DRIVE_ORIGIN}/drive/v3/files?fields=id`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME, appProperties: { sanduqFolder: '1' } }),
+    }, signal);
+    const id = ((await readJson(res)) as DriveFile).id;
+    if (!id) throw new RemoteStorageError('transient', 'Drive returned incomplete file metadata.');
+    return id;
+  }
+
+  /** Все файлы хранилища (свойство sanduqVault, все страницы), основной — первый. */
   private async list(signal?: AbortSignal): Promise<RemoteFileInfo[]> {
     const files: ListedFile[] = [];
     let pageToken: string | undefined;
     do {
-      let url = `${DRIVE_ORIGIN}/drive/v3/files?spaces=${APP_DATA_FOLDER}` +
+      let url = `${DRIVE_ORIGIN}/drive/v3/files?spaces=drive` +
         `&q=${encodeURIComponent(LIST_QUERY)}` +
         `&fields=${encodeURIComponent(`nextPageToken,files(${INFO_FIELDS})`)}&pageSize=${PAGE_SIZE}`;
       if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;

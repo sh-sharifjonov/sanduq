@@ -2,13 +2,13 @@ import {
   GoogleAuthError, InstalledTokenProvider, buildAuthUrl, createPkce, createState, exchangeCode, parseRedirect,
   refreshTokens, type RefreshTokenStore,
 } from '../src/GoogleInstalledAuth';
-import { DRIVE_APPDATA_SCOPE, type FetchLike } from '../src/GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE, type FetchLike } from '../src/GoogleDriveRemote';
 import { RemoteStorageError } from '../src/syncTypes';
 
 const cfg = { clientId: 'test-client-id', clientSecret: 'test-client-secret' };
 const reply = (status: number, body: unknown): FetchLike =>
   jest.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as FetchLike;
-const ok = { access_token: 'AT', refresh_token: 'RT', expires_in: 3600, scope: DRIVE_APPDATA_SCOPE };
+const ok = { access_token: 'AT', refresh_token: 'RT', expires_in: 3600, scope: DRIVE_FILE_SCOPE };
 const kindOf = async (p: Promise<unknown>) => ((await p.catch((e) => e)) as GoogleAuthError).kind;
 
 describe('PKCE and state', () => {
@@ -32,12 +32,12 @@ describe('PKCE and state', () => {
 });
 
 describe('buildAuthUrl', () => {
-  it('has the required parameters and only the drive.appdata scope', () => {
+  it('has the required parameters and only the drive.file scope', () => {
     const u = new URL(buildAuthUrl({ clientId: 'cid', port: 51234, challenge: 'ch', state: 'st' }));
     expect(u.origin + u.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
     const q = u.searchParams;
     expect(q.get('redirect_uri')).toBe('http://127.0.0.1:51234');
-    expect(q.get('scope')).toBe(DRIVE_APPDATA_SCOPE);
+    expect(q.get('scope')).toBe(DRIVE_FILE_SCOPE);
     expect(q.get('response_type')).toBe('code');
     expect(q.get('code_challenge_method')).toBe('S256');
     expect(q.get('access_type')).toBe('offline');
@@ -79,7 +79,7 @@ describe('exchangeCode / refreshTokens', () => {
     expect(b.get('redirect_uri')).toBe('http://127.0.0.1:4000');
     expect(b.get('client_secret')).toBe('test-client-secret');
   });
-  it('rejects a grant without drive.appdata', async () => {
+  it('rejects a grant without drive.file', async () => {
     const args = { code: 'C', verifier: 'V', port: 1 };
     expect(await kindOf(exchangeCode(cfg, args, { fetchFn: reply(200, { ...ok, scope: 'openid' }) }))).toBe('scope_denied');
     expect(await kindOf(exchangeCode(cfg, args, { fetchFn: reply(200, { ...ok, scope: undefined }) }))).toBe('scope_denied');

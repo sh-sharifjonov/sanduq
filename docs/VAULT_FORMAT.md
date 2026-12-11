@@ -176,8 +176,8 @@ sanduq/1/argon2id13/{ops}/{mem}/{salt}
 
 ## 6. Хранение в Google Drive
 
-- Scope: `https://www.googleapis.com/auth/drive.appdata`.
-- Папка: `appDataFolder`, имя файла: `vault.sanduq`, MIME: `application/octet-stream`.
-- Все клиенты — OAuth-клиенты **одного** Google Cloud проекта (иначе у них разные appDataFolder).
+- Scope: `https://www.googleapis.com/auth/drive.file` (ADR 0009; C#-desktop пока `drive.appdata` + `appDataFolder`).
+- Папка `Sanduq` в «Моём диске», файл `vault.sanduq` с `appProperties.sanduqVault=1` (поиск по свойству), MIME: `application/octet-stream`.
+- Все клиенты — OAuth-клиенты **одного** Google Cloud проекта (доступ `drive.file` привязан к проекту — эксперимент ADR 0009).
 - Алгоритм сохранения: скачать метаданные (`version`) → если `version` изменилась с момента
   последней синхронизации → скачать, расшифровать, слить (п. 5), зашифровать → загрузить.

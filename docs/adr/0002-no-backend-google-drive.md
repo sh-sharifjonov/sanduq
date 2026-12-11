@@ -1,5 +1,7 @@
 # ADR 0002 — Без backend, хранение в Google Drive appDataFolder
 
+> **Scope и место файла изменены ADR 0009:** `drive.file`, видимый `Sanduq/vault.sanduq`.
+
 **Статус:** принято · 2026-11-26
 
 ## Решение

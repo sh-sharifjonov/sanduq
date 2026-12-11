@@ -1,6 +1,6 @@
 // Порт GoogleDriveRemoteTests.cs: Drive на фейковом fetch (FakeDrive), без сети.
 import { Vault } from '../../core/src/sanduq';
-import { DRIVE_APPDATA_SCOPE, GoogleDriveRemote, type TokenProvider } from '../src/GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE, FOLDER_MIME, GoogleDriveRemote, type TokenProvider } from '../src/GoogleDriveRemote';
 import { SyncEngine } from '../src/SyncEngine';
 import { RemoteStorageError, type RemoteErrorKind } from '../src/syncTypes';
 import { FAST_KDF, FakeDrive, MemoryLocalStore, entry, sodiumReady, titlesOf } from './syncHelpers';
@@ -29,7 +29,7 @@ function setup() {
 }
 
 describe('GoogleDriveRemote: чтение', () => {
-  test('пустой appDataFolder — null и нет дубликатов', async () => {
+  test('пустой Drive — null и нет дубликатов', async () => {
     const { remote } = setup();
     expect(await remote.getInfo()).toBeNull();
     expect(await remote.listDuplicates()).toEqual([]);
@@ -41,11 +41,28 @@ describe('GoogleDriveRemote: чтение', () => {
     expect(await remote.getInfo()).toEqual({ fileId: 'abc', version: 42, modifiedTime: T0 });
   });
 
-  test('файлы с другим именем и из корзины игнорируются', async () => {
+  test('файлы без свойства sanduqVault и из корзины игнорируются', async () => {
     const { drive, remote } = setup();
     drive.add('trashed', '{}', 1, T0).trashed = true;
-    drive.add('other', '{}', 1, T0).name = 'settings.json';
+    drive.add('other', '{}', 1, T0).props = {};
     expect(await remote.getInfo()).toBeNull();
+  });
+
+  test('переименованный и перемещённый файл находится по свойству (ADR 0009)', async () => {
+    const { drive, remote } = setup();
+    const f = drive.add('moved', '{}', 3, T0);
+    f.name = 'мои пароли.txt';
+    f.parent = 'somewhere-else';
+    expect(await remote.getInfo()).toMatchObject({ fileId: 'moved', version: 3 });
+  });
+
+  test('поиск — по appProperties в spaces=drive, не appDataFolder', async () => {
+    const { drive, remote } = setup();
+    await remote.getInfo();
+    const q = new URL(drive.requests[0].url).searchParams;
+    expect(q.get('spaces')).toBe('drive');
+    expect(q.get('q')).toBe("appProperties has { key='sanduqVault' and value='1' } and trashed = false");
+    expect(drive.requests[0].url).not.toContain('appDataFolder');
   });
 
   test('пагинация; основной — самый старый по createdTime', async () => {
@@ -90,21 +107,32 @@ describe('GoogleDriveRemote: чтение', () => {
 });
 
 describe('GoogleDriveRemote: запись', () => {
-  test('upload: создаёт в appDataFolder (multipart), затем обновляет тот же файл', async () => {
+  test('upload: создаёт папку Sanduq и файл (multipart), затем обновляет тот же файл', async () => {
     const { drive, remote } = setup();
     const created = await remote.upload('{"v":"один"}', null);
-    expect(drive.files).toHaveLength(1);
-    expect(drive.files[0].id).toBe(created.fileId);
-    expect(drive.files[0].content).toBe('{"v":"один"}');
+    expect(drive.vaults).toHaveLength(1);
+    expect(drive.vaults[0].id).toBe(created.fileId);
+    expect(drive.vaults[0].content).toBe('{"v":"один"}');
 
     const updated = await remote.upload('{"v":2}', created);
     expect(updated.fileId).toBe(created.fileId);
     expect(updated.version).toBe(created.version + 1);
-    expect(drive.files).toHaveLength(1);
-    expect(drive.files[0].content).toBe('{"v":2}');
+    expect(drive.vaults).toHaveLength(1);
+    expect(drive.vaults[0].content).toBe('{"v":2}');
     expect(await remote.getInfo()).toEqual(updated);
     const methods = drive.requests.filter((r) => r.url.includes('/upload/')).map((r) => r.method);
     expect(methods).toEqual(['POST', 'PATCH']);
+  });
+
+  test('upload: папка Sanduq создаётся один раз и переиспользуется', async () => {
+    const { drive, remote } = setup();
+    await remote.upload('{}', null);
+    drive.files = drive.files.filter((f) => f.mimeType === FOLDER_MIME);   // файл удалили, папка осталась
+    await remote.upload('{}', null);
+    const folders = drive.files.filter((f) => f.mimeType === FOLDER_MIME);
+    expect(folders).toHaveLength(1);
+    expect(drive.requests.filter((r) => r.method === 'POST' && !r.url.includes('/upload/'))).toHaveLength(1);
+    expect(drive.files.find((f) => f.props.sanduqVault === '1')!.parent).toBe(folders[0].id);
   });
 
   test('deleteDuplicate удаляет; отсутствующий (404) — не ошибка', async () => {
@@ -239,7 +267,7 @@ describe('GoogleDriveRemote: токены', () => {
   });
 });
 
-describe('GoogleDriveRemote: только Google API и scope drive.appdata', () => {
+describe('GoogleDriveRemote: только Google API и scope drive.file', () => {
   test('все запросы — на https://www.googleapis.com', async () => {
     const { drive, remote } = setup();
     drive.add('dup', '{}', 1, T0 + 1000);
@@ -259,8 +287,8 @@ describe('GoogleDriveRemote: только Google API и scope drive.appdata', ()
     expect(drive.requests).toHaveLength(0);
   });
 
-  test('scope — только drive.appdata', () => {
-    expect(DRIVE_APPDATA_SCOPE).toBe('https://www.googleapis.com/auth/drive.appdata');
+  test('scope — только drive.file', () => {
+    expect(DRIVE_FILE_SCOPE).toBe('https://www.googleapis.com/auth/drive.file');
   });
 });
 
@@ -288,7 +316,7 @@ describe('SyncEngine + GoogleDriveRemote', () => {
 
     expect((await A.engine.sync(a)).status).toBe('merged');
     expect(titlesOf(a)).toEqual(['bank', 'mail']);
-    expect(drive.files).toHaveLength(1);
+    expect(drive.vaults).toHaveLength(1);
   });
 
   test('лишний файл того же хранилища сливается в основной и удаляется', async () => {

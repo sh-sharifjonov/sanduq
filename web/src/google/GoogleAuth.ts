@@ -3,7 +3,7 @@
 // Token lives only in this object (tab memory). No silent renewal: a new token needs a user click.
 // Never log the token or put it in error messages.
 import { RemoteStorageError } from 'sanduq-sync/src/syncTypes';
-import { DRIVE_APPDATA_SCOPE, type TokenProvider } from 'sanduq-sync/src/GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE, type TokenProvider } from 'sanduq-sync/src/GoogleDriveRemote';
 
 export const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const TOKENINFO_ENDPOINT = 'https://oauth2.googleapis.com/tokeninfo';
@@ -23,7 +23,7 @@ export type GoogleAuthReason =
   | 'cancelled'
   /** User refused on Google's consent screen (`error=access_denied`). */
   | 'access-denied'
-  /** Token granted without drive.appdata (user unticked it on the granular consent screen). */
+  /** Token granted without drive.file (user unticked it on the granular consent screen). */
   | 'scope-denied'
   /** Google error other than access_denied, or a token that is not ours (wrong `aud`, rejected by tokeninfo). */
   | 'invalid-token'
@@ -70,7 +70,7 @@ export class GoogleAuth implements TokenProvider {
       client_id: this.clientId,
       redirect_uri: this.redirectUri,
       response_type: 'token',
-      scope: DRIVE_APPDATA_SCOPE,
+      scope: DRIVE_FILE_SCOPE,
       state,
     });
     if (this.loginHint) params.set('login_hint', this.loginHint);
@@ -139,7 +139,7 @@ export class GoogleAuth implements TokenProvider {
     // aud: a token issued to another client (token substitution) must not be used.
     if (!info || info.aud !== this.clientId) throw new GoogleAuthError('invalid-token', 'The access token was not issued to Sanduq.');
     const scopes = typeof info.scope === 'string' ? info.scope.split(' ') : [];
-    if (!scopes.includes(DRIVE_APPDATA_SCOPE)) throw new GoogleAuthError('scope-denied', 'Google Drive access was not granted.');
+    if (!scopes.includes(DRIVE_FILE_SCOPE)) throw new GoogleAuthError('scope-denied', 'Google Drive access was not granted.');
     const seconds = Number(info.expires_in);
     if (!Number.isFinite(seconds) || seconds <= 0) throw new GoogleAuthError('invalid-token', 'The access token has expired.');
 

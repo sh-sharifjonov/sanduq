@@ -30,7 +30,7 @@
   (`frame-ancestors` через `<meta>` не работает) — поэтому не GitHub Pages, а Cloudflare Pages (файл `_headers`).
 - **OAuth без скрипта Google:** не подключать `accounts.google.com/gsi/client` — чужой JS в origin с расшифрованными
   данными. Свой popup-поток к `accounts.google.com/o/oauth2/v2/auth` (token model, тип клиента «Web application»,
-  тот же Google Cloud проект, scope только `drive.appdata`). Access token ~1 ч, refresh-токена нет; **тихого
+  тот же Google Cloud проект, scope только `drive.appdata`; изменён ADR 0009 на `drive.file`). Access token ~1 ч, refresh-токена нет; **тихого
   обновления нет** — новый токен только через popup по действию пользователя (поправка 2026-12-10).
 - **Хранение в браузере:** в IndexedDB — только зашифрованный файл и настройки; vault key и токен — только в памяти
   вкладки. Автоблокировка по бездействию и через 30 с после скрытия вкладки; очистка буфера — пока вкладка жива

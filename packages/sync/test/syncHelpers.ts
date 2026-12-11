@@ -2,6 +2,7 @@
 import _sodium from 'libsodium-wrappers-sumo';
 import { Vault, type KdfParams, type Sodium } from '../../core/src/sanduq';
 import { SyncEngine } from '../src/SyncEngine';
+import { FOLDER_MIME, FOLDER_QUERY, LIST_QUERY } from '../src/GoogleDriveRemote';
 import {
   EMPTY_SYNC_STATE,
   type LocalVaultStorage, type RemoteFileInfo, type RemoteVaultStorage, type SyncResult, type SyncState,
@@ -125,12 +126,13 @@ export async function titlesIn(json: string, password: string): Promise<string> 
 export const entry = (title: string) => ({ title });
 
 export interface FakeDriveItem {
-  id: string; name: string; version: number; created: number; modified: number; trashed: boolean; parent: string; content: string;
+  id: string; name: string; version: number; created: number; modified: number; trashed: boolean; parent: string; content: string; mimeType?: string; props: Record<string, string>;
 }
 
 /** Drive v3 REST в памяти на уровне fetch — ровно те вызовы, что делает GoogleDriveRemote. Без сети. */
 export class FakeDrive {
   files: FakeDriveItem[] = [];
+  get vaults(): FakeDriveItem[] { return this.files.filter((f) => f.mimeType !== FOLDER_MIME); }
   serverPageSize = 100;
   /** Ответы-ошибки для следующих запросов (по порядку), независимо от URL. */
   failNext: Array<{ status: number; reason?: string | null }> = [];
@@ -140,7 +142,7 @@ export class FakeDrive {
   private nextId = 100;
 
   add(id: string, json: string, version: number, created: number): FakeDriveItem {
-    const item: FakeDriveItem = { id, name: 'vault.sanduq', version, created, modified: created, trashed: false, parent: 'appDataFolder', content: json };
+    const item: FakeDriveItem = { id, name: 'vault.sanduq', version, created, modified: created, trashed: false, parent: 'folder-1', content: json, props: { sanduqVault: '1' } };
     this.files.push(item);
     return item;
   }
@@ -158,6 +160,13 @@ export class FakeDrive {
     const q = u.searchParams;
     const path = u.pathname;
     if (path === '/drive/v3/files' && method === 'GET') return this.list(q);
+    if (path === '/drive/v3/files' && method === 'POST') {
+      const m = JSON.parse(body ?? '{}') as { name: string; mimeType: string; appProperties: Record<string, string> };
+      expect(m).toEqual({ name: 'Sanduq', mimeType: FOLDER_MIME, appProperties: { sanduqFolder: '1' } });
+      const folder: FakeDriveItem = { id: 'folder-' + this.nextId++, name: m.name, version: 1, created: Date.now(), modified: Date.now(), trashed: false, parent: 'root', content: '', mimeType: m.mimeType, props: m.appProperties };
+      this.files.push(folder);
+      return this.json(200, { id: folder.id });
+    }
     const media = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
     if (media) {
       const id = decodeURIComponent(media[1]);
@@ -172,9 +181,14 @@ export class FakeDrive {
   };
 
   private list(q: URLSearchParams): Response {
-    expect(q.get('spaces')).toBe('appDataFolder');
-    expect(q.get('q')).toBe("name = 'vault.sanduq' and trashed = false");
-    const all = this.files.filter((f) => f.name === 'vault.sanduq' && !f.trashed && f.parent === 'appDataFolder');
+    expect(q.get('spaces')).toBe('drive');
+    const query = q.get('q');
+    if (query === FOLDER_QUERY) {
+      const folders = this.files.filter((f) => f.mimeType === FOLDER_MIME && f.props.sanduqFolder === '1' && !f.trashed);
+      return this.json(200, { files: folders.slice(0, 1).map((f) => ({ id: f.id })) });
+    }
+    expect(query).toBe(LIST_QUERY);
+    const all = this.files.filter((f) => f.mimeType !== FOLDER_MIME && f.props.sanduqVault === '1' && !f.trashed);
     const start = q.get('pageToken') ? Number(q.get('pageToken')) : 0;
     const page = all.slice(start, start + this.serverPageSize);
     const json: { files: unknown[]; nextPageToken?: string } = { files: page.map(meta) };
@@ -193,12 +207,13 @@ export class FakeDrive {
     const [dataHeaders, ...rest] = parts[1].split('\r\n\r\n');
     expect(dataHeaders).toContain('application/octet-stream');
     const content = rest.join('\r\n\r\n');
-    const metadata = JSON.parse(metaBody) as { name?: string; parents?: string[]; mimeType?: string };
+    const metadata = JSON.parse(metaBody) as { name?: string; parents?: string[]; mimeType?: string; appProperties?: Record<string, string> };
     let file: FakeDriveItem;
     if (fileId === null) {
       expect(method).toBe('POST');
-      expect(metadata).toEqual({ name: 'vault.sanduq', parents: ['appDataFolder'], mimeType: 'application/octet-stream' });
-      file = { id: 'new-' + this.nextId++, name: 'vault.sanduq', version: 1, created: Date.now(), modified: Date.now(), trashed: false, parent: 'appDataFolder', content };
+      const folder = this.files.find((f) => f.mimeType === FOLDER_MIME);
+      expect(metadata).toEqual({ name: 'vault.sanduq', parents: [folder?.id], mimeType: 'application/octet-stream', appProperties: { sanduqVault: '1' } });
+      file = { id: 'new-' + this.nextId++, name: 'vault.sanduq', version: 1, created: Date.now(), modified: Date.now(), trashed: false, parent: folder!.id, content, props: { sanduqVault: '1' } };
       this.files.push(file);
     } else {
       expect(method).toBe('PATCH');

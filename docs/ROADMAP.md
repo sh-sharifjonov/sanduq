@@ -129,7 +129,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] `SECURITY.md`: веб в модели угроз (доставка кода), раздел про браузер
 - [ ] Деплой по тегу, хэш сборки в релизе; e2e веб ↔ Android
 - [x] ADR 0009: синхронизация в видимый файл Drive (`drive.file`) — эксперимент владельца 2026-12-11: доступ на проект; принят
-- [ ] Видимый файл Drive по ADR 0009: `GoogleDriveRemote` (папка `Sanduq`, `appProperties`), scope `drive.file` на web, Electron, Android; документы и правило scope в `CLAUDE.md`
+- [x] Видимый файл Drive по ADR 0009: `GoogleDriveRemote` (папка `Sanduq`, `appProperties`), scope `drive.file` на web, Electron, Android; документы и правило scope в `CLAUDE.md`
 
 ## D1 — Desktop на TS: Windows
 - [ ] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
@@ -176,7 +176,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## R1 — v1.0, публичный выпуск
 - [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
 - [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
-  политика конфиденциальности, сайт, домен; scope — только `drive.appdata`
+  политика конфиденциальности, сайт, домен; scope — только `drive.file`
 - [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных
 - [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех платформах
 - [ ] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC

@@ -8,7 +8,7 @@ export interface RemoteFileInfo {
   modifiedTime: number;
 }
 
-/** Удалённое хранилище (Drive `appDataFolder/vault.sanduq`). Ошибки — `RemoteStorageError`. */
+/** Удалённое хранилище (Drive: видимый `Sanduq/vault.sanduq`). Ошибки — `RemoteStorageError`. */
 export interface RemoteVaultStorage {
   /** null — файла нет. */
   getInfo(signal?: AbortSignal): Promise<RemoteFileInfo | null>;
