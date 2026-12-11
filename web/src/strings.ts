@@ -17,6 +17,7 @@ export const strings = {
   'signIn:scope-denied':
     'Без доступа к Google Drive Sanduq негде хранить пароли. Нажмите «Войти через Google» и разрешите доступ.',
   'signIn:invalid-token': 'Google вернул неподходящий ответ. Попробуйте войти ещё раз.',
+  'signIn:not-configured': 'Вход в Google не настроен: нет файла sanduq.oauth.json (docs/GOOGLE_SETUP.md, §4a).',
   'signIn:network': 'Нет соединения с Google. Проверьте интернет и попробуйте снова.',
   'signIn:needs-user-gesture': 'Сессия Google закончилась. Нажмите «Войти через Google».',
   searching: 'Ищем хранилище в Google Drive…',

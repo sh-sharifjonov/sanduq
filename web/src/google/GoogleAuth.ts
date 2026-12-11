@@ -27,6 +27,8 @@ export type GoogleAuthReason =
   | 'scope-denied'
   /** Google error other than access_denied, or a token that is not ours (wrong `aud`, rejected by tokeninfo). */
   | 'invalid-token'
+  /** No Google client configured (Electron: no sanduq.oauth.json, or Google rejected the client). */
+  | 'not-configured'
   /** tokeninfo unreachable. */
   | 'network'
   /** No token or it expired: the UI must show «Переподключить Google» and call signIn() from a click. */
