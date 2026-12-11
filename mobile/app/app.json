@@ -27,7 +27,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#3B3BD6"
+          "backgroundColor": "#059669"
         }
       ]
     ],
@@ -49,7 +49,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon-monochrome.png",
-        "backgroundColor": "#3B3BD6"
+        "backgroundColor": "#059669"
       }
     },
     "icon": "./assets/icon.png"

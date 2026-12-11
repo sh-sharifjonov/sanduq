@@ -32,10 +32,10 @@ export function Body({ children, muted, danger }: { children: React.ReactNode; m
   return <Txt size={16} tone={danger ? 'danger' : muted ? 'muted' : 'text'} style={s.body}>{children}</Txt>;
 }
 
-/** Карточка-панель: panel + hairline border + радиус 16. */
+/** Карточка-панель канваса 2.0: panel без рамки, радиус 14. */
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  return <View style={[s.card, { backgroundColor: t.panel, borderColor: t.border }, style]}>{children}</View>;
+  return <View style={[s.card, { backgroundColor: t.panel }, style]}>{children}</View>;
 }
 
 /** Плитка-аватар: первая буква названия на стабильном цвете. */
@@ -50,21 +50,22 @@ export function Avatar({ title, size = 38 }: { title: string; size?: number }) {
 
 /** Подпись-«группа» (буква списка, секция). */
 export function SectionLabel({ children }: { children: string }) {
-  return <Txt weight="bold" size={13} tone="accent" style={s.sectionLabel}>{children}</Txt>;
+  return <Txt weight="semibold" size={13} tone="muted" style={s.sectionLabel}>{children}</Txt>;
 }
 
-export function Field(props: TextInputProps & { label: string }) {
+/** Поле формы. `bare` — без рамки и фона, для строк внутри Card (канвас 2.0: подпись 12 muted над значением). */
+export function Field(props: TextInputProps & { label: string; bare?: boolean }) {
   const t = useTheme();
-  const { label, style, ...rest } = props;
+  const { label, style, bare, ...rest } = props;
   return (
-    <View style={s.field}>
-      <Txt size={13} tone="muted">{label}</Txt>
+    <View style={bare ? s.fieldBare : s.field}>
+      <Txt size={bare ? 12 : 13} tone="muted">{label}</Txt>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={t.muted}
         selectionColor={t.accentText}
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
-        style={[s.input, { backgroundColor: t.panel, color: t.text, borderColor: t.borderField, fontFamily: fontFamily.regular }, style]}
+        style={[bare ? s.inputBare : s.input, { color: t.text, fontFamily: fontFamily.regular }, !bare && { backgroundColor: t.panel, borderColor: t.borderField }, style]}
         {...rest}
       />
     </View>
@@ -137,18 +138,20 @@ const s = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 14 },
   title: { letterSpacing: -0.4 },
   body: { lineHeight: 22 },
-  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth },
-  sectionLabel: { paddingTop: 10, paddingHorizontal: 4 },
+  card: { borderRadius: radius.card },
+  sectionLabel: { paddingTop: 12, paddingHorizontal: 6 },
   field: { gap: 6 },
-  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  fieldBare: { gap: 3, paddingHorizontal: 14, paddingVertical: 11 },
+  inputBare: { fontSize: 15, padding: 0 },
+  input: { borderWidth: 1, borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
   masterWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 16, paddingRight: 6, borderRadius: radius.button, borderWidth: 1 },
   masterInput: { flex: 1, fontSize: 17, paddingVertical: 0 },
   masterEye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  button: { borderRadius: radius.button, minHeight: 56, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
+  button: { borderRadius: radius.button, minHeight: 54, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
   buttonCompact: { minHeight: 44, borderRadius: radius.field },
-  buttonText: { fontSize: 16, fontFamily: fontFamily.bold },
+  buttonText: { fontSize: 17, fontFamily: fontFamily.semibold },
   meter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   segments: { flex: 1, flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 6, borderRadius: 3 },
+  segment: { flex: 1, height: 5, borderRadius: 3 },
   chip: { fontSize: 13, minWidth: 72, textAlign: 'right' },
 });

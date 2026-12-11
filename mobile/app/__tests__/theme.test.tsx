@@ -72,20 +72,20 @@ describe('тема', () => {
     expect(screen.getByTestId('bg').props.children).toBe(light.bg);
   });
 
-  test('токены UI.md: палитра индиго, accentText ≠ accent, оба набора с одинаковыми ключами', () => {
+  test('токены Sanduq 2.0 (канвас): зелёный акцент, оба набора с одинаковыми ключами', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-    expect(light.accent).toBe('#3B3BD6');
-    expect(dark.accent).toBe('#8E8EFF');
-    expect(light.accentText).toBe('#3434C2');
-    expect(light.accentText).not.toBe(light.accent);
-    expect(dark.accentSoft).toBe('rgba(142,142,255,0.16)');
-    expect(light.chrome).toBe('#F6F6FB');
-    expect(dark.chrome).toBe('#121224');
+    expect(light.accent).toBe('#047857');
+    expect(dark.accent).toBe('#30D158');
+    expect(light.accentText).toBe('#047857');
+    expect(dark.accentText).toBe('#4ADE9A');
+    expect(dark.accentSoft).toBe('rgba(48,209,88,0.14)');
+    expect(light.chrome).toBe('#F8F8FA');
+    expect(dark.chrome).toBe('#121214');
   });
 
   test('исправления контраста UI.md §6.3: ok, danger, borderField, warnSoft', () => {
-    expect([light.ok, light.danger, light.borderField, light.warnSoft]).toEqual(['#147A3A', '#C81E1E', '#8686A3', '#FEF5E7']);
-    expect([dark.ok, dark.danger, dark.borderField, dark.warnSoft]).toEqual(['#4ADE80', '#F87171', '#6464A0', 'rgba(251,191,36,0.14)']);
+    expect([light.ok, light.danger, light.borderField, light.warnSoft]).toEqual(['#147A3A', '#C81E1E', '#8E8E93', '#FEF5E7']);
+    expect([dark.ok, dark.danger, dark.borderField, dark.warnSoft]).toEqual(['#4ADE80', '#F87171', '#636366', 'rgba(251,191,36,0.14)']);
   });
 
   test('аватар: цвет стабилен по названию, из палитры; инициал — первая буква заглавной', () => {
@@ -113,7 +113,7 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
 
   test('список: логотип, группы с буквой, плитки-аватары, фон темы', () => {
     const { toJSON } = render(<HomeScreen />);
-    expect(screen.getByText('sanduq')).toBeTruthy();
+    expect(screen.getByText('Записи')).toBeTruthy();
     expect(screen.getByText('Б')).toBeTruthy();          // буква группы
     expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(2);   // буква группы + плитка (скрыта от скринридера)
     expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();   // чип папки
@@ -137,9 +137,9 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
 
   test('разблокировка: поле мастер-пароля — основное действие; биометрии нет', () => {
     const { toJSON } = render(<Unlock />);
-    expect(screen.getByText('С возвращением')).toBeTruthy();
+    expect(screen.getByText('Sanduq')).toBeTruthy();
     expect(screen.getByLabelText('Мастер-пароль').props.secureTextEntry).toBe(true);
-    expect(screen.getByText('Открыть')).toBeTruthy();
+    expect(screen.getByLabelText('Открыть')).toBeTruthy();
     expect(screen.queryByText(/Face ID|Отпечаток/)).toBeNull();
     expect(bgOf(toJSON() as never)).toBe(t.bg);
   });
