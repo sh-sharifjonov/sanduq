@@ -18,6 +18,8 @@ export interface EnginePort {
   getState(): Promise<SyncState>;
   mergeWithPassword(vault: Vault, remoteJson: string, masterPassword: string, signal?: AbortSignal): Promise<SyncResult>;
   recreateRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
+  /** Writes the browser copy over the Drive file without merging (differentVault, confirmed). */
+  overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
   /** Opens the Drive file with its password and makes it the browser copy; null: no file in Drive. */
   openRemote(masterPassword: string, signal?: AbortSignal): Promise<Vault | null>;
 }
@@ -188,6 +190,21 @@ export class SyncController {
       if (gen === this.gen) this.apply(r);
     } catch (e) {
       if (gen === this.gen && !isAbortError(e)) this.set({ indicator: 'problem', problem: 'remoteMissing' });
+    }
+  }
+
+  /** `differentVault` confirmed: replace the Drive file with this browser's copy. A changed file re-runs a normal sync. */
+  async overwriteRemote(): Promise<void> {
+    const vault = this.vault;
+    if (!vault) return;
+    const gen = this.gen;
+    this.set({ indicator: 'syncing' });
+    try {
+      const r = await this.engine.overwriteRemote(vault, this.abort?.signal);
+      if (gen !== this.gen) return;
+      if (r.status === 'remoteChanged') void this.run(); else this.apply(r);
+    } catch (e) {
+      if (gen === this.gen && !isAbortError(e)) this.set({ indicator: 'problem', problem: 'differentVault' });
     }
   }
 

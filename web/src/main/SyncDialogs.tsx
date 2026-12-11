@@ -9,6 +9,8 @@ export type SyncDialogKind = 'password' | 'differentVault' | 'remoteMissing';
 export interface SyncActions {
   submitPassword(password: string): Promise<'ok' | 'wrongPassword' | 'differentVault' | 'failed'>;
   recreateRemote(): Promise<void>;
+  /** Replaces the Drive file with the browser copy (no merge). */
+  overwriteRemote(): Promise<void>;
   /** Replaces the open vault with the one from Drive (and the browser copy). */
   openFromDrive(password: string): Promise<'ok' | 'wrongPassword' | 'failed'>;
 }
@@ -50,7 +52,7 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
 }
 
 export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; actions: SyncActions; onClose: () => void }) {
-  const [step, setStep] = useState<'choose' | 'confirm' | 'password'>('choose');
+  const [step, setStep] = useState<'choose' | 'confirm' | 'overwrite' | 'password'>('choose');
   if (kind === 'password') {
     return (
       <PasswordDialog title={strings.syncPwTitle} hint={strings.syncPwHint} submitLabel={strings.syncPwSubmit} onClose={onClose}
@@ -72,10 +74,15 @@ export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; a
         <p>{strings.syncDifferentText}</p>
         <div className="modal-acts">
           <button type="button" onClick={onClose}>{strings.cancel}</button>
+          <button type="button" onClick={() => setStep('overwrite')}>{strings.syncOverwriteDrive}</button>
           <button type="button" className="primary" onClick={() => setStep('confirm')}>{strings.syncOpenFromDrive}</button>
         </div>
       </Dialog>
     );
+  }
+  if (step === 'overwrite') {
+    return <Confirm title={strings.syncOverwriteDrive} text={strings.syncOverwriteWarning} yes={strings.syncOverwriteYes} no={strings.cancel} danger
+      onNo={onClose} onYes={() => { void actions.overwriteRemote(); onClose(); }} />;
   }
   if (step === 'confirm') {
     return <Confirm title={strings.syncOpenFromDrive} text={strings.syncReplaceLocalWarning} yes={strings.syncReplaceLocalYes} no={strings.cancel} danger

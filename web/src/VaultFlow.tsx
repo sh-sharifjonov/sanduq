@@ -267,6 +267,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
         actions: {
           submitPassword: (pw) => controller.submitPassword(pw),
           recreateRemote: () => controller.recreateRemote(),
+          overwriteRemote: () => controller.overwriteRemote(),
           openFromDrive: async (pw) => {
             const r = await controller.openFromDrive(pw);
             if (typeof r === 'string') return r;
