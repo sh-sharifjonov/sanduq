@@ -32,6 +32,7 @@ export const strings = {
   kdfHint:
     'Ключ вычисляется на этом устройстве — так подбор пароля становится очень дорогим. Обычно это занимает 1–3 секунды.',
   createTitle: 'Создание хранилища',
+  strength: { none: '', weak: 'Слабый', medium: 'Средний', strong: 'Надёжный' },
   passwordTooShort: 'Минимум 12 символов.',
   passwordMismatch: 'Пароли не совпадают.',
   noRecoveryWarning:
