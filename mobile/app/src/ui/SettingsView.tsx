@@ -22,10 +22,12 @@ const themeLabel = (m: ThemeMode) => (m === 'system' ? 'Системная' : m 
 export const BIO_NEEDS_PASSWORD_TEXT = 'Чтобы включить быструю разблокировку, заблокируйте и войдите мастер-паролем.';
 
 export const LOCAL_FOLDER_ANDROID_TEXT = (folder: string | null) =>
-  folder ? `Файл vault.sanduq лежит в папке «${folder}». Другие приложения с доступом к ней могут скопировать зашифрованный файл.`
-    : 'Файл vault.sanduq лежит в закрытой папке приложения. Можно выбрать свою папку.';
-export const LOCAL_FOLDER_LOST_TEXT = 'Выбранная папка недоступна (доступ отозван или папка удалена). Используется копия в папке приложения; выберите папку заново.';
-export const LOCAL_FOLDER_MOVE_ERROR = 'Не удалось перенести файл: он остался на прежнем месте.';
+  folder ? `Основная копия — в закрытой папке приложения; после каждого сохранения зашифрованный vault.sanduq копируется в «${folder}». Другие приложения с доступом к этой папке могут скопировать файл.`
+    : 'Копия лежит в закрытой папке приложения. Можно выбрать папку, куда будет дублироваться зашифрованный файл.';
+export const LOCAL_FOLDER_LOST_TEXT = 'Выбранная папка недоступна (доступ отозван или папка удалена): дубль в ней не обновляется. Основная копия цела; выберите папку заново.';
+export const LOCAL_FOLDER_MOVE_ERROR = 'Не удалось скопировать файл в папку: прежняя осталась.';
+export const LOCAL_FOLDER_INVALID = 'В этой папке лежит vault.sanduq, но это не файл Sanduq. Выберите другую папку.';
+export const LOCAL_FOLDER_IMPORTED = 'На устройстве не было копии: файл vault.sanduq из папки принят. Откройте хранилище мастер-паролем.';
 export const LOCAL_FOLDER_IOS_TEXT = 'Файл vault.sanduq виден в приложении «Файлы» → На iPhone → Sanduq.';
 
 export function SettingsView() {
@@ -101,9 +103,9 @@ export function SettingsView() {
             <Txt tone="muted" size={13}>{LOCAL_FOLDER_ANDROID_TEXT(localFolderUri ? folderLabel(localFolderUri) : null)}</Txt>
             {localFolderLost ? <Body danger>{LOCAL_FOLDER_LOST_TEXT}</Body> : null}
             <Button title="Папка для базы…" secondary onPress={() => {
-              void chooseLocalFolder().then((r) => setMessage(r === 'error' ? LOCAL_FOLDER_MOVE_ERROR : null));
+              void chooseLocalFolder().then((r) => setMessage(r === 'error' ? LOCAL_FOLDER_MOVE_ERROR : r === 'invalid' ? LOCAL_FOLDER_INVALID : r === 'imported' ? LOCAL_FOLDER_IMPORTED : null));
             }} />
-            {localFolderUri ? <Button title="Папка приложения (по умолчанию)" secondary onPress={() => {
+            {localFolderUri ? <Button title="Не дублировать в папку" secondary onPress={() => {
               void useDefaultLocalFolder().then((r) => setMessage(r === 'error' ? LOCAL_FOLDER_MOVE_ERROR : null));
             }} /> : null}
           </>

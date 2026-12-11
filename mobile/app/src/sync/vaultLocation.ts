@@ -14,7 +14,7 @@ export interface FolderFs {
   remove(uri: string): Promise<void>;
 }
 
-/** Файл хранилища в выбранной пользователем папке. SAF не умеет rename: запись идёт прямо в файл (не атомарно). */
+/** Зеркальная копия файла хранилища в выбранной пользователем папке. SAF не умеет rename: запись прямо в файл (не атомарно, поэтому это только зеркало). Существующий файл переиспользуется по имени. */
 export class ExternalVaultFolder {
   constructor(readonly fs: FolderFs, readonly dirUri: string) {}
 
@@ -40,12 +40,12 @@ export class ExternalVaultFolder {
   }
 }
 
-/** Текущее место (одно на процесс). `ready` — пока настройки не прочитаны, файл не трогаем (иначе «хранилища нет»). */
+/** Папка зеркала (одна на процесс). `ready` — пока настройки не прочитаны, зеркало не пишем. */
 export interface VaultLocation {
   folder: ExternalVaultFolder | null;
   ready: Promise<void>;
-  /** 'read' — папка не отвечает (URI остаётся: можно выдать доступ заново); 'write' — данные ушли в приватную папку. */
-  onLost: (kind: 'read' | 'write') => void;
+  /** Зеркало в выбранной папке не обновилось (доступ отозван, папка удалена): приватная копия цела. */
+  onLost: () => void;
 }
 export const vaultLocation: VaultLocation = { folder: null, ready: Promise.resolve(), onLost: () => undefined };
 

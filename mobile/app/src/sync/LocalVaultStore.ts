@@ -37,43 +37,23 @@ export class LocalVaultStore implements LocalVaultStorage {
     this.tmpPath = this.path + '.tmp';
   }
 
-  async exists(): Promise<boolean> {
-    await this.location.ready;
-    const f = this.location.folder;
-    if (f) {
-      try { if (await f.exists()) return true; } catch { this.location.onLost('read'); }
-    }
-    return this.fs.exists(this.path);
-  }
+  exists(): Promise<boolean> { return this.fs.exists(this.path); }
 
   /** Хранилище известно устройству: есть файл или состояние синка помнит файл в Drive (режим «только Drive»). */
   async hasVault(): Promise<boolean> {
     return (await this.exists()) || (await this.readState()).remoteFileId !== null;
   }
 
-  /** Убрать только зашифрованный файл; состояние синка (без секретов) остаётся. */
+  /** Убрать только зашифрованный файл (и зеркало в выбранной папке); состояние синка (без секретов) остаётся. */
   async deleteVault(): Promise<void> {
-    await this.location.ready;
-    const f = this.location.folder;
-    if (f) await f.remove().catch(() => this.location.onLost('read'));
     await this.fs.remove(this.path);
     await this.fs.remove(this.tmpPath);
-  }
-
-  /** Содержимое файла или null, если хранилища ещё нет. Папка пользователя недоступна — читаем приватную копию. */
-  async read(): Promise<string | null> {
     await this.location.ready;
-    const f = this.location.folder;
-    if (f) {
-      try {
-        const r = await f.read();
-        if (r !== null) return r;
-      } catch { this.location.onLost('read'); }
-    }
-    return this.readPrivate();
+    await this.location.folder?.remove().catch(() => this.location.onLost());
   }
 
-  private async readPrivate(): Promise<string | null> {
+  /** Содержимое файла или null, если хранилища ещё нет. Источник правды — всегда приватная копия. */
+  async read(): Promise<string | null> {
     if (await this.fs.exists(this.path)) return this.fs.read(this.path);
     // Сбой между удалением старого файла и переносом: полностью записанный tmp — самая свежая копия.
     if (await this.fs.exists(this.tmpPath)) {
@@ -83,45 +63,45 @@ export class LocalVaultStore implements LocalVaultStorage {
     return null;
   }
 
-  /** Запись в выбранную папку; не вышло — приватная папка (данные не теряются), настройка сбрасывается через onLost('write'). */
+  /** Атомарная запись в приватную папку, затем зеркало в выбранную папку. Сбой зеркала не ошибка записи и приватную копию не трогает. */
   async write(json: string): Promise<void> {
+    await this.writeAtomic(this.path, this.tmpPath, json);
     await this.location.ready;
-    const f = this.location.folder;
-    if (f) {
-      try {
-        await f.write(json);
-        await this.fs.remove(this.path);       // одна копия: приватную убираем
-        await this.fs.remove(this.tmpPath);
-        return;
-      } catch {
-        this.location.folder = null;
-        this.location.onLost('write');
-      }
-    }
-    return this.writeAtomic(this.path, this.tmpPath, json);
+    await this.location.folder?.write(json).catch(() => this.location.onLost());
   }
 
   /**
-   * Перенос файла в другое место (null — приватная папка): пишем в новое, читаем обратно и сверяем, только потом удаляем старое.
-   * Ошибка до сверки — старое место не тронуто, `location.folder` не меняется.
+   * Сменить папку зеркала (null — зеркала нет): пишем текущую копию в новую, читаем обратно и сверяем, только потом
+   * удаляем старый файл. Приватная копия не меняется; ошибка — зеркало остаётся прежним.
    */
-  async moveTo(target: ExternalVaultFolder | null): Promise<void> {
+  async switchMirror(target: ExternalVaultFolder | null): Promise<void> {
     await this.location.ready;
     const old = this.location.folder;
     if (target === old) return;
     const json = await this.read();
-    if (json !== null) {
-      if (target) {
-        await target.write(json);
-        if ((await target.read()) !== json) throw new Error('verify failed');
-      } else {
-        await this.writeAtomic(this.path, this.tmpPath, json);
-        if ((await this.fs.read(this.path)) !== json) throw new Error('verify failed');
-      }
+    if (target && json !== null) {
+      await target.write(json);
+      if ((await target.read()) !== json) throw new Error('verify failed');
     }
     this.location.folder = target;
-    if (target) { await this.fs.remove(this.path); await this.fs.remove(this.tmpPath); }
-    if (old) await old.remove().catch(() => undefined);   // не вышло удалить — лишний зашифрованный файл, данные целы
+    await old?.remove().catch(() => undefined);   // не вышло удалить — лишний зашифрованный файл, данные целы
+  }
+
+  /**
+   * Приватной копии нет (переустановка, очистка данных), а в папке лежит файл: проверить и принять его.
+   * Проверка — разбор JSON и формат/версия; реальное открытие произойдёт при вводе мастер-пароля.
+   */
+  async importFrom(source: ExternalVaultFolder): Promise<'imported' | 'none' | 'invalid'> {
+    if ((await this.read()) !== null) return 'none';
+    const json = await source.read();
+    if (json === null) return 'none';
+    try {
+      const f: unknown = JSON.parse(json);
+      if (typeof f !== 'object' || f === null || (f as { format?: unknown }).format !== 'sanduq' ||
+          (f as { version?: unknown }).version !== 1) return 'invalid';
+    } catch { return 'invalid'; }
+    await this.writeAtomic(this.path, this.tmpPath, json);
+    return 'imported';
   }
 
   /** Состояние синка. Нет файла или он испорчен — пустое (следующий синк скачает и сольёт: безопасно). */
