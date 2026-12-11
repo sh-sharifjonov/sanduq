@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { strings } from './strings';
 import { desktopSecure } from './desktopSecure';
+import type { AuthPort } from './VaultFlow';
+import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { normalize, type Settings, type Theme } from './settings';
 
 const themes: { value: Theme; label: string }[] = [
@@ -20,9 +22,16 @@ function usePersist(): string {
   return text;
 }
 
-export function SettingsPage({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
+export function SettingsPage({ settings, onChange, auth = null }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null }) {
   const persist = usePersist();
-  const num = (label: string, key: 'autoLockMin' | 'hiddenLockSec', min: number, max: number) => (
+  const [signedOut, setSignedOut] = useState(false);
+  const signOut = () => {
+    void auth?.signOut?.().then(() => {
+      setSignedOut(true);
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    }, () => undefined); // failed: the button stays, nothing changed
+  };
+  const num = (label: string, key: 'autoLockMin' | 'hiddenLockSec' | 'clipboardClearSec', min: number, max: number) => (
     <label>
       {label}
       <input type="number" min={min} max={max} step={1} value={settings[key]}
@@ -41,6 +50,14 @@ export function SettingsPage({ settings, onChange }: { settings: Settings; onCha
           {strings.settingsLockMinimize}
         </label>
       ) : num(strings.settingsHiddenLock, 'hiddenLockSec', 0, 300)}
+      {num(strings.settingsClipboardClear, 'clipboardClearSec', 10, 300)}
+      {auth?.signOut && (
+        <>
+          <h2>{strings.settingsGoogle}</h2>
+          {auth.persistent === false && <p role="status">{strings.googleNotPersistent}</p>}
+          <button type="button" disabled={signedOut} onClick={signOut}>{strings.settingsSignOutGoogle}</button>
+        </>
+      )}
       <h2>{strings.settingsAppearance}</h2>
       <div role="group" aria-label={strings.themeLabel}>
         {themes.map((t) => (

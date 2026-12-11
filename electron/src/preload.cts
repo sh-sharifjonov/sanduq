@@ -19,9 +19,11 @@ const menu = Object.freeze({
 });
 // Clipboard with Windows history markers and lock events (UI.md 5.12).
 const secure = Object.freeze({
-  copy: (text: string, kind: string): Promise<void> => ipcRenderer.invoke('sanduq:copy', text, kind),
+  copy: (text: string, kind: string, clearSec?: number): Promise<void> => ipcRenderer.invoke('sanduq:copy', text, kind, clearSec),
   clear: (): Promise<void> => ipcRenderer.invoke('sanduq:clear'),
   quit: (): Promise<void> => ipcRenderer.invoke('sanduq:quit'),
+  closePending: (): Promise<void> => ipcRenderer.invoke('sanduq:close-pending'),
+  closeCancel: (): Promise<void> => ipcRenderer.invoke('sanduq:close-cancel'),
   onLock(cb: (reason: string) => void): () => void {
     const h = (_e: unknown, reason: unknown) => { if (typeof reason === 'string') cb(reason); };
     ipcRenderer.on('sanduq:lock', h);

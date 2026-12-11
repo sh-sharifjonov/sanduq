@@ -11,6 +11,9 @@ export interface DesktopAuthBridge {
   signOut(): Promise<void>;
 }
 
+/** Window event after «Выйти из Google»: an open vault's sync goes back to the reconnect state. */
+export const SIGNED_OUT_EVENT = 'sanduq:signed-out';
+
 const REASONS: readonly GoogleAuthReason[] = [
   'cancelled', 'access-denied', 'scope-denied', 'invalid-token', 'network', 'needs-user-gesture',
 ];

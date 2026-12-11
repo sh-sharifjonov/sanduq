@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
@@ -6,6 +6,7 @@ import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTyp
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeVault, entry } from './fakeVault';
 import { App } from '../src/App';
+import { normalize } from '../src/settings';
 import { MainScreen } from '../src/main/MainScreen';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
@@ -26,7 +27,7 @@ const deps = (): FlowDeps => ({
 let container: HTMLDivElement;
 let root: Root;
 let lockCb: ((reason: string) => void) | null;
-const secure = { copy: vi.fn(), clear: vi.fn(), quit: vi.fn(), onLock: vi.fn() };
+const secure: Record<string, ReturnType<typeof vi.fn>> = { copy: vi.fn(), clear: vi.fn(), quit: vi.fn(), onLock: vi.fn(), closePending: vi.fn(), closeCancel: vi.fn() };
 const writeText = vi.fn().mockResolvedValue(undefined);
 
 beforeEach(() => {
@@ -34,6 +35,8 @@ beforeEach(() => {
   secure.copy.mockReset().mockResolvedValue(undefined);
   secure.clear.mockReset().mockResolvedValue(undefined);
   secure.quit.mockReset().mockResolvedValue(undefined);
+  secure.closePending.mockReset().mockResolvedValue(undefined);
+  secure.closeCancel.mockReset().mockResolvedValue(undefined);
   secure.onLock.mockReset().mockImplementation((cb: (reason: string) => void) => { lockCb = cb; return () => { lockCb = null; }; });
   writeText.mockClear();
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -75,7 +78,7 @@ describe('Electron: clipboard goes through sanduqDesktop.secure', () => {
     act(() => container.querySelector<HTMLElement>('[data-id="a"]')!.click());
     await act(async () => { button(strings.copyPassword).click(); });
     await act(async () => { button(strings.copyLogin).click(); });
-    expect(secure.copy.mock.calls).toEqual([['pw-mail', 'password'], ['me@example.com', 'login']]);
+    expect(secure.copy.mock.calls).toEqual([['pw-mail', 'password', 30], ['me@example.com', 'login', 30]]);
     expect(writeText).not.toHaveBeenCalled();
   });
 
@@ -143,5 +146,105 @@ describe('Electron: lock events from the main process', () => {
     await settle();
     act(() => lockCb!('close'));
     expect(secure.quit).toHaveBeenCalled();
+  });
+});
+
+describe('Electron: close with an unsaved draft', () => {
+  const typeTitle = () => {
+    act(() => { container.querySelector('.vault-screen')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', altKey: true, bubbles: true, cancelable: true })); });
+    const t = [...container.querySelectorAll('[role=dialog] label')].find((l) => l.firstChild?.textContent?.trim() === strings.fieldTitle)!.querySelector('input')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(t, 'Черновик');
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('asks first: main is told to wait, the vault stays open; «Остаться» cancels the close', async () => {
+    await openVault();
+    typeTitle();
+    act(() => lockCb!('close'));
+    expect(text()).toContain(strings.closeDraftTitle);
+    expect(secure.closePending).toHaveBeenCalled();
+    expect(vault.lock).not.toHaveBeenCalled();
+    act(() => button(strings.closeStay).click());
+    await settle();
+    expect(secure.closeCancel).toHaveBeenCalled();
+    expect(text()).not.toContain(strings.closeDraftTitle);
+    expect(secure.quit).not.toHaveBeenCalled();
+  });
+
+  it('a lock while asking releases the close in main, so the window button works again', async () => {
+    await openVault();
+    typeTitle();
+    act(() => lockCb!('close'));
+    act(() => lockCb!('screen'));
+    await settle();
+    expect(vault.lock).toHaveBeenCalled();
+    expect(secure.closeCancel).toHaveBeenCalled();
+    expect(secure.quit).not.toHaveBeenCalled();
+  });
+
+  it('«Отменить изменения» locks and quits', async () => {
+    await openVault();
+    typeTitle();
+    act(() => lockCb!('close'));
+    const yes = [...container.querySelectorAll('[role=alertdialog] button')].find((b) => b.textContent === strings.discard) as HTMLButtonElement;
+    act(() => yes.click());
+    await settle();
+    expect(vault.lock).toHaveBeenCalled();
+    expect(secure.quit).toHaveBeenCalled();
+  });
+});
+
+describe('Electron: clipboard delay and Google session', () => {
+  it('the setting reaches secure.copy and the countdown', async () => {
+    act(() => root.render(<MainScreen clipboardSec={45} vault={fakeVault([entry({ id: 'a', title: 'Почта', password: 'pw-mail' })])} onLock={() => {}} generate={() => 'x'} />));
+    act(() => container.querySelector<HTMLElement>('[data-id="a"]')!.click());
+    await act(async () => { button(strings.copyPassword).click(); });
+    expect(secure.copy).toHaveBeenCalledWith('pw-mail', 'password', 45);
+    expect(text()).toContain('45');
+  });
+
+  it('Settings: sign-out calls auth.signOut; the warning shows only when persistent === false', async () => {
+    const signOut = vi.fn().mockResolvedValue(undefined);
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut, persistent: false } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.googleNotPersistent);
+    await act(async () => { button(strings.settingsSignOutGoogle).click(); });
+    expect(signOut).toHaveBeenCalled();
+    act(() => root.render(<App deps={{ ...d, auth: { ...d.auth, persistent: true } }} settingsKv={memoryKv()} />));
+    expect(text()).not.toContain(strings.googleNotPersistent);
+  });
+
+  it('web (no signOut): no Google section; the delay setting is clamped to 10-300', async () => {
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    expect(button(strings.settingsSignOutGoogle)).toBeUndefined();
+    expect(normalize({ clipboardClearSec: 5 }).clipboardClearSec).toBe(10);
+    expect(normalize({ clipboardClearSec: 999 }).clipboardClearSec).toBe(300);
+    expect(normalize({}).clipboardClearSec).toBe(30);
+  });
+
+  it('an open vault shows the not-saved notice; signing out in Settings returns sync to the reconnect state', async () => {
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), persistent: false } };
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    act(() => button(strings.signIn).click());
+    await settle();
+    const input = container.querySelector('input[type=password]') as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'correct horse battery');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => button(strings.open).click());
+    await settle();
+    expect(text()).toContain(strings.googleNotPersistent);
+    act(() => { window.location.hash = '#/settings'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    await settle();
+    await act(async () => { button(strings.settingsSignOutGoogle).click(); });
+    expect(text()).toContain(strings.syncAuth);
   });
 });

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { clipboardEntries, fingerprint, MAX_LEN, parseCopy, shouldClear, WINDOWS_MARKERS } from '../src/clipboardGuard.js';
+﻿import { describe, expect, it } from 'vitest';
+import { clearDelayMs, clipboardEntries, fingerprint, MAX_LEN, parseCopy, shouldClear, WINDOWS_MARKERS } from '../src/clipboardGuard.js';
 
 describe('clipboardEntries', () => {
   it('Windows: text plus the three markers as DWORD 0', async () => {
@@ -37,5 +37,16 @@ describe('parseCopy', () => {
     expect(parseCopy('x', 'other')).toBeNull();
     expect(parseCopy('x', undefined)).toBeNull();
     expect(parseCopy('x'.repeat(MAX_LEN + 1), 'login')).toBeNull();
+  });
+});
+
+describe('clearDelayMs', () => {
+  it('clamps to 10-300 s and falls back to 30 s for junk', () => {
+    expect(clearDelayMs(45)).toBe(45_000);
+    expect(clearDelayMs(1)).toBe(10_000);
+    expect(clearDelayMs(99999)).toBe(300_000);
+    expect(clearDelayMs(undefined)).toBe(30_000);
+    expect(clearDelayMs('5')).toBe(30_000);
+    expect(clearDelayMs(NaN)).toBe(30_000);
   });
 });

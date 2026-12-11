@@ -2,9 +2,13 @@
 export type DesktopLockReason = 'screen' | 'sleep' | 'minimize' | 'close';
 
 export interface DesktopSecure {
-  copy(text: string, kind: 'password' | 'login' | 'url'): Promise<void>;
+  copy(text: string, kind: 'password' | 'login' | 'url', clearSec?: number): Promise<void>;
   clear(): Promise<void>;
   quit(): Promise<void>;
+  /** Close with an unsaved draft: the page asks the user, so main must not force-quit meanwhile. */
+  closePending(): Promise<void>;
+  /** The user chose «Остаться»: main forgets the close attempt. */
+  closeCancel(): Promise<void>;
   onLock(cb: (reason: string) => void): () => void;
 }
 
