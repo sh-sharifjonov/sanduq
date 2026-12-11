@@ -93,6 +93,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
   пересобрать `.ico`/`.icns`/Linux PNG/трей/`mobile/app/assets/*` из `sanduq-icon-light/-fullbleed/-glyph-*`,
   iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
+  - Electron сделано: `icon` в `electron-builder.config.mjs` (`sanduq-512.png` → .ico exe/установщика) и `BrowserWindow.icon` в dev; не сделано: знак в UI веба (`favicon.svg`), трей
 - [ ] ~~Desktop в духе KeePass 2~~ — перенесено в W1 «Главный экран в стиле KeePass 2»: C#-desktop заменяется TS-desktop на UI веба (ADR 0007), в `Sanduq.App` не переделываем
 
 ## T0 — Общие TS-пакеты (ADR 0007)
@@ -141,6 +142,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
       - [x] хвост (PR #35): показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
     - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
+- [x] Desktop offline-first: старт без файла — «Создать» / «Открыть файл…» / «Взять из Google Drive» (с подтверждением), локальное хранилище открывается без Google, Google подключается позже (PR «feat/d1-offline-start»; в живом Electron не запускалось)
 - [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); в живом Electron не запускалось
 - [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
   - [x] хранилище секретов (`safeStorage`; при `basic_text` или без шифрования — только в памяти) — `electron/src/refreshTokenStore.ts`

@@ -26,6 +26,7 @@ export const defaultDeps: FlowDeps = {
   local,
   engine: new SyncEngine({ remote, local, sodium: getSodium }),
   generate: generateForOpenVault,
+  offlineFirst: !!vaultFile,
   driveOnly: !vaultFile, // browser: the vault comes only from Drive; Electron keeps its .sanduq file
 };
 

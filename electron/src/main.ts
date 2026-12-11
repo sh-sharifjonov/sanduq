@@ -13,6 +13,9 @@ const webRoot = app.isPackaged
   ? join(import.meta.dirname, '..', 'web', 'dist')
   : join(import.meta.dirname, '..', '..', 'web', 'dist');
 
+// Dev window/taskbar icon; a packaged exe carries the icon from electron-builder (`icon`).
+const windowIcon = app.isPackaged ? undefined : join(import.meta.dirname, '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-512.png');
+
 import { attachSecureShell, setupSecureShell } from './secureShell.js';
 
 setupSecureShell();
@@ -29,6 +32,7 @@ function createWindow(): void {
   const win = new BrowserWindow({
     width: 1100,
     height: 720,
+    icon: windowIcon,
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
