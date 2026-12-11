@@ -9,6 +9,9 @@ import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStora
 import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
 import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
+import { Logo } from './Logo';
+import { isDesktopShell } from './desktopSecure';
+import { ThemeContext } from './shellContext';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
 
 // Token lives only in this tab's memory (ADR 0007).
@@ -67,9 +70,10 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   }, [theme]);
 
   return (
+    <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
-      <header className="topbar">
-        <img className="logo" src="/favicon.svg" alt="" width={28} height={28} />
+      {!isDesktopShell() && <header className="topbar">
+        <Logo size={28} />
         <span className="brand">{strings.appName}</span>
         <a className="btn" href="#/settings">{strings.settings}</a>
         <div className="theme-switch" role="group" aria-label={strings.themeLabel}>
@@ -84,7 +88,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
             </button>
           ))}
         </div>
-      </header>
+      </header>}
       <main className="empty">
         {onSettings && <SettingsPage settings={settings} onChange={change} auth={deps.auth} />}
         {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
@@ -93,5 +97,6 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         </div>
       </main>
     </div>
+    </ThemeContext.Provider>
   );
 }

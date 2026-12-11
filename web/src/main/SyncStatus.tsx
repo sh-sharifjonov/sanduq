@@ -1,6 +1,7 @@
 // Status-bar text and §5.7 banners for the sync state. Neutral tone unless data is at risk.
 import { useEffect, useState } from 'react';
 import { strings } from '../strings';
+import { isDesktopShell } from '../desktopSecure';
 import type { SyncUiState } from '../sync/SyncController';
 import { SyncDialog, type SyncActions, type SyncDialogKind } from './SyncDialogs';
 
@@ -54,7 +55,7 @@ type Banner = { text: string; action?: 'reconnect' | 'signInAgain'; dialog?: Syn
 
 function bannerFor(s: SyncUiState): Banner | null {
   switch (s.indicator) {
-    case 'authRequired': return { text: s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
+    case 'authRequired': return { text: isDesktopShell() ? strings.bannerAuthDesktop : s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
     case 'accessRevoked': return { text: strings.bannerRevoked, action: 'signInAgain' };
     case 'needsPassword': return { text: strings.bannerNeedsPassword, dialog: 'password' };
     case 'problem':

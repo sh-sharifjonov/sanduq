@@ -37,7 +37,7 @@ const text = () => container.textContent ?? '';
 const flush = () => act(async () => { await Promise.resolve(); });
 const rowIds = () => [...container.querySelectorAll('[role=row][data-id]')].map((r) => r.getAttribute('data-id'));
 const byLabel = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
-const btn = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label)!;
+const btn = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label || b.getAttribute('aria-label') === label)!;
 const nav = (name: string) => [...container.querySelectorAll('nav button')].find((b) => b.textContent?.startsWith(name))!;
 function mount(vault = fakeVault(entries, folders), onLock = () => {}) {
   act(() => root.render(<MainScreen vault={vault} onLock={onLock} generate={() => "x"} />));
