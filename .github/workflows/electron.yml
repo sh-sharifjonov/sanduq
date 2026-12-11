@@ -1,0 +1,32 @@
+name: Electron installer
+
+on:
+  pull_request:
+    paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/electron.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Windows installer (x64, unsigned)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      # No secrets on PR builds: SANDUQ_OAUTH_JSON is unset, so the installer has no OAuth config.
+      # Signing (Azure Trusted Signing or a certificate) will plug in here and in electron-builder.config.mjs (`win`).
+      - run: npm run dist -w electron -- --x64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sanduq-setup-win-x64
+          path: electron/release/Sanduq-Setup-*.exe
+          if-no-files-found: error

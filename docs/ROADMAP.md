@@ -132,7 +132,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## D1 — Desktop на TS: Windows
 - [ ] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
   - [x] `electron/`: `app://` из `web/dist`, жёсткое окно, узкий preload, запреты навигации/окон/разрешений, скрипт Fuses, тесты, CI
-  - [ ] Упаковка в ASAR и применение Fuses к упакованному бинарнику — вместе с упаковщиком (пункт «Сборка `win-x64`/`win-arm64`»)
+  - [x] Упаковка в ASAR (electron-builder, NSIS) и Fuses через `electronFuses`; без автообновления
   - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
     - [x] платформонезависимый модуль `packages/sync/src/GoogleInstalledAuth.ts` + тесты
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
@@ -143,6 +143,8 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - спецификация: `UI.md` §5.12 (дерево меню, окно, блокировка, буфер, паритет); перед реализацией — переименовать «Правка» → «Запись» в вебе, preload-флаг `sanduqShell` скрывает `MenuBar`, закрытие окна = блокировка и выход, без трея
 - [ ] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки
 - [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)
+  - [x] `npm run dist -w electron`: установщик без подписи, CI-артефакт x64 (`.github/workflows/electron.yml`)
+  - [ ] подпись, релизный workflow
 
 ## A1 — Android
 - [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно

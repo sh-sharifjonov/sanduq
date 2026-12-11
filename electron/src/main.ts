@@ -6,8 +6,10 @@ import { registerGoogleSignIn } from './googleSignIn.js';
 import { installAppMenu } from './appMenu.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
-// Built web/ (`npm run build -w web`). Packaging (later) must copy it into the ASAR and change this path.
-const webRoot = join(import.meta.dirname, '..', '..', 'web', 'dist');
+// Built web/ (`npm run build -w web`); packaged: electron-builder copies it into the ASAR as web/dist.
+const webRoot = app.isPackaged
+  ? join(import.meta.dirname, '..', 'web', 'dist')
+  : join(import.meta.dirname, '..', '..', 'web', 'dist');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },

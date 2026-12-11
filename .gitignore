@@ -38,3 +38,5 @@ web/.env.*
 
 # Electron: сборка main/preload
 electron/dist/
+
+electron/release/
