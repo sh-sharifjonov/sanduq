@@ -78,7 +78,7 @@ describe('Electron: clipboard goes through sanduqDesktop.secure', () => {
     act(() => container.querySelector<HTMLElement>('[data-id="a"]')!.click());
     await act(async () => { button(strings.copyPassword).click(); });
     await act(async () => { button(strings.copyLogin).click(); });
-    expect(secure.copy.mock.calls).toEqual([['pw-mail', 'password'], ['me@example.com', 'login']]);
+    expect(secure.copy.mock.calls).toEqual([['pw-mail', 'password', 30], ['me@example.com', 'login', 30]]);
     expect(writeText).not.toHaveBeenCalled();
   });
 
@@ -151,8 +151,8 @@ describe('Electron: lock events from the main process', () => {
 
 describe('Electron: close with an unsaved draft', () => {
   const typeTitle = () => {
-    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', altKey: true, bubbles: true })); });
-    const t = [...container.querySelectorAll('label')].find((l) => l.textContent?.startsWith(strings.fieldTitle))!.querySelector('input')!;
+    act(() => { container.querySelector('.vault-screen')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', altKey: true, bubbles: true, cancelable: true })); });
+    const t = [...container.querySelectorAll('[role=dialog] label')].find((l) => l.firstChild?.textContent?.trim() === strings.fieldTitle)!.querySelector('input')!;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(t, 'Черновик');
       t.dispatchEvent(new Event('input', { bubbles: true }));
