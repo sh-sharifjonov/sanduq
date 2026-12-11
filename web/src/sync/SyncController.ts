@@ -1,9 +1,11 @@
 // Sync triggers and status for the open vault (UI.md §5.7, SYNC.md). All merging is SyncEngine's job:
 // every save goes engine.saveLocal (browser copy, dirty) -> debounced engine.sync, never a direct upload.
 // Idea ported from mobile/app/src/sync/SyncController.ts; no secrets are held here.
-import { WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
+import { VaultFormatError, WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
+import type { VaultOpener } from 'sanduq-sync/src/SyncEngine';
 import { isAbortError, isSuccess, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
 import { GoogleAuthError } from '../google/GoogleAuth';
+import { VaultOpenError, type VaultService } from '../vault/vaultService';
 
 export const SAVE_DEBOUNCE_MS = 2_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;
@@ -16,12 +18,12 @@ export interface EnginePort {
   saveLocal(vault: Vault): Promise<void>;
   sync(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
   getState(): Promise<SyncState>;
-  mergeWithPassword(vault: Vault, remoteJson: string, masterPassword: string, signal?: AbortSignal): Promise<SyncResult>;
+  mergeWithPassword(vault: Vault, remoteJson: string, masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<SyncResult>;
   recreateRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
   /** Writes the browser copy over the Drive file without merging (differentVault, confirmed). */
   overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
   /** Opens the Drive file with its password and makes it the browser copy; null: no file in Drive. */
-  openRemote(masterPassword: string, signal?: AbortSignal): Promise<Vault | null>;
+  openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<Vault | null>;
 }
 
 export interface SignInPort { signIn(): Promise<void> }
@@ -66,7 +68,20 @@ export class SyncController {
     private readonly engine: EnginePort,
     private readonly auth: SignInPort | null,
     private readonly now: () => number = Date.now,
-  ) {}
+    vaults: VaultService | null = null,
+  ) {
+    // Argon2 runs in the vault worker, not on the page thread; worker errors map back to the core errors the engine knows.
+    this.opener = vaults ? [async (json, password) => {
+      try { return await vaults.open(json, password); } catch (e) {
+        if (e instanceof VaultOpenError) {
+          if (e.reason === 'wrong-password') throw new WrongPasswordError();
+          if (e.reason === 'format') throw new VaultFormatError('Vault file is not valid.');
+        }
+        throw e;
+      }
+    }] : [];
+  }
+  private readonly opener: [] | [VaultOpener];
 
   // useSyncExternalStore contract
   subscribe = (fn: () => void): (() => void) => { this.listeners.add(fn); return () => void this.listeners.delete(fn); };
@@ -162,7 +177,7 @@ export class SyncController {
     this.set({ indicator: 'syncing' });
     let r: SyncResult;
     try {
-      r = await this.engine.mergeWithPassword(vault, json, password, this.abort?.signal);
+      r = await this.engine.mergeWithPassword(vault, json, password, this.abort?.signal, ...this.opener);
     } catch {
       if (gen === this.gen) this.set({ indicator: 'needsPassword' });
       return 'failed';
@@ -206,7 +221,7 @@ export class SyncController {
   /** `differentVault` → «Открыть из Drive»: opens the Drive file; the caller confirms and swaps the vault. */
   async openFromDrive(password: string): Promise<{ vault: Vault } | 'wrongPassword' | 'failed'> {
     try {
-      const vault = await this.engine.openRemote(password, this.abort?.signal);
+      const vault = await this.engine.openRemote(password, this.abort?.signal, ...this.opener);
       return vault ? { vault } : 'failed';
     } catch (e) {
       return e instanceof WrongPasswordError ? 'wrongPassword' : 'failed';

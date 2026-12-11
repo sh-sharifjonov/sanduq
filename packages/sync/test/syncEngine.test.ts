@@ -355,6 +355,28 @@ describe('SyncEngine — служебные сценарии', () => {
     expect(local.state).toEqual(EMPTY_SYNC_STATE);
   });
 
+  test('openRemote/mergeWithPassword с внешним открывателем: пароль и KDF не в движке, итог и ошибки те же', async () => {
+    const drive = new FakeRemoteStorage();
+    const a = await Device.create(drive, PASSWORD);
+    await a.sync();
+    const sodium = await sodiumReady();
+    const open = jest.fn((json: string, pw: string) => Promise.resolve(Vault.open(sodium, json, pw)));
+    const engine = new SyncEngine({ remote: drive, local: new MemoryLocalStore(), sodium: async () => sodium });
+    expect(await engine.openRemote(PASSWORD, undefined, open)).not.toBeNull();
+    expect(open).toHaveBeenCalledTimes(1);
+
+    const r = await a.engine.mergeWithPassword(a.vault, drive.json!, PASSWORD, undefined, open);
+    expect(['uploaded', 'upToDate', 'merged']).toContain(r.status);
+    expect(open).toHaveBeenCalledTimes(2);
+
+    const wrong = () => Promise.reject(new WrongPasswordError());
+    expect((await a.engine.mergeWithPassword(a.vault, drive.json!, 'x', undefined, wrong)).status).toBe('wrongPassword');
+    const bad = () => Promise.reject(new VaultFormatError('x'));
+    expect((await a.engine.mergeWithPassword(a.vault, drive.json!, 'x', undefined, bad)).status).toBe('remoteCorrupted');
+    const boom = new Error('worker died');
+    await expect(a.engine.mergeWithPassword(a.vault, drive.json!, 'x', undefined, () => Promise.reject(boom))).rejects.toBe(boom);
+  });
+
   test('sync-state пишется при каждом изменении; перезапуск движка продолжает с него', async () => {
     const { drive, b } = await twoDevices();
     await b.edit((v) => v.add(entry('Wi-Fi')));
