@@ -42,3 +42,21 @@ describe('parseMenuState', () => {
     expect(parseMenuState(v)).toBeNull();
   });
 });
+
+describe('KeePass tail commands (duplicate, move, search by tag, recent)', () => {
+  const items = [
+    { id: 'duplicateEntry', label: 'Дублировать запись', enabled: true, accel: 'Ctrl+K' },
+    { id: 'moveEntry', label: 'Переместить в…', enabled: true },
+    { id: 'byTag', label: 'По тегу…', enabled: true },
+    { id: 'recent', label: 'Недавно изменённые', enabled: true },
+  ];
+  it('survives validation in order and builds with accelerators and click ids', () => {
+    const parsed = parseMenuState([{ label: 'Запись', items }])!;
+    expect(parsed[0]!.items.map((i) => i.id)).toEqual(items.map((i) => i.id));
+    const run = vi.fn();
+    const sub = buildTemplate(parsed, run)[0]!.submenu as Electron.MenuItemConstructorOptions[];
+    expect(sub[0]).toMatchObject({ accelerator: 'Ctrl+K' });
+    (sub[1]!.click as () => void)();
+    expect(run).toHaveBeenCalledWith('moveEntry');
+  });
+});
