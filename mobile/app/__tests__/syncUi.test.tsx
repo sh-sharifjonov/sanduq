@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SyncDialogs, SyncStatusBadge, onSyncStatusPress } from '../src/ui/SyncStatus';
-import { agoText, syncStatusText } from '../src/ui/syncText';
+import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, agoText, syncStatusText } from '../src/ui/syncText';
 import { syncController, useSyncStatus } from '../src/sync/runtime';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { useRecents } from '../src/store/recentsStore';
@@ -48,6 +48,7 @@ describe('тексты статуса', () => {
     expect(syncStatusText('offline', null, 0)).toContain('Офлайн');
     expect(syncStatusText('needsPassword', null, 0)).toBe('Нужен пароль');
     expect(syncStatusText('signedOut', null, 0)).toBe('Не выполнен вход в Google');
+    expect(syncStatusText('remoteChanged', null, 0)).toBe('Файл в Drive изменился — синхронизирую заново');
   });
 });
 
@@ -112,6 +113,28 @@ describe('диалоги', () => {
     const buttons = alert.mock.calls[0][2]!;
     buttons.find((b) => b.text === 'Загрузить заново')!.onPress!();
     expect(recreate).toHaveBeenCalled();
+  });
+});
+
+describe('differentVault и подсказка про корзину', () => {
+  test('тап по «Другое хранилище» → предложение заменить → danger-подтверждение → overwriteRemote', () => {
+    const overwrite = jest.spyOn(syncController, 'overwriteRemote').mockResolvedValue(null);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    onSyncStatusPress('differentVault');
+    alert.mock.calls[0][2]!.find((b) => b.text === OVERWRITE_LABEL)!.onPress!();
+    expect(overwrite).not.toHaveBeenCalled();           // сначала подтверждение
+    expect(alert.mock.calls[1][1]).toBe(OVERWRITE_CONFIRM);
+    const confirm = alert.mock.calls[1][2]!.find((b) => b.text === 'Заменить')!;
+    expect(confirm.style).toBe('destructive');
+    confirm.onPress!();
+    expect(overwrite).toHaveBeenCalledTimes(1);
+  });
+
+  test('«файл пропал» показывает подсказку про корзину Drive', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<SyncDialogs />);
+    setUi({ missingPrompt: true });
+    expect(alert.mock.calls[0][1]).toContain(MISSING_TRASH_HINT);
   });
 });
 

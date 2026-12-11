@@ -14,6 +14,7 @@ function setup() {
     saveLocal: jest.fn(async (_v: Vault) => undefined),
     mergeWithPassword: jest.fn(async (): Promise<SyncResult> => ({ status: 'merged' })),
     recreateRemote: jest.fn(async (): Promise<SyncResult> => ({ status: 'uploaded' })),
+    overwriteRemote: jest.fn(async (_v: Vault, _s?: AbortSignal): Promise<SyncResult> => ({ status: 'uploaded' })),
     getState: jest.fn(async (): Promise<SyncState> => ({ remoteFileId: null, lastSyncedVersion: null, lastSyncedAt: null, dirty: false })),
     discardLocalIfClean: jest.fn(async () => true),
   };
@@ -271,6 +272,56 @@ describe('статусы и диалоги', () => {
     await t.ctl.recreateRemote();
     expect(t.engine.recreateRemote).toHaveBeenCalledTimes(1);
     expect(t.ui()).toMatchObject({ indicator: 'synced', missingPrompt: false });
+  });
+
+  test('remoteChanged на синке → обычный синк заново, без ошибки', async () => {
+    const t = setup();
+    t.results.push({ status: 'remoteChanged' }, { status: 'uploaded' });
+    t.ctl.start(t.vault, t.onChanged);
+    await t.flush();
+    expect(t.engine.sync).toHaveBeenCalledTimes(2);
+    expect(t.ui().indicator).toBe('synced');
+  });
+
+  describe('overwriteRemote (differentVault → «Заменить файл в Drive моим»)', () => {
+    async function differentVault() {
+      const t = setup();
+      t.results.push({ status: 'differentVault' });
+      t.ctl.start(t.vault, t.onChanged);
+      await t.flush();
+      expect(t.ui().indicator).toBe('differentVault');
+      return t;
+    }
+
+    test('uploaded → synced; движку передан vault из памяти', async () => {
+      const t = await differentVault();
+      await t.ctl.overwriteRemote();
+      expect(t.engine.overwriteRemote).toHaveBeenCalledWith(t.vault, expect.anything());
+      expect(t.ui().indicator).toBe('synced');
+    });
+
+    test('remoteChanged → индикатор и обычный синк', async () => {
+      const t = await differentVault();
+      t.engine.overwriteRemote.mockResolvedValueOnce({ status: 'remoteChanged' });
+      t.engine.sync.mockClear();
+      await t.ctl.overwriteRemote();
+      await t.flush();
+      expect(t.engine.sync).toHaveBeenCalledTimes(1);
+      expect(t.ui().indicator).toBe('synced');
+    });
+
+    test('remoteMissing → диалог «загрузить заново»', async () => {
+      const t = await differentVault();
+      t.engine.overwriteRemote.mockResolvedValueOnce({ status: 'remoteMissing' });
+      await t.ctl.overwriteRemote();
+      expect(t.ui()).toMatchObject({ indicator: 'remoteMissing', missingPrompt: true });
+    });
+
+    test('без разблокированного хранилища — ничего не делает', async () => {
+      const t = setup();
+      expect(await t.ctl.overwriteRemote()).toBeNull();
+      expect(t.engine.overwriteRemote).not.toHaveBeenCalled();
+    });
   });
 
   test('неожиданная ошибка — индикатор error, без текста исключения', async () => {
