@@ -46,7 +46,7 @@ describe('native menu bridge', () => {
     window.sanduqDesktop = { menu: bridge };
     mount();
     expect(container.querySelector('[role=menubar]')).toBeNull();
-    expect(container.querySelector('.menurow .brand')).not.toBeNull();
+    expect(container.querySelector('.menurow')).toBeNull(); // native menu: no page header either
     const s = states.at(-1)!;
     expect(s.map((m) => m.label)).toEqual([strings.menuFile, strings.menuGroup, strings.menuEntry, strings.menuSearch, strings.menuView, strings.menuTools, strings.menuHelp]);
     const it = items(s);

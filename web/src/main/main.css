@@ -1,6 +1,6 @@
 /* Main screen (UI.md §5.5; layout ideas from docs/design/web-vault-prototype.html). Colours: tokens from theme.css only. */
-.empty:has(.vault-screen) { padding: 0; display: block; }
-.vault-screen { display: flex; flex-direction: column; height: calc(100vh - 45px); min-height: 360px; position: relative; }
+.empty:has(.vault-screen) { padding: 0; display: block; overflow: hidden; }
+.vault-screen { display: flex; flex-direction: column; height: 100%; width: 100%; min-height: 360px; position: relative; }
 .toolbar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--chrome); border-bottom: 1px solid var(--border); }
 .toolbar .search { flex: 0 1 440px; min-height: 34px; padding: 0 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border-field); border-radius: 6px; font: inherit; }
 .toolbar .lock { margin-left: auto; }
@@ -181,3 +181,92 @@
 .sidebar .nav-item[data-drop='true'] { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--accent-soft); }
 .khead > [role=columnheader] { position: relative; }
 .khead .rsz { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
+
+/* Desktop visual pass: edge-to-edge layout, icon toolbar, readable selection, separate count badges. */
+.skip { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip:focus { width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; top: 8px; left: 8px; padding: 6px 10px; }
+.vault-screen .ibtn { min-width: 34px; padding: 0 8px; }
+.vault-screen .ibtn:disabled { opacity: 0.45; cursor: default; }
+.icon { flex: none; }
+.vault-screen .split .primary { gap: 6px; }
+.tb-sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--border-strong); }
+.wide .toolbar { gap: 6px; }
+.badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.vault-screen .chip[aria-pressed='true'] .badge { background: var(--panel); color: var(--accent-text); }
+.tags .chip { display: inline-flex; align-items: center; }
+/* Selected rows must beat zebra (nth-child) and hover: sel/sel-text is >= 4.5:1 in both themes (UI.md contrast table). */
+.kgrid .krow[aria-selected='true']:not(.khead), .kgrid .krow[aria-selected='true']:not(.khead):hover { background: var(--sel); color: var(--sel-text); }
+.list { overflow-x: auto; overflow-y: auto; }
+
+/* Design pass (Main.dc.html): KeePass-style desktop window. System font stack (the canvas uses Inter via Google Fonts: not allowed by CSP 'self'). */
+.vault-screen { background: var(--panel); font-size: 13px; }
+.menurow { height: 30px; padding: 0 8px; }
+.menurow .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.grow { flex: 1; }
+.wide .toolbar { gap: 2px; padding: 6px 10px; flex-wrap: wrap; }
+.vault-screen .toolbar .ibtn { width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--icon); }
+.vault-screen .toolbar .ibtn:hover:not(:disabled) { background: var(--accent-soft); }
+.wide .split { margin-right: 6px; }
+.vault-screen .split .primary { height: 34px; min-height: 34px; border: 0; background: var(--sel); color: var(--sel-text); font-weight: 600; border-radius: 7px 0 0 7px; padding: 0 10px; }
+.vault-screen .split .primary:last-child { margin-left: 0; border-left: 1px solid var(--split-line); border-radius: 0 7px 7px 0; padding: 0 9px; font-size: 10px; }
+.vault-screen .split .primary:hover { filter: brightness(1.08); background: var(--sel); }
+.tb-sep { width: 1px; height: 24px; margin: 0 6px; background: var(--border); }
+.searchbox { display: flex; align-items: center; gap: 8px; width: 300px; max-width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--panel); border: 1px solid var(--border-strong); color: var(--muted); }
+.searchbox:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.wide .searchbox .search { flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; outline: 0; border-radius: 0; color: var(--text); }
+.kbd-hint { font-size: 11px; color: var(--muted); white-space: nowrap; }
+/* sidebar tree */
+.sidebar { background: var(--side); width: auto; }
+.sidebar .nav-item { height: 28px; min-height: 28px; gap: 7px; align-items: center; padding-right: 8px; border-radius: 5px; background: none; }
+.nav-item .lbl { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.nav-item .icon { color: var(--folder); }
+.n { font-size: 11px; }
+.nav-row { border-radius: 5px; }
+.nav-row:hover { background: var(--accent-soft); }
+.nav-row:has(> .nav-item[aria-current='true']) { background: var(--sel); color: var(--sel-text); }
+.sidebar .nav-item[aria-current='true'] { background: none; color: inherit; font-weight: 600; }
+.nav-row:has(> .nav-item[aria-current='true']) .icon, .nav-row:has(> .nav-item[aria-current='true']) .n, .nav-row:has(> .nav-item[aria-current='true']) .twisty { color: inherit; }
+.nav-h { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin: 16px 8px 6px; }
+.vault-screen .chip { border: 0; border-radius: 4px; min-height: 24px; padding: 0 8px; background: var(--chip); font-size: 12px; }
+.vault-screen .chip[aria-pressed='true'] { background: var(--sel); color: var(--sel-text); }
+.vault-screen .chip[aria-pressed='true'] .badge { background: transparent; color: inherit; }
+.badge { background: transparent; padding: 0; min-width: 0; margin-left: 6px; line-height: 1; }
+/* table */
+.khead { background: var(--chrome); }
+.khead > [role=columnheader] { color: var(--muted); font-size: 12px; }
+.vault-screen .khead button { color: var(--muted); }
+.krow { min-height: 32px; border-bottom: 1px solid var(--grid); }
+.krow > * { border-right: 1px solid var(--grid); min-height: 32px; }
+.khead > * { border-right-color: var(--border); }
+.krow .c { line-height: 32px; padding: 0 10px; }
+.krow:nth-child(even):not(.khead) { background: none; }
+.krow:nth-child(odd):not(.khead) { background: var(--zebra); }
+.krow .c.title { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.krow .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av, .kav { flex: none; display: inline-grid; place-items: center; color: #fff; font-weight: 700; }
+.av { line-height: 1; width: 20px; height: 20px; border-radius: 5px; font-size: 11px; }
+.krow .c.secret { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.08em; }
+.krow .c.url { color: var(--accent-text); }
+.krow .c.notes-c { color: var(--muted); }
+.kgrid .krow[aria-selected='true']:not(.khead) .c.url, .kgrid .krow[aria-selected='true']:not(.khead) .c.notes-c { color: inherit; }
+/* splitter and details */
+.kp-sep { height: 5px; display: grid; place-items: center; background: var(--chrome); border-block: 1px solid var(--border); }
+.kp-sep::after { content: ''; width: 36px; height: 2px; border-radius: 1px; background: var(--border-strong); }
+.kp-sep:hover { background: var(--chrome); }
+.kp-sep:hover::after, .kp-sep:focus-visible::after { background: var(--accent); }
+.kp-detail { padding: 12px 16px 16px; border-top: 0; }
+.kd { display: flex; gap: 14px; align-items: flex-start; }
+.kav { line-height: 1; width: 36px; height: 36px; margin-top: 2px; border-radius: 9px; font-size: 16px; }
+.kbody { min-width: 0; flex: 1; }
+.kline { margin: 0; line-height: 1.75; overflow-wrap: anywhere; }
+.kline b { font-weight: 600; }
+.kline a { color: var(--accent-text); }
+.vault-screen .chipbtn { min-height: 0; height: auto; padding: 0 4px; border: 0; border-radius: 4px; background: var(--chip); color: var(--text); gap: 0; display: inline; vertical-align: baseline; }
+.vault-screen .eyebtn { min-height: 22px; width: 22px; padding: 0; border: 0; background: transparent; color: var(--muted); vertical-align: middle; margin-left: 2px; }
+.kline .tagtxt { color: var(--accent-text); }
+.kd .notes { margin: 6px 0 0; }
+/* status bar */
+.statusbar { min-height: 26px; gap: 14px; padding: 0 12px; }
+.statusbar .msg { flex: 1; color: var(--muted); }
+.vsep { width: 1px; height: 14px; background: var(--border); }
+.khead > [role=columnheader]:last-child .rsz { right: 0; }

@@ -54,7 +54,7 @@ afterEach(() => {
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const text = () => container.textContent ?? '';
-const button = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label) as HTMLButtonElement;
+const button = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label || b.getAttribute('aria-label') === label) as HTMLButtonElement;
 
 async function openVault(settingsKv = memoryKv()) {
   act(() => root.render(<App deps={deps()} settingsKv={settingsKv} />));

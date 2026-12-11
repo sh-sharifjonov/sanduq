@@ -88,7 +88,7 @@ describe('Electron offline-first start', () => {
     await flush();
     expect(open).toHaveBeenCalled();
     expect(field(0)).not.toBeNull();
-    expect(text()).toContain(strings.unlockLocalTitle);
+    expect(text()).toContain(strings.unlockFileTitle);
   });
 
   it('take from Drive: shows what was found and downloads only after confirmation', async () => {

@@ -17,6 +17,18 @@
   --accent-text: #3434c2;
   --sel: #3b3bd6;
   --sel-text: #ffffff;
+  --side: #f8f8fc;
+  --chip: #ebebf4;
+  --grid: #eeeef5;
+  --zebra: #fafafd;
+  --icon: #34345a;
+  --folder: #3b3bd6;
+  --split-line: rgba(255, 255, 255, 0.4);
+  --logo-top: #ffffff;
+  --logo-bottom: #f0f0f8;
+  --logo-edge: #e4e4ee;
+  --logo-fg: #3b3bd6;
+  --logo-cut: #ffffff;
   --focus-ring: #3b3bd6;
   --ok: #147a3a;
   --ok-soft: #e3f4e6;
@@ -41,6 +53,18 @@
     --accent-text: #a9a9ff;
     --sel: #8e8eff;
     --sel-text: #0e0e1a;
+    --side: #101020;
+    --chip: #22223d;
+    --grid: rgba(142, 142, 255, 0.07);
+    --zebra: rgba(142, 142, 255, 0.04);
+    --icon: #c9c9e8;
+    --folder: #a9a9ff;
+    --split-line: rgba(14, 14, 26, 0.35);
+    --logo-top: #22223a;
+    --logo-bottom: #141424;
+    --logo-edge: #34345a;
+    --logo-fg: #8e8eff;
+    --logo-cut: #191930;
     --focus-ring: #8e8eff;
     --ok: #4ade80;
     --ok-soft: rgba(74, 222, 128, 0.12);
@@ -65,6 +89,18 @@
   --accent-text: #a9a9ff;
   --sel: #8e8eff;
   --sel-text: #0e0e1a;
+  --side: #101020;
+  --chip: #22223d;
+  --grid: rgba(142, 142, 255, 0.07);
+  --zebra: rgba(142, 142, 255, 0.04);
+  --icon: #c9c9e8;
+  --folder: #a9a9ff;
+  --split-line: rgba(14, 14, 26, 0.35);
+  --logo-top: #22223a;
+  --logo-bottom: #141424;
+  --logo-edge: #34345a;
+  --logo-fg: #8e8eff;
+  --logo-cut: #191930;
   --focus-ring: #8e8eff;
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.12);
@@ -84,7 +120,7 @@ body {
 }
 
 .shell {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
 }
@@ -131,6 +167,8 @@ body {
 
 .empty {
   flex: 1;
+  min-height: 0;
+  overflow: auto;
   display: grid;
   place-items: center;
   padding: 16px;
@@ -212,7 +250,18 @@ button:focus-visible {
   text-align: left;
   vertical-align: top;
 }
+/* Unlock / sign-in (design DesktopUnlock): one rounded panel, big mark, 30 px title, a roomy password field. */
+.card { max-width: 460px; width: 100%; border-radius: 16px; padding: 40px 28px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.card h1 { margin: 8px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+.card > p, .card form > p { margin: 0; }
+.card form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.card label { display: flex; flex-direction: column; gap: 6px; color: var(--text); }
+.card input[type='password'], .card input[type='text'] { height: 54px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--border-field); background: var(--panel); color: var(--text); font: inherit; font-size: 17px; }
+.card input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.card .primary { min-height: 44px; border-radius: 12px; }
+.card .hint { text-align: center; }
 .strength { font-size: 12px; margin: 0 0 8px; }
 .strength-weak { color: var(--danger, #b3261e); }
 .strength-medium { color: var(--muted); }
 .strength-strong { color: var(--ok, #1b6e3c); }
+.card button:not(.primary) { min-height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; }

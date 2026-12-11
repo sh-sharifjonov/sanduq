@@ -140,7 +140,7 @@ describe('sync dialogs', () => {
     container.remove();
   });
   const flush = () => act(async () => { await Promise.resolve(); });
-  const btn = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label) as HTMLButtonElement;
+  const btn = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label || b.getAttribute('aria-label') === label) as HTMLButtonElement;
   const typePassword = (v: string) => act(() => {
     const el = container.querySelector('[role=dialog] input[type=password]') as HTMLInputElement;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, v);
@@ -272,7 +272,7 @@ describe('lock in every tab', () => {
   });
   const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   const text = () => container.textContent ?? '';
-  const button = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label) as HTMLButtonElement;
+  const button = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent === label || b.getAttribute('aria-label') === label) as HTMLButtonElement;
   async function openVault() {
     act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
     await settle();
@@ -307,7 +307,7 @@ describe('lock in every tab', () => {
     const spy = new FakeChannel('sanduq-lock');
     const seen = vi.fn();
     spy.onmessage = (e) => seen(e.data);
-    act(() => button(`🔒 ${strings.lock}`).click());
+    act(() => button(strings.lock).click());
     await settle();
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen).toHaveBeenCalledWith('lock');

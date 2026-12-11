@@ -1,3 +1,4 @@
+import { Logo } from './Logo';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Vault } from 'sanduq-core/src/sanduq';
@@ -188,7 +189,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
         !auth ? strings.signInNotConfigured : s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : strings[`signIn:${s}`];
       return (
         <section className="card" aria-labelledby="flow-title">
-          <img src="/favicon.svg" alt="" width={64} height={64} />
+          <Logo size={64} />
           <h1 id="flow-title">{strings.openVaultTitle}</h1>
           <p>{strings.openVaultHint}</p>
           <button type="button" className="primary" disabled={!auth || s === 'waiting'} onClick={signIn}>
@@ -417,7 +418,8 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
 
   return (
     <section className="card" aria-labelledby="flow-title">
-      <h1 id="flow-title">{props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : strings.unlockLocalTitle}</h1>
+      <Logo size={72} />
+      <h1 id="flow-title">{props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
       {props.reason && <p role="status">{props.reason}</p>}
       <form onSubmit={submit}>
         <label>
@@ -425,7 +427,7 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
           <input ref={input} type="password" {...noSaveProps}
             value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <p className="hint">{strings.noSavePasswordHint}</p>
+        <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : strings.open}</button>
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
@@ -496,6 +498,7 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
 
   return (
     <section className="card" aria-labelledby="flow-title">
+      <Logo size={72} />
       <h1 id="flow-title">{strings.createTitle}</h1>
       <form onSubmit={submit}>
         <label>
@@ -503,7 +506,7 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
           <input type="password" {...noSaveProps} value={password}
             disabled={phase !== 'idle'} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <p className="hint">{strings.noSavePasswordHint}</p>
+        <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
         {password !== '' && <StrengthMeter password={password} />}
         {tooShort && <p role="alert">{strings.passwordTooShort}</p>}
         <label>

@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type DragEvent as ReactDragEvent } from 'react';
+import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type DragEvent as ReactDragEvent } from 'react';
 import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
+import type { Theme } from '../settings';
 import { safeUrl, useClipboard } from './useClipboard';
 import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
 import { DetailLine, MASK } from './DetailLine';
@@ -9,6 +10,11 @@ import { useDesktopMenu } from './desktopMenu';
 import { GroupNameDialog, HelpDialog, PickDialog, PopupMenu } from './KpParts';
 import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
+import { Icon } from './Icon';
+import { avatarColor } from './avatar';
+import { Logo } from '../Logo';
+import { isDesktopShell } from '../desktopSecure';
+import { ThemeContext } from '../shellContext';
 import './main.css';
 
 export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'deleteFolder'>;
@@ -17,6 +23,9 @@ type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | {
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 
 const RECENT_MS = 30 * 24 * 3600 * 1000;
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'system', label: strings.themeSystem }, { value: 'light', label: strings.themeLight }, { value: 'dark', label: strings.themeDark },
+];
 const NARROW = '(max-width: 767px)';
 const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
 
@@ -565,9 +574,9 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   function optCell(e: VaultEntry, c: OptCol) {
     // The password column is always the mask: the secret never reaches the table DOM.
     if (c === 'password') return <div role="gridcell" className="c secret" onDoubleClick={copyOn(() => clip.copyPassword(e.password))}>{MASK}</div>;
-    if (c === 'url') return <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyUrl(e.url))}>{e.url}</div>;
+    if (c === 'url') return <div role="gridcell" className="c url" onDoubleClick={copyOn(() => clip.copyUrl(e.url))}>{e.url}</div>;
     const text = c === 'notes' ? firstLine(e.notes) : c === 'tags' ? e.tags.map((t) => `#${t}`).join(' ') : date(e[c]);
-    return <div role="gridcell" className="c">{text}</div>;
+    return <div role="gridcell" className={c === 'notes' ? 'c notes-c' : 'c'}>{text}</div>;
   }
 
   const keyedRow = (e: VaultEntry) => (
@@ -645,7 +654,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             onDragEnd={() => { dragIds.current = null; setDropFid(null); }}
             onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => openDialog({ kind: 'editor', entry: e })}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
-            <div role="gridcell" className="c">{e.title || strings.untitled}</div>
+            <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ background: avatarColor(e.id) }}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span></div>
             <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyLogin(e.username))}>{e.username}</div>
             {shownCols.map((c) => <Fragment key={c.key}>{optCell(e, c.key)}</Fragment>)}
           </div>
@@ -671,7 +680,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       } : {})}
       {...(dropFid === fid && fid !== undefined ? { 'data-drop': 'true' } : {})}
       onClick={() => pick(f)}>
-      <span>{label}</span><span className="n">{count}</span>
+      {!narrow && <Icon name={fid === undefined ? 'root' : 'folder'} size={15} filled={fid !== undefined} />}
+      <span className="lbl">{label}</span><span className="n">{count}</span>
     </button>
     </div>
   );
@@ -688,7 +698,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       <div className="tags">
         {tags.map((t) => (
           <button key={t.tag} type="button" className="chip" aria-pressed={filter.kind === 'tag' && filter.tag === t.tag}
-            onClick={() => pick({ kind: 'tag', tag: t.tag })}>#{t.tag} <span className="n">{t.count}</span></button>
+            onClick={() => pick({ kind: 'tag', tag: t.tag })}><span>#{t.tag}</span><span className="badge">{t.count}</span></button>
         ))}
       </div>
       {narrow && transfer && (
@@ -706,6 +716,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       clip={clip} onOpenSite={() => openSite(current)} onEdit={() => openDialog({ kind: 'editor', entry: current })} onBack={pageEntry ? () => history.back() : undefined} />
   );
 
+  const shell = isDesktopShell();
+  const themeCtx = useContext(ThemeContext);
   const menus: MenuDef[] = [
     { label: strings.menuFile, items: [
       { id: 'sync', accel: 'Ctrl+Shift+S', label: strings.syncNow, onSelect: () => sync?.retry(), disabled: !sync, keys: 'Alt+R' },
@@ -747,9 +759,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         },
       })),
       { id: 'viewColsReset', label: strings.colsReset, onSelect: resetCols },
+      ...(shell && themeCtx ? THEMES.map((t, n) => ({ id: `theme:${t.value}`, sep: n === 0, label: `${strings.themeLabel}: ${t.label}`, checked: themeCtx.theme === t.value, onSelect: () => themeCtx.setTheme(t.value) })) : []),
     ] },
     { label: strings.menuTools, items: [
       { id: 'generator', accel: 'Ctrl+G', label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
+      ...(shell ? [{ id: 'settings', sep: true, label: `${strings.settings}…`, onSelect: () => { window.location.hash = '#/settings'; } }] : []),
     ] },
     { label: strings.menuHelp, items: [
       { id: 'helpShortcuts', label: strings.shortcutsItem, onSelect: () => openDialog({ kind: 'help', tab: 'shortcuts' }) },
@@ -765,38 +779,48 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       <a className="skip" href="#entries" onClick={(e) => (e.preventDefault(), gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus())}>
         {strings.skipToList}
       </a>
-      {!narrow && (
+      {!narrow && !native && (
         <div className="menurow">
           <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
-          <span className="brand">{strings.appName}</span>
-          {!native && <MenuBar label={strings.menuBar} menus={pageMenus} />}
+          <span className="brand"><Logo size={18} />{strings.appName}</span>
+          <MenuBar label={strings.menuBar} menus={pageMenus} />
         </div>
       )}
       <header className="toolbar">
-        {narrow && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>}
+        {(narrow || native) && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>}
         {narrow ? (
           <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
             autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
         ) : (
           <>
-            <button type="button" disabled={!sync} onClick={() => sync?.retry()}>{strings.syncNow}</button>
             <span className="split">
-              <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}>{strings.addEntry}</button>
+              <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}><Icon name="plus" size={16} /><span>{strings.addEntry}</span></button>
               <button type="button" className="primary" aria-haspopup="menu" aria-label={strings.templatesLabel} title={strings.templatesLabel}
                 onClick={(ev) => {
                   const r = ev.currentTarget.getBoundingClientRect();
                   setPopup({ x: r.left, y: r.bottom, label: strings.templatesLabel,
                     items: TEMPLATES.map((t) => ({ label: t.label, keys: t.keys, onSelect: () => openDialog({ kind: 'editor', entry: null, template: t.template }) })) });
-                }}>▼</button>
+                }}><span aria-hidden="true">▼</span></button>
             </span>
-            <button type="button" disabled={!current} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}>{strings.editEntry}</button>
-            <button type="button" disabled={!current} onClick={() => askDelete(marked)}>{strings.deleteEntry}</button>
-            {current && <button type="button" title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}>{strings.copyLogin}</button>}
-            {current && <button type="button" title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}>{strings.copyPassword}</button>}
-            {current && safeUrl(current.url) && <a className="btn" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" title={strings.openSiteHint}>{strings.openSite}</a>}
-            <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
-            <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
-              autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button type="button" className="ibtn" disabled={!sync} aria-label={strings.syncNow} title={strings.syncNow} aria-keyshortcuts="Alt+R" onClick={() => sync?.retry()}><Icon name="sync" /></button>
+            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /></button>
+            <span className="tb-sep" aria-hidden="true" />
+            <button type="button" className="ibtn" disabled={!current} aria-label={strings.editEntry} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}><Icon name="edit" /></button>
+            <button type="button" className="ibtn" disabled={!current} aria-label={strings.deleteEntry} title={strings.deleteEntry} onClick={() => askDelete(marked)}><Icon name="trash" /></button>
+            <span className="tb-sep" aria-hidden="true" />
+            {current && <button type="button" className="ibtn" aria-label={strings.copyLogin} title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}><Icon name="user" /></button>}
+            {current && <button type="button" className="ibtn" aria-label={strings.copyPassword} title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}><Icon name="key" /></button>}
+            {current && safeUrl(current.url) && <a className="btn ibtn" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="link" /></a>}
+            <span className="tb-sep" aria-hidden="true" />
+            <button type="button" className="ibtn" aria-label={strings.findEntries} title={`${strings.findEntries} (Ctrl+F)`} aria-keyshortcuts="Control+F" onClick={() => searchRef.current?.focus()}><Icon name="search" /></button>
+            <button type="button" className="ibtn" aria-label={strings.generatorTitle} title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}><Icon name="dice" /></button>
+            <span className="grow" />
+            <label className="searchbox">
+              <Icon name="search" size={15} />
+              <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
+                autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <span className="kbd-hint" aria-hidden="true">Ctrl F</span>
+            </label>
           </>
         )}
         {narrow && (
@@ -805,7 +829,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
           </>
         )}
-        <button type="button" className="lock" title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}>🔒 {strings.lock}</button>
+        {narrow && <button type="button" className="lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /><span>{strings.lock}</span></button>}
       </header>
       {sync && <SyncBanner sync={sync} />}
       {notice && <div className="banner" role="alert"><span aria-hidden="true">⚠</span><p>{notice}</p></div>}
@@ -846,12 +870,13 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         </div>
       )}
       <footer className="statusbar">
+        <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(marked.length, all.length)}</span>
+        {!narrow && <span className="vsep" aria-hidden="true" />}
         <div role="status" aria-live="polite" className="msg">
           {clip.toast ? <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</> : !narrow && strings.ready}
         </div>
         {file?.path && <span className="vault-file" title={file.path}>{file.path.split(/[\\/]/).pop()}</span>}
         {sync && <SyncStatusText sync={sync} />}
-        <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(marked.length, all.length)}</span>
         {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
       {dialog?.kind === 'editor' && (
@@ -920,7 +945,7 @@ function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeo
       <dl className="fields">
         <dt>{strings.fieldLogin}</dt>
         <dd><span translate="no" spellCheck={false}>{e.username}</span>
-          <button type="button" aria-label={strings.copyField(strings.fieldLogin)} onClick={() => void clip.copyLogin(e.username)}>⧉</button></dd>
+          {e.username !== '' && <button type="button" aria-label={strings.copyField(strings.fieldLogin)} onClick={() => void clip.copyLogin(e.username)}>⧉</button>}</dd>
         <dt>{strings.fieldPassword}</dt>
         <dd>
           <span className="secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : '••••••••••••'}</span>

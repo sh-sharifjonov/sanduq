@@ -15,5 +15,8 @@ export interface DesktopSecure {
 export const desktopSecure = (): DesktopSecure | undefined =>
   (window as unknown as { sanduqDesktop?: { secure?: DesktopSecure } }).sanduqDesktop?.secure;
 
+/** True inside the Electron shell (preload exposes `sanduqDesktop`): the native menu, not the page header, carries settings and theme. */
+export const isDesktopShell = (): boolean => (window as unknown as { sanduqDesktop?: unknown }).sanduqDesktop !== undefined;
+
 export const isDesktopLockReason = (r: string): r is DesktopLockReason =>
   r === 'screen' || r === 'sleep' || r === 'minimize' || r === 'close';

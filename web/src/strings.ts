@@ -80,6 +80,7 @@ export const strings = {
   fieldSite: 'Сайт',
   fieldTags: 'Теги',
   fieldNotes: 'Заметки',
+  emptyField: 'не заполнено',
   changedOn: (d: Date) => `Изменено ${d.toLocaleDateString('ru-RU')}`,
   createdOn: (d: Date) => `создано ${d.toLocaleDateString('ru-RU')}`,
   untitled: 'Без названия',
@@ -152,6 +153,8 @@ export const strings = {
     'Браузер не даёт сохранять данные на этом устройстве. Хранилище работает, но без сети и после закрытия вкладки копии здесь не будет.',
   // Opening from the local copy (UI.md §5.4)
   unlockLocalTitle: 'Хранилище из копии в этом браузере',
+  unlockFileTitle: 'С возвращением',
+  noSavePasswordHintDesktop: 'Enter — открыть · пароль никогда не покидает устройство',
   openFromBrowser: 'Открыть копию из этого браузера',
   // Sync (UI.md §5.7)
   syncSynced: (minutesAgo: number) => (minutesAgo < 1 ? 'Синхронизировано только что' : `Синхронизировано ${minutesAgo} мин назад`),
@@ -185,6 +188,8 @@ export const strings = {
   dismiss: 'Закрыть',
   bannerAuth:
     'Сессия Google закончилась — так устроен вход в браузере, она длится около часа. Работайте дальше: изменения сохраняются в этом браузере и отправятся в Drive после переподключения.',
+  bannerAuthDesktop:
+    'Нужно снова войти в Google. Работайте дальше: изменения сохраняются в файле и отправятся в Drive после входа.',
   bannerPopupBlocked:
     'Браузер заблокировал окно Google. Разрешите всплывающие окна для этого сайта и нажмите «Переподключить Google» ещё раз.',
   bannerRevoked: 'Доступ Sanduq к Google Drive отозван. Записи доступны здесь, синхронизация остановлена.',
