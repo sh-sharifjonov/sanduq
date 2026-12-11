@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useNavigation } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
@@ -12,9 +12,10 @@ import { getSodium } from '../services/sodium';
 import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, initialOptions, regenerate, setLength, toggleSet,
 } from '../services/generatorModel';
-import { Body, Button, Field, Screen, StrengthMeter, Title, Txt } from './components';
+import { Body, Button, Card, Field, Screen, StrengthMeter, Txt } from './components';
+import { Icon } from './Icon';
 import { Chip, IconButton, confirmDialog } from './widgets';
-import { monoFamily } from './theme';
+import { monoFamily, useTheme } from './theme';
 
 interface BeforeRemoveEvent { preventDefault(): void; data: { action: unknown } }
 interface GuardedNavigation {
@@ -24,6 +25,7 @@ interface GuardedNavigation {
 
 /** Создание (id нет; folder — папка по умолчанию) и правка записи. */
 export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
+  const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
   useVaultStore((s) => s.rev);
   const navigation = useNavigation() as unknown as GuardedNavigation;
@@ -110,41 +112,58 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   return (
     <Screen>
       <View style={s.header}>
-        <Button compact secondary title="Отмена" onPress={cancel} />
-        <View style={{ flex: 1 }}><Title>{existing ? 'Правка' : 'Новая запись'}</Title></View>
-        <Button compact title="Сохранить" onPress={() => void save()} disabled={!canSave(form)} busy={saving} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={8} onPress={cancel} style={s.headerSide}>
+          <Txt size={16} tone="accent">Отмена</Txt>
+        </Pressable>
+        <Txt accessibilityRole="header" weight="semibold" size={16}>{existing ? 'Правка' : 'Новая запись'}</Txt>
+        <Pressable accessibilityRole="button" accessibilityLabel="Сохранить" accessibilityState={{ disabled: !canSave(form) || saving, busy: saving }}
+          hitSlop={8} disabled={!canSave(form) || saving} onPress={() => void save()} style={[s.headerSide, { alignItems: 'flex-end', opacity: canSave(form) && !saving ? 1 : 0.5 }]}>
+          <Txt size={16} weight="semibold" tone="accent">Сохранить</Txt>
+        </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-        <Field label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
-        <Field label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />
-        <Field label="Сайт" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
-        <Field label="Пароль" value={form.password}
-          onChangeText={(v) => { typedOwn.current = true; set('password', v); }}
-          secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} style={{ fontFamily: monoFamily }} />
-        <StrengthMeter password={form.password} />
-        <View style={s.row}>
-          <View style={{ flex: 1 }}>
-            <Button title="Сгенерировать заново" secondary icon="refresh" onPress={() => void generateWith(options)} />
+      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <Card>
+          <Field bare label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
+          <View style={[s.sep, { backgroundColor: t.line }]} />
+          <Field bare label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />
+          <View style={[s.sep, { backgroundColor: t.line }]} />
+          <Field bare label="Сайт" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
+        </Card>
+        <Card style={{ gap: 12, paddingBottom: 14 }}>
+          <Field bare label="Пароль" value={form.password}
+            onChangeText={(v) => { typedOwn.current = true; set('password', v); }}
+            secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} style={{ fontFamily: monoFamily, fontSize: 17 }} />
+          <View style={s.pad}><StrengthMeter password={form.password} /></View>
+          <View style={[s.row, s.pad]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Сгенерировать заново" onPress={() => void generateWith(options)}
+              style={[s.regen, { backgroundColor: t.accentSoft }]}>
+              <Icon name="refresh" color={t.accentText} size={15} strokeWidth={2.2} />
+              <Txt size={14} weight="semibold" tone="accent">Сгенерировать заново</Txt>
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <IconButton icon={showPassword ? 'eyeOff' : 'eye'} soft={false} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              onPress={() => setShowPassword((v) => !v)} />
           </View>
-          <IconButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
-            onPress={() => setShowPassword((v) => !v)} />
-        </View>
-        <View style={s.row}>
-          <Txt size={15} style={{ flex: 1 }}>Длина: <Txt testID="gen-length" size={15}>{options.length}</Txt></Txt>
-          <IconButton icon="minus" label="Короче" onPress={() => void generateWith(setLength(options, options.length - 1))} />
-          <IconButton icon="plus" label="Длиннее" onPress={() => void generateWith(setLength(options, options.length + 1))} />
-        </View>
-        <Txt size={12} tone="muted">От {PASSWORD_LIMITS.minLength} до {PASSWORD_LIMITS.maxLength} символов</Txt>
-        <View style={s.tags}>
-          {CHAR_SET_KEYS.map((k) => (
-            <Chip key={k} label={CHAR_SET_LABELS[k]} active={options[k]} accessibilityLabel={`Набор ${CHAR_SET_LABELS[k]}`}
-              onPress={() => void generateWith(toggleSet(options, k))} />
-          ))}
-        </View>
-        <View style={{ gap: 6 }}>
-          <Txt size={13} tone="muted">Папка</Txt>
-          <Button title={pathLabel(vault, form.folderId)} secondary onPress={pickFolder} />
-        </View>
+          <View style={[s.row, s.pad]}>
+            <Txt size={14} style={{ flex: 1 }}>Длина: <Txt testID="gen-length" size={14} weight="semibold">{options.length}</Txt></Txt>
+            <IconButton icon="minus" label="Короче" onPress={() => void generateWith(setLength(options, options.length - 1))} />
+            <IconButton icon="plus" label="Длиннее" onPress={() => void generateWith(setLength(options, options.length + 1))} />
+          </View>
+          <Txt size={12} tone="muted" style={s.pad}>От {PASSWORD_LIMITS.minLength} до {PASSWORD_LIMITS.maxLength} символов</Txt>
+          <View style={[s.tags, s.pad]}>
+            {CHAR_SET_KEYS.map((k) => (
+              <Chip key={k} label={CHAR_SET_LABELS[k]} active={options[k]} onCard accessibilityLabel={`Набор ${CHAR_SET_LABELS[k]}`}
+                onPress={() => void generateWith(toggleSet(options, k))} />
+            ))}
+          </View>
+        </Card>
+        <Card>
+          <Pressable accessibilityRole="button" accessibilityLabel={pathLabel(vault, form.folderId)} onPress={pickFolder} style={s.folderRow}>
+            <Txt size={15} style={{ flex: 1 }}>Папка</Txt>
+            <Txt size={15} tone="muted" numberOfLines={1} style={{ maxWidth: '60%' }}>{pathLabel(vault, form.folderId)}</Txt>
+            <Icon name="chevron" color={t.muted} size={16} />
+          </Pressable>
+        </Card>
         <View style={{ gap: 8 }}>
           <View style={s.tags}>
             {form.tags.map((x) => (
@@ -172,7 +191,12 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+  headerSide: { minWidth: 88, minHeight: 44, justifyContent: 'center' },
+  sep: { height: 1 },
+  pad: { paddingHorizontal: 14 },
+  regen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10 },
+  folderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

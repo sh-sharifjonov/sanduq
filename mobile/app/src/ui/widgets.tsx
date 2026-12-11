@@ -4,16 +4,16 @@ import { fontFamily, radius, useTheme } from './theme';
 import { Button, MasterPasswordField, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 
-/** Чип (тег-фильтр, набор символов, выбранный тег): pill; активный — accentSoft/accentText (UI.md §1), иначе panel с рамкой. */
-export function Chip({ label, active, onPress, onLongPress, accessibilityLabel }:
-  { label: string; active?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string }) {
+/** Чип канваса 2.0 (фильтр папки, набор символов, тег): pill 32; активный — accent/onAccent, иначе panel (на карточке — accentSoft, `onCard`). */
+export function Chip({ label, active, onPress, onLongPress, accessibilityLabel, onCard }:
+  { label: string; active?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string; onCard?: boolean }) {
   const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ selected: !!active }} accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress} onLongPress={onLongPress}
-      style={[w.chip, active ? { backgroundColor: t.accentSoft, borderColor: t.accentSoft } : { backgroundColor: t.panel, borderColor: t.border }]}>
-      <Txt weight={active ? 'semibold' : 'regular'} size={13} style={{ color: active ? t.accentText : t.text }}>{label}</Txt>
+      style={[w.chip, { backgroundColor: active ? t.accent : onCard ? t.accentSoft : t.panel }]}>
+      <Txt weight="medium" size={14} style={{ color: active ? t.onAccent : onCard ? t.muted : t.text }}>{label}</Txt>
     </Pressable>
   );
 }
@@ -96,14 +96,14 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
 }
 
 const w = StyleSheet.create({
-  chip: { borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
-  icon: { width: 44, height: 44, borderRadius: radius.field, alignItems: 'center', justifyContent: 'center' },
+  chip: { borderRadius: radius.pill, height: 32, paddingHorizontal: 13, justifyContent: 'center', marginRight: 8 },
+  icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   toast: {
     position: 'absolute', left: 16, right: 16, bottom: 96, flexDirection: 'row', alignItems: 'center', gap: 12,
     borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 14,
     shadowOpacity: 0.25, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 8,
   },
   backdrop: { flex: 1, justifyContent: 'center', padding: 24 },
-  dialog: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12 },
+  dialog: { borderRadius: radius.sheet, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12 },
   input: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 16, height: 58, fontSize: 17, fontFamily: fontFamily.regular },
 });

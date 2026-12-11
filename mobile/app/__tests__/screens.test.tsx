@@ -92,6 +92,13 @@ describe('главная', () => {
     expect(screen.queryByText('bank-pass')).toBeNull();
   });
 
+  test('замок в шапке блокирует хранилище и ведёт на старт', () => {
+    render(<HomeScreen />);
+    fireEvent.press(screen.getByLabelText('Заблокировать'));
+    expect(useVaultStore.getState().vault).toBeNull();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+
   test('«+» открывает создание записи (в выбранной папке), аватар — настройки', () => {
     render(<HomeScreen />);
     fireEvent.press(screen.getByLabelText('Новая запись'));

@@ -11,7 +11,6 @@ import { pathLabelOfEntry } from '../services/vaultView';
 import { secretClipboard } from '../services/clipboard';
 import { Avatar, Body, Screen, SectionLabel, Txt } from './components';
 import { Icon } from './Icon';
-import { Wordmark } from './Brand';
 import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
@@ -121,12 +120,17 @@ export function HomeScreen() {
   const header = (
     <View style={{ gap: 14 }}>
       <View style={s.headerRow}>
-        <View style={{ flex: 1, alignItems: 'flex-start' }}><Wordmark /></View>
+        <View style={{ flex: 1 }}><Txt accessibilityRole="header" weight="bold" size={32} style={s.title}>Записи</Txt></View>
         <SyncStatusBadge />
         <Pressable accessibilityRole="button" accessibilityLabel="Настройки" hitSlop={4}
           onPress={() => router.push('/vault/settings')}
           style={[s.headerAvatar, { backgroundColor: t.accentSoft }]}>
-          <Icon name="person" color={t.accentText} size={22} />
+          <Icon name="person" color={t.accentText} size={18} strokeWidth={2.2} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Заблокировать" hitSlop={4}
+          onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }}
+          style={[s.headerAvatar, { backgroundColor: t.accentSoft }]}>
+          <Icon name="lock" color={t.accentText} size={17} strokeWidth={2.2} />
         </Pressable>
       </View>
 
@@ -137,9 +141,9 @@ export function HomeScreen() {
             {recents.map((e) => (
               <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`Недавняя запись ${e.title}`}
                 onPress={() => open(e)} onLongPress={() => entryMenu(e)}
-                style={[s.recent, { backgroundColor: t.panel, borderColor: t.border }]}>
-                <Avatar title={e.title} size={34} />
-                <Txt size={12} weight="semibold" numberOfLines={1} style={s.recentTitle}>{e.title}</Txt>
+                style={[s.recent, { backgroundColor: t.panel }]}>
+                <Avatar title={e.title} size={40} />
+                <Txt size={12} numberOfLines={1} style={s.recentTitle}>{e.title}</Txt>
               </Pressable>
             ))}
           </ScrollView>
@@ -195,9 +199,9 @@ export function HomeScreen() {
             </SwipeRow>
           )}
         />
-        <View style={s.bottom}>
-          <View style={[s.search, { backgroundColor: t.panel, borderColor: t.borderField }]}>
-            <Icon name="search" color={t.muted} />
+        <View style={[s.bottom, { backgroundColor: t.chrome, borderTopColor: t.border }]}>
+          <View style={[s.search, { backgroundColor: t.sunken }]}>
+            <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
             <TextInput
               accessibilityLabel="Поиск" placeholder="Поиск по всему хранилищу" placeholderTextColor={t.muted}
               selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
@@ -206,8 +210,8 @@ export function HomeScreen() {
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Новая запись"
             onPress={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })}
-            style={[s.add, { backgroundColor: t.accent }]}>
-            <Icon name="plus" color={t.onAccent} size={24} />
+            style={[s.add, { backgroundColor: t.accent, shadowColor: t.accentShadow }]}>
+            <Icon name="plus" color={t.onAccent} size={22} strokeWidth={2.5} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -228,36 +232,37 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
   { entry: VaultEntry; first: boolean; last: boolean; path: string | null; onOpen: () => void; onMenu: () => void; onCopy: () => void }) {
   const t = useTheme();
   return (
-    <View style={[s.entry, { backgroundColor: t.panel, borderColor: t.border },
-      first && s.entryFirst, last ? s.entryLast : { borderBottomColor: t.border }]}>
+    <View style={[s.entry, { backgroundColor: t.panel, borderTopColor: t.line, borderTopWidth: first ? 0 : 1 },
+      first && s.entryFirst, last && s.entryLast]}>
       <Pressable
         accessibilityRole="button" accessibilityLabel={entry.title} onPress={onOpen} onLongPress={onMenu}
         style={s.entryMain}>
-        <Avatar title={entry.title} />
+        <Avatar title={entry.title} size={36} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt weight="semibold" size={16} numberOfLines={1}>{entry.title}</Txt>
+          <Txt weight="medium" size={15} numberOfLines={1}>{entry.title}</Txt>
           {path !== null ? <Txt size={13} tone="muted" numberOfLines={1}>{path}</Txt> : null}
           {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
         </View>
       </Pressable>
-      <IconButton icon="key" soft={false} label={`Копировать пароль: ${entry.title}`} onPress={onCopy} />
+      <IconButton icon="copy" label={`Копировать пароль: ${entry.title}`} onPress={onCopy} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  title: { letterSpacing: -0.96 },
+  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', gap: 8, paddingRight: 8 },
   recents: { gap: 8, paddingRight: 8 },
-  recent: { width: 92, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6, borderRadius: radius.card, borderWidth: 1 },
-  recentTitle: { maxWidth: 80, textAlign: 'center' },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 16, borderRadius: radius.sheet, borderWidth: 1 },
+  recent: { width: 78, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 2, borderRadius: radius.card },
+  recentTitle: { maxWidth: 70, textAlign: 'center' },
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -18, marginBottom: -14, marginTop: 8, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 14, borderRadius: radius.field },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  add: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 12, paddingRight: 6, borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  entryFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  add: { width: 46, height: 46, borderRadius: radius.fab, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 6 },
+  entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 14, paddingRight: 8 },
+  entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
 });
