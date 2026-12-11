@@ -5,6 +5,7 @@ import { EMPTY_SYNC_STATE, type LocalVaultStorage, type SyncState } from 'sanduq
 export interface KeyValue {
   get(key: string): Promise<unknown>;
   set(key: string, value: string): Promise<void>;
+  delete?(key: string): Promise<void>;
 }
 
 const VAULT_KEY = 'vault.sanduq';
@@ -33,6 +34,8 @@ export class KvLocalVaultStorage implements LocalVaultStorage {
     return v === undefined ? EMPTY_SYNC_STATE : parseState(v);
   }
   writeState(state: SyncState): Promise<void> { return this.kv.set(STATE_KEY, JSON.stringify(state)); }
+  /** Drive-only web: the encrypted copy of unsent edits goes away once Drive has them. */
+  async deleteVault(): Promise<void> { await this.kv.delete?.(VAULT_KEY); }
 }
 
 /**
@@ -54,17 +57,18 @@ export class FallbackLocalStorage implements LocalVaultStorage {
   write(json: string) { return this.run((s) => s.write(json)); }
   readState() { return this.run((s) => s.readState()); }
   writeState(state: SyncState) { return this.run((s) => s.writeState(state)); }
+  deleteVault() { return this.run(async (s) => { await s.deleteVault?.(); }); }
 }
 
 export function memoryKeyValue(): KeyValue {
   const data = new Map<string, string>();
-  return { get: async (k) => data.get(k), set: async (k, v) => void data.set(k, v) };
+  return { get: async (k) => data.get(k), set: async (k, v) => void data.set(k, v), delete: async (k) => void data.delete(k) };
 }
 
 /** A vault file just taken from Drive (or created and uploaded): it becomes the local copy, nothing to upload. */
 export async function adoptRemote(
-  local: LocalVaultStorage, json: string, info: { fileId: string; version: number }, now = Date.now(),
+  local: LocalVaultStorage, json: string, info: { fileId: string; version: number }, now = Date.now(), keepFile = true,
 ): Promise<void> {
-  await local.write(json);
+  if (keepFile) await local.write(json); // false (Drive-only web): only the non-secret sync state is stored
   await local.writeState({ remoteFileId: info.fileId, lastSyncedVersion: info.version, lastSyncedAt: new Date(now).toISOString(), dirty: false });
 }

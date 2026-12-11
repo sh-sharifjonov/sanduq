@@ -19,13 +19,14 @@ const remote = new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, ref
 const vaultFile = desktopVaultFile();
 // Electron: the local copy is a .sanduq file (the old IndexedDB copy is migrated once); a browser keeps IndexedDB.
 const local = vaultFile ? new ElectronLocalStorage(vaultFile, createIndexedDbStorage()) : new FallbackLocalStorage(createIndexedDbStorage());
-const defaultDeps: FlowDeps = {
+export const defaultDeps: FlowDeps = {
   auth: googleAuth,
   remote,
   vaults: workerVaultService,
   local,
   engine: new SyncEngine({ remote, local, sodium: getSodium }),
   generate: generateForOpenVault,
+  driveOnly: !vaultFile, // browser: the vault comes only from Drive; Electron keeps its .sanduq file
 };
 
 const defaultSettingsKv = indexedDbKeyValue();
