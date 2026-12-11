@@ -14,6 +14,10 @@ export interface SyncView {
   actions?: SyncActions;
   /** Calm notice shown when no sync banner is up (Electron: the Google sign-in will not survive a restart). */
   notice?: string;
+  /** Browser: the vault lives in Drive; unsent edits are shown as such. */
+  driveOnly?: boolean;
+  /** Electron: Google is optional; «authRequired» reads as «not connected», the button is «Подключить Google Drive». */
+  offlineFirst?: boolean;
 }
 
 const ICON = { synced: '●', merged: '●', syncing: '⟳', pending: '◐', offline: '○', authRequired: '◔', needsPassword: '⚠', accessRevoked: '⚠', problem: '⚠', idle: '' } as const;
@@ -33,11 +37,11 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
   const text = {
     idle: '',
     syncing: strings.syncSyncing,
-    pending: strings.syncPending,
+    pending: sync.driveOnly ? strings.syncPendingDrive : strings.syncPending,
     merged: strings.syncMerged,
     synced: s.lastSyncedAt === null ? strings.syncSynced(0) : strings.syncSynced(Math.max(0, Math.floor((Math.max(now, s.lastSyncedAt) - s.lastSyncedAt) / 60_000))),
-    offline: strings.syncOffline,
-    authRequired: strings.syncAuth,
+    offline: sync.driveOnly ? strings.syncOfflineDrive : strings.syncOffline,
+    authRequired: sync.offlineFirst ? strings.syncLocalOnly : strings.syncAuth,
     accessRevoked: strings.syncRevoked,
     needsPassword: strings.syncNeedsPassword,
     problem: strings.syncProblem,
@@ -53,9 +57,9 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
 
 type Banner = { text: string; action?: 'reconnect' | 'signInAgain'; dialog?: SyncDialogKind; danger?: boolean };
 
-function bannerFor(s: SyncUiState): Banner | null {
+function bannerFor(s: SyncUiState, offlineFirst = false): Banner | null {
   switch (s.indicator) {
-    case 'authRequired': return { text: isDesktopShell() ? strings.bannerAuthDesktop : s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
+    case 'authRequired': return { text: offlineFirst ? strings.bannerConnect : isDesktopShell() ? strings.bannerAuthDesktop : s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
     case 'accessRevoked': return { text: strings.bannerRevoked, action: 'signInAgain' };
     case 'needsPassword': return { text: strings.bannerNeedsPassword, dialog: 'password' };
     case 'problem':
@@ -72,7 +76,7 @@ function bannerFor(s: SyncUiState): Banner | null {
 
 /** Above the table; closable, the status bar keeps the state. Reappears when the state changes. */
 export function SyncBanner({ sync }: { sync: SyncView }) {
-  const b = bannerFor(sync.state) ?? (sync.notice ? { text: sync.notice } : null);
+  const b = bannerFor(sync.state, sync.offlineFirst) ?? (sync.notice ? { text: sync.notice } : null);
   const key = `${sync.notice ?? ''}${sync.state.indicator}:${sync.state.problem ?? ''}:${sync.state.popupBlocked}`;
   const [closed, setClosed] = useState<string | null>(null);
   const [open, setOpen] = useState<SyncDialogKind | null>(null);
@@ -85,7 +89,7 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
     <div className={`banner${b.danger ? ' danger' : ''}`} role="status">
       <span aria-hidden="true">{b.danger || sync.state.indicator === 'accessRevoked' || sync.state.indicator === 'needsPassword' ? '⚠' : 'ⓘ'}</span>
       <p>{b.text}</p>
-      {b.action && <button type="button" className="primary" onClick={sync.reconnect}>{b.action === 'reconnect' ? strings.reconnectGoogle : strings.signInAgain}</button>}
+      {b.action && <button type="button" className="primary" onClick={sync.reconnect}>{b.action === 'reconnect' ? (sync.offlineFirst ? strings.connectGoogle : strings.reconnectGoogle) : strings.signInAgain}</button>}
       {b.dialog && sync.actions && (
         <button type="button" className="primary" onClick={() => setOpen(b.dialog ?? null)}>
           {b.dialog === 'password' ? strings.syncEnterPassword : b.dialog === 'remoteMissing' ? strings.syncUploadToDrive : strings.syncChoose}

@@ -22,6 +22,10 @@ export interface EnginePort {
   recreateRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
   /** Writes the browser copy over the Drive file without merging (differentVault, confirmed). */
   overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
+  /** Drive-only web: the Drive file without a browser copy; null: no file in Drive. */
+  downloadRemote(signal?: AbortSignal): Promise<string | null>;
+  /** Drive-only web: deletes the encrypted browser copy when everything is uploaded (under the engine lock). */
+  discardLocalIfClean(): Promise<boolean>;
   /** Opens the Drive file with its password and makes it the browser copy; null: no file in Drive. */
   openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<Vault | null>;
 }
@@ -69,6 +73,8 @@ export class SyncController {
     private readonly auth: SignInPort | null,
     private readonly now: () => number = Date.now,
     vaults: VaultService | null = null,
+    /** Browser: the encrypted copy lives only while edits are unsent. */
+    private readonly driveOnly = false,
   ) {
     // Argon2 runs in the vault worker, not on the page thread; worker errors map back to the core errors the engine knows.
     this.opener = vaults ? [async (json, password) => {
@@ -250,6 +256,8 @@ export class SyncController {
     }
     if (gen !== this.gen) return null;
     this.apply(result);
+    // A failed delete is safe: the copy stays and is retried after the next sync.
+    if (this.driveOnly && isSuccess(result)) void this.engine.discardLocalIfClean().catch(() => undefined);
     return result;
   }
 

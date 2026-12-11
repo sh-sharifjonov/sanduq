@@ -6,6 +6,8 @@ export default {
   productName: 'Sanduq',
   directories: { output: 'release' },
   asar: true,
+  // New brand (assets/brand); electron-builder turns a PNG >= 256 px into the Windows .ico for the exe and the installer.
+  icon: '../assets/brand/export/linux/sanduq-512.png',
   publish: null,
   // web/dist is copied into the ASAR; main.ts reads it from <asar>/web/dist when packaged.
   files: ['dist/**', 'package.json', { from: '../web/dist', to: 'web/dist' }],

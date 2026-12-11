@@ -8,7 +8,7 @@ import type { EnginePort } from '../src/sync/SyncController';
 
 export function memoryKv(): KeyValue & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, get: async (k) => data.get(k), set: async (k, v) => void data.set(k, v) };
+  return { data, get: async (k) => data.get(k), set: async (k, v) => void data.set(k, v), delete: async (k) => void data.delete(k) };
 }
 
 export const memoryLocal = () => new KvLocalVaultStorage(memoryKv());
@@ -26,6 +26,8 @@ export function fakeEngine(result: SyncResult = { status: 'upToDate' }) {
     mergeWithPassword: vi.fn(async (_v: Vault, _json: string, _pw: string, _s?: AbortSignal, _o?: VaultOpener): Promise<SyncResult> => (calls.push('mergeWithPassword'), state.result)),
     recreateRemote: vi.fn(async (_v: Vault): Promise<SyncResult> => (calls.push('recreateRemote'), state.result)),
     overwriteRemote: vi.fn(async (_v: Vault): Promise<SyncResult> => (calls.push('overwriteRemote'), state.result)),
+    downloadRemote: vi.fn(async (): Promise<string | null> => (calls.push('downloadRemote'), null)),
+    discardLocalIfClean: vi.fn(async (): Promise<boolean> => (calls.push('discardLocalIfClean'), true)),
     openRemote: vi.fn(async (_pw: string, _s?: AbortSignal, _o?: VaultOpener): Promise<Vault | null> => (calls.push('openRemote'), null)),
   } satisfies EnginePort & { state: { result: SyncResult }; calls: string[] };
 }
