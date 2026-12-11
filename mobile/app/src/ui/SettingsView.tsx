@@ -13,6 +13,7 @@ import { screenGuard } from '../services/screenGuard';
 import { buildSupportLines } from '../services/supportInfo';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
+import { folderLabel } from '../sync/vaultLocation';
 
 // Настройки: Google Drive, внешний вид (тема), безопасность (автоблокировка, биометрия, «что поддерживается»).
 const autolockLabel = (s: number) => (s === 0 ? 'Сразу' : s < 60 ? `${s} с` : `${s / 60} мин`);
@@ -20,11 +21,24 @@ const themeLabel = (m: ThemeMode) => (m === 'system' ? 'Системная' : m 
 /** Включение биометрии — только в сессии, открытой мастер-паролем (SECURITY.md §4, срок 7 дней). */
 export const BIO_NEEDS_PASSWORD_TEXT = 'Чтобы включить быструю разблокировку, заблокируйте и войдите мастер-паролем.';
 
+export const LOCAL_FOLDER_ANDROID_TEXT = (folder: string | null) =>
+  folder ? `Основная копия — в закрытой папке приложения; после каждого сохранения зашифрованный vault.sanduq копируется в «${folder}». Другие приложения с доступом к этой папке могут скопировать файл.`
+    : 'Копия лежит в закрытой папке приложения. Можно выбрать папку, куда будет дублироваться зашифрованный файл.';
+export const LOCAL_FOLDER_LOST_TEXT = 'Выбранная папка недоступна (доступ отозван или папка удалена): дубль в ней не обновляется. Основная копия цела; выберите папку заново.';
+export const LOCAL_FOLDER_MOVE_ERROR = 'Не удалось скопировать файл в папку: прежняя осталась.';
+export const LOCAL_FOLDER_INVALID = 'В этой папке лежит vault.sanduq, но это не файл Sanduq. Выберите другую папку.';
+export const LOCAL_FOLDER_IMPORTED = 'На устройстве не было копии: файл vault.sanduq из папки принят. Откройте хранилище мастер-паролем.';
+export const LOCAL_FOLDER_IOS_TEXT = 'Файл vault.sanduq виден в приложении «Файлы» → На iPhone → Sanduq.';
+
 export function SettingsView() {
   const lock = useVaultStore((s) => s.lock);
   const { indicator, lastSyncedAt, pending } = useSyncStatus();
   const keepLocalCopy = useSettings((s) => s.keepLocalCopy);
   const setKeepLocalCopy = useSettings((s) => s.setKeepLocalCopy);
+  const localFolderUri = useSettings((s) => s.localFolderUri);
+  const localFolderLost = useSettings((s) => s.localFolderLost);
+  const chooseLocalFolder = useSettings((s) => s.chooseLocalFolder);
+  const useDefaultLocalFolder = useSettings((s) => s.useDefaultLocalFolder);
   const vault = useVaultStore((s) => s.vault);
   const [message, setMessage] = useState<string | null>(null);
   const autolockSeconds = useSettings((s) => s.autolockSeconds);
@@ -84,6 +98,19 @@ export function SettingsView() {
           : 'Копии нет: хранилище читается из Google Drive при каждой разблокировке, без сети открыть его нельзя.'}</Txt>
         <Button title={keepLocalCopy ? 'Не хранить копию' : 'Хранить копию (офлайн-доступ)'} secondary
           onPress={() => { void setKeepLocalCopy(!keepLocalCopy).then(() => syncController.applyKeepCopy(vault)); }} />
+        {keepLocalCopy && Platform.OS === 'android' ? (
+          <>
+            <Txt tone="muted" size={13}>{LOCAL_FOLDER_ANDROID_TEXT(localFolderUri ? folderLabel(localFolderUri) : null)}</Txt>
+            {localFolderLost ? <Body danger>{LOCAL_FOLDER_LOST_TEXT}</Body> : null}
+            <Button title="Папка для базы…" secondary onPress={() => {
+              void chooseLocalFolder().then((r) => setMessage(r === 'error' ? LOCAL_FOLDER_MOVE_ERROR : r === 'invalid' ? LOCAL_FOLDER_INVALID : r === 'imported' ? LOCAL_FOLDER_IMPORTED : null));
+            }} />
+            {localFolderUri ? <Button title="Не дублировать в папку" secondary onPress={() => {
+              void useDefaultLocalFolder().then((r) => setMessage(r === 'error' ? LOCAL_FOLDER_MOVE_ERROR : null));
+            }} /> : null}
+          </>
+        ) : null}
+        {keepLocalCopy && Platform.OS === 'ios' ? <Txt tone="muted" size={13}>{LOCAL_FOLDER_IOS_TEXT}</Txt> : null}
       </Card>
       <SectionLabel>Внешний вид</SectionLabel>
       <Card style={{ padding: 16, gap: 12 }}>

@@ -157,6 +157,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## A1 — Android
 - [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
+- [x] Мобильный: зеркало локальной копии в выбранной папке (Android — SAF, iOS — «Файлы»; по умолчанию закрытая папка; `SYNC.md`, `UI.md` §3)
   - ответы синка как в вебе: `remoteChanged` → повторный синк, «Заменить файл в Drive моим» при `differentVault`, подсказка про корзину Drive при `remoteMissing` (PR «feat/m-sync-overwrite»)
 - [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно
 - [ ] Release-сборка: подпись, SHA-1 release в Google Cloud

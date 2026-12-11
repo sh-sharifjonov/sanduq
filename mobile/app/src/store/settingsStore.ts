@@ -1,6 +1,8 @@
 // Локальные настройки приложения (не секреты): в файле settings.json рядом с хранилищем — как «недавние».
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
-import { expoVaultFs, type VaultFs } from '../sync/LocalVaultStore';
+import { expoVaultFs, LocalVaultStore, type VaultFs } from '../sync/LocalVaultStore';
+import { expoFolderFs } from '../sync/folderFs';
+import { ExternalVaultFolder, vaultLocation, type FolderFs, type VaultLocation } from '../sync/vaultLocation';
 
 export const SETTINGS_FILE_NAME = 'settings.json';
 export const AUTOLOCK_DEFAULT_SECONDS = 30;
@@ -18,9 +20,12 @@ export interface AppSettings {
   themeMode: ThemeMode;
   /** «Хранить копию на устройстве» (офлайн-доступ). По умолчанию выкл: база читается из Drive (решение владельца). */
   keepLocalCopy: boolean;
+  /** Android: SAF-папка пользователя для vault.sanduq; null — приватная папка приложения (по умолчанию). */
+  localFolderUri: string | null;
 }
 export const DEFAULT_SETTINGS: AppSettings = {
   keepLocalCopy: false,
+  localFolderUri: null,
   autolockSeconds: AUTOLOCK_DEFAULT_SECONDS,
   themeMode: DEFAULT_THEME_MODE,
 };
@@ -41,11 +46,12 @@ export function parseSettings(raw: string): AppSettings {
   try {
     const v: unknown = JSON.parse(raw);
     if (typeof v !== 'object' || v === null) return DEFAULT_SETTINGS;
-    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; keepLocalCopy?: unknown };
+    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; keepLocalCopy?: unknown; localFolderUri?: unknown };
     return {
       autolockSeconds: clampAutolockSeconds(s.autolockSeconds),
       themeMode: parseThemeMode(s.themeMode),
       keepLocalCopy: s.keepLocalCopy === true,
+      localFolderUri: typeof s.localFolderUri === 'string' && s.localFolderUri !== '' ? s.localFolderUri : null,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -54,25 +60,34 @@ export function parseSettings(raw: string): AppSettings {
 
 export interface SettingsState extends AppSettings {
   loaded: boolean;
+  /** Зеркало в выбранной папке не обновилось (доступ отозван / папка удалена); приватная копия цела. */
+  localFolderLost: boolean;
   load(): Promise<void>;
   setAutolockSeconds(seconds: number): Promise<void>;
   setThemeMode(mode: ThemeMode): Promise<void>;
   setKeepLocalCopy(keep: boolean): Promise<void>;
+  /** Выбор папки зеркала. 'imported' — приватной копии не было, файл из папки принят; 'invalid' — в папке не файл Sanduq; 'unsupported' — не Android; 'cancelled' — отказ; 'error' — не удалось (всё осталось как было). */
+  chooseLocalFolder(): Promise<'ok' | 'imported' | 'invalid' | 'cancelled' | 'unsupported' | 'error'>;
+  useDefaultLocalFolder(): Promise<'ok' | 'error'>;
 }
 
-export function createSettingsStore(fs: VaultFs): UseBoundStore<StoreApi<SettingsState>> {
+export function createSettingsStore(fs: VaultFs, folderFs: FolderFs = expoFolderFs, location: VaultLocation = vaultLocation): UseBoundStore<StoreApi<SettingsState>> {
   const path = () => fs.documentDirectory + SETTINGS_FILE_NAME;
   const persist = async (s: AppSettings) => {
-    const { autolockSeconds, themeMode, keepLocalCopy } = s;
-    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy })); } catch { /* останется до закрытия приложения */ }
+    const { autolockSeconds, themeMode, keepLocalCopy, localFolderUri } = s;
+    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy, ...(localFolderUri ? { localFolderUri } : {}) })); } catch { /* останется до закрытия приложения */ }
   };
-  return create<SettingsState>((set, get) => ({
+  return create<SettingsState>((set, get) => {
+  location.onLost = () => set({ localFolderLost: true });   // приватная копия цела; зеркало обновится, когда папка снова доступна
+  return {
     ...DEFAULT_SETTINGS,
     loaded: false,
+    localFolderLost: false,
     async load() {
       if (get().loaded) return;
       let s = DEFAULT_SETTINGS;
       try { if (await fs.exists(path())) s = parseSettings(await fs.read(path())); } catch { /* значения по умолчанию */ }
+      location.folder = s.localFolderUri && folderFs.available ? new ExternalVaultFolder(folderFs, s.localFolderUri) : null;
       set({ ...s, loaded: true });
     },
     async setAutolockSeconds(seconds) {
@@ -88,7 +103,29 @@ export function createSettingsStore(fs: VaultFs): UseBoundStore<StoreApi<Setting
       set({ keepLocalCopy });
       await persist({ ...get(), keepLocalCopy });
     },
-  }));
+    async chooseLocalFolder() {
+      if (!folderFs.available) return 'unsupported';
+      const uri = await folderFs.pick().catch(() => null);
+      if (!uri) return 'cancelled';
+      const target = new ExternalVaultFolder(folderFs, uri);
+      let imported = false;
+      try {
+        const r = await new LocalVaultStore(fs, location).importFrom(target);
+        if (r === 'invalid') return 'invalid';
+        imported = r === 'imported';
+      } catch { return 'error'; }
+      const r = await relocate(uri);
+      return r === 'ok' && imported ? 'imported' : r;
+    },
+    useDefaultLocalFolder: () => relocate(null),
+  };
+  async function relocate(uri: string | null): Promise<'ok' | 'error'> {
+    try { await new LocalVaultStore(fs, location).switchMirror(uri ? new ExternalVaultFolder(folderFs, uri) : null); } catch { return 'error'; }
+    set({ localFolderUri: uri, localFolderLost: false });
+    await persist({ ...get(), localFolderUri: uri });
+    return 'ok';
+  }
+  });
 }
 
 export const useSettings = createSettingsStore(expoVaultFs);

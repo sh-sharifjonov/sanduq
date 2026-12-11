@@ -38,7 +38,9 @@
       "bundleIdentifier": "tj.sanduq",
       "supportsTablet": false,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Sanduq использует Face ID, чтобы быстро разблокировать хранилище без ввода мастер-пароля."
+        "NSFaceIDUsageDescription": "Sanduq использует Face ID, чтобы быстро разблокировать хранилище без ввода мастер-пароля.",
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true
       }
     },
     "android": {
