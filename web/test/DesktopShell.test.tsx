@@ -173,6 +173,17 @@ describe('Electron: close with an unsaved draft', () => {
     expect(secure.quit).not.toHaveBeenCalled();
   });
 
+  it('a lock while asking releases the close in main, so the window button works again', async () => {
+    await openVault();
+    typeTitle();
+    act(() => lockCb!('close'));
+    act(() => lockCb!('screen'));
+    await settle();
+    expect(vault.lock).toHaveBeenCalled();
+    expect(secure.closeCancel).toHaveBeenCalled();
+    expect(secure.quit).not.toHaveBeenCalled();
+  });
+
   it('«Отменить изменения» locks and quits', async () => {
     await openVault();
     typeTitle();

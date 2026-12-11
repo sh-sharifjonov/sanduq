@@ -219,8 +219,12 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
   lockOnMinimize.current = settings.lockOnMinimize;
   // Window button with an unsaved draft: ask first. main stops its forced-quit timer while the question is open.
   const [closeAsk, setCloseAsk] = useState(false);
+  const asking = useRef(false);
+  // Locked (idle, screen, sleep) while asking: the question is gone, so main must accept the next close again.
+  useEffect(() => () => { if (asking.current) void desktopSecure()?.closeCancel(); }, []);
   useEffect(() => desktopSecure()?.onLock((r) => {
     if (r === 'close' && draftDirty.current) {
+      asking.current = true;
       setCloseAsk(true);
       void desktopSecure()?.closePending();
     } else if (isDesktopLockReason(r) && (r !== 'minimize' || lockOnMinimize.current)) lockRef.current(r);
@@ -279,8 +283,8 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
         } }} />
     {closeAsk && (
       <Confirm danger title={strings.closeDraftTitle} text={strings.closeDraftText} yes={strings.discard} no={strings.closeStay}
-        onYes={() => { setCloseAsk(false); lockRef.current('close'); }}
-        onNo={() => { setCloseAsk(false); void desktopSecure()?.closeCancel(); }} />
+        onYes={() => { asking.current = false; setCloseAsk(false); lockRef.current('close'); }}
+        onNo={() => { asking.current = false; setCloseAsk(false); void desktopSecure()?.closeCancel(); }} />
     )}
     </>
   );
