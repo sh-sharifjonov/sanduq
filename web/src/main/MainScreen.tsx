@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type DragEvent as ReactDragEvent } from 'react';
 import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
 import { safeUrl, useClipboard } from './useClipboard';
@@ -106,6 +106,31 @@ function readCols(): OptCol[] {
   } catch { /* default */ }
   return DEFAULT_COLS;
 }
+// Column order (optional columns only) and widths in px (any column): local, not secret.
+const ORDER_KEY = 'sanduq.colorder';
+const WIDTHS_KEY = 'sanduq.colwidths';
+const ALL_KEYS: OptCol[] = OPT_COLS.map((c) => c.key);
+const MIN_COL = 40;
+function readOrder(): OptCol[] {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(ORDER_KEY) ?? 'null');
+    if (Array.isArray(v)) {
+      const known = [...new Set(v.filter((k): k is OptCol => ALL_KEYS.includes(k as OptCol)))];
+      return [...known, ...ALL_KEYS.filter((k) => !known.includes(k))];
+    }
+  } catch { /* default */ }
+  return ALL_KEYS;
+}
+function readWidths(): Record<string, number> {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(WIDTHS_KEY) ?? 'null');
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(Object.entries(v).filter(([k, w]) => (k === 'title' || k === 'username' || ALL_KEYS.includes(k as OptCol)) && typeof w === 'number' && w >= MIN_COL));
+    }
+  } catch { /* default */ }
+  return {};
+}
+const store = (key: string, v: unknown) => { try { window.localStorage.setItem(key, JSON.stringify(v)); } catch { /* works for this tab */ } };
 function writeCols(cols: OptCol[]) {
   try { window.localStorage.setItem(COLS_KEY, JSON.stringify(cols)); } catch { /* works for this tab */ }
 }
@@ -159,6 +184,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const [notice, setNotice] = useState<string | null>(null);
   const [details, setDetails] = useState(readDetails);
   const [cols, setCols] = useState(readCols);
+  const [order, setOrder] = useState(readOrder);
+  const [widths, setWidths] = useState(readWidths);
+  const [dropFid, setDropFid] = useState<string | null>(null); // group under the dragged entries
+  const dragIds = useRef<string[] | null>(null); // ids only, never entry data
+  const dragCol = useRef<OptCol | null>(null);
   const [detailH, setDetailH] = useState(readHeight);
   const [sel, setSel] = useState<Set<string>>(() => new Set()); // multi-select (≥ 768 px); empty = only the focused row
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -483,16 +513,53 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   }
 
   const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'tag' ? `#${filter.tag}` : filter.kind === 'recent' ? strings.recentTitle : strings.allEntries;
-  const sortBtn = (key: SortKey, label: string, cls?: string) => (
-    <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+  const sortBtn = (key: SortKey, label: string, cls?: string, colKey?: OptCol) => (
+    <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} data-col={colKey ?? key}
+      {...(colKey && !narrow ? { draggable: true, onDragStart: () => { dragCol.current = colKey; }, onDragOver: (ev: ReactDragEvent) => dragCol.current && ev.preventDefault(), onDrop: () => dropCol(colKey) } : {})}>
       <button type="button" onClick={() => setSort({ key, dir: sort.key === key && sort.dir === 1 ? -1 : 1 })}>
         {label}{sort.key === key ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}
       </button>
+      {!narrow && <span className="rsz" aria-hidden="true" onMouseDown={(ev) => startResize(ev, colKey ?? key)} />}
     </div>
   );
 
-  const shownCols = OPT_COLS.filter((c) => cols.includes(c.key));
-  const gridStyle = { '--kcols': ['minmax(0, 1.3fr)', 'minmax(0, 1.2fr)', ...shownCols.map((c) => c.width)].join(' ') } as CSSProperties;
+  const shownCols = order.filter((k) => cols.includes(k)).map((k) => OPT_COLS.find((c) => c.key === k)!);
+  const wOr = (k: string, d: string) => (widths[k] ? `${widths[k]}px` : d);
+  const gridStyle = { '--kcols': [wOr('title', 'minmax(0, 1.3fr)'), wOr('username', 'minmax(0, 1.2fr)'), ...shownCols.map((c) => wOr(c.key, c.width))].join(' ') } as CSSProperties;
+  function startResize(ev: ReactMouseEvent, key: string) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const x0 = ev.clientX;
+    const w0 = widths[key] ?? ((ev.currentTarget as HTMLElement).parentElement?.getBoundingClientRect().width || 100);
+    const move = (m: MouseEvent) => setWidths((o) => ({ ...o, [key]: Math.max(MIN_COL, Math.round(w0 + m.clientX - x0)) }));
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      setWidths((o) => { store(WIDTHS_KEY, o); return o; });
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  }
+  function dropCol(target: OptCol) {
+    const from = dragCol.current;
+    dragCol.current = null;
+    if (!from || from === target) return;
+    const next = order.filter((k) => k !== from);
+    next.splice(next.indexOf(target), 0, from);
+    setOrder(next);
+    store(ORDER_KEY, next);
+  }
+  function resetCols() {
+    setCols(DEFAULT_COLS); setOrder(ALL_KEYS); setWidths({});
+    writeCols(DEFAULT_COLS); store(ORDER_KEY, ALL_KEYS); store(WIDTHS_KEY, {});
+  }
+  function dropOnGroup(fid: string) {
+    const ids = dragIds.current;
+    dragIds.current = null;
+    setDropFid(null);
+    const es = ids ? all.filter((e) => ids.includes(e.id)) : [];
+    if (es.some((e) => e.folderId !== fid)) moveTo(es, fid); // same group = no-op
+  }
   const copyOn = (copy: () => Promise<void>) => (ev: { stopPropagation: () => void }) => (ev.stopPropagation(), void copy());
   const date = (t: number) => new Date(t).toLocaleDateString('ru-RU');
   function optCell(e: VaultEntry, c: OptCol) {
@@ -564,13 +631,18 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       <div role="grid" aria-label={strings.entriesLabel} aria-multiselectable="true" aria-rowcount={rows.length} ref={gridRef} onKeyDown={onGridKey} className="kgrid" style={gridStyle}>
         <div role="row" className="krow khead">
           {sortBtn('title', strings.colTitle)}{sortBtn('username', strings.colLogin)}
-          {shownCols.map((c) => c.sort ? <Fragment key={c.key}>{sortBtn(c.sort, c.label)}</Fragment>
-            : <div key={c.key} role="columnheader">{c.label}</div>)}
+          {shownCols.map((c) => c.sort ? <Fragment key={c.key}>{sortBtn(c.sort, c.label, undefined, c.key)}</Fragment>
+            : <div key={c.key} role="columnheader" data-col={c.key} draggable onDragStart={() => { dragCol.current = c.key; }}
+              onDragOver={(ev) => dragCol.current && ev.preventDefault()} onDrop={() => dropCol(c.key)}>
+              {c.label}<span className="rsz" aria-hidden="true" onMouseDown={(ev) => startResize(ev, c.key)} /></div>)}
         </div>
         {rows.map((e) => (
           <div key={e.id} role="row" className="krow" data-id={e.id} aria-selected={markedIds.has(e.id)}
             tabIndex={e.id === (selected?.id ?? rows[0]?.id) ? 0 : -1}
             onMouseDown={(ev) => { modDown.current = ev.ctrlKey || ev.metaKey || ev.shiftKey; }}
+            draggable
+            onDragStart={(ev) => { dragIds.current = targets(e).map((t) => t.id); ev.dataTransfer?.setData('text/plain', ''); }}
+            onDragEnd={() => { dragIds.current = null; setDropFid(null); }}
             onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => openDialog({ kind: 'editor', entry: e })}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
             <div role="gridcell" className="c">{e.title || strings.untitled}</div>
@@ -592,6 +664,12 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       ) : <span className="twisty" style={{ marginLeft: 8 + depth * 16 }} />)}
     <button type="button" className="nav-item" style={{ paddingLeft: fid !== undefined && !narrow ? 4 : 8 + depth * 16 }} aria-current={active ? 'true' : undefined}
       {...(narrow ? {} : { role: 'treeitem', 'aria-level': depth + 1, 'aria-selected': active, tabIndex: active ? 0 : -1, 'data-fid': fid, ...(kids > 0 && { 'aria-expanded': !collapsed.has(fid!) }) })}
+      {...(!narrow && fid !== undefined ? {
+        onDragOver: (ev: ReactDragEvent) => { if (dragIds.current) { ev.preventDefault(); setDropFid(fid); } },
+        onDragLeave: () => setDropFid((d) => (d === fid ? null : d)),
+        onDrop: (ev: ReactDragEvent) => { ev.preventDefault(); dropOnGroup(fid); },
+      } : {})}
+      {...(dropFid === fid && fid !== undefined ? { 'data-drop': 'true' } : {})}
       onClick={() => pick(f)}>
       <span>{label}</span><span className="n">{count}</span>
     </button>
@@ -668,6 +746,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
           writeCols(next);
         },
       })),
+      { id: 'viewColsReset', label: strings.colsReset, onSelect: resetCols },
     ] },
     { label: strings.menuTools, items: [
       { id: 'generator', accel: 'Ctrl+G', label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
