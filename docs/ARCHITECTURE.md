@@ -13,9 +13,9 @@
 │ Sanduq.Core  формат v1, крипто, merge  ◄──── VAULT_FORMAT.md ────►  packages/core (то же ядро)       │
 │   └─ libsodium (P/Invoke)                     │      │   └─ react-native-libsodium                   │
 └───────────────────────┬───────────────────────┘      └───────────────────────┬───────────────────────┘
-                        │  HTTPS, OAuth 2.0 (scope drive.appdata)              │
+                        │  HTTPS, OAuth 2.0 (scope drive.file)              │
                         └──────────────►  Google Drive пользователя  ◄─────────┘
-                                          appDataFolder/vault.sanduq  (только шифротекст)
+                                          Sanduq/vault.sanduq  (только шифротекст)
 ```
 
 Сервера нет. Каждый пользователь хранит данные в своём Drive. Разработчик не имеет к ним доступа.
@@ -316,7 +316,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 `open` / `xdg-open`). Client ID/secret — из `sanduq.oauth.json` рядом с исполняемым файлом
 (в `.app` — `Contents/Resources`), не в репозитории (см. `GOOGLE_SETUP.md`). Реализация —
 `Sanduq.Sync.GoogleAuth`: `AuthorizeAsync(…, usePkce: true, …)` с `LocalServerCodeReceiver`
-(`http://127.0.0.1:<свободный порт>/authorize/`), scope только `drive.appdata`; без сохранённого входа
+(`http://127.0.0.1:<свободный порт>/authorize/`), scope только `drive.file`; без сохранённого входа
 `LoadAsync` возвращает `null` (браузер не открывается). Нет файла / не тот формат — `OAuthConfigException`
 с понятным сообщением и ссылкой на `GOOGLE_SETUP.md`.
 
@@ -337,7 +337,7 @@ NuGet-пакет `libsodium` содержит нативные библиоте�
 |---|---|
 | Фреймворк | Expo (актуальный SDK), **dev build** (`expo-dev-client`), Expo Router, сборки через EAS |
 | Крипто | `react-native-libsodium` → передаётся в `packages/core/src/sanduq.ts` как `Sodium` |
-| Google вход | `@react-native-google-signin/google-signin`, scope `drive.appdata`, `getTokens()` → access token |
+| Google вход | `@react-native-google-signin/google-signin`, scope `drive.file`, `getTokens()` → access token |
 | Drive | REST v3 через `fetch` (multipart upload), без SDK |
 | Локальные файлы | `expo-file-system` (`documentDirectory/vault.sanduq`, `sync-state.json`) |
 | Быстрая разблокировка | `expo-secure-store` с `requireAuthentication: true` (vault key под биометрией) + `expo-local-authentication` |

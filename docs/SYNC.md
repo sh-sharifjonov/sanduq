@@ -3,7 +3,7 @@
 Одинаковый алгоритм на Desktop (`Sanduq.Sync.SyncEngine`) и TS-клиентах (`packages/sync/src/SyncEngine.ts`).
 
 ## Данные
-- **Remote**: `appDataFolder/vault.sanduq`. Метаданные Drive: `id`, `version` (монотонно растёт при любом изменении).
+- **Remote**: видимый файл `Sanduq/vault.sanduq` в «Моём диске» (ADR 0009; находится по `appProperties`, не по пути; C#-desktop пока `appDataFolder/vault.sanduq`). Метаданные Drive: `id`, `version` (монотонно растёт при любом изменении).
 - **Local**: `vault.sanduq` + `sync-state.json`:
   ```json
   { "remoteFileId": "1AbC…", "lastSyncedVersion": 42, "lastSyncedAt": "2026-11-26T09:00:00Z", "dirty": true }
@@ -50,7 +50,7 @@
 - `GoogleDriveRemote.ts` — Drive v3 через `fetch` (только `https://www.googleapis.com`), загрузка `uploadType=multipart`
   (создание `POST`, обновление `PATCH`), таблица ошибок выше; на 401 токен обновляется один раз
   (`clearCachedAccessToken` + `getTokens`), таймаут запроса 30 с → `Transient`.
-- `GoogleAuth.ts` — `@react-native-google-signin/google-signin`, scope только `drive.appdata`; токены хранит SDK.
+- `GoogleAuth.ts` — `@react-native-google-signin/google-signin`, scope только `drive.file`; токены хранит SDK.
 - `SyncController.ts` — триггеры и статус: после разблокировки; через 2 с после последнего сохранения; при возврате
   в foreground (`AppState`, не чаще раза в 30 с, как на Desktop); таймер 5 мин; pull-to-refresh на корне хранилища.
   `Offline` → повтор через `retryAfterMs` (`SyncBackoff`), любой другой итог снимает таймер. `NeedsPassword` → диалог
@@ -169,21 +169,25 @@ A и B одновременно прочитали версию 10, оба за�
 `UpdateRequired`, иначе `RemoteCorrupted`).
 
 ## Drive REST — используемые вызовы
-- `GET files?spaces=appDataFolder&q=name='vault.sanduq' and trashed=false&fields=nextPageToken,files(id,version,modifiedTime,createdTime)&pageSize=100`
+- `GET files?spaces=drive&q=appProperties has { key='sanduqVault' and value='1' } and trashed = false&fields=nextPageToken,files(id,version,modifiedTime,createdTime)&pageSize=100`
   — все страницы (`pageToken`), пока есть `nextPageToken`
 - `GET files/{id}?alt=media`
-- Создание — `POST upload/drive/v3/files` (`name: "vault.sanduq"`, `parents: ["appDataFolder"]`,
+- Папка: `GET files?spaces=drive&q=appProperties has { key='sanduqFolder' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`; нет — `POST files` (`name: "Sanduq"`, папка, `appProperties: {sanduqFolder: "1"}`).
+- Создание — `POST upload/drive/v3/files` (`name: "vault.sanduq"`, `parents: [folderId]`, `appProperties: {sanduqVault: "1"}`,
   `mimeType: application/octet-stream`), обновление — `PATCH upload/drive/v3/files/{id}`; оба с
   `fields=id,version,modifiedTime,createdTime`. Desktop (`Google.Apis.Drive.v3`) загружает протоколом
   `uploadType=resumable` (так делает библиотека; файл — один чанк), Mobile может использовать
   `multipart` / `media` — на результат это не влияет.
 - `DELETE files/{id}` — только для лишних файлов (ниже); 404 — не ошибка.
-- `GET about?fields=user/emailAddress` — адрес аккаунта для строки статуса (доступен со scope `drive.appdata`,
+- `GET about?fields=user/emailAddress` — адрес аккаунта для строки статуса (доступен со scope `drive.file`,
   scope не расширяется). Ошибка не мешает входу и синку; не получен — повтор перед следующим синком.
 - `DownloadAsync` сначала читает метаданные (`version`), потом содержимое: содержимое может оказаться
   новее версии, но не старее — худший случай — лишнее слияние на следующем синке.
 
-### Несколько файлов `vault.sanduq` в appDataFolder
+### Несколько файлов хранилища в Drive
+Переименование и перенос файла пользователем допустимы (поиск по свойству). Файл в корзине не находится — для `SyncEngine` это «файла нет»
+(`remoteMissing`); отдельное сообщение «в корзине Drive» пока не реализовано (нужен второй запрос с `trashed = true`). Удалять чужие
+дубликаты автоматически нельзя — правило ниже.
 Возникают при гонке создания (два устройства одновременно увидели пустой Drive) или при повторе
 создания после таймаута, когда первый запрос на самом деле прошёл.
 - **Основной файл** — самый старый по `createdTime`, при равенстве — меньший `id` (Ordinal). Все

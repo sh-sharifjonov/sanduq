@@ -1,7 +1,7 @@
 import { GoogleAccount, configFromEnv, type GoogleSignInSdk } from '../src/sync/GoogleAuth';
 import { isGoogleConfigured as androidConfigured } from '../src/sync/googleAuthConfig.android';
 import { isGoogleConfigured as iosConfigured } from '../src/sync/googleAuthConfig.ios';
-import { DRIVE_APPDATA_SCOPE } from '../../../packages/sync/src/GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE } from '../../../packages/sync/src/GoogleDriveRemote';
 
 const CODES = { SIGN_IN_REQUIRED: '4', SIGN_IN_CANCELLED: '12501' };
 const codeError = (code: string) => Object.assign(new Error('native'), { code });
@@ -13,8 +13,8 @@ type MockedSdk = {
 function fakeSdk(over: Partial<GoogleSignInSdk> = {}): MockedSdk {
   const sdk = {
     configure: jest.fn(),
-    signIn: jest.fn(async () => ({ type: 'success', data: { scopes: [DRIVE_APPDATA_SCOPE] } })),
-    signInSilently: jest.fn(async () => ({ type: 'success', data: { scopes: [DRIVE_APPDATA_SCOPE] } })),
+    signIn: jest.fn(async () => ({ type: 'success', data: { scopes: [DRIVE_FILE_SCOPE] } })),
+    signInSilently: jest.fn(async () => ({ type: 'success', data: { scopes: [DRIVE_FILE_SCOPE] } })),
     signOut: jest.fn(async () => null),
     getTokens: jest.fn(async () => ({ accessToken: 'access-1' })),
     clearCachedAccessToken: jest.fn(async () => null),
@@ -40,12 +40,12 @@ describe('GoogleAccount', () => {
     await expect(a.getAccessToken()).rejects.toMatchObject({ kind: 'unauthorized' });
   });
 
-  test('signIn: configure с единственным scope drive.appdata и client ID из настроек', async () => {
+  test('signIn: configure с единственным scope drive.file и client ID из настроек', async () => {
     const sdk = fakeSdk();
     const a = account(sdk, { webClientId: 'web-id', iosClientId: 'ios-id' });
     expect(await a.signIn()).toEqual({ ok: true });
     expect(sdk.configure).toHaveBeenCalledTimes(1);
-    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_APPDATA_SCOPE], webClientId: 'web-id', iosClientId: 'ios-id' });
+    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_FILE_SCOPE], webClientId: 'web-id', iosClientId: 'ios-id' });
     expect(a.isSignedIn()).toBe(true);
     await a.signIn();
     expect(sdk.configure).toHaveBeenCalledTimes(1);   // один раз
@@ -64,7 +64,7 @@ describe('GoogleAccount', () => {
     expect(await a.signIn()).toEqual({ ok: false, reason: 'failed' });
   });
 
-  test('scope drive.appdata не выдан → вход отменяется (signOut), noDriveAccess', async () => {
+  test('scope drive.file не выдан → вход отменяется (signOut), noDriveAccess', async () => {
     const sdk = fakeSdk({ signIn: jest.fn(async () => ({ type: 'success', data: { scopes: ['email'] } })) });
     const a = account(sdk);
     expect(await a.signIn()).toEqual({ ok: false, reason: 'noDriveAccess' });
@@ -149,13 +149,13 @@ describe('платформенное правило «настроено ли»'
     const a = new GoogleAccount(() => sdk, {}, androidConfigured);
     expect(a.isConfigured()).toBe(true);
     expect(await a.signIn()).toEqual({ ok: true });
-    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_APPDATA_SCOPE] });
+    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_FILE_SCOPE] });
   });
 
   test('Android с web-клиентом: он передаётся в configure', async () => {
     const sdk = fakeSdk();
     await new GoogleAccount(() => sdk, { webClientId: 'w' }, androidConfigured).signIn();
-    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_APPDATA_SCOPE], webClientId: 'w' });
+    expect(sdk.configure).toHaveBeenCalledWith({ scopes: [DRIVE_FILE_SCOPE], webClientId: 'w' });
   });
 
   test('iOS без iOS client ID — не настроено (web-клиент не помогает)', async () => {

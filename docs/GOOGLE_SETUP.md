@@ -1,7 +1,8 @@
 # Настройка Google Cloud (один раз)
+> **ADR 0009:** scope `drive.file` вместо `drive.appdata` (файл `Sanduq/vault.sanduq` виден в Drive). На consent screen замените scope; «Google hasn't verified» не ожидается (non-sensitive), но нужен живой тест.
 
 Все клиенты (Desktop на Windows/macOS/Linux, Android, iOS) должны быть OAuth-клиентами **одного** проекта:
-`appDataFolder` привязана к проекту, иначе устройства не увидят общий файл.
+доступ `drive.file` (и файл) привязан к проекту, иначе устройства не увидят общий файл.
 
 > Интерфейс Google Cloud Console периодически меняется — сверяйтесь с актуальной документацией
 > Google Drive API и `@react-native-google-signin/google-signin`.
@@ -13,9 +14,9 @@
 ## 2. OAuth consent screen
 - User type: **External**.
 - App name: Sanduq, support email — ваш.
-- Scopes: добавить только `https://www.googleapis.com/auth/drive.appdata`. Это **non-sensitive** scope (в списке
+- Scopes: добавить только `https://www.googleapis.com/auth/drive.file`. Это **non-sensitive** scope (в списке
   Google «Non-sensitive scopes»), поэтому верификация приложения Google для него не требуется; экран
-  «Google hasn't verified this app» связан со sensitive/restricted scope и для `drive.appdata` не ожидается
+  «Google hasn't verified this app» связан со sensitive/restricted scope и для `drive.file` не ожидается
   (источник: https://developers.google.com/identity/protocols/oauth2/scopes#drive, прочитано 2026-12-10; *проверить живым тестом*).
   Не добавляйте `drive` / `drive.file`: они sensitive/restricted.
 - Статус публикации:
@@ -33,7 +34,7 @@
 | Web | **Web application** | веб-хранилище `web/`: popup-поток implicit (см. §3a). Тот же клиент подходит как `webClientId` для google-signin на mobile (необязательно) |
 
 Подробности по Android и iOS — в разделах 5 и 6 ниже. **Все клиенты создаются в том же проекте Google Cloud,
-что и Desktop** (иначе `appDataFolder` у устройств разная и они не увидят общий файл).
+что и Desktop** (иначе доступ к файлу у устройств разная и они не увидят общий файл).
 
 ## 3a. Web-клиент (веб-хранилище)
 Владелец в Google Cloud Console (проект тот же, что у остальных клиентов): Credentials → Create credentials →
@@ -45,7 +46,7 @@ OAuth client ID → **Web application**.
   Переменная подставляется при сборке; в CI/Cloudflare Pages задаётся как build variable. Секрет не нужен и не используется.
 
 Как работает (`web/src/google/GoogleAuth.ts`): без скриптов Google (CSP `script-src 'self'`). По клику открывается popup
-на `accounts.google.com/o/oauth2/v2/auth` с `response_type=token`, `scope=drive.appdata`, случайным `state`
+на `accounts.google.com/o/oauth2/v2/auth` с `response_type=token`, `scope=drive.file`, случайным `state`
 (256 бит, CSPRNG). Страница `/oauth/callback` (собранный скрипт, без inline JS) читает фрагмент URL, стирает его из
 адресной строки и передаёт результат вкладке хранилища через `BroadcastChannel`, затем закрывается. Вкладка
 проверяет `state`, вызывает `https://oauth2.googleapis.com/tokeninfo` и сверяет `aud` (= наш client ID) и выданный
@@ -63,7 +64,7 @@ scope (при гранулярном согласии пользователь �
 **Нужен живой тест:** (1) доходит ли результат через `BroadcastChannel` от callback-окна к вкладке после COOP-страниц
 Google в Chrome, Firefox, Safari; (2) закрывается ли callback-окно само, иначе пользователь видит подсказку на странице;
 (3) закрытие popup крестиком не детектируется: вход завершается по «Отмена» или таймауту 10 мин; (4) нет предупреждения о
-неверифицированном приложении для `drive.appdata`; (5) реальный `expires_in`; (6) один `appDataFolder` у Web- и
+неверифицированном приложении для `drive.file`; (5) реальный `expires_in`; (6) доступ `drive.file` к одному файлу у Web- и
 Desktop-клиентов проекта.
 
 ## 4. Где хранить идентификаторы (не в git)
@@ -92,7 +93,7 @@ Client secret desktop-клиента секретом не является (Goo
 - **Поток:** main-процесс Electron поднимает одноразовый HTTP-сервер на `127.0.0.1` (случайный порт), открывает системный
   браузер (`shell.openExternal`, не `BrowserWindow`), принимает `?code&state`, обменивает код на `oauth2.googleapis.com/token`
   с PKCE (S256) и `client_secret`. Контракт сервера — в doc-комментарии модуля. В renderer по IPC уходит только access token.
-- **Параметры:** `scope` строго `drive.appdata`; `access_type=offline`; `prompt=consent` (вход запускается, только когда
+- **Параметры:** `scope` строго `drive.file`; `access_type=offline`; `prompt=consent` (вход запускается, только когда
   refresh-токена нет, а Google надёжно выдаёт refresh-токен при показе согласия); `state` 256 бит; `redirect_uri`
   в обмене кода точно равен переданному при входе.
 - **Проверки:** `state` (постоянное время), `scope` в ответе (гранулярное согласие: галочку Drive могли снять),
@@ -112,7 +113,7 @@ Client secret desktop-клиента секретом не является (Goo
   `window.sanduqDesktop.auth.signIn()` возвращает `persistent: false`.
 - **Нужен живой тест:** (1) Google требует `client_secret` у Desktop-клиента в обмене с PKCE (по обзору - да; не проверено);
   (2) `refresh_token` приходит при каждом входе с `prompt=consent`; (3) нет предупреждения о неверифицированном
-  приложении для `drive.appdata`; (4) refresh-токен в статусе Testing живёт 7 дней; (5) один `appDataFolder` у Desktop-
+  приложении для `drive.file`; (4) refresh-токен в статусе Testing живёт 7 дней; (5) доступ `drive.file` к одному файлу у Desktop-
   и Web-клиентов проекта; (6) redirect на `http://127.0.0.1:{port}` не блокируют прокси/антивирус.
 
 ## 5. Android-клиент
@@ -138,7 +139,7 @@ Client secret desktop-клиента секретом не является (Goo
    (`@react-native-google-signin/google-signin`, `app.config.ts`) выводит `REVERSED_CLIENT_ID` —
    `com.googleusercontent.apps.<число-хэш>` — и добавляет его в `Info.plist` как URL scheme. Явно задать его можно
    через `GOOGLE_IOS_URL_SCHEME`. Если вы скачали `GoogleService-Info.plist`, `REVERSED_CLIENT_ID` лежит в нём.
-3. Scope — только `https://www.googleapis.com/auth/drive.appdata` (задаётся в коде, не расширять).
+3. Scope — только `https://www.googleapis.com/auth/drive.file` (задаётся в коде, не расширять).
 
 ## Релизы (GitHub Actions)
 Workflow `.github/workflows/release.yml` собирает Desktop по тегу `v*` и создаёт GitHub Release.

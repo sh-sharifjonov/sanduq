@@ -1,7 +1,7 @@
 // Вход в Google (Android/iOS) через @react-native-google-signin/google-signin.
-// Scope — только drive.appdata. Токены наружу не логируются и нигде не сохраняются нами:
+// Scope — только drive.file. Токены наружу не логируются и нигде не сохраняются нами:
 // их хранит и обновляет нативный SDK (getTokens / clearCachedAccessToken).
-import { DRIVE_APPDATA_SCOPE, type TokenProvider } from '../../../../packages/sync/src/GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE, type TokenProvider } from '../../../../packages/sync/src/GoogleDriveRemote';
 import { RemoteStorageError } from '../../../../packages/sync/src/syncTypes';
 import { isGoogleConfigured, type GoogleClientIds } from './googleAuthConfig';
 
@@ -112,7 +112,7 @@ export class GoogleAccount implements TokenProvider {
   private ensureConfigured(): void {
     if (this.configured) return;
     this.sdk().configure({
-      scopes: [DRIVE_APPDATA_SCOPE],
+      scopes: [DRIVE_FILE_SCOPE],
       ...(this.config.webClientId ? { webClientId: this.config.webClientId } : {}),
       ...(this.config.iosClientId ? { iosClientId: this.config.iosClientId } : {}),
     });
@@ -133,7 +133,7 @@ export class GoogleAccount implements TokenProvider {
 
 function hasDriveScope(scopes: readonly string[] | undefined): boolean {
   // SDK может не вернуть список — тогда доверяем запросу scope при входе.
-  return scopes === undefined || scopes.length === 0 || scopes.includes(DRIVE_APPDATA_SCOPE);
+  return scopes === undefined || scopes.length === 0 || scopes.includes(DRIVE_FILE_SCOPE);
 }
 
 function errorCode(e: unknown): string | undefined {

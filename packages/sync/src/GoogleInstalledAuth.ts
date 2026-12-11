@@ -13,7 +13,7 @@
 //     parseRedirect(req.url, state) → exchangeCode → InstalledTokenProvider.adopt (refresh-токен в
 //     RefreshTokenStore на safeStorage); в renderer по IPC — только access token.
 // Токены, коды, verifier и client_secret в сообщения ошибок и логи не попадают.
-import { DRIVE_APPDATA_SCOPE, REQUEST_TIMEOUT_MS, type FetchLike, type TokenProvider } from './GoogleDriveRemote';
+import { DRIVE_FILE_SCOPE, REQUEST_TIMEOUT_MS, type FetchLike, type TokenProvider } from './GoogleDriveRemote';
 import { RemoteStorageError, isAbortError } from './syncTypes';
 
 export const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -115,7 +115,7 @@ export function buildAuthUrl(o: {
     client_id: o.clientId,
     redirect_uri: redirectUri(o.port),
     response_type: 'code',
-    scope: DRIVE_APPDATA_SCOPE,
+    scope: DRIVE_FILE_SCOPE,
     code_challenge: o.challenge,
     code_challenge_method: 'S256',
     state: o.state,
@@ -155,7 +155,7 @@ export function parseRedirect(requestUrl: string, expectedState: string): string
 
 interface Deps { fetchFn?: FetchLike; now?: () => number; timeoutMs?: number }
 
-/** code → токены. Требует refresh-токен и `drive.appdata` в выданном scope. */
+/** code → токены. Требует refresh-токен и `drive.file` в выданном scope. */
 export async function exchangeCode(
   cfg: InstalledClientConfig, o: { code: string; verifier: string; port: number }, d: Deps = {},
 ): Promise<TokenSet & { refreshToken: string }> {
@@ -201,7 +201,7 @@ async function tokenRequest(
   if (typeof body.access_token !== 'string' || !body.access_token || typeof body.expires_in !== 'number')
     throw new GoogleAuthError('protocol', 'Token response is incomplete.');
   // Гранулярное согласие: пользователь мог снять галочку Drive. При refresh scope может отсутствовать — тогда не проверяем.
-  if ((body.scope !== undefined || scopeRequired) && !(body.scope ?? '').split(' ').includes(DRIVE_APPDATA_SCOPE))
+  if ((body.scope !== undefined || scopeRequired) && !(body.scope ?? '').split(' ').includes(DRIVE_FILE_SCOPE))
     throw new GoogleAuthError('scope_denied', 'Google Drive access was not granted.');
   return {
     accessToken: body.access_token,
