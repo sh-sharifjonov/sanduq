@@ -138,7 +138,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
     - [x] платформонезависимый модуль `packages/sync/src/GoogleInstalledAuth.ts` + тесты
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
-      - хвост: показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
+      - [x] хвост (PR #35): показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
     - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
 - [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); в живом Electron не запускалось
 - [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)

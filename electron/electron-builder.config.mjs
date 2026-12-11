@@ -12,7 +12,7 @@ export default {
   win: { target: [{ target: 'nsis', arch: ['x64', 'arm64'] }], artifactName: 'Sanduq-Setup-${version}-${arch}.${ext}' },
   // One installer per arch, no combined x64+arm64 one (it doubles the size).
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, buildUniversalInstaller: false },
-  // Same set as scripts/apply-fuses.mjs (manual use); applied by electron-builder after ASAR integrity is embedded.
+  // The only Fuse set; applied by electron-builder after ASAR integrity is embedded.
   electronFuses: {
     runAsNode: false,
     enableNodeOptionsEnvironmentVariable: false,

@@ -212,3 +212,7 @@ button:focus-visible {
   text-align: left;
   vertical-align: top;
 }
+.strength { font-size: 12px; margin: 0 0 8px; }
+.strength-weak { color: var(--danger, #b3261e); }
+.strength-medium { color: var(--muted); }
+.strength-strong { color: var(--ok, #1b6e3c); }

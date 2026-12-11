@@ -10,7 +10,6 @@
     "start": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "fuses": "node scripts/apply-fuses.mjs",
     "dist": "npm run build -w ../web && npm run build && electron-builder --config electron-builder.config.mjs --win"
   },
   "devDependencies": {
