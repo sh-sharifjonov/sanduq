@@ -685,8 +685,13 @@ export class Vault {
 
   mergeFrom(remoteJson: string, password: string): void {
     this.assertUnlocked();
-    const remote = Vault.open(this.sodium, remoteJson, password, this.now);
+    this.mergeFromOpened(Vault.open(this.sodium, remoteJson, password, this.now));
+  }
+
+  /** Слияние с уже открытым удалённым хранилищем (открыто вне потока, напр. в воркере); `remote` блокируется. */
+  mergeFromOpened(remote: Vault): void {
     try {
+      this.assertUnlocked();
       if (!equalBytes(remote.vaultKey, this.vaultKey)) throw new Error('Remote file belongs to a different vault.');
       const merged = mergeEntries(this.allEntries, remote.allEntries);
       this.entries = new Map(merged.map(e => [e.id, e]));

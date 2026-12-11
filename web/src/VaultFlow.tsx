@@ -188,7 +188,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
 
 function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void }) {
   const { auth, engine, generate } = deps;
-  const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null), [engine, auth]);
+  const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults), [engine, auth, deps.vaults]);
   const draftDirty = useRef(false);
   const crossTab = useRef<ReturnType<typeof openCrossTabLock> | null>(null);
   const locked = useRef(false);
