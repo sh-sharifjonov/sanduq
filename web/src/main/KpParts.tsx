@@ -74,11 +74,25 @@ export function GroupNameDialog(props: { title: string; hint?: string; initial: 
   );
 }
 
+/** Pick one item from a list (move to group, filter by tag). Esc cancels. */
+export function PickDialog(props: { title: string; options: { key: string; label: string; depth?: number }[]; onPick: (key: string) => void; onClose: () => void }) {
+  return (
+    <Dialog title={props.title} onEscape={props.onClose}>
+      <div className="pick-list">
+        {props.options.map((o) => (
+          <button key={o.key} type="button" style={{ paddingLeft: 8 + (o.depth ?? 0) * 16 }} onClick={() => props.onPick(o.key)}>{o.label}</button>
+        ))}
+      </div>
+      <div className="modal-acts"><button type="button" onClick={props.onClose}>{strings.cancel}</button></div>
+    </Dialog>
+  );
+}
+
 export const SHORTCUTS: [string, string][] = [
   ['Alt+N', strings.newEntry], ['Alt+Shift+N', strings.addGroup], ['Ctrl+E', strings.editEntry], ['Del', strings.deleteEntry],
   ['Ctrl+B', strings.copyLogin], ['Ctrl+C', strings.copyPassword], ['Ctrl+Shift+U', strings.copyUrl], ['Ctrl+U', strings.openSite],
   ['Ctrl+F', strings.findEntries], ['Ctrl+G', strings.generatorTitle], ['Alt+R', strings.syncNow], ['Alt+L', strings.lock],
-  ['Alt+M', strings.menuBar], ['F2', strings.editGroup], ['Shift+F10', strings.rowMenu],
+  ['Alt+K', strings.duplicateEntry], ['Ctrl+A', strings.selectAll], ['Alt+M', strings.menuBar], ['F2', strings.editGroup], ['Shift+F10', strings.rowMenu],
 ];
 
 export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onClose: () => void }) {

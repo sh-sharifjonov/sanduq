@@ -65,7 +65,7 @@ describe('groups (Группа menu)', () => {
     setValue(input, ' Серверы ');
     act(() => btn(dialog()!, strings.save).click());
     expect(dialog()).toBeNull();
-    expect(vault.folderTree.map((n) => n.folder.name)).toEqual(['Работа', 'Серверы']);
+    expect(vault.folderTree[0]!.children.map((n) => n.folder.name)).toEqual(['Серверы']); // created inside «Работа»
     expect(container.querySelector('[role=treeitem][aria-selected=true]')?.textContent).toContain('Серверы');
   });
 

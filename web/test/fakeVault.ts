@@ -25,10 +25,12 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
     },
     entriesIn: (id) => live().filter((e) => e.folderId === id),
     get folderTree(): FolderNode[] {
-      return folders.map((f) => {
+      const build = (parentId: string, depth: number): FolderNode[] => folders.filter((f) => f.parentId === parentId).map((f) => {
+        const children = build(f.id, depth + 1);
         const n = live().filter((e) => e.folderId === f.id).length;
-        return { folder: f, depth: 1, children: [], entryCount: n, totalEntryCount: n };
+        return { folder: f, depth, children, entryCount: n, totalEntryCount: n + children.reduce((x, c) => x + c.totalEntryCount, 0) };
       });
+      return build('', 1);
     },
     get tags() {
       const counts = new Map<string, number>();

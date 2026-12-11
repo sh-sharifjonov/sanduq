@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
 import { safeUrl, useClipboard } from './useClipboard';
@@ -6,16 +6,17 @@ import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOpti
 import { DetailLine, MASK } from './DetailLine';
 import { MenuBar, type MenuDef, type MenuItem } from './MenuBar';
 import { useDesktopMenu } from './desktopMenu';
-import { GroupNameDialog, HelpDialog, PopupMenu } from './KpParts';
+import { GroupNameDialog, HelpDialog, PickDialog, PopupMenu } from './KpParts';
 import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
 import './main.css';
 
 export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'deleteFolder'>;
 
-type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'tag'; tag: string };
+type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'tag'; tag: string } | { kind: 'recent' };
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 
+const RECENT_MS = 30 * 24 * 3600 * 1000;
 const NARROW = '(max-width: 767px)';
 const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
 
@@ -123,6 +124,19 @@ function writeHeight(n: number) {
   try { window.localStorage.setItem(HEIGHT_KEY, String(n)); } catch { /* works for this tab */ }
 }
 
+// Свёрнутые группы дерева: id в localStorage (не секрет).
+const COLLAPSED_KEY = 'sanduq.collapsedGroups';
+function readCollapsed(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(COLLAPSED_KEY) ?? 'null');
+    if (Array.isArray(v)) return new Set(v.filter((x): x is string => typeof x === 'string'));
+  } catch { /* default */ }
+  return new Set();
+}
+function writeCollapsed(c: Set<string>) {
+  try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...c])); } catch { /* works for this tab */ }
+}
+
 type Template = { title: string; notes: string; tags: string[] };
 const TEMPLATES: { label: string; keys?: string; template?: Template }[] = [
   { label: strings.tplLogin, keys: 'Alt+N' },
@@ -132,7 +146,7 @@ const TEMPLATES: { label: string; keys?: string; template?: Template }[] = [
 ];
 
 type DialogState = { kind: 'editor'; entry: VaultEntry | null; template?: Template }
-  | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'import' } | { kind: 'exportCsv' };
+  | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'tagPick' } | { kind: 'import' } | { kind: 'exportCsv' };
 
 export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
   const [query, setQuery] = useState('');
@@ -146,6 +160,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const [details, setDetails] = useState(readDetails);
   const [cols, setCols] = useState(readCols);
   const [detailH, setDetailH] = useState(readHeight);
+  const [sel, setSel] = useState<Set<string>>(() => new Set()); // multi-select (≥ 768 px); empty = only the focused row
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const anchor = useRef<string | null>(null);
+  const modDown = useRef(false); // a Ctrl/Shift mouse press must not move the single selection via focus
+  const pendingFocus = useRef<string | null>(null);
   const [popup, setPopup] = useState<{ x: number; y: number; label: string; items: MenuItem[] } | null>(null);
   const kpMain = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -166,6 +185,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     if (query.trim() !== '') list = vault.search(query);
     else if (filter.kind === 'folder') list = vault.entriesIn(filter.id, true);
     else if (filter.kind === 'tag') list = all.filter((e) => e.tags.includes(filter.tag));
+    else if (filter.kind === 'recent') list = all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS);
     else list = all;
     const key = narrow ? 'title' : sort.key;
     const dir = narrow ? 1 : sort.dir;
@@ -173,11 +193,47 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   const selected = rows.find((e) => e.id === selectedId) ?? null;
   const pageEntry = narrow && pageId ? (vault.find(pageId) ?? null) : null;
+  const picked = rows.filter((e) => sel.has(e.id));
+  const marked = picked.length > 0 ? picked : selected ? [selected] : [];
+  const markedIds = new Set(marked.map((e) => e.id));
   const current = pageEntry ?? selected;
+  const targets = (e: VaultEntry) => (marked.length > 1 && markedIds.has(e.id) ? marked : [e]);
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (id === null) return;
+    pendingFocus.current = null;
+    gridRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
+  });
 
   function focusRow(id: string) {
+    setSel(new Set());
+    anchor.current = id;
     setSelectedId(id);
     queueMicrotask(() => gridRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus());
+  }
+  /** Shift+click / Shift+arrows: everything between the anchor and `id`. */
+  function rangeTo(id: string) {
+    const a = rows.findIndex((e) => e.id === (anchor.current ?? selectedId));
+    const b = rows.findIndex((e) => e.id === id);
+    const [from, to] = a < 0 ? [b, b] : [Math.min(a, b), Math.max(a, b)];
+    setSel(new Set(rows.slice(from, to + 1).map((e) => e.id)));
+    setSelectedId(id);
+    queueMicrotask(() => gridRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus());
+  }
+  function rowClick(e: VaultEntry, ev: ReactMouseEvent) {
+    modDown.current = false;
+    if (narrow) return openEntry(e.id);
+    if (ev.shiftKey) return rangeTo(e.id);
+    if (ev.ctrlKey || ev.metaKey) {
+      const next = new Set(markedIds);
+      if (!next.delete(e.id)) next.add(e.id);
+      anchor.current = e.id;
+      setSel(next);
+    } else {
+      anchor.current = e.id;
+      setSel(new Set());
+    }
+    setSelectedId(e.id);
   }
   function openEntry(id: string) {
     setSelectedId(id);
@@ -240,6 +296,30 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     void persist();
   }
 
+  function deleteMany(es: VaultEntry[]) {
+    for (const e of es) vault.delete(e.id);
+    setSelectedId(null);
+    setSel(new Set());
+    afterClose.current = () => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    setDialog(null);
+    void persist();
+  }
+  const askDelete = (t: VaultEntry[]) =>
+    t.length > 1 ? openDialog({ kind: 'deleteMany', entries: t }) : t[0] && openDialog({ kind: 'delete', entry: t[0] });
+  function duplicate(e: VaultEntry) {
+    const copy = vault.add({ title: e.title + strings.copySuffix, username: e.username, password: e.password, url: e.url, folderId: e.folderId, notes: e.notes, tags: [...e.tags] });
+    setSel(new Set());
+    anchor.current = copy.id;
+    setSelectedId(copy.id);
+    pendingFocus.current = copy.id;
+    void persist();
+  }
+  function moveTo(es: VaultEntry[], folderId: string) {
+    for (const e of es) if (e.folderId !== folderId) vault.update({ ...e, folderId });
+    setDialog(null);
+    void persist();
+  }
+
   // ---- groups ----
   const curFolder = filter.kind === 'folder' ? folders.find((n) => n.folder.id === filter.id) : undefined;
   function addGroup() {
@@ -265,6 +345,19 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     setDialog(null);
     void persist();
   }
+  function setCollapsedId(id: string, on: boolean) {
+    const next = new Set(collapsed);
+    if (on) next.add(id); else next.delete(id);
+    setCollapsed(next);
+    writeCollapsed(next);
+  }
+  const shownFolders = useMemo(() => {
+    if (narrow) return folders;
+    const out: FolderNode[] = [];
+    const walk = (nodes: FolderNode[]) => nodes.forEach((n) => { out.push(n); if (!collapsed.has(n.folder.id)) walk(n.children); });
+    walk(vault.folderTree);
+    return out;
+  }, [vault, rev, revision, collapsed, narrow, folders]);
   function onTreeKey(ev: ReactKeyboardEvent) {
     const items = [...ev.currentTarget.querySelectorAll<HTMLElement>('[role=treeitem]')];
     const at = items.indexOf(document.activeElement as HTMLElement);
@@ -273,6 +366,21 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     else if (ev.key === 'ArrowUp') go(at - 1);
     else if (ev.key === 'Home') go(0);
     else if (ev.key === 'End') go(items.length - 1);
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      const fid = (document.activeElement as HTMLElement | null)?.dataset.fid;
+      const n = folders.find((f) => f.folder.id === fid);
+      if (!n) return;
+      ev.preventDefault();
+      const focusFid = (id: string) => ev.currentTarget.querySelector<HTMLElement>(`[data-fid="${CSS.escape(id)}"]`)?.focus();
+      const open = n.children.length > 0 && !collapsed.has(n.folder.id);
+      if (ev.key === 'ArrowLeft') {
+        if (open) setCollapsedId(n.folder.id, true);
+        else { const parent = folders.find((p) => p.children.some((c) => c.folder.id === n.folder.id)); if (parent) focusFid(parent.folder.id); }
+      } else if (n.children.length > 0) {
+        if (!open) setCollapsedId(n.folder.id, false);
+        else focusFid(n.children[0]!.folder.id);
+      }
+    }
     else if (ev.key === 'F2') {
       const n = folders.find((f) => f.folder.id === (document.activeElement as HTMLElement | null)?.dataset.fid);
       if (n) (ev.preventDefault(), renameGroup(n));
@@ -280,17 +388,20 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   }
 
   // ---- row actions: shared by the Edit menu and the row's context menu ----
-  const entryItems = (e: VaultEntry | null): MenuItem[] => [
+  const entryItems = (e: VaultEntry | null, many: VaultEntry[]): MenuItem[] => [
     { id: 'editEntry', sep: true, accelLabel: 'Ctrl+E', label: `${strings.editEntry}…`, onSelect: () => e && openDialog({ kind: 'editor', entry: e }), disabled: !e, keys: 'Ctrl+E' },
-    { id: 'deleteEntry', accelLabel: 'Delete', label: strings.deleteEntry, onSelect: () => e && openDialog({ kind: 'delete', entry: e }), disabled: !e, keys: 'Del' },
+    { id: 'deleteEntry', accelLabel: 'Delete', label: strings.deleteEntry, onSelect: () => askDelete(many), disabled: many.length === 0, keys: 'Del' },
+    { id: 'duplicateEntry', accel: 'Ctrl+K', label: strings.duplicateEntry, onSelect: () => e && duplicate(e), disabled: !e, keys: 'Alt+K' },
+    { id: 'moveEntry', label: strings.moveTo, onSelect: () => many.length > 0 && openDialog({ kind: 'move', entries: many }), disabled: many.length === 0 },
     { id: 'copyLogin', sep: true, accel: 'Ctrl+B', label: strings.copyLogin, onSelect: () => e && void clip.copyLogin(e.username), disabled: !e, keys: 'Ctrl+B' },
     { id: 'copyPassword', accelLabel: 'Ctrl+C', label: strings.copyPassword, onSelect: () => e && void clip.copyPassword(e.password), disabled: !e, keys: 'Ctrl+C' },
     { id: 'copyUrl', accel: 'Ctrl+Shift+U', label: strings.copyUrl, onSelect: () => e && void clip.copyUrl(e.url), disabled: !e?.url, keys: 'Ctrl+Shift+U' },
     { id: 'openSite', accel: 'Ctrl+U', label: strings.openSite, onSelect: () => openSite(e), disabled: !(e && safeUrl(e.url)), keys: 'Ctrl+U' },
   ];
   function openRowMenu(e: VaultEntry, x: number, y: number) {
+    if (!markedIds.has(e.id)) { setSel(new Set()); anchor.current = e.id; }
     setSelectedId(e.id);
-    setPopup({ x, y, label: strings.rowMenu, items: entryItems(e) });
+    setPopup({ x, y, label: strings.rowMenu, items: entryItems(e, targets(e)) });
   }
 
   // ---- details panel height ----
@@ -328,6 +439,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     if (!narrow && ev.altKey && ev.code === 'KeyR' && sync) return void (ev.preventDefault(), sync.retry());
     if (!narrow && ev.altKey && ev.shiftKey && ev.code === 'KeyN') return void (ev.preventDefault(), addGroup());
     if (mod && ev.shiftKey && ev.code === 'KeyU' && current?.url) return void (ev.preventDefault(), void clip.copyUrl(current.url));
+    if (!narrow && ev.altKey && ev.code === 'KeyK' && current) return void (ev.preventDefault(), duplicate(current));
     if (ev.altKey && ev.code === 'KeyN') return void (ev.preventDefault(), openDialog({ kind: 'editor', entry: null }));
     if (mod && ev.code === 'KeyG') return void (ev.preventDefault(), openDialog({ kind: 'generator' }));
     if (mod && ev.code === 'KeyE' && current) return void (ev.preventDefault(), openDialog({ kind: 'editor', entry: current }));
@@ -342,6 +454,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     }
     if (ev.key === 'Escape') {
       if (query !== '') setQuery('');
+      else if (sel.size > 0) setSel(new Set());
       else if (drawer) setDrawer(false);
       else if (pageEntry) history.back();
     }
@@ -349,17 +462,18 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   function onGridKey(ev: ReactKeyboardEvent) {
     const i = rows.findIndex((e) => e.id === (ev.target as HTMLElement).dataset.id);
-    const go = (n: number) => rows[n] && (ev.preventDefault(), focusRow(rows[n].id));
+    const go = (n: number) => rows[n] && (ev.preventDefault(), ev.shiftKey && !narrow ? rangeTo(rows[n].id) : focusRow(rows[n].id));
     if (ev.key === 'ArrowDown') go(Math.min(i + 1, rows.length - 1));
     else if (ev.key === 'ArrowUp') go(Math.max(i - 1, 0));
     else if (ev.key === 'Home') go(0);
     else if (ev.key === 'End') go(rows.length - 1);
+    else if (!narrow && (ev.ctrlKey || ev.metaKey) && ev.code === 'KeyA') (ev.preventDefault(), setSel(new Set(rows.map((e) => e.id))));
     else if (!narrow && i >= 0 && (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey))) {
       ev.preventDefault();
       const r = (ev.target as HTMLElement).getBoundingClientRect();
       openRowMenu(rows[i], r.left + 16, r.bottom);
     }
-    else if (ev.key === 'Delete' && i >= 0) (ev.preventDefault(), openDialog({ kind: 'delete', entry: rows[i] }));
+    else if (ev.key === 'Delete' && i >= 0) (ev.preventDefault(), askDelete(targets(rows[i])));
     else if (ev.key === 'Enter' && i >= 0) {
       ev.preventDefault();
       if (!narrow && !details) openDialog({ kind: 'editor', entry: rows[i] }); // no panel to focus: open the editor
@@ -368,7 +482,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ' && ev.key !== '/') searchRef.current?.focus();
   }
 
-  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'tag' ? `#${filter.tag}` : strings.allEntries;
+  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'tag' ? `#${filter.tag}` : filter.kind === 'recent' ? strings.recentTitle : strings.allEntries;
   const sortBtn = (key: SortKey, label: string, cls?: string) => (
     <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
       <button type="button" onClick={() => setSort({ key, dir: sort.key === key && sort.dir === 1 ? -1 : 1 })}>
@@ -417,7 +531,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         <h2>
           {searching ? strings.noResultsTitle(query.trim()) : all.length === 0 ? strings.emptyVaultTitle
             : filter.kind === 'folder' ? strings.emptyFolderTitle(filter.name)
-            : filter.kind === 'tag' ? strings.emptyTagTitle(filter.tag) : strings.emptyVaultTitle}
+            : filter.kind === 'tag' ? strings.emptyTagTitle(filter.tag) : filter.kind === 'recent' ? strings.emptyRecent : strings.emptyVaultTitle}
         </h2>
         <p>{searching ? strings.noResultsText : all.length === 0 ? strings.emptyVaultText : ''}</p>
         {searching && <button type="button" onClick={() => setQuery('')}>{strings.clearSearch}</button>}
@@ -447,16 +561,17 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     );
   } else {
     body = (
-      <div role="grid" aria-label={strings.entriesLabel} aria-rowcount={rows.length} ref={gridRef} onKeyDown={onGridKey} className="kgrid" style={gridStyle}>
+      <div role="grid" aria-label={strings.entriesLabel} aria-multiselectable="true" aria-rowcount={rows.length} ref={gridRef} onKeyDown={onGridKey} className="kgrid" style={gridStyle}>
         <div role="row" className="krow khead">
           {sortBtn('title', strings.colTitle)}{sortBtn('username', strings.colLogin)}
           {shownCols.map((c) => c.sort ? <Fragment key={c.key}>{sortBtn(c.sort, c.label)}</Fragment>
             : <div key={c.key} role="columnheader">{c.label}</div>)}
         </div>
         {rows.map((e) => (
-          <div key={e.id} role="row" className="krow" data-id={e.id} aria-selected={e.id === selected?.id}
+          <div key={e.id} role="row" className="krow" data-id={e.id} aria-selected={markedIds.has(e.id)}
             tabIndex={e.id === (selected?.id ?? rows[0]?.id) ? 0 : -1}
-            onFocus={() => setSelectedId(e.id)} onClick={() => setSelectedId(e.id)} onDoubleClick={() => openDialog({ kind: 'editor', entry: e })}
+            onMouseDown={(ev) => { modDown.current = ev.ctrlKey || ev.metaKey || ev.shiftKey; }}
+            onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => openDialog({ kind: 'editor', entry: e })}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
             <div role="gridcell" className="c">{e.title || strings.untitled}</div>
             <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyLogin(e.username))}>{e.username}</div>
@@ -467,21 +582,29 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     );
   }
 
-  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0, fid?: string) => (
-    <button type="button" className="nav-item" style={{ paddingLeft: 8 + depth * 16 }} aria-current={active ? 'true' : undefined}
-      {...(narrow ? {} : { role: 'treeitem', 'aria-level': depth + 1, 'aria-selected': active, tabIndex: active ? 0 : -1, 'data-fid': fid })}
+  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0, fid?: string, kids = 0) => (
+    <div className="nav-row" role={narrow ? undefined : 'none'}>
+      {!narrow && fid !== undefined && (kids > 0 ? (
+        <button type="button" className="twisty" tabIndex={-1} aria-hidden="true" style={{ marginLeft: 8 + depth * 16 }}
+          title={collapsed.has(fid) ? strings.expandGroup : strings.collapseGroup} onClick={() => setCollapsedId(fid, !collapsed.has(fid))}>
+          {collapsed.has(fid) ? '▸' : '▾'}
+        </button>
+      ) : <span className="twisty" style={{ marginLeft: 8 + depth * 16 }} />)}
+    <button type="button" className="nav-item" style={{ paddingLeft: fid !== undefined && !narrow ? 4 : 8 + depth * 16 }} aria-current={active ? 'true' : undefined}
+      {...(narrow ? {} : { role: 'treeitem', 'aria-level': depth + 1, 'aria-selected': active, tabIndex: active ? 0 : -1, 'data-fid': fid, ...(kids > 0 && { 'aria-expanded': !collapsed.has(fid!) }) })}
       onClick={() => pick(f)}>
       <span>{label}</span><span className="n">{count}</span>
     </button>
+    </div>
   );
 
   const sidebar = (
     <nav className="sidebar" aria-label={strings.navFolders} data-open={drawer}>
       <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}>
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
-        {folders.map((n) =>
+        {shownFolders.map((n) =>
           <Fragment key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
-            { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id)}</Fragment>)}
+            { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id, n.children.length)}</Fragment>)}
       </div>
       {tags.length > 0 && <h2 className="nav-h">{strings.tagsHeading}</h2>}
       <div className="tags">
@@ -527,11 +650,13 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     ] },
     { label: strings.menuEntry, items: [
       { id: 'addEntry', accel: 'Ctrl+N', label: `${strings.addEntry}…`, onSelect: () => openDialog({ kind: 'editor', entry: null }), keys: 'Alt+N' },
-      ...entryItems(current),
+      ...entryItems(current, marked),
     ] },
     { label: strings.menuSearch, items: [
       { id: 'find', accelLabel: 'Ctrl+F', label: strings.findEntries, onSelect: () => searchRef.current?.focus(), keys: 'Ctrl+F' },
       { id: 'allEntries', label: strings.allEntriesItem, onSelect: () => pick({ kind: 'all' }) },
+      { id: 'byTag', label: strings.byTag, onSelect: () => openDialog({ kind: 'tagPick' }), disabled: tags.length === 0 },
+      { id: 'recent', label: strings.recentItem, onSelect: () => { pick({ kind: 'recent' }); setSort({ key: 'updatedAt', dir: -1 }); } },
     ] },
     { label: strings.menuView, items: [
       { id: 'viewDetails', label: strings.detailsPanel, checked: details, onSelect: () => { writeDetails(!details); setDetails(!details); } },
@@ -586,7 +711,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
                 }}>▼</button>
             </span>
             <button type="button" disabled={!current} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}>{strings.editEntry}</button>
-            <button type="button" disabled={!current} onClick={() => current && openDialog({ kind: 'delete', entry: current })}>{strings.deleteEntry}</button>
+            <button type="button" disabled={!current} onClick={() => askDelete(marked)}>{strings.deleteEntry}</button>
             {current && <button type="button" title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}>{strings.copyLogin}</button>}
             {current && <button type="button" title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}>{strings.copyPassword}</button>}
             {current && safeUrl(current.url) && <a className="btn" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" title={strings.openSiteHint}>{strings.openSite}</a>}
@@ -647,7 +772,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         </div>
         {file?.path && <span className="vault-file" title={file.path}>{file.path.split(/[\\/]/).pop()}</span>}
         {sync && <SyncStatusText sync={sync} />}
-        <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(selected ? 1 : 0, all.length)}</span>
+        <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(marked.length, all.length)}</span>
         {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
       {dialog?.kind === 'editor' && (
@@ -661,6 +786,18 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       {dialog?.kind === 'delete' && (
         <Confirm danger title={strings.deleteTitle(dialog.entry.title || strings.untitled)} text={strings.deleteText}
           yes={strings.delete} no={strings.cancel} onYes={() => deleteEntry(dialog.entry)} onNo={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'deleteMany' && (
+        <Confirm danger title={strings.deleteManyTitle(dialog.entries.length)} text={strings.deleteText}
+          yes={strings.delete} no={strings.cancel} onYes={() => deleteMany(dialog.entries)} onNo={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'move' && (
+        <PickDialog title={strings.moveTitle(dialog.entries.length)} onClose={() => setDialog(null)} onPick={(id) => moveTo(dialog.entries, id)}
+          options={[{ key: '', label: strings.noGroup }, ...folderOptions.map((f) => ({ key: f.id, label: f.name, depth: f.depth }))]} />
+      )}
+      {dialog?.kind === 'tagPick' && (
+        <PickDialog title={strings.pickTag} onClose={() => setDialog(null)} onPick={(tag) => { setDialog(null); pick({ kind: 'tag', tag }); }}
+          options={tags.map((t) => ({ key: t.tag, label: `#${t.tag} (${t.count})` }))} />
       )}
       {dialog?.kind === 'groupName' && (
         <GroupNameDialog title={dialog.id === null ? strings.addGroup.replace('…', '') : strings.editGroup.replace('…', '')}
