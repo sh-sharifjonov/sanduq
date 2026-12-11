@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, BrowserWindow, net, protocol, session, shell } from 'electron';
 import { registerGoogleSignIn } from './googleSignIn.js';
+import { registerVaultFile } from './vaultFileIpc.js';
+import { VaultFileStore } from './vaultFile.js';
 import { installAppMenu } from './appMenu.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
@@ -70,6 +72,7 @@ void app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler(() => false);
 
   registerGoogleSignIn();
+  registerVaultFile(new VaultFileStore(app.getPath('userData'), app.getPath('documents')));
   installAppMenu();
   createWindow();
   app.on('activate', () => {

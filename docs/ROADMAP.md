@@ -138,6 +138,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
       - хвост: показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
     - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
+- [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); в живом Electron не запускалось
 - [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
   - [x] хранилище секретов (`safeStorage`; при `basic_text` или без шифрования — только в памяти) — `electron/src/refreshTokenStore.ts`
   - [x] блокировка при блокировке экрана и сне (`powerMonitor`), закрытие окна = блокировка и выход, «блокировать при сворачивании», один экземпляр — `electron/src/secureShell.ts`

@@ -30,6 +30,17 @@ const secure = Object.freeze({
     return () => { ipcRenderer.removeListener('sanduq:lock', h); };
   },
 });
+// Local vault copy = a `.sanduq` file chosen and owned by main; no path ever comes from the page.
+const call = <T,>(name: string, arg?: unknown): Promise<T> => ipcRenderer.invoke(`sanduq:vault:${name}`, arg);
+const vaultFile = Object.freeze({
+  read: (): Promise<string | null> => call('read'),
+  write: (json: string): Promise<void> => call('write', json),
+  readState: (): Promise<string | null> => call('read-state'),
+  writeState: (json: string): Promise<void> => call('write-state', json),
+  open: (): Promise<boolean> => call('open'),
+  saveAs: (): Promise<boolean> => call('save-as'),
+  path: (): Promise<string | null> => call('path'),
+});
 const prefix = '--sanduq-version=';
 const version = process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length) ?? '';
-contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure }));
+contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile }));
