@@ -47,6 +47,8 @@ describe('DesktopAuth', () => {
     expect(e).toMatchObject({ reason: 'needs-user-gesture', kind: 'unauthorized' });
     await expect(new DesktopAuth(bridge({ signIn: vi.fn().mockRejectedValue(new Error('boom')) })).signIn())
       .rejects.toMatchObject({ reason: 'invalid-token' });
+    await expect(new DesktopAuth(bridge({ signIn: vi.fn().mockRejectedValue(wrapped('not-configured')) })).signIn())
+      .rejects.toMatchObject({ reason: 'not-configured' });
   });
 
   it('cancel() ends the wait locally, and a late result is ignored', async () => {

@@ -5,6 +5,7 @@ import type { LocalVaultStorage, RemoteVaultStorage, RemoteFileInfo } from 'sand
 import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
+import { strengthLevel, strengthScore } from './passwordStrength';
 import { MainScreen } from './main/MainScreen';
 import { Confirm } from './main/Editor';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
@@ -358,6 +359,16 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
   );
 }
 
+function StrengthMeter({ password }: { password: string }) {
+  const level = strengthLevel(password);
+  const score = strengthScore(password);
+  return (
+    <p className={`strength strength-${level}`} data-testid="strength">
+      <span aria-hidden="true">{'▮'.repeat(score)}{'▯'.repeat(4 - score)}</span> {strings.strength[level]}
+    </p>
+  );
+}
+
 function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStorage; vaults: VaultService; onDone: (v: Vault) => void }) {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -407,6 +418,7 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
             disabled={phase !== 'idle'} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <p className="hint">{strings.noSavePasswordHint}</p>
+        {password !== '' && <StrengthMeter password={password} />}
         {tooShort && <p role="alert">{strings.passwordTooShort}</p>}
         <label>
           {strings.repeatPassword}

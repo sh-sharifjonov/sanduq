@@ -392,7 +392,7 @@ mobile/app/
 - `src/policy.ts` — чистые функции: `resolveAppPath` (только файлы внутри `dist`; отказ на `\`, `..`, NUL, чужой хост/схему), `isSafeExternalUrl` (http/https), `isAppUrl`, `parseHeaders`.
 - Окно: `contextIsolation`, `sandbox`, `nodeIntegration: false`, `webSecurity`, без `webview`; `will-navigate`/`will-frame-navigate` только в `app://sanduq`, новые окна запрещены (http/https уходят в системный браузер через `shell.openExternal`); все запросы разрешений отклоняются.
 - `src/preload.cts` — `contextBridge`: только `window.sanduqDesktop = { platform, version }`. IPC-каналов пока нет; общий `ipcRenderer` не отдаётся.
-- `scripts/apply-fuses.mjs` — Fuses (`@electron/fuses`) для **упакованного** бинарника; запускается шагом упаковки (D1, сборка), не на `node_modules/electron`.
+- `electron-builder.config.mjs` — `electronFuses` (`@electron/fuses`): Fuses упакованного бинарника, применяются electron-builder после встраивания ASAR-integrity (`scripts/afterPack.mjs`); единственное место набора Fuses.
 - Локальная копия хранилища — файл `.sanduq` (`src/vaultFile.ts`, `src/vaultFileIpc.ts`; preload `sanduqDesktop.vaultFile`): путь знает только main, запись атомарная, состояние синхронизации в `userData` по sha256 пути; веб подставляет `ElectronLocalStorage` вместо IndexedDB (`UI.md` §5.12).
 - Вход Google (Desktop-клиент, loopback + PKCE, ADR 0007 п. 7) подключается в `main.ts` + узкий `ipcMain.handle`; пока веб-вход в окне не работает.
 - Запуск: `npm run build -w web`, затем `npm start -w electron`. Без `electron-updater` и без упаковщика.

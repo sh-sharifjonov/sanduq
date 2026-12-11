@@ -23,6 +23,7 @@ export type SyncIndicator =
   | 'accessRevoked'   // 403
   | 'needsPassword'
   | 'differentVault'
+  | 'remoteChanged'     // файл в Drive изменился во время «заменить моим»; сразу идёт обычный синк
   | 'remoteMissing'
   | 'remoteCorrupted'
   | 'updateRequired'
@@ -54,7 +55,7 @@ export interface AppStateLike {
 }
 
 export interface SyncControllerDeps {
-  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'getState'>;
+  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'>;
   remote: Pick<RemoteVaultStorage, 'getInfo'>;
   account: {
     isConfigured(): boolean;
@@ -231,6 +232,15 @@ export class SyncController {
     return this.finish(gen, () => this.deps.engine.recreateRemote(vault, this.abort?.signal));
   }
 
+  /** `differentVault` подтверждено: заменить файл в Drive копией из памяти (работает и в режиме «только Drive»). */
+  async overwriteRemote(): Promise<SyncResult | null> {
+    const vault = this.vault;
+    if (!vault) return null;
+    const gen = this.generation;
+    this.setUi({ indicator: 'syncing' });
+    return this.finish(gen, () => this.deps.engine.overwriteRemote(vault, this.abort?.signal));
+  }
+
   // ---- прогон ----
 
   private keepCopy(): boolean { return this.deps.keepCopy?.() ?? true; }
@@ -302,6 +312,7 @@ export class SyncController {
         }
         break;
       case 'differentVault': this.setUi({ indicator: 'differentVault' }); break;
+      case 'remoteChanged': this.setUi({ indicator: 'remoteChanged' }); void this.run(); break;
       case 'remoteMissing': this.setUi({ indicator: 'remoteMissing', missingPrompt: true }); break;
       case 'authRequired': this.setUi({ indicator: 'authRequired' }); break;
       case 'accessRevoked': this.setUi({ indicator: 'accessRevoked' }); break;

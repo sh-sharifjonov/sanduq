@@ -119,7 +119,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - сделано в PR «feat/w1-web-keepass-main» (≥ 768 px): меню Файл/Правка/Вид/Сервис (только рабочие пункты), панель инструментов, таблица с сортировкой, панель сведений 150 px (скрывается в «Вид», запоминается), строка статуса, `Del` с подтверждением. «Избранное» не делаем (решение владельца)
   - сделано в PR «feat/w1-web-keepass-tails» (≥ 768 px): меню Группа (создать, изменить, удалить; `F2`, `Alt+Shift+N`), Поиск, Справка (горячие клавиши, о программе), «Добавить запись ▼» с шаблонами (Логин, Wi-Fi, Банковская карта, Заметка — полями формата v1), «Вид → Колонки», двойной клик и контекстное меню строки (`Shift+F10`), разделитель высоты панели, `role=tree` у групп, `Alt+R`, `Alt+M`, `Ctrl+Shift+U`. Мультивыбор, `Alt+K`, «Переместить в…», сворачивание групп, «По тегу…» и «Недавно изменённые» — PR «feat/w1-keepass-tails-2». Хвост: клавиши проверить в Chrome, Firefox, Safari, Edge
 - [x] Синхронизация через `packages/sync` (открытие, сохранение, фокус вкладки, таймер); зашифрованная копия в IndexedDB
-  - сделано в PR «feat/w1-web-sync-dialogs»: диалоги `needsPassword` (`mergeWithPassword`), `remoteMissing` (`recreateRemote`), `differentVault` («Открыть хранилище из Drive» через `openRemote`, с подтверждением и советом сделать экспорт). Кнопка «Заменить файл в Drive моим» при `differentVault` — сделано в PR «feat/sync-overwrite-remote» (`SyncEngine.overwriteRemote`, веб). Хвост: такая же кнопка в mobile — отдельная задача, не сделано
+  - сделано в PR «feat/w1-web-sync-dialogs»: диалоги `needsPassword` (`mergeWithPassword`), `remoteMissing` (`recreateRemote`), `differentVault` («Открыть хранилище из Drive» через `openRemote`, с подтверждением и советом сделать экспорт). Кнопка «Заменить файл в Drive моим» при `differentVault` — сделано в PR «feat/sync-overwrite-remote» (`SyncEngine.overwriteRemote`, веб). Такая же кнопка в mobile — сделано в PR «feat/m-sync-overwrite» (`remoteChanged` → обычный синк; подсказка про корзину Drive при `remoteMissing`, ADR 0009); на устройстве не проверялось
   - хвост: «Выбрать прошлую версию»; адаптер IndexedDB в живом браузере не запускался (в jsdom его нет), логика хранилища проверена на in-memory fake
 - [x] Автоблокировка (бездействие, скрытие вкладки), буфер с очисткой, «что поддерживается»
   - сделано в PR «feat/w1-web-sync-dialogs»: блокировка во всех вкладках (`BroadcastChannel` `sanduq-lock`, сообщение без данных); при блокировке с несохранённой записью на экране разблокировки — «правки не сохранены»
@@ -138,7 +138,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
     - [x] платформонезависимый модуль `packages/sync/src/GoogleInstalledAuth.ts` + тесты
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
-      - хвост: показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
+      - [x] хвост (PR #35): показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
     - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
 - [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); в живом Electron не запускалось
 - [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
@@ -154,6 +154,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## A1 — Android
 - [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
+  - ответы синка как в вебе: `remoteChanged` → повторный синк, «Заменить файл в Drive моим» при `differentVault`, подсказка про корзину Drive при `remoteMissing` (PR «feat/m-sync-overwrite»)
 - [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно
 - [ ] Release-сборка: подпись, SHA-1 release в Google Cloud
 

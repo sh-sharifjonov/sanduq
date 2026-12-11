@@ -15,7 +15,7 @@ export interface DesktopAuthBridge {
 export const SIGNED_OUT_EVENT = 'sanduq:signed-out';
 
 const REASONS: readonly GoogleAuthReason[] = [
-  'cancelled', 'access-denied', 'scope-denied', 'invalid-token', 'network', 'needs-user-gesture',
+  'cancelled', 'access-denied', 'scope-denied', 'invalid-token', 'not-configured', 'network', 'needs-user-gesture',
 ];
 
 /** Main throws `Error('sanduq-auth:<reason>')`; Electron wraps the text, so search for the marker. */

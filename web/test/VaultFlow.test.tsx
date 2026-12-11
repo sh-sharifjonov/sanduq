@@ -133,7 +133,9 @@ describe('vault flow', () => {
     const submit = () => button(strings.createVault);
     type(field(0), 'short');
     expect(text()).toContain(strings.passwordTooShort);
+    expect(document.querySelector('[data-testid="strength"]')?.textContent).toContain(strings.strength.weak);
     type(field(0), PASSWORD);
+    expect(document.querySelector('[data-testid="strength"]')).not.toBeNull();
     type(field(1), PASSWORD + 'x');
     expect(text()).toContain(strings.passwordMismatch);
     type(field(1), PASSWORD);
