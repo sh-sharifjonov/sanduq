@@ -24,6 +24,7 @@ export function fakeEngine(result: SyncResult = { status: 'upToDate' }) {
     getState: vi.fn(async (): Promise<SyncState> => EMPTY_SYNC_STATE),
     mergeWithPassword: vi.fn(async (_v: Vault, _json: string, _pw: string): Promise<SyncResult> => (calls.push('mergeWithPassword'), state.result)),
     recreateRemote: vi.fn(async (_v: Vault): Promise<SyncResult> => (calls.push('recreateRemote'), state.result)),
+    overwriteRemote: vi.fn(async (_v: Vault): Promise<SyncResult> => (calls.push('overwriteRemote'), state.result)),
     openRemote: vi.fn(async (_pw: string): Promise<Vault | null> => (calls.push('openRemote'), null)),
   } satisfies EnginePort & { state: { result: SyncResult }; calls: string[] };
 }

@@ -98,6 +98,7 @@ describe('sync dialogs', () => {
   const actions = (): SyncActions & { [K in keyof SyncActions]: ReturnType<typeof vi.fn> } => ({
     submitPassword: vi.fn().mockResolvedValue('wrongPassword'),
     recreateRemote: vi.fn().mockResolvedValue(undefined),
+    overwriteRemote: vi.fn().mockResolvedValue(undefined),
     openFromDrive: vi.fn().mockResolvedValue('ok'),
   });
   const show = (patch: Partial<SyncView['state']>, a: SyncActions) => {
@@ -158,6 +159,20 @@ describe('sync dialogs', () => {
     await flush();
     expect(a.openFromDrive).toHaveBeenCalledWith('drive-pass');
     expect(container.querySelector('[role=dialog]')).toBeNull();
+  });
+
+  it('differentVault: overwrite Drive only after confirming; cancel does nothing', () => {
+    const a = actions();
+    show({ indicator: 'problem', problem: 'differentVault' }, a);
+    act(() => btn(strings.syncChoose).click());
+    act(() => btn(strings.syncOverwriteDrive).click());
+    expect(container.querySelector('[role=alertdialog]')?.textContent).toContain(strings.syncOverwriteWarning);
+    act(() => btn(strings.cancel).click());
+    expect(a.overwriteRemote).not.toHaveBeenCalled();
+    act(() => btn(strings.syncChoose).click());
+    act(() => btn(strings.syncOverwriteDrive).click());
+    act(() => btn(strings.syncOverwriteYes).click());
+    expect(a.overwriteRemote).toHaveBeenCalledTimes(1);
   });
 
   it('differentVault: cancel in the confirmation replaces nothing', () => {
