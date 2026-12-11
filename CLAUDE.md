@@ -37,7 +37,7 @@ packages/                  общие TS-пакеты (T0); npm workspaces с we
 mobile/
   app/                     (M4) Expo-приложение (Android + iOS), импортирует ../../packages/{core,sync}/src
 web/                       (W1) веб-хранилище: Vite + React + TS, `public/_headers` — CSP (ADR 0007)
-electron/                  (D1) Electron-каркас: `app://` отдаёт `web/dist`, жёсткое окно, узкий preload, скрипт Fuses; без упаковщика
+electron/                  (D1) Electron-каркас: `app://` отдаёт `web/dist`, жёсткое окно, узкий preload, Fuses; установщик Windows (NSIS, без подписи) — electron-builder
 test-vectors/              файлы для перекрёстной проверки
 docs/                      дизайн
 ```
@@ -52,6 +52,7 @@ npm run typecheck -w packages/sync && npm test -w packages/sync
 (cd mobile/app && npm ci && npm run typecheck && npm test)
 npm run typecheck -w web && npm test -w web && npm run build -w web
 npm run typecheck -w electron && npm test -w electron   # запуск: build -w web, затем npm start -w electron
+npm run dist -w electron   # установщик Windows в electron/release, без подписи (в CI: `-- --x64`)
 ```
 Если libsodium установлен в системе и NuGet-пакет не нужен: `-p:UseSystemSodium=true`.
 Полный набор проверок = то, что делают `.github/workflows/ci.yml` и `.github/workflows/web.yml`. Перед коммитом — всё зелёное.
