@@ -3,8 +3,9 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { EMPTY_SYNC_STATE, type LocalVaultStorage, type SyncState } from '../../../../packages/sync/src/syncTypes';
 
-export const VAULT_FILE_NAME = 'vault.sanduq';
-export const SYNC_STATE_FILE_NAME = 'sync-state.json';
+import { VAULT_FILE_NAME, SYNC_STATE_FILE_NAME } from './fileNames';
+import { vaultLocation, type ExternalVaultFolder, type VaultLocation } from './vaultLocation';
+export { VAULT_FILE_NAME, SYNC_STATE_FILE_NAME };
 
 /** Минимум файловой системы, нужный хранилищу (подменяется в тестах). */
 export interface VaultFs {
@@ -30,13 +31,20 @@ export class LocalVaultStore implements LocalVaultStorage {
   readonly statePath: string;
   private readonly tmpPath: string;
 
-  constructor(private readonly fs: VaultFs = expoVaultFs) {
+  constructor(private readonly fs: VaultFs = expoVaultFs, private readonly location: VaultLocation = vaultLocation) {
     this.path = fs.documentDirectory + VAULT_FILE_NAME;
     this.statePath = fs.documentDirectory + SYNC_STATE_FILE_NAME;
     this.tmpPath = this.path + '.tmp';
   }
 
-  exists(): Promise<boolean> { return this.fs.exists(this.path); }
+  async exists(): Promise<boolean> {
+    await this.location.ready;
+    const f = this.location.folder;
+    if (f) {
+      try { if (await f.exists()) return true; } catch { this.location.onLost('read'); }
+    }
+    return this.fs.exists(this.path);
+  }
 
   /** Хранилище известно устройству: есть файл или состояние синка помнит файл в Drive (режим «только Drive»). */
   async hasVault(): Promise<boolean> {
@@ -45,12 +53,27 @@ export class LocalVaultStore implements LocalVaultStorage {
 
   /** Убрать только зашифрованный файл; состояние синка (без секретов) остаётся. */
   async deleteVault(): Promise<void> {
+    await this.location.ready;
+    const f = this.location.folder;
+    if (f) await f.remove().catch(() => this.location.onLost('read'));
     await this.fs.remove(this.path);
     await this.fs.remove(this.tmpPath);
   }
 
-  /** Содержимое файла или null, если хранилища ещё нет. */
+  /** Содержимое файла или null, если хранилища ещё нет. Папка пользователя недоступна — читаем приватную копию. */
   async read(): Promise<string | null> {
+    await this.location.ready;
+    const f = this.location.folder;
+    if (f) {
+      try {
+        const r = await f.read();
+        if (r !== null) return r;
+      } catch { this.location.onLost('read'); }
+    }
+    return this.readPrivate();
+  }
+
+  private async readPrivate(): Promise<string | null> {
     if (await this.fs.exists(this.path)) return this.fs.read(this.path);
     // Сбой между удалением старого файла и переносом: полностью записанный tmp — самая свежая копия.
     if (await this.fs.exists(this.tmpPath)) {
@@ -60,9 +83,45 @@ export class LocalVaultStore implements LocalVaultStorage {
     return null;
   }
 
-  /** Атомарная запись: пишем во временный файл и переносим поверх основного. */
-  write(json: string): Promise<void> {
+  /** Запись в выбранную папку; не вышло — приватная папка (данные не теряются), настройка сбрасывается через onLost('write'). */
+  async write(json: string): Promise<void> {
+    await this.location.ready;
+    const f = this.location.folder;
+    if (f) {
+      try {
+        await f.write(json);
+        await this.fs.remove(this.path);       // одна копия: приватную убираем
+        await this.fs.remove(this.tmpPath);
+        return;
+      } catch {
+        this.location.folder = null;
+        this.location.onLost('write');
+      }
+    }
     return this.writeAtomic(this.path, this.tmpPath, json);
+  }
+
+  /**
+   * Перенос файла в другое место (null — приватная папка): пишем в новое, читаем обратно и сверяем, только потом удаляем старое.
+   * Ошибка до сверки — старое место не тронуто, `location.folder` не меняется.
+   */
+  async moveTo(target: ExternalVaultFolder | null): Promise<void> {
+    await this.location.ready;
+    const old = this.location.folder;
+    if (target === old) return;
+    const json = await this.read();
+    if (json !== null) {
+      if (target) {
+        await target.write(json);
+        if ((await target.read()) !== json) throw new Error('verify failed');
+      } else {
+        await this.writeAtomic(this.path, this.tmpPath, json);
+        if ((await this.fs.read(this.path)) !== json) throw new Error('verify failed');
+      }
+    }
+    this.location.folder = target;
+    if (target) { await this.fs.remove(this.path); await this.fs.remove(this.tmpPath); }
+    if (old) await old.remove().catch(() => undefined);   // не вышло удалить — лишний зашифрованный файл, данные целы
   }
 
   /** Состояние синка. Нет файла или он испорчен — пустое (следующий синк скачает и сольёт: безопасно). */
@@ -107,8 +166,7 @@ export class LocalVaultStore implements LocalVaultStorage {
   }
 
   async delete(): Promise<void> {
-    await this.fs.remove(this.path);
-    await this.fs.remove(this.tmpPath);
+    await this.deleteVault();
     await this.fs.remove(this.statePath);
   }
 }

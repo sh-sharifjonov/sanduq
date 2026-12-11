@@ -10,9 +10,12 @@ import { defaultDeps, useVaultStore } from '../store/vaultStore';
 import { GoogleAccount, configFromEnv, nativeGoogleSdk } from './GoogleAuth';
 import { GoogleDriveRemote } from '../../../../packages/sync/src/GoogleDriveRemote';
 import { LocalVaultStore } from './LocalVaultStore';
+import { vaultLocation } from './vaultLocation';
 import { SyncController } from './SyncController';
 import { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
 
+// Файл хранилища не читаем, пока не известно выбранное место (иначе на старте «хранилища нет»).
+vaultLocation.ready = useSettings.getState().load();
 const local = new LocalVaultStore();
 export const googleAccount = new GoogleAccount(nativeGoogleSdk, configFromEnv());
 const remote = new GoogleDriveRemote(googleAccount);
