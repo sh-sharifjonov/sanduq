@@ -15,7 +15,7 @@ import { SafeStorageRefreshTokenStore } from './refreshTokenStore.js';
 /** Reasons the web DesktopAuth turns back into GoogleAuthReason (web/src/google/desktopAuth.ts). */
 const reasonOf: Record<GoogleAuthErrorKind, string> = {
   reauth_required: 'needs-user-gesture', access_denied: 'access-denied', scope_denied: 'scope-denied',
-  state_mismatch: 'invalid-token', misconfigured: 'invalid-token', transient: 'network', protocol: 'invalid-token', cancelled: 'cancelled',
+  state_mismatch: 'invalid-token', misconfigured: 'not-configured', transient: 'network', protocol: 'invalid-token', cancelled: 'cancelled',
 };
 const fail = (reason: string): never => { throw new Error(`sanduq-auth:${reason}`); };
 
@@ -32,7 +32,7 @@ export function registerGoogleSignIn(): void {
   let provider: InstalledTokenProvider | null = null;
   let cfg: InstalledClientConfig | null = null;
   let current: AbortController | null = null; // a new sign-in supersedes a pending one (the UI's cancel is local)
-  const config = async () => (cfg ??= await loadConfig(configDirs)) ?? fail('invalid-token');
+  const config = async () => (cfg ??= await loadConfig(configDirs)) ?? fail('not-configured');
 
   ipcMain.handle(CHANNELS.signIn, async (e): Promise<{ persistent: boolean }> => {
     if (!fromApp(e)) return fail('cancelled');
