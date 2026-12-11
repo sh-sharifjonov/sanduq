@@ -51,6 +51,10 @@ export interface FlowDeps {
   /** SyncEngine over `remote` + `local`; every save and sync goes through it. */
   engine: EnginePort;
   generate: Generate;
+  /** Browser (not Electron): the vault comes only from Drive; the encrypted copy lives while edits are unsent. */
+  driveOnly?: boolean;
+  /** Electron: the local `.sanduq` file is the vault; Google is optional and connected later (UI.md 5.12, SYNC.md). */
+  offlineFirst?: boolean;
 }
 
 type Stage =
@@ -58,13 +62,19 @@ type Stage =
   | { name: 'searching' }
   | { name: 'search-failed' }
   | { name: 'create' }
+  // Electron without a local file: create / open a file / take the vault from Drive. `ready` false while the file is being looked up.
+  | { name: 'start'; ready: boolean; status: 'idle' | 'waiting' | 'no-drive-vault' | 'failed' | GoogleAuthReason }
+  // Electron: Drive holds a vault; nothing is downloaded before the user confirms.
+  | { name: 'drive-found'; info: RemoteFileInfo; busy: boolean; failed: boolean }
   // `info` null: Drive was not reachable, the vault is opened from the browser copy. `adopt`: json comes from Drive, save it locally.
   | { name: 'unlock'; json: string; info: RemoteFileInfo | null; adopt: boolean }
   | { name: 'open'; vault: Vault };
 
 export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDeps; settings?: Settings }) {
-  const { auth, remote, vaults, local } = deps;
-  const [stage, setStage] = useState<Stage>({ name: 'signed-out', status: 'idle' });
+  const { auth, remote, vaults, local, engine } = deps;
+  const driveOnly = deps.driveOnly === true;
+  const offlineFirst = deps.offlineFirst === true;
+  const [stage, setStage] = useState<Stage>(offlineFirst ? { name: 'start', ready: false, status: 'idle' } : { name: 'signed-out', status: 'idle' });
   const [lockedReason, setLockedReason] = useState<string | null>(null);
   const [hasLocal, setHasLocal] = useState(false);
   // The key lives in the Vault object in tab memory only (SECURITY.md §4.2).
@@ -80,10 +90,46 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
     if (r === 'close' && stageName.current !== 'open') void desktopSecure()?.quit();
   }), []);
 
+  /** Electron start and every lock: a local file unlocks directly (no Google); no file shows the start screen. */
+  function startOffline() {
+    setStage({ name: 'start', ready: false, status: 'idle' });
+    local.read().catch(() => null).then((json) =>
+      setStage(json !== null ? { name: 'unlock', json, info: null, adopt: false } : { name: 'start', ready: true, status: 'idle' }));
+  }
+  useEffect(() => { if (offlineFirst) startOffline(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** «Взять из Google Drive»: sign in, then only look; the download waits for the user's confirmation. */
+  function takeFromDrive() {
+    if (!auth) return;
+    setStage({ name: 'start', ready: true, status: 'waiting' });
+    const fail = (e: unknown) => setStage({ name: 'start', ready: true, status: e instanceof GoogleAuthError ? e.reason : 'failed' });
+    auth.signIn().then(() => remote.getInfo()).then(
+      (info) => setStage(info === null ? { name: 'start', ready: true, status: 'no-drive-vault' } : { name: 'drive-found', info, busy: false, failed: false }),
+      fail,
+    );
+  }
+  function confirmDrive(info: RemoteFileInfo) {
+    setStage({ name: 'drive-found', info, busy: true, failed: false });
+    remote.download().then(
+      ({ json, info: got }) => setStage({ name: 'unlock', json, info: got, adopt: true }),
+      () => setStage({ name: 'drive-found', info, busy: false, failed: true }),
+    );
+  }
+
   /** The browser copy is the newest state (it may hold edits not yet uploaded), so it wins; sync merges Drive into it after unlock. */
   function search() {
+    if (offlineFirst) return startOffline();
     setStage({ name: 'searching' });
     (async () => {
+      if (driveOnly) {
+        // Browser: no offline work. Drive must answer first; a pending copy (unsent edits, or the old browser copy) wins and is synced after unlock.
+        const info = await remote.getInfo();
+        const pending = await local.read().catch(() => null);
+        if (pending !== null) return setStage({ name: 'unlock', json: pending, info, adopt: false });
+        const json = info === null ? null : await engine.downloadRemote();
+        if (json === null || info === null) return setStage({ name: 'create' });
+        return setStage({ name: 'unlock', json, info, adopt: false });
+      }
       const localJson = await local.read().catch(() => null);
       try {
         const info = await remote.getInfo();
@@ -153,11 +199,40 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
               {strings.cancel}
             </button>
           )}
-          {hasLocal && s !== 'waiting' && <button type="button" onClick={openLocal}>{desktopVaultFile() ? strings.openFromFile : strings.openFromBrowser}</button>}
+          {hasLocal && !driveOnly && s !== 'waiting' &&<button type="button" onClick={openLocal}>{desktopVaultFile() ? strings.openFromFile : strings.openFromBrowser}</button>}
           <p role="status">{message}</p>
         </section>
       );
     }
+    case 'start': {
+      const s = stage.status;
+      const message = s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : s === 'no-drive-vault' ? strings.noDriveVault : s === 'failed' ? strings.searchFailed : strings[`signIn:${s}`];
+      const vaultFile = desktopVaultFile();
+      return (
+        <section className="card" aria-labelledby="flow-title" aria-busy={!stage.ready}>
+          <img src="/favicon.svg" alt="" width={64} height={64} />
+          <h1 id="flow-title">{strings.startTitle}</h1>
+          <p>{strings.startHint}</p>
+          {stage.ready && <>
+            <button type="button" className="primary" disabled={s === 'waiting'} onClick={() => setStage({ name: 'create' })}>{strings.createLocal}</button>
+            {vaultFile && <button type="button" disabled={s === 'waiting'} onClick={() => void vaultFile.open().then((ok) => ok && startOffline(), () => undefined)}>{strings.openFileDots}</button>}
+            <button type="button" disabled={!auth || s === 'waiting'} onClick={takeFromDrive}>{strings.takeFromDrive}</button>
+            {s === 'waiting' && <button type="button" onClick={() => auth?.cancel()}>{strings.cancel}</button>}
+          </>}
+          <p role="status">{!auth && stage.ready ? strings.signInNotConfigured : message}</p>
+        </section>
+      );
+    }
+    case 'drive-found':
+      return (
+        <section className="card" aria-labelledby="flow-title">
+          <h1 id="flow-title">{strings.driveFoundTitle}</h1>
+          <p>{strings.driveFoundText(new Date(stage.info.modifiedTime))}</p>
+          {stage.failed && <p role="alert">{strings.searchFailed}</p>}
+          <button type="button" className="primary" disabled={stage.busy} onClick={() => confirmDrive(stage.info)}>{strings.driveDownload}</button>
+          <button type="button" disabled={stage.busy} onClick={() => setStage({ name: 'start', ready: true, status: 'idle' })}>{strings.cancel}</button>
+        </section>
+      );
     case 'searching':
       return (
         <section className="card" aria-busy="true">
@@ -167,12 +242,12 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
     case 'search-failed':
       return (
         <section className="card">
-          <p role="alert">{strings.searchFailed}</p>
+          <p role="alert">{driveOnly ? strings.webOffline : strings.searchFailed}</p>
           <button type="button" className="primary" onClick={search}>{strings.retry}</button>
         </section>
       );
     case 'create':
-      return <CreateScreen remote={remote} local={local} vaults={vaults} onDone={opened} />;
+      return <CreateScreen remote={remote} local={local} vaults={vaults} driveOnly={driveOnly} offline={offlineFirst} onDone={opened} />;
     case 'unlock':
       return (
         <UnlockScreen
@@ -196,7 +271,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
 
 function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void }) {
   const { auth, engine, generate } = deps;
-  const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults), [engine, auth, deps.vaults]);
+  const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults, deps.driveOnly === true), [engine, auth, deps.vaults, deps.driveOnly]);
   const draftDirty = useRef(false);
   const crossTab = useRef<ReturnType<typeof openCrossTabLock> | null>(null);
   const locked = useRef(false);
@@ -282,9 +357,9 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
       onLock={() => lock('manual')}
       onSaved={async () => {
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
-        if (deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
+        if (!deps.driveOnly && deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
       }}
-      sync={{ state, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
+      sync={{ state, driveOnly: deps.driveOnly === true, offlineFirst: deps.offlineFirst === true, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
         actions: {
           submitPassword: (pw) => controller.submitPassword(pw),
           recreateRemote: () => controller.recreateRemote(),
@@ -369,7 +444,7 @@ function StrengthMeter({ password }: { password: string }) {
   );
 }
 
-function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStorage; vaults: VaultService; onDone: (v: Vault) => void }) {
+function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStorage; vaults: VaultService; driveOnly: boolean; offline: boolean; onDone: (v: Vault) => void }) {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [understood, setUnderstood] = useState(false);
@@ -399,11 +474,22 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
         pending.current = await props.vaults.create(attempt);
       }
       setPhase('saving');
+      if (props.offline) {
+        // Electron: only the local file; Google is connected later and the engine uploads it then.
+        await props.local.write(pending.current.json);
+        return props.onDone(pending.current.vault);
+      }
       const info = await props.remote.upload(pending.current.json, null);
-      await adoptRemote(props.local, pending.current.json, info).catch(() => undefined);
+      await adoptRemote(props.local, pending.current.json, info, Date.now(), !props.driveOnly).catch(() => undefined);
+      if (props.driveOnly) await props.local.deleteVault?.().catch(() => undefined); // an earlier failed attempt may have kept a copy
       props.onDone(pending.current.vault);
     } catch {
       setPhase('idle');
+      // Drive-only: keep the encrypted new vault as a pending copy so a reload does not lose it; it is synced at the next start.
+      if (props.driveOnly && pending.current) {
+        const { json } = pending.current;
+        void props.local.write(json).then(() => props.local.writeState({ remoteFileId: null, lastSyncedVersion: null, lastSyncedAt: null, dirty: true })).catch(() => undefined);
+      }
       setError(pending.current ? strings.saveFailed : strings.openFailed);
     }
   }

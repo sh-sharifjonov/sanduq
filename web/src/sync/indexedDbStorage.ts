@@ -36,6 +36,15 @@ export function indexedDbKeyValue(): KeyValue {
       tx.objectStore(STORE).put(value, key);
       await done; // resolved only once the write is committed
     },
+    async delete(key) {
+      const tx = (await open()).transaction(STORE, 'readwrite');
+      const done = new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('IndexedDB delete failed'));
+      });
+      tx.objectStore(STORE).delete(key);
+      await done;
+    },
   };
 }
 

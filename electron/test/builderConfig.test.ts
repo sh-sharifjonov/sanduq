@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain .mjs config
 import config from '../electron-builder.config.mjs';
@@ -17,5 +19,12 @@ describe('electron-builder config', () => {
   });
   it('builds an NSIS installer for x64 and arm64', () => {
     expect(config.win.target).toEqual([{ target: 'nsis', arch: ['x64', 'arm64'] }]);
+  });
+  it('uses the new brand icon: a PNG of at least 256 px (builder makes the .ico from it)', () => {
+    const file = resolve(import.meta.dirname, '..', config.icon as string);
+    const png = readFileSync(file);
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(256); // IHDR width
+    expect(file).toContain('brand');
   });
 });
