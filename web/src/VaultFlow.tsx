@@ -6,6 +6,8 @@ import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
 import { MainScreen } from './main/MainScreen';
+import { Confirm } from './main/Editor';
+import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import type { TransferPort } from './main/Transfer';
 import { openCrossTabLock } from './main/crossTabLock';
 import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
@@ -32,6 +34,10 @@ const noSaveProps = {
 export interface AuthPort {
   signIn(prompt?: GooglePrompt): Promise<void>;
   cancel(): void;
+  /** Electron only: false when the refresh token is not saved (no safeStorage). */
+  persistent?: boolean | null;
+  /** Electron only: forget the Google session (Settings). */
+  signOut?(): Promise<void>;
 }
 
 export interface FlowDeps {
@@ -211,9 +217,19 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
   const secure = desktopSecure();
   const lockOnMinimize = useRef(settings.lockOnMinimize);
   lockOnMinimize.current = settings.lockOnMinimize;
+  // Window button with an unsaved draft: ask first. main stops its forced-quit timer while the question is open.
+  const [closeAsk, setCloseAsk] = useState(false);
   useEffect(() => desktopSecure()?.onLock((r) => {
-    if (isDesktopLockReason(r) && (r !== 'minimize' || lockOnMinimize.current)) lockRef.current(r);
+    if (r === 'close' && draftDirty.current) {
+      setCloseAsk(true);
+      void desktopSecure()?.closePending();
+    } else if (isDesktopLockReason(r) && (r !== 'minimize' || lockOnMinimize.current)) lockRef.current(r);
   }), []);
+  useEffect(() => {
+    const on = () => controller.signedOut();
+    window.addEventListener(SIGNED_OUT_EVENT, on);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, on);
+  }, [controller]);
   // Electron: a minimised window is "hidden" to the page; minimising locks only via the setting, not by the hidden timer.
   const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: secure ? 31_536_000 : settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
@@ -237,7 +253,8 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
     return () => controller.stop();
   }, [controller, vault]);
   return (
-    <MainScreen vault={vault} generate={generate} revision={revision}
+    <>
+    <MainScreen vault={vault} generate={generate} revision={revision} clipboardSec={settings.clipboardClearSec}
       lockMsLeft={autoLock.msLeft}
       draftDirty={draftDirty}
       transfer={transfer}
@@ -246,7 +263,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
         if (deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
       }}
-      sync={{ state, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
+      sync={{ state, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
         actions: {
           submitPassword: (pw) => controller.submitPassword(pw),
           recreateRemote: () => controller.recreateRemote(),
@@ -259,6 +276,12 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
             return 'ok';
           },
         } }} />
+    {closeAsk && (
+      <Confirm danger title={strings.closeDraftTitle} text={strings.closeDraftText} yes={strings.discard} no={strings.closeStay}
+        onYes={() => { setCloseAsk(false); lockRef.current('close'); }}
+        onNo={() => { setCloseAsk(false); void desktopSecure()?.closeCancel(); }} />
+    )}
+    </>
   );
 }
 

@@ -151,6 +151,11 @@ export class SyncController {
     );
   }
 
+  /** Settings → «Выйти из Google»: the token is gone, show the reconnect state at once. */
+  signedOut(): void {
+    this.set({ indicator: 'authRequired', popupBlocked: false });
+  }
+
   /** Dialog «новый пароль»: merges the Drive file with the typed password. The password is not kept. */
   async submitPassword(password: string): Promise<'ok' | 'wrongPassword' | 'differentVault' | 'failed'> {
     const vault = this.vault;

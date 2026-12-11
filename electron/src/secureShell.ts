@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, ClipboardItem, ipcMain, powerMonitor, type IpcMainInvokeEvent } from 'electron';
-import { CLEAR_MS, clipboardEntries, fingerprint, parseCopy, shouldClear } from './clipboardGuard.js';
+import { clearDelayMs, clipboardEntries, fingerprint, parseCopy, shouldClear } from './clipboardGuard.js';
 import { isAppUrl } from './policy.js';
 
 // Lock/clipboard shell (UI.md §5.12). Text and Windows markers go in ONE atomic clipboard.write (writeBuffer would
@@ -10,6 +10,7 @@ let armed: string | null = null; // sha256 of the copied password; never the tex
 let timer: ReturnType<typeof setTimeout> | null = null;
 let closing = false;
 let done = false;
+let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 function trusted(e: IpcMainInvokeEvent): boolean {
   return e.senderFrame != null && e.senderFrame === e.sender.mainFrame && isAppUrl(e.senderFrame.url);
@@ -44,7 +45,7 @@ export function setupSecureShell(): void {
     win.focus();
   });
 
-  ipcMain.handle('sanduq:copy', async (e, text: unknown, kind: unknown) => {
+  ipcMain.handle('sanduq:copy', async (e, text: unknown, kind: unknown, clearSec?: unknown) => {
     const arg = trusted(e) ? parseCopy(text, kind) : null;
     if (!arg) throw new Error('copy rejected');
     disarm(); // anything copied later replaces the pending password
@@ -56,7 +57,7 @@ export function setupSecureShell(): void {
     }
     if (arg.kind === 'password') {
       armed = fingerprint(arg.text);
-      timer = setTimeout(() => void clearIfOurs(), CLEAR_MS);
+      timer = setTimeout(() => void clearIfOurs(), clearDelayMs(clearSec));
     }
   });
   ipcMain.handle('sanduq:clear', async (e) => {
@@ -67,6 +68,19 @@ export function setupSecureShell(): void {
     await clearIfOurs();
     done = true;
     app.quit();
+  });
+
+  // The page has an unsaved draft and asks the user: stop the forced quit while the dialog is open.
+  ipcMain.handle('sanduq:close-pending', (e) => {
+    if (!trusted(e)) return;
+    if (closeTimer !== null) clearTimeout(closeTimer);
+    closeTimer = null;
+  });
+  ipcMain.handle('sanduq:close-cancel', (e) => {
+    if (!trusted(e)) return;
+    if (closeTimer !== null) clearTimeout(closeTimer);
+    closeTimer = null;
+    closing = false;
   });
 
   // Quit paths other than the window button (menu Exit, Cmd+Q) go through the window close handler too.
@@ -94,6 +108,7 @@ export function attachSecureShell(win: BrowserWindow): void {
     if (closing) return;
     closing = true;
     send(win, 'close');
-    setTimeout(() => { void clearIfOurs().finally(() => { done = true; app.quit(); }); }, CLOSE_FALLBACK_MS).unref();
+    closeTimer = setTimeout(() => { void clearIfOurs().finally(() => { done = true; app.quit(); }); }, CLOSE_FALLBACK_MS);
+    closeTimer.unref();
   });
 }

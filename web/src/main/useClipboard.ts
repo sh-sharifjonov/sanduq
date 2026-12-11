@@ -11,12 +11,12 @@ export interface Toast {
 }
 
 /**
- * Copy with auto-clear. The password is wiped 30 s after copying, measured by a deadline (hidden tabs throttle
+ * Copy with auto-clear. The password is wiped `clearSec` (30 by default) after copying, measured by a deadline (hidden tabs throttle
  * timers), and on unmount (lock) / pagehide (SECURITY.md §4.2). A wipe stays pending until writeText('') succeeds:
  * it rejects while the document is unfocused, so it is retried on every tick, on focus and when the tab is visible
  * again. Closing the tab cannot be guaranteed (UI.md §5.9).
  */
-export function useClipboard() {
+export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const deadline = useRef(0);
@@ -71,7 +71,7 @@ export function useClipboard() {
   async function write(value: string, kind: 'password' | 'login' | 'url'): Promise<boolean> {
     try {
       const secure = desktopSecure(); // Electron: main-process clipboard (the page has no clipboard permission there)
-      if (secure) await secure.copy(value, kind);
+      if (secure) await secure.copy(value, kind, clearSec);
       else await navigator.clipboard.writeText(value);
       return true;
     } catch {
@@ -96,8 +96,8 @@ export function useClipboard() {
     if (!(await write(password, 'password'))) return;
     stopTimer();
     pending.current = true;
-    deadline.current = Date.now() + CLIPBOARD_CLEAR_S * 1000;
-    setToast({ text: strings.passwordCopied, left: CLIPBOARD_CLEAR_S });
+    deadline.current = Date.now() + clearSec * 1000;
+    setToast({ text: strings.passwordCopied, left: clearSec });
     timer.current = setInterval(tick, 1000);
   }
 

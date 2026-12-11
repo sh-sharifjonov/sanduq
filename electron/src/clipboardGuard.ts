@@ -1,9 +1,15 @@
 import { createHash } from 'node:crypto';
 
 export const CLEAR_MS = 30_000;
+export const MIN_CLEAR_S = 10;
+export const MAX_CLEAR_S = 300;
 export const MAX_LEN = 100_000;
 export type CopyKind = 'password' | 'login' | 'url';
 const KINDS: readonly string[] = ['password', 'login', 'url'];
+
+/** The delay comes from a renderer: anything but a finite number falls back to the default, the rest is clamped to 10–300 s. */
+export const clearDelayMs = (sec: unknown): number =>
+  typeof sec === 'number' && Number.isFinite(sec) ? Math.min(MAX_CLEAR_S, Math.max(MIN_CLEAR_S, Math.round(sec))) * 1000 : CLEAR_MS;
 
 export const fingerprint = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
 
