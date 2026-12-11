@@ -10,6 +10,7 @@ import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStor
 import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
 import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { Logo } from './Logo';
+import { Titlebar } from './Titlebar';
 import { isDesktopShell } from './desktopSecure';
 import { ThemeContext } from './shellContext';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
@@ -54,6 +55,7 @@ function useRoute(): string {
 export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { deps?: FlowDeps; settingsKv?: KeyValue } = {}) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const onSettings = useRoute() === '#/settings';
+  const [settingsTitle, setSettingsTitle] = useState<string>(strings.settings);
   const theme = settings.theme;
 
   useEffect(() => {
@@ -74,6 +76,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   return (
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
+      {isDesktopShell() && <Titlebar theme={theme} title={onSettings ? settingsTitle : undefined} />}
       {!isDesktopShell() && <header className="topbar">
         <Logo size={28} />
         <span className="brand">{strings.appName}</span>
@@ -92,7 +95,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         </div>
       </header>}
       <main className="empty">
-        {onSettings && <SettingsPage settings={settings} onChange={change} auth={deps.auth} />}
+        {onSettings && <SettingsPage settings={settings} onChange={change} auth={deps.auth} onTitle={setSettingsTitle} />}
         {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
         <div hidden={onSettings} className="flow-host">
           <VaultFlow deps={deps} settings={settings} />

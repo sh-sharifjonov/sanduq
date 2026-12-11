@@ -18,5 +18,11 @@ export const desktopSecure = (): DesktopSecure | undefined =>
 /** True inside the Electron shell (preload exposes `sanduqDesktop`): the native menu, not the page header, carries settings and theme. */
 export const isDesktopShell = (): boolean => (window as unknown as { sanduqDesktop?: unknown }).sanduqDesktop !== undefined;
 
+/** «⌘F» on Apple platforms, «Ctrl F» elsewhere (the artboard is drawn for macOS). */
+export const findKeyHint = (): string => {
+  const platform = (window as unknown as { sanduqDesktop?: { platform?: string } }).sanduqDesktop?.platform ?? navigator.platform;
+  return /^(darwin|mac)/i.test(platform) ? '⌘F' : 'Ctrl F';
+};
+
 export const isDesktopLockReason = (r: string): r is DesktopLockReason =>
   r === 'screen' || r === 'sleep' || r === 'minimize' || r === 'close';

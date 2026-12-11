@@ -111,7 +111,7 @@ describe('groups (Группа menu)', () => {
     mount();
     const tree = container.querySelector('[role=tree]')!;
     const items = [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')];
-    expect(items.map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1']);
+    expect(items.map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1', '1']);
     act(() => items[0]!.focus());
     key(items[0]!, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[1]);

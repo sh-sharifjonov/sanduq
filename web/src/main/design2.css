@@ -54,12 +54,12 @@
 .krow > * { min-height: 30px; }
 .krow .c { line-height: 30px; }
 .krow .c.title .av { width: 20px; height: 20px; border-radius: var(--r-sm); }
-.krow:not(.khead):hover { background: var(--accent-soft); }
+.krow:not(.khead):hover { background: var(--chip); }
 .krow .c.url { color: var(--accent-text); }
 .krow .c.secret { letter-spacing: 0.06em; }
 .kgrid .krow[aria-selected='true']:not(.khead), .kgrid .krow[aria-selected='true']:not(.khead):hover { background: var(--sel); color: var(--sel-text); }
 .kgrid .krow[aria-selected='true']:not(.khead) > * { border-right-color: rgba(255, 255, 255, 0.18); }
-.kgrid .krow[aria-selected='true']:not(.khead) .c.notes-c, .kgrid .krow[aria-selected='true']:not(.khead) .c.url { color: rgba(255, 255, 255, 0.85); }
+.kgrid .krow[aria-selected='true']:not(.khead) .c.notes-c, .kgrid .krow[aria-selected='true']:not(.khead) .c.url { color: var(--sel-text); }
 
 /* splitter and details */
 .kp-sep { height: 6px; background: var(--sunken); border-block: 1px solid var(--border); }
@@ -88,23 +88,78 @@
 .modal button { border-radius: 7px; border-color: var(--border-strong); background: var(--card); }
 .modal button.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .modal button.danger { background: var(--danger); color: #fff; }
-.editor { gap: 12px; }
-.editor > label, .editor > .g-field { grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px 14px; color: var(--text2); }
-.editor > label { text-align: right; }
-.editor > label > input, .editor > label > select, .editor > label > textarea { text-align: left; }
+/* Entry dialog (EntryDialog.dc.html): header with avatar, segmented tabs, label column 110 px, generator block under the password. */
+.modal:has(.dlg-head) { padding: 0; }
+.dlg-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 0; }
+.dlg-head h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.dlg-sub { display: block; font-size: 12px; color: var(--muted); }
+.av-lg { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; font-weight: 700; color: #fff; }
+.editor { gap: 0; }
+.tabs { display: flex; justify-self: center; align-self: center; margin: 14px auto 0; padding: 2px; border-radius: var(--r-md); background: var(--chip); }
+.modal .tabs button { height: 26px; min-height: 26px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text2); }
+.modal .tabs button[aria-selected='true'] { background: var(--seg); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.editor-panel { display: grid; gap: 12px; padding: 18px 24px 8px; margin: 0; }
+.editor-panel[hidden] { display: none; }
+.editor-panel > label { grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px 14px; color: var(--text2); text-align: right; }
+.editor-panel > label > input, .editor-panel > label > select, .editor-panel > label > textarea { text-align: left; }
+.editor-panel > .field-error { margin-left: 124px; }
 .editor input:not([type=checkbox]):not([type=range]), .editor select, .editor textarea { min-height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--panel); color: var(--text); font-size: 13px; }
 .editor textarea { padding: 7px 10px; line-height: 1.5; }
 .editor input:focus, .editor select:focus, .editor textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
 .editor input[aria-invalid='true'] { border-color: var(--danger); }
-.editor > .gen { margin-left: 124px; }
+.editor-panel > .gen { margin-left: 124px; }
 .editor label:has(> textarea) { align-items: start; }
 .editor label:has(> textarea) > :first-child { padding-top: 6px; }
-.pw-row { min-width: 0; }
-.pw-row input { font-family: var(--font-mono); }
-.pw-row button { min-height: 30px; padding: 0 10px; }
+.props { grid-template-columns: 110px minmax(0, 1fr); gap: 12px 14px; }
+.props dt { text-align: right; color: var(--text2); }
+.props dd { margin: 0; overflow-wrap: anywhere; }
+.pw-row { min-width: 0; gap: 6px; }
+.pw-row input { font-family: var(--font-mono); font-size: 13px; }
+.pw-row input:focus { border-color: var(--accent); }
+.pw-row button { min-height: 32px; padding: 0 10px; }
+.pw-row .sq[aria-pressed], .pw-row .sq[aria-expanded='true'] { border-color: var(--accent); }
+.pw-row .sq[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent-text); }
 .gen { gap: 12px; padding: 14px; border-radius: var(--r-lg); background: var(--sunken); border: 1px solid var(--border); }
 .gen input[type='checkbox'], .gen input[type='range'] { accent-color: var(--accent); }
+.gen-strength { display: flex; align-items: center; gap: 8px; }
+.gen-strength p { margin: 0; font-size: 12px; font-weight: 600; color: var(--ok-text); }
+.bars { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.bars span { height: 5px; border-radius: 3px; background: var(--border-strong); }
+.bars span[data-on='true'] { background: var(--ok); }
+.gen-len { display: flex; align-items: center; gap: 10px; }
+.gen-len > span { width: 70px; color: var(--text2); }
+.modal .gen-len button { width: 28px; min-height: 28px; height: 28px; padding: 0; font-size: 15px; }
+.modal .gen-len .regen { width: auto; padding: 0 12px; margin-left: auto; font-size: 13px; }
+.gen-len output { min-width: 28px; text-align: center; font-weight: 600; }
+.gen-len input[type='range'] { flex: 1; min-width: 60px; }
+.gen-sets { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text2); }
+.gen-sets .inline { margin-right: 0; }
 .gen-out { background: var(--sunken); border-radius: var(--r-md); }
-.modal-acts { margin-top: 16px; }
+.meta-note { font-size: 12px; color: var(--muted); }
+.modal .editor .modal-acts { align-items: center; padding: 16px 24px 20px; margin-top: 0; }
 
 @media (max-width: 767px) { .modal { border-radius: 0; } }
+
+/* Title row (Electron, App's Titlebar): the OS draws minimize/maximize/close on the right over it (titleBarOverlay), the page draws the rest.
+   Plain screens (welcome, unlock): 40 px on the window background; main window and settings: 52 px on chrome (Main/Settings .dc.html). */
+.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw))); background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
+.titlebar:has(.tb-slot:not(:empty)), .titlebar:has(.tb-title) { height: 52px; background: var(--chrome); border-bottom: 1px solid var(--border); }
+[data-platform='darwin'] .titlebar { padding-left: 80px; }
+.titlebar:not(:has(.tb-slot:not(:empty))) .tb-brand { display: none; }
+.tb-brand { display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 600; }
+.tb-slot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+.tb-title { position: absolute; left: 0; right: 0; text-align: center; font-size: 14px; font-weight: 600; pointer-events: none; }
+.titlebar button, .titlebar input, .titlebar label, .titlebar .menu, .titlebar a { -webkit-app-region: no-drag; }
+.titlebar button:focus-visible, .titlebar input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.titlebar .menubar-top { height: 26px; padding: 0 9px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text2); font: inherit; cursor: pointer; }
+.titlebar .menubar-top:hover, .titlebar .menubar-top[aria-expanded='true'] { background: var(--chip); }
+.titlebar .menu { left: 0; margin-top: 4px; }
+.titlebar .menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.titlebar .menu button:hover, .titlebar .menu button:focus-visible { background: var(--accent-soft); }
+.titlebar .menu-btn { display: none; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--icon); cursor: pointer; }
+.titlebar .searchbox .search { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
+@media (max-width: 1199px) { .titlebar .menu-btn { display: inline-flex; align-items: center; justify-content: center; } }
+.menurow { height: 52px; gap: 14px; }
+
+.sync-status[data-sync="synced"] > span:first-child, .sync-status[data-sync="merged"] > span:first-child { color: var(--ok); font-size: 9px; vertical-align: 1px; }
+.titlebar:has(.tb-title) .tb-slot, .titlebar:has(.tb-title) .tb-brand { display: none; } /* settings: only the centred title, as in Settings.dc.html */

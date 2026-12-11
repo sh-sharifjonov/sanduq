@@ -41,6 +41,10 @@ const vaultFile = Object.freeze({
   saveAs: (): Promise<boolean> => call('save-as'),
   path: (): Promise<string | null> => call('path'),
 });
+// Title-bar overlay colours (hidden title bar): main validates and applies them.
+const chrome = Object.freeze({
+  setOverlay: (o: { color: string; symbolColor: string; height: number }): void => ipcRenderer.send('sanduq:chrome:overlay', o),
+});
 const prefix = '--sanduq-version=';
 const version = process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length) ?? '';
-contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile }));
+contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile, chrome }));

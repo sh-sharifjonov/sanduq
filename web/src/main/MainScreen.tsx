@@ -10,10 +10,11 @@ import { useDesktopMenu } from './desktopMenu';
 import { GroupNameDialog, HelpDialog, PickDialog, PopupMenu } from './KpParts';
 import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { avatarColor } from './avatar';
 import { Logo } from '../Logo';
-import { isDesktopShell } from '../desktopSecure';
+import { createPortal } from 'react-dom';
+import { isDesktopShell, findKeyHint } from '../desktopSecure';
 import { ThemeContext } from '../shellContext';
 import './main.css';
 import './design2.css';
@@ -475,7 +476,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     const mod = ev.ctrlKey || ev.metaKey;
     const inField = ev.target instanceof HTMLInputElement;
     if (ev.altKey && ev.code === 'KeyL') return void (ev.preventDefault(), lock());
-    if (!narrow && !native && ev.altKey && ev.code === 'KeyM') return void (ev.preventDefault(), document.querySelector<HTMLElement>('[role=menubar] > button[tabindex="0"]')?.focus());
+    if (!narrow && ev.altKey && ev.code === 'KeyM') return void (ev.preventDefault(), document.querySelector<HTMLElement>('[role=menubar] > button[tabindex="0"]')?.focus());
     if (!narrow && ev.altKey && ev.code === 'KeyR' && sync) return void (ev.preventDefault(), sync.retry());
     if (!narrow && ev.altKey && ev.shiftKey && ev.code === 'KeyN') return void (ev.preventDefault(), addGroup());
     if (mod && ev.shiftKey && ev.code === 'KeyU' && current?.url) return void (ev.preventDefault(), void clip.copyUrl(current.url));
@@ -664,7 +665,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     );
   }
 
-  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0, fid?: string, kids = 0) => (
+  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0, fid?: string, kids = 0, icon?: IconName) => (
     <div className="nav-row" role={narrow ? undefined : 'none'}>
       {!narrow && fid !== undefined && (kids > 0 ? (
         <button type="button" className="twisty" tabIndex={-1} aria-hidden="true" style={{ marginLeft: 8 + depth * 16 }}
@@ -680,8 +681,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         onDrop: (ev: ReactDragEvent) => { ev.preventDefault(); dropOnGroup(fid); },
       } : {})}
       {...(dropFid === fid && fid !== undefined ? { 'data-drop': 'true' } : {})}
-      onClick={() => pick(f)}>
-      {!narrow && <Icon name={fid === undefined ? 'root' : 'folder'} size={15} filled={fid !== undefined} />}
+      onClick={() => { pick(f); if (f.kind === 'recent') setSort({ key: 'updatedAt', dir: -1 }); }}>
+      {!narrow && <Icon name={icon ?? (fid === undefined ? 'all' : 'folder')} size={15} filled={fid !== undefined} />}
       <span className="lbl">{label}</span><span className="n">{count}</span>
     </button>
     </div>
@@ -692,6 +693,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       {!narrow && <h2 className="nav-h first">{strings.vaultHeading}</h2>}
       <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}>
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
+        {navItem(strings.recentItem, all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS).length, filter.kind === 'recent', { kind: 'recent' }, 0, undefined, 0, 'clock')}
         {shownFolders.map((n) =>
           <Fragment key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
             { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id, n.children.length)}</Fragment>)}
@@ -773,23 +775,38 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     ] },
   ];
 
-  const native = useDesktopMenu(menus, strings.menuHelp); // Electron: the native menu replaces the page MenuBar (UI.md 5.12)
+  useDesktopMenu(menus, strings.menuHelp); // Electron: the native menu replaces the page MenuBar (UI.md 5.12)
   const pageMenus = menus.map((m) => ({ ...m, items: m.items.filter((i) => !i.nativeOnly) }));
+
+  // Electron: the page title row (App's Titlebar) hosts the menu and the search, as in docs/design/2.0/Main.dc.html.
+  const titleSlot = isDesktopShell() ? document.getElementById('tb-slot') : null;
+  const headerRow = (
+    <>
+      <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
+      <MenuBar label={strings.menuBar} menus={pageMenus} />
+      <span className="grow" />
+      <label className="searchbox">
+        <Icon name="search" size={15} />
+        <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
+          autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <span className="kbd-hint" aria-hidden="true">{findKeyHint()}</span>
+      </label>
+    </>
+  );
 
   return (
     <div className={narrow ? 'vault-screen' : 'vault-screen wide'} onKeyDown={onRootKey}>
       <a className="skip" href="#entries" onClick={(e) => (e.preventDefault(), gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus())}>
         {strings.skipToList}
       </a>
-      {!narrow && !native && (
+      {!narrow && (titleSlot ? createPortal(headerRow, titleSlot) : (
         <div className="menurow">
-          <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
-          <span className="brand"><Logo size={18} />{strings.appName}</span>
-          <MenuBar label={strings.menuBar} menus={pageMenus} />
+          <span className="brand"><Logo size={22} />{strings.appName}</span>
+          {headerRow}
         </div>
-      )}
+      ))}
       <header className="toolbar">
-        {(narrow || native) && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>}
+        {narrow && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>}
         {narrow ? (
           <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
             autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -821,13 +838,6 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             <button type="button" className="ibtn" aria-label={strings.findEntries} title={`${strings.findEntries} (Ctrl+F)`} aria-keyshortcuts="Control+F" onClick={() => searchRef.current?.focus()}><Icon name="search" /></button>
             <button type="button" className="ibtn" aria-label={strings.generatorTitle} title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}><Icon name="dice" /></button>
             </span>
-            <span className="grow" />
-            <label className="searchbox">
-              <Icon name="search" size={15} />
-              <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
-                autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
-              <span className="kbd-hint" aria-hidden="true">Ctrl F</span>
-            </label>
           </>
         )}
         {narrow && (

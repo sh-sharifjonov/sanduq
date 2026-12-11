@@ -1,5 +1,5 @@
 import { Logo } from './Logo';
-import { DriveInfo, Opt, icons } from './Welcome';
+import { DriveInfo, Opt, WelcomeLinks, icons } from './Welcome';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Vault } from 'sanduq-core/src/sanduq';
@@ -196,7 +196,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
           <div className="opts">
             <Opt id="o-signin" icon={icons.cloud} label={strings.signIn} hint={strings.signInHint} primary disabled={!auth || s === 'waiting'} onClick={signIn} />
           </div>
-          <DriveInfo />
+          <DriveInfo /><WelcomeLinks />
           {s === 'waiting' && (
             <button type="button" onClick={() => auth?.cancel()}>
               {strings.cancel}
@@ -222,7 +222,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
               {vaultFile && <Opt id="o-open" icon={icons.file} label={strings.openFileDots} hint={strings.openFileHint} disabled={s === 'waiting'} onClick={() => void vaultFile.open().then((ok) => ok && startOffline(), () => undefined)} />}
               <Opt id="o-drive" icon={icons.cloud} label={strings.takeFromDrive} hint={strings.takeFromDriveHint} disabled={!auth || s === 'waiting'} onClick={takeFromDrive} />
             </div>
-            <DriveInfo />
+            <DriveInfo /><WelcomeLinks />
             {s === 'waiting' && <button type="button" onClick={() => auth?.cancel()}>{strings.cancel}</button>}
           </>}
           <p role="status">{!auth && stage.ready ? strings.signInNotConfigured : message}</p>
@@ -425,7 +425,7 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
   return (
     <section className="card" aria-labelledby="flow-title">
       <Logo size={104} />
-      <h1 id="flow-title">{props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
+      <h1 id="flow-title">{props.reason ? strings.lockedTitle : props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
       {props.reason && <p role="status">{props.reason}</p>}
       <form onSubmit={submit}>
         <label htmlFor="mp">{strings.masterPassword}</label>
@@ -439,6 +439,7 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
         <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : strings.open}</button>
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
       </form>
+      {desktopVaultFile() && <div className="notice">{icons.warn}<span>{strings.offlineOpenNotice}</span></div>}
     </section>
   );
 }

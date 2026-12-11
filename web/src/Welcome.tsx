@@ -23,6 +23,17 @@ export function Opt(props: { id: string; icon: ReactNode; label: string; hint: s
   );
 }
 
+const REPO = 'https://github.com/sh-sharifjonov/sanduq';
+
+/** «Как это устроено · Исходный код»: external (Electron opens them via shell.openExternal after its http(s) check). */
+export function WelcomeLinks() {
+  return (
+    <p className="links">
+      <a href={`${REPO}/blob/main/docs/ARCHITECTURE.md`} target="_blank" rel="noopener noreferrer">{strings.linkHow}</a> · <a href={REPO} target="_blank" rel="noopener noreferrer">{strings.linkSource}</a>
+    </p>
+  );
+}
+
 export function DriveInfo() {
   return (
     <div className="info">
