@@ -251,6 +251,11 @@ export const strings = {
   importCsv: 'Импорт CSV',
   exportCsv: 'Экспорт CSV',
   exportSanduq: 'Экспорт .sanduq',
+  // Electron: the local copy is a .sanduq file (UI.md §5.12)
+  openFile: 'Открыть файл',
+  saveAs: 'Сохранить как',
+  noVaultFile: 'Не удалось записать файл хранилища на диск. Правка осталась в памяти; проверьте место на диске и права на папку.',
+  openFromFile: 'Открыть локальный файл',
   importPick: 'Выберите CSV-файл из Chrome, KeePassXC или Bitwarden. Файл читается только в этой вкладке и никуда не отправляется.',
   importFile: 'CSV-файл',
   importTooBig: 'Файл больше 5 МБ — это не похоже на выгрузку паролей.',

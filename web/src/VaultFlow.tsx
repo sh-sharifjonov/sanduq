@@ -14,6 +14,7 @@ import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 import { desktopSecure, isDesktopLockReason } from './desktopSecure';
 import type { Generate } from './main/Editor';
+import { desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
 import { SyncController, type EnginePort } from './sync/SyncController';
 import { VaultOpenError, type VaultService } from './vault/vaultService';
@@ -151,7 +152,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
               {strings.cancel}
             </button>
           )}
-          {hasLocal && s !== 'waiting' && <button type="button" onClick={openLocal}>{strings.openFromBrowser}</button>}
+          {hasLocal && s !== 'waiting' && <button type="button" onClick={openLocal}>{desktopVaultFile() ? strings.openFromFile : strings.openFromBrowser}</button>}
           <p role="status">{message}</p>
         </section>
       );
@@ -237,6 +238,9 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
   // Electron: a minimised window is "hidden" to the page; minimising locks only via the setting, not by the hidden timer.
   const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: secure ? 31_536_000 : settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
+  const vaultFile = desktopVaultFile();
+  const [filePath, setFilePath] = useState<string | null>(null);
+  useEffect(() => { void vaultFile?.path().then(setFilePath, () => undefined); }, [vaultFile]);
   const transfer = useMemo<TransferPort>(() => ({
     addFolder: (name, parentId) => vault.addFolder(name, parentId),
     save: () => vault.save(),
@@ -260,6 +264,18 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
     <>
     <MainScreen vault={vault} generate={generate} revision={revision} clipboardSec={settings.clipboardClearSec}
       lockMsLeft={autoLock.msLeft}
+      file={vaultFile ? {
+        path: filePath,
+        // The file is written first, only then main switches to the other one; the lock re-reads the new file.
+        open: async () => {
+          await controller.flush();
+          if (await vaultFile.open()) lockRef.current('manual');
+        },
+        saveAs: async () => {
+          await controller.flush();
+          if (await vaultFile.saveAs()) setFilePath(await vaultFile.path());
+        },
+      } : undefined}
       draftDirty={draftDirty}
       transfer={transfer}
       onLock={() => lock('manual')}

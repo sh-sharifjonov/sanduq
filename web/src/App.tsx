@@ -6,6 +6,7 @@ import { strings } from './strings';
 import { SettingsPage } from './SettingsPage';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings, type Theme } from './settings';
 import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStorage';
+import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
 import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
@@ -15,7 +16,9 @@ const googleAuth = createSessionAuth();
 const noAuth = () => Promise.reject(new Error('Google sign-in is not configured.'));
 // With auth === null the sign-in button is disabled, so the remote is never reached.
 const remote = new GoogleDriveRemote(googleAuth ?? { getAccessToken: noAuth, refreshAccessToken: noAuth });
-const local = new FallbackLocalStorage(createIndexedDbStorage());
+const vaultFile = desktopVaultFile();
+// Electron: the local copy is a .sanduq file (the old IndexedDB copy is migrated once); a browser keeps IndexedDB.
+const local = vaultFile ? new ElectronLocalStorage(vaultFile, createIndexedDbStorage()) : new FallbackLocalStorage(createIndexedDbStorage());
 const defaultDeps: FlowDeps = {
   auth: googleAuth,
   remote,

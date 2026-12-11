@@ -12,7 +12,7 @@ let closing = false;
 let done = false;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
-function trusted(e: IpcMainInvokeEvent): boolean {
+export function trusted(e: IpcMainInvokeEvent): boolean {
   return e.senderFrame != null && e.senderFrame === e.sender.mainFrame && isAppUrl(e.senderFrame.url);
 }
 

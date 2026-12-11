@@ -64,6 +64,8 @@ export interface MainScreenProps {
   draftDirty?: { current: boolean };
   /** Seconds until a copied password is wiped (Settings, 10–300). */
   clipboardSec?: number;
+  /** Electron: the local `.sanduq` file (File menu «Открыть файл…», «Сохранить как…», name in the status bar). */
+  file?: { path: string | null; open(): Promise<void>; saveAs(): Promise<void> };
 }
 
 function LockCountdown({ msLeft }: { msLeft: () => number }) {
@@ -132,7 +134,7 @@ const TEMPLATES: { label: string; keys?: string; template?: Template }[] = [
 type DialogState = { kind: 'editor'; entry: VaultEntry | null; template?: Template }
   | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'import' } | { kind: 'exportCsv' };
 
-export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec }: MainScreenProps) {
+export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
@@ -213,13 +215,14 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     afterClose.current = () => opener.current?.focus();
     setDialog(d);
   }
+  const fileOp = (op: () => Promise<void>) => void op().catch(() => setNotice(strings.noVaultFile));
   async function persist() {
     setRev((r) => r + 1);
     try {
       await onSaved?.();
       setNotice(null);
     } catch {
-      setNotice(strings.noIndexedDb); // the edit stays in memory; the copy in the browser could not be written
+      setNotice(file ? strings.noVaultFile : strings.noIndexedDb); // the edit stays in memory; the copy in the browser could not be written
     }
   }
   function saveEntry(existing: VaultEntry | null, draft: EntryDraft) {
@@ -505,6 +508,10 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const menus: MenuDef[] = [
     { label: strings.menuFile, items: [
       { id: 'sync', accel: 'Ctrl+Shift+S', label: strings.syncNow, onSelect: () => sync?.retry(), disabled: !sync, keys: 'Alt+R' },
+      ...(file ? [
+        { id: 'openFile', sep: true, label: `${strings.openFile}…`, onSelect: () => fileOp(file.open) },
+        { id: 'saveAs', label: `${strings.saveAs}…`, onSelect: () => fileOp(file.saveAs) },
+      ] : []),
       ...(transfer ? [
         { id: 'importCsv', sep: true, label: `${strings.importCsv}…`, onSelect: () => openDialog({ kind: 'import' }) },
         { id: 'exportCsv', label: `${strings.exportCsv}…`, onSelect: () => openDialog({ kind: 'exportCsv' }) },
@@ -638,6 +645,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         <div role="status" aria-live="polite" className="msg">
           {clip.toast ? <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</> : !narrow && strings.ready}
         </div>
+        {file?.path && <span className="vault-file" title={file.path}>{file.path.split(/[\\/]/).pop()}</span>}
         {sync && <SyncStatusText sync={sync} />}
         <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(selected ? 1 : 0, all.length)}</span>
         {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
