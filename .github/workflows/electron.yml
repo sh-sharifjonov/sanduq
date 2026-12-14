@@ -46,7 +46,10 @@ jobs:
 
       - run: npm ci
       # arm64 only on PRs (the runner's arch); the release workflow builds arm64 + x64 from the config.
+      # electron-builder skips signing on PR builds by default; the ad-hoc signature needs no secrets, so force it.
       - run: npm run build -w web && npm run build -w electron && npx -w electron electron-builder --config electron-builder.config.mjs --mac dmg:arm64
+        env:
+          CSC_FOR_PULL_REQUEST: 'true'
 
       # A broken signature makes an arm64 app "damaged" and unlaunchable; ad-hoc must verify cleanly.
       - name: Ad-hoc signature is valid
