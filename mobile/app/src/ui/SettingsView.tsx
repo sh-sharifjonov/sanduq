@@ -11,6 +11,7 @@ import { getSodium } from '../services/sodium';
 import { sensitiveClipboardAvailable } from '../services/clipboard';
 import { screenGuard } from '../services/screenGuard';
 import { buildSupportLines } from '../services/supportInfo';
+import { RecoverySettings } from './RecoverySettings';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
 import { folderLabel } from '../sync/vaultLocation';
@@ -61,7 +62,7 @@ export function SettingsView() {
     const key = exportVaultKey();
     if (!key) return;
     try {
-      const ok = await biometric.enable(key, passwordEnteredAt);
+      const ok = await biometric.enable(key, vault!.keyId, passwordEnteredAt);
       setBioMessage(ok ? null : 'Не удалось включить биометрию.');
     } finally {
       (await getSodium()).memzero(key);
@@ -145,6 +146,7 @@ export function SettingsView() {
             secondary onPress={() => { void toggleBio(); }} />
         ) : null}
       </Card>
+      <RecoverySettings />
       <Card style={{ padding: 16, gap: 10 }}>
         <Txt weight="semibold">Что поддерживается на этом устройстве</Txt>
         {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, os }).map((l) => (

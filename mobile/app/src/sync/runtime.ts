@@ -4,6 +4,8 @@ import { AppState } from 'react-native';
 import { getSodium } from '../services/sodium';
 import { secretClipboard } from '../services/clipboard';
 import { biometric } from '../services/biometricRuntime';
+import { refreshBiometricKey } from '../services/biometricFlow';
+import { useKit } from '../store/kitStore';
 import { createAutolock } from '../services/autolock';
 import { useSettings } from '../store/settingsStore';
 import { defaultDeps, useVaultStore } from '../store/vaultStore';
@@ -22,6 +24,7 @@ const remote = new GoogleDriveRemote(googleAccount);
 export const syncEngine = new SyncEngine({ remote, local, sodium: getSodium });
 export const syncController = new SyncController({ engine: syncEngine, remote, account: googleAccount, appState: AppState,
   keepCopy: () => useSettings.getState().keepLocalCopy,
+  onKeyChanged: (vault) => { void refreshBiometricKey(biometric, vault, getSodium); },
 });
 export const useSyncStatus = syncController.useStatus;
 
@@ -50,8 +53,10 @@ export function installSync(): void {
   };
   defaultDeps.onUnlocked = (vault, notifyChanged) => syncController.start(vault, notifyChanged);
   defaultDeps.onMasterPasswordEntered = () => { void biometric.notePasswordEntered(); };
+  defaultDeps.onRotated = (vault) => { void refreshBiometricKey(biometric, vault, getSodium); };
   defaultDeps.onLock = () => {
     syncController.stop();
+    useKit.getState().clear();   // новый код восстановления не должен пережить блокировку
     // Буфер: если там ещё наш текст — очищаем сразу, не дожидаясь 30 с.
     void secretClipboard.clearIfOurs();
   };

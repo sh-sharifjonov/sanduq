@@ -6,7 +6,7 @@ import type { Vault } from '../../../packages/core/src/sanduq';
 
 type Listener = (s: string) => void;
 
-function setup() {
+function setup(onKeyChanged?: (v: Vault) => void) {
   const listeners = new Set<Listener>();
   const results: SyncResult[] = [];
   const engine = {
@@ -30,8 +30,8 @@ function setup() {
   const appState = {
     addEventListener: jest.fn((_t: 'change', l: Listener) => { listeners.add(l); return { remove: () => { listeners.delete(l); } }; }),
   };
-  const ctl = new SyncController({ engine, remote, account, appState, now: () => Date.now() });
-  const vault = { isLocked: false } as unknown as Vault;
+  const ctl = new SyncController({ engine, remote, account, appState, now: () => Date.now(), onKeyChanged });
+  const vault = { isLocked: false, keyId: 'kid-old' } as unknown as Vault;
   const onChanged = jest.fn();
   const emit = (s: string) => listeners.forEach((l) => l(s));
   const ui = () => ctl.useStatus.getState();
@@ -237,6 +237,23 @@ describe('статусы и диалоги', () => {
     expect(t.engine.mergeWithPassword).toHaveBeenLastCalledWith(t.vault, 'REMOTE', 'good', expect.anything());
     expect(t.ui()).toMatchObject({ indicator: 'synced', passwordPrompt: false, passwordWrong: false });
     expect(t.onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  test('принята ротация с паролем (keyId сменился) → onKeyChanged; без смены ключа — нет', async () => {
+    const onKeyChanged = jest.fn();
+    const t = setup(onKeyChanged);
+    t.results.push({ status: 'needsPassword', remoteJson: 'REMOTE' });
+    t.ctl.start(t.vault, t.onChanged);
+    await t.flush();
+    t.engine.mergeWithPassword.mockImplementationOnce(async () => ({ status: 'merged' }));
+    await t.ctl.submitPassword('same-key');
+    expect(onKeyChanged).not.toHaveBeenCalled();
+
+    t.results.push({ status: 'needsPassword', remoteJson: 'REMOTE2' });
+    await t.ctl.refresh();
+    t.engine.mergeWithPassword.mockImplementationOnce(async () => { (t.vault as { keyId: string }).keyId = 'kid-new'; return { status: 'merged' }; });
+    await t.ctl.submitPassword('new-password');
+    expect(onKeyChanged).toHaveBeenCalledWith(t.vault);
   });
 
   test('закрытый диалог пароля можно открыть снова с индикатора', async () => {

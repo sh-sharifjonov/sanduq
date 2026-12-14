@@ -90,8 +90,9 @@ describe('разблокировка без локальной копии', () =
   test('биометрический ключ открывает так же, из Drive', async () => {
     const { drive, a } = await seededDrive();
     const key = a.store.getState().exportVaultKey()!;
+    const keyId = a.store.getState().vault!.keyId;
     const b = await device(drive);
-    expect(await b.store.getState().unlockWithKey(key)).toEqual({ ok: true });
+    expect(await b.store.getState().unlockWithKey(key, keyId)).toEqual({ ok: true });
     expect(b.fs.files.has(VAULT_URI)).toBe(false);
   });
 

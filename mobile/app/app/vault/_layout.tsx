@@ -12,6 +12,7 @@ export default function VaultLayout() {
           presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: [0.92], sheetCornerRadius: 28,
         }} />
         <Stack.Screen name="entry/edit" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="kit" options={{ gestureEnabled: false }} />
         <Stack.Screen name="pick-folder" options={{ presentation: 'modal' }} />
       </Stack>
       <SyncDialogs />

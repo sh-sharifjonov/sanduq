@@ -69,6 +69,8 @@ export interface SyncControllerDeps {
   keepCopy?: () => boolean;
   /** Unix ms. */
   now?: () => number;
+  /** Принята ротация с другого устройства (пароль введён): vault key сменился — заменить копии на устройстве (биометрия). */
+  onKeyChanged?: (vault: Vault) => void;
 }
 
 export type ProbeResult =
@@ -197,6 +199,7 @@ export class SyncController {
     const remoteJson = this.pendingRemoteJson;
     if (!vault || remoteJson === null) return null;
     const gen = this.generation;
+    const keyBefore = vault.keyId;
     this.setUi({ passwordBusy: true, passwordWrong: false });
     let result: SyncResult;
     try {
@@ -211,6 +214,7 @@ export class SyncController {
     if (result.status === 'differentVault') this.ignoredRemoteJson = remoteJson;
     this.pendingRemoteJson = null;
     this.setUi({ passwordPrompt: false, passwordWrong: false });
+    if (!vault.isLocked && vault.keyId !== keyBefore) this.deps.onKeyChanged?.(vault);
     this.apply(result);
     return result;
   }
