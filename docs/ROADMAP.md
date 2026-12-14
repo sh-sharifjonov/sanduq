@@ -139,11 +139,12 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
   - [x] `electron/`: `app://` из `web/dist`, жёсткое окно, узкий preload, запреты навигации/окон/разрешений, скрипт Fuses, тесты, CI
   - [x] Упаковка в ASAR (electron-builder, NSIS) и Fuses через `electronFuses`; без автообновления
-  - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
+  - [x] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
     - [x] платформонезависимый модуль `packages/sync/src/GoogleInstalledAuth.ts` + тесты
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
       - [x] хвост (PR #35): показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
-    - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
+    - [x] живой тест 2026-12-14 (результаты — `GOOGLE_SETUP.md` §4a): вход, refresh-токен, повторный старт без входа — ок; предупреждение о неверифицированном приложении есть (→ R1)
+    - [ ] после 2026-12-21: вход ещё жив или просит повторный вход (Testing — 7 дней); файл из веба/Android виден Desktop-клиенту
 - [x] Desktop offline-first: старт без файла — «Создать» / «Открыть файл…» / «Взять из Google Drive» (с подтверждением), локальное хранилище открывается без Google, Google подключается позже (PR «feat/d1-offline-start»; живой запуск Windows 11 2026-12-14: «Создать хранилище» → главное окно без Google, разблокировка после перезапуска — ок; «Открыть файл…» и «Взять из Google Drive» вживую не проверялись)
 - [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); вживую 2026-12-14: файл создаётся и перечитывается; «Сохранить как…» и миграция вживую не проверялись
 - [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
