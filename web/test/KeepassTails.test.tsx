@@ -97,11 +97,61 @@ describe('groups (Группа menu)', () => {
     expect(container.querySelector('[role=treeitem][aria-selected=true]')?.textContent).toContain(strings.allEntries);
   });
 
+  const mountTree = () => {
+    const vault = fakeVault(makeEntries(), [folder('f1', 'Работа'), folder('f2', 'Дом'), { ...folder('f3', 'Серверы'), parentId: 'f1' }, folder('deep', 'Глубоко')]);
+    act(() => root.render(<MainScreen vault={vault} onLock={() => {}} generate={() => 'x'} />));
+    return vault;
+  };
+  const parentOf = (vault: ReturnType<typeof fakeVault>, id: string) => {
+    const walk = (ns: typeof vault.folderTree, p: string): string | undefined => {
+      for (const n of ns) { if (n.folder.id === id) return p; const r = walk(n.children, n.folder.id); if (r !== undefined) return r; }
+      return undefined;
+    };
+    return walk(vault.folderTree, '');
+  };
+  const treeItem = (fid: string) => container.querySelector<HTMLElement>(`[role=treeitem][data-fid="${fid}"]`)!;
+  const allItem = () => [...container.querySelectorAll<HTMLElement>('[role=treeitem]')].find((i) => i.textContent?.includes(strings.allEntries))!;
+  const drag = (from: HTMLElement, to: HTMLElement) => act(() => {
+    for (const [el, type] of [[from, 'dragstart'], [to, 'dragover'], [to, 'drop'], [from, 'dragend']] as const)
+      el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+  });
+
+  it('Переместить группу… offers the top level and other groups, not itself or its subgroups', () => {
+    const vault = mountTree();
+    act(() => treeItem('f1').click());
+    choose(strings.menuGroup, strings.moveGroup);
+    expect(dialog()!.getAttribute('aria-label')).toBe(strings.moveGroupTitle('Работа'));
+    const labels = [...dialog()!.querySelectorAll('.pick-list button')].map((b) => b.textContent);
+    expect(labels).toEqual([strings.topLevel, 'Дом', 'Глубоко']);
+    act(() => btn(dialog()!, 'Дом').click());
+    expect(dialog()).toBeNull();
+    expect(parentOf(vault, 'f1')).toBe('f2');
+    expect(parentOf(vault, 'f3')).toBe('f1'); // the subtree moves along
+  });
+
+  it('a group dragged onto a group nests there; onto «Все записи» goes to the top level', () => {
+    const vault = mountTree();
+    drag(treeItem('f2'), treeItem('f1'));
+    expect(parentOf(vault, 'f2')).toBe('f1');
+    drag(treeItem('f2'), allItem());
+    expect(parentOf(vault, 'f2')).toBe('');
+    drag(treeItem('f1'), treeItem('f1')); // onto itself: nothing happens
+    expect(parentOf(vault, 'f1')).toBe('');
+  });
+
+  it('a move the core refuses leaves the tree as it was and says why', () => {
+    const vault = mountTree();
+    drag(treeItem('f2'), treeItem('deep'));
+    expect(parentOf(vault, 'f2')).toBe('');
+    expect(container.querySelector('[role=alert]')?.textContent).toContain(strings.moveGroupDenied);
+  });
+
   it('edit/delete are disabled with no group selected; Alt+Shift+N opens the add dialog', () => {
     mount();
     act(() => top(strings.menuGroup).click());
     expect(menuItem(strings.editGroup).getAttribute('aria-disabled')).toBe('true');
     expect(menuItem(strings.deleteGroup).getAttribute('aria-disabled')).toBe('true');
+    expect(menuItem(strings.moveGroup).getAttribute('aria-disabled')).toBe('true');
     act(() => top(strings.menuGroup).click()); // close
     key(row('a'), { code: 'KeyN', key: 'N', altKey: true, shiftKey: true });
     expect(dialog()?.getAttribute('aria-label')).toBe(strings.addGroup.replace('…', ''));

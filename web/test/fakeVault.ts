@@ -61,6 +61,12 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
       folders[i] = { ...folders[i]!, name };
       return folders[i]!;
     },
+    moveFolder: (id, parentId) => {
+      if (parentId === 'deep') throw new RangeError('depth'); // stands in for core's nesting limit
+      const i = folders.findIndex((f) => f.id === id);
+      folders[i] = { ...folders[i]!, parentId };
+      return folders[i]!;
+    },
     deleteFolder: (id) => {
       folders.splice(folders.findIndex((f) => f.id === id), 1);
       for (const e of all) if (e.folderId === id) e.folderId = ''; // like core: contents go up to the parent (the root here)
