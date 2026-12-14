@@ -1,11 +1,12 @@
 name: Release
 
-# Тег v* (например v1.0.0) → Desktop (Windows, Linux, macOS) + Android release APK → GitHub Release.
-#   git tag v1.0.0 && git push origin v1.0.0
-# OAuth-клиент «Desktop app» не хранится в репозитории: его содержимое (JSON из Cloud Console)
-# должно лежать в секрете репозитория SANDUQ_OAUTH_JSON (Settings → Secrets and variables → Actions).
-# Ключ подписи Android: SANDUQ_ANDROID_KEYSTORE (PKCS12 в base64) и SANDUQ_ANDROID_KEYSTORE_PASSWORD
-# (docs/GOOGLE_SETUP.md, «Релизы»). Без секретов сборка падает, релиз не создаётся.
+# Тег v* (например v0.1.0) → GitHub Release:
+#   Windows — установщики Electron x64 и arm64 (NSIS, без подписи — SmartScreen предупреждает);
+#   Linux, macOS — C#-desktop (до L1); Android — release APK, если есть ключ подписи.
+#   git tag v0.1.0 && git push origin v0.1.0
+# Секреты — в окружении release (Settings → Environments → release):
+#   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него Windows и C# падают, релиза нет);
+#   SANDUQ_ANDROID_KEYSTORE (PKCS12 в base64) + SANDUQ_ANDROID_KEYSTORE_PASSWORD — необязательны: без них APK пропускается.
 
 on:
   push:
@@ -15,6 +16,44 @@ permissions:
   contents: write
 
 jobs:
+  windows:
+    name: Windows installers (Electron, unsigned)
+    runs-on: windows-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      # afterPack (electron/scripts/afterPack.mjs) writes SANDUQ_OAUTH_JSON to resources/sanduq.oauth.json of each arch.
+      - name: Build installers (x64 + arm64 from electron-builder.config.mjs)
+        shell: bash
+        env:
+          SANDUQ_OAUTH_JSON: ${{ secrets.SANDUQ_OAUTH_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SANDUQ_OAUTH_JSON" ]; then
+            echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md §4a)"; exit 1
+          fi
+          npm pkg set version="${GITHUB_REF_NAME#v}" -w electron
+          npm run build -w web
+          npm run build -w electron
+          npx -w electron electron-builder --config electron-builder.config.mjs --win
+          ls -l electron/release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: electron/release/Sanduq-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 1   # промежуточный: файлы уходят в релиз
+
   desktop:
     runs-on: ubuntu-latest
     environment: release   # секреты подписи — только в окружении release (теги v*)
@@ -42,16 +81,13 @@ jobs:
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          for rid in win-x64 linux-x64 osx-arm64 osx-x64; do
+          # Windows ships as the Electron installer (job windows); C# stays for Linux/macOS until L1.
+          for rid in linux-x64 osx-arm64 osx-x64; do
             out="publish/Sanduq-$ver-$rid"
             dotnet publish desktop/src/Sanduq.App -c Release -r "$rid" --self-contained \
               -p:Version="$ver" -o "$out"
-            if [[ "$rid" == win-* ]]; then
-              (cd publish && zip -qr "../dist/Sanduq-$ver-$rid.zip" "Sanduq-$ver-$rid")
-            else
-              chmod +x "$out/Sanduq"
-              tar -C publish -czf "dist/Sanduq-$ver-$rid.tar.gz" "Sanduq-$ver-$rid"
-            fi
+            chmod +x "$out/Sanduq"
+            tar -C publish -czf "dist/Sanduq-$ver-$rid.tar.gz" "Sanduq-$ver-$rid"
           done
           ls -l dist
 
@@ -83,16 +119,19 @@ jobs:
         run: npm ci && npm run typecheck && npm test
 
       - name: Signing key
+        id: key
         env:
           KEYSTORE: ${{ secrets.SANDUQ_ANDROID_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.SANDUQ_ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::Secrets SANDUQ_ANDROID_KEYSTORE / SANDUQ_ANDROID_KEYSTORE_PASSWORD are not set (see docs/GOOGLE_SETUP.md)"; exit 1
+            echo "::warning::No Android signing key (SANDUQ_ANDROID_KEYSTORE*): the release goes out without an APK"
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.p12"
 
       - name: Build release APK (arm64-v8a)
+        if: steps.key.outputs.skip != 'true'
         working-directory: mobile/app
         run: |
           npx expo prebuild --platform android --no-install
@@ -100,6 +139,7 @@ jobs:
 
       # Gradle из шаблона Expo подписывает release отладочным ключом — переподписываем своим.
       - name: Sign
+        if: steps.key.outputs.skip != 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.SANDUQ_ANDROID_KEYSTORE_PASSWORD }}
         run: |
@@ -112,13 +152,14 @@ jobs:
           rm -f "$RUNNER_TEMP/release.p12"
 
       - uses: actions/upload-artifact@v7
+        if: steps.key.outputs.skip != 'true'
         with:
           name: android
           path: dist/*.apk
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
-    needs: [desktop, android]
+    needs: [windows, desktop, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

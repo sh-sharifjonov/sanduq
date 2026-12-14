@@ -157,7 +157,8 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)
   - [x] `npm run dist -w electron`: установщик без подписи, CI-артефакт x64 (`.github/workflows/electron.yml`)
   - [x] arm64: `--win nsis:arm64` собирается на x64-Windows (2026-12-14, `Sanduq.exe` — PE `0xAA64`, установщик ~111 МБ); в CI на PR не гоняем (удвоит время), соберёт релизный workflow; на ARM-устройстве не запускалось
-  - [ ] подпись, релизный workflow
+  - [x] релизный workflow (`.github/workflows/release.yml`, тег `v*`): установщики Electron x64 + arm64 с `SANDUQ_OAUTH_JSON` из окружения `release`, версия из тега; C# — только Linux/macOS до L1; APK — если есть ключ подписи
+  - [ ] подпись (Azure Trusted Signing или сертификат)
 
 ## A1 — Android
 - [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
