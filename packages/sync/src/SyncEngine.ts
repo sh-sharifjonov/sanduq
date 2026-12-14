@@ -10,7 +10,7 @@ import {
   type Sodium,
 } from '../../core/src/sanduq';
 import {
-  EMPTY_SYNC_STATE, RemoteStorageError, SyncBackoff, isAbortError, throwIfAborted,
+  EMPTY_SYNC_STATE, RemoteStorageError, SyncAbortError, SyncBackoff, isAbortError, throwIfAborted,
   type LocalVaultStorage, type OldRevisions, type RemoteErrorKind, type RemoteFileInfo, type RemoteVaultStorage,
   type SyncResult, type SyncState, type SyncStatus,
 } from './syncTypes';
@@ -64,6 +64,8 @@ export class SyncEngine {
   private localEdits = 0;                 // счётчик saveLocal (под io)
   /** Номер saveLocal с ротированным файлом: загрузка более раннего снимка (старый ключ) не считается «первой на новом». */
   private rotationEdits: number | null = null;
+  /** Объекты Vault до ротации (прежний ключ): их снимок не должен ни уйти в Drive, ни затереть ротированный файл. */
+  private readonly retired = new WeakSet<Vault>();
 
   private running = false;                // мьютекс прогонов
   private queued: Queued | null = null;
@@ -87,6 +89,7 @@ export class SyncEngine {
    */
   saveLocal(vault: Vault): Promise<void> {
     return this.io.run(async () => {
+      this.assertLive(vault);
       // save — под замком: иначе более старый снимок мог бы перезаписать результат слияния.
       await this.local.write(vault.save());
       this.localEdits++;
@@ -99,8 +102,9 @@ export class SyncEngine {
    * «ревизии старше ротации». `purge` — удалить прежние ревизии Drive после загрузки (галочка диалога).
    * Затем — обычный синк. Всё под замком: ни одна загрузка более раннего снимка не станет «первой на новом ключе».
    */
-  saveRotated(vault: Vault, purge: boolean): Promise<void> {
+  saveRotated(vault: Vault, purge: boolean, replaced?: Vault): Promise<void> {
     return this.io.run(async () => {
+      if (replaced) this.retired.add(replaced);
       await this.local.write(vault.save());
       this.localEdits++;
       this.rotationEdits = this.localEdits;
@@ -215,6 +219,7 @@ export class SyncEngine {
         if (persistLocal) await this.local.write(json);   // false — режим «только Drive»: файл остаётся в памяти
         await this.storeState({
           remoteFileId: info.fileId, lastSyncedVersion: info.version, lastSyncedAt: this.iso(), dirty: false,
+          ...(await this.sameFileRotation(info.fileId)),
         });
       });
       return vault;
@@ -228,8 +233,9 @@ export class SyncEngine {
   async downloadRemote(signal?: AbortSignal): Promise<string | null> {
     if ((await this.remote.getInfo(signal)) === null) return null;
     const { json, info } = await this.remote.download(signal);
-    await this.io.run(() => this.storeState({
+    await this.io.run(async () => this.storeState({
       remoteFileId: info.fileId, lastSyncedVersion: info.version, lastSyncedAt: this.iso(), dirty: false,
+      ...(await this.sameFileRotation(info.fileId)),
     }));
     return json;
   }
@@ -354,6 +360,7 @@ export class SyncEngine {
 
     // результат слияния — сразу локально, затем в Drive
     const { merged, mergedEdits } = await this.io.run(async () => {
+      this.assertLive(vault);
       const edits = this.localEdits;
       const json = vault.save();
       await this.local.write(json);
@@ -368,7 +375,12 @@ export class SyncEngine {
   /** Снимок для загрузки и номер последнего локального сохранения, которое в него вошло. */
   private snapshot(vault: Vault): Promise<{ json: string; edits: number }> {
     // счётчик под тем же замком, что и saveLocal
-    return this.io.run(async () => ({ json: vault.save(), edits: this.localEdits }));
+    return this.io.run(async () => { this.assertLive(vault); return { json: vault.save(), edits: this.localEdits }; });
+  }
+
+  /** Синк мог начаться со старым объектом Vault до ротации: он завершается как «повторить позже» (при успехе — это был бы откат ротации). */
+  private assertLive(vault: Vault): void {
+    if (this.retired.has(vault)) throw new SyncAbortError();
   }
 
   /**
@@ -385,6 +397,12 @@ export class SyncEngine {
         ...(state.rotation ? { rotation: first ? { ...state.rotation, uploadedAt: info.modifiedTime } : state.rotation } : {}),
       });
     });
+  }
+
+  /** Повторное открытие того же файла (режим «только Drive») не должно терять отметку ротации. Под io. */
+  private async sameFileRotation(fileId: string): Promise<Pick<SyncState, 'rotation'>> {
+    const { remoteFileId, rotation } = await this.loadState();
+    return remoteFileId === fileId && rotation ? { rotation } : {};
   }
 
   private async findOldRevisions(signal?: AbortSignal): Promise<{ state: SyncState; old: Array<{ id: string }> }> {

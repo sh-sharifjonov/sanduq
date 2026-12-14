@@ -27,7 +27,7 @@ export interface EnginePort {
   /** Drive-only web: deletes the encrypted browser copy when everything is uploaded (under the engine lock). */
   discardLocalIfClean(): Promise<boolean>;
   /** Rotation (ADR 0008): the rotated vault goes to the browser copy as dirty, with the «old revisions» marker (`purge`: delete them after the upload). */
-  saveRotated(vault: Vault, purge: boolean): Promise<void>;
+  saveRotated(vault: Vault, purge: boolean, replaced?: Vault): Promise<void>;
   /** Drive revisions older than the rotation; null: none (or nothing known). Rejects when Drive is unreachable. */
   oldRevisions(signal?: AbortSignal): Promise<OldRevisions | null>;
   /** «Удалить сейчас». Rejects on a Drive error. */

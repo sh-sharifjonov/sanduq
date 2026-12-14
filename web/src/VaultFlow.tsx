@@ -353,7 +353,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       newCode: () => vaults.newCode(),
       rotate: async (req) => (await vaults.rotate(vault.save(), req)).vault,
       commit: async (next, purge) => {
-        await engine.saveRotated(next, purge); // throws: the old vault stays open and unchanged
+        await engine.saveRotated(next, purge, vault); // throws: the old vault stays open and unchanged
         await controller.flush();
         vault.lock();
         onReplace(next);
