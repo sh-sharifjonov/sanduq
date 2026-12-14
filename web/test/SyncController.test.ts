@@ -131,6 +131,15 @@ describe('SyncController sessions and errors', () => {
     expect(c.getSnapshot()).toMatchObject({ indicator: 'problem', problem: 'remoteCorrupted' });
   });
 
+  it('needsPassword carries whether the Drive file is this vault (sameVault) for the hint', async () => {
+    engine.state.result = { status: 'needsPassword', remoteJson: 'x', sameVault: true };
+    await start();
+    expect(c.getSnapshot().sameVault).toBe(true);
+    engine.state.result = { status: 'needsPassword', remoteJson: 'y', sameVault: false };
+    await c.refresh();
+    expect(c.getSnapshot().sameVault).toBe(false);
+  });
+
   it('a failing browser copy rejects saveLocal (the screen warns) and does not schedule an upload', async () => {
     await start();
     engine.calls.length = 0;

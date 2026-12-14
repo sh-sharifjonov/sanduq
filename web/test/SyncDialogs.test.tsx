@@ -175,6 +175,19 @@ describe('sync dialogs', () => {
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
   });
 
+  it('needsPassword hint: the same vault (password changed elsewhere) vs another vault in Drive', () => {
+    show({ indicator: 'needsPassword', sameVault: true }, actions());
+    expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
+    act(() => btn(strings.syncEnterPassword).click());
+    expect(container.querySelector('[role=dialog]')?.textContent).toContain(strings.syncPwSame);
+    act(() => btn(strings.cancel).click());
+    show({ indicator: 'needsPassword', sameVault: false }, actions());
+    expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerOtherVaultPassword);
+    act(() => btn(strings.syncEnterPassword).click());
+    expect(container.querySelector('[role=dialog]')?.textContent).toContain(strings.syncPwOther);
+    expect(container.querySelector('[role=dialog]')?.textContent).not.toContain(strings.syncPwSame);
+  });
+
   it('needsPassword: success closes the dialog', async () => {
     const a = actions();
     a.submitPassword.mockResolvedValue('ok');

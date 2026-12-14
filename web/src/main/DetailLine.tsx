@@ -1,11 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { VaultEntry } from 'sanduq-core/src/sanduq';
+import { parseTotp, totpCodeFor } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
 import { avatarColor } from './avatar';
 import { Icon } from './Icon';
 import { safeUrl, type useClipboard } from './useClipboard';
 
 export const MASK = '••••••••'; // fixed: the real password length is not leaked
+
+/** Live one-time code with the seconds left; a stored value that cannot be read says so instead of vanishing. Nothing here is logged or kept. */
+function TotpField({ stored, clip }: { stored: string; clip: ReturnType<typeof useClipboard> }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const parsed = parseTotp(stored);
+  if (!parsed.ok) return <span className="muted" role="status">{strings.totpUnrecognized}</span>;
+  const c = totpCodeFor(parsed.params, now);
+  const half = Math.ceil(c.code.length / 2);
+  return (
+    <>
+      <button type="button" className="chipbtn" aria-label={strings.copyTotp} onClick={() => void clip.copyTotp(c.code)}>
+        <span className="secret" translate="no" spellCheck={false} data-testid="totp-code">{c.code.slice(0, half)} {c.code.slice(half)}</span></button>
+      {' '}<span className="muted" data-testid="totp-left" title={strings.totpSecondsLeft(c.secondsRemaining)}>{strings.totpSecondsLeft(c.secondsRemaining)}</span>
+    </>
+  );
+}
 
 /** Details under the table (UI.md §5.5, design Main): avatar + one flowing line «Группа: …, Название: …»; login and password are copy chips (none for empty fields), the secret stays masked until the eye. */
 export function DetailLine({ entry: e, path, clip }: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard> }) {
@@ -33,6 +54,7 @@ export function DetailLine({ entry: e, path, clip }: { entry: VaultEntry; path: 
                 <Icon name="eye" size={14} /></button>
             </>
           )}
+          {e.totp !== '' && <>, <b>{strings.fieldTotp}:</b> <TotpField stored={e.totp} clip={clip} /></>}
           {e.url !== '' && <>, <b>{strings.fieldSite}:</b> {href ? <a href={href} target="_blank" rel="noopener noreferrer" translate="no">{e.url}</a> : <span translate="no">{e.url}</span>}</>}
           , {strings.createdOn(new Date(e.createdAt))}, {strings.changedOn(new Date(e.updatedAt))}
         </div>
