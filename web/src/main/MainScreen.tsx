@@ -19,7 +19,7 @@ import { ThemeContext } from '../shellContext';
 import './main.css';
 import './design2.css';
 
-export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'deleteFolder'>;
+export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'tags' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'moveFolder' | 'deleteFolder'>;
 
 type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'tag'; tag: string } | { kind: 'recent' };
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
@@ -182,7 +182,7 @@ const TEMPLATES: { label: string; keys?: string; template?: Template }[] = [
 ];
 
 type DialogState = { kind: 'editor'; entry: VaultEntry | null; template?: Template }
-  | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'tagPick' } | { kind: 'import' } | { kind: 'exportCsv' };
+  | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'groupMove'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'tagPick' } | { kind: 'import' } | { kind: 'exportCsv' };
 
 export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
   const [query, setQuery] = useState('');
@@ -199,6 +199,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const [widths, setWidths] = useState(readWidths);
   const [dropFid, setDropFid] = useState<string | null>(null); // group under the dragged entries
   const dragIds = useRef<string[] | null>(null); // ids only, never entry data
+  const dragFid = useRef<string | null>(null); // group dragged in the tree
   const dragCol = useRef<OptCol | null>(null);
   const [detailH, setDetailH] = useState(readHeight);
   const [sel, setSel] = useState<Set<string>>(() => new Set()); // multi-select (≥ 768 px); empty = only the focused row
@@ -378,6 +379,18 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       setFilter((cur) => (cur.kind === 'folder' && cur.id === f.id ? { ...cur, name: f.name } : cur));
     }
     setDialog(null);
+    void persist();
+  }
+  /** parentId '' = top level. Core refuses a cycle or nesting deeper than the limit: the tree stays as it was. */
+  function moveGroup(id: string, parentId: string) {
+    setDialog(null);
+    if (id === parentId || folders.find((n) => n.folder.id === id)?.folder.parentId === parentId) return;
+    try {
+      vault.moveFolder(id, parentId);
+    } catch {
+      setNotice(strings.moveGroupDenied);
+      return;
+    }
     void persist();
   }
   function deleteGroup(n: FolderNode) {
@@ -566,8 +579,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   }
   function dropOnGroup(fid: string) {
     const ids = dragIds.current;
+    const group = dragFid.current;
     dragIds.current = null;
+    dragFid.current = null;
     setDropFid(null);
+    if (group !== null) return moveGroup(group, fid);
     const es = ids ? all.filter((e) => ids.includes(e.id)) : [];
     if (es.some((e) => e.folderId !== fid)) moveTo(es, fid); // same group = no-op
   }
@@ -665,7 +681,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     );
   }
 
-  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0, fid?: string, kids = 0, icon?: IconName) => (
+  const navItem = (label: string, count: number, active: boolean, f: Filter, depth = 0, fid?: string, kids = 0, icon?: IconName,
+    target = fid ?? (f.kind === 'all' ? '' : undefined)) => ( // drop target: a group, or «Все записи» = top level / no group
     <div className="nav-row" role={narrow ? undefined : 'none'}>
       {!narrow && fid !== undefined && (kids > 0 ? (
         <button type="button" className="twisty" tabIndex={-1} aria-hidden="true" style={{ marginLeft: 8 + depth * 16 }}
@@ -675,12 +692,17 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       ) : <span className="twisty" style={{ marginLeft: 8 + depth * 16 }} />)}
     <button type="button" className="nav-item" style={{ paddingLeft: fid !== undefined && !narrow ? 4 : 8 + depth * 16 }} aria-current={active ? 'true' : undefined}
       {...(narrow ? {} : { role: 'treeitem', 'aria-level': depth + 1, 'aria-selected': active, tabIndex: active ? 0 : -1, 'data-fid': fid, ...(kids > 0 && { 'aria-expanded': !collapsed.has(fid!) }) })}
-      {...(!narrow && fid !== undefined ? {
-        onDragOver: (ev: ReactDragEvent) => { if (dragIds.current) { ev.preventDefault(); setDropFid(fid); } },
-        onDragLeave: () => setDropFid((d) => (d === fid ? null : d)),
-        onDrop: (ev: ReactDragEvent) => { ev.preventDefault(); dropOnGroup(fid); },
+      {...(!narrow && target !== undefined ? {
+        onDragOver: (ev: ReactDragEvent) => { if (dragIds.current || dragFid.current !== null) { ev.preventDefault(); setDropFid(target); } },
+        onDragLeave: () => setDropFid((d) => (d === target ? null : d)),
+        onDrop: (ev: ReactDragEvent) => { ev.preventDefault(); dropOnGroup(target); },
       } : {})}
-      {...(dropFid === fid && fid !== undefined ? { 'data-drop': 'true' } : {})}
+      {...(!narrow && fid !== undefined ? {
+        draggable: true,
+        onDragStart: (ev: ReactDragEvent) => { dragFid.current = fid; ev.dataTransfer?.setData('text/plain', ''); },
+        onDragEnd: () => { dragFid.current = null; setDropFid(null); },
+      } : {})}
+      {...(dropFid === target && target !== undefined ? { 'data-drop': 'true' } : {})}
       onClick={() => { pick(f); if (f.kind === 'recent') setSort({ key: 'updatedAt', dir: -1 }); }}>
       {!narrow && <Icon name={icon ?? (fid === undefined ? 'all' : 'folder')} size={15} filled={fid !== undefined} />}
       <span className="lbl">{label}</span><span className="n">{count}</span>
@@ -740,6 +762,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     { label: strings.menuGroup, items: [
       { id: 'addGroup', accel: 'Ctrl+Shift+N', label: strings.addGroup, onSelect: addGroup, keys: 'Alt+Shift+N' },
       { id: 'editGroup', accelLabel: 'F2', label: strings.editGroup, onSelect: () => curFolder && renameGroup(curFolder), disabled: !curFolder, keys: 'F2' },
+      { id: 'moveGroup', label: strings.moveGroup, onSelect: () => curFolder && openDialog({ kind: 'groupMove', node: curFolder }), disabled: !curFolder },
       { id: 'deleteGroup', label: strings.deleteGroup, onSelect: () => curFolder && openDialog({ kind: 'groupDelete', node: curFolder }), disabled: !curFolder },
     ] },
     { label: strings.menuEntry, items: [
@@ -925,6 +948,13 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
           hint={dialog.id === null ? (dialog.parentId ? strings.groupParentIn(dialog.parentName) : strings.groupAtTop) : undefined}
           initial={dialog.initial} onSubmit={(name) => saveGroup(dialog, name)} onClose={() => setDialog(null)} />
       )}
+      {dialog?.kind === 'groupMove' && (() => {
+        const own = new Set(flatten([dialog.node]).map((n) => n.folder.id)); // not into itself or a subgroup
+        return (
+          <PickDialog title={strings.moveGroupTitle(dialog.node.folder.name)} onClose={() => setDialog(null)} onPick={(id) => moveGroup(dialog.node.folder.id, id)}
+            options={[{ key: '', label: strings.topLevel }, ...folderOptions.filter((f) => !own.has(f.id)).map((f) => ({ key: f.id, label: f.name, depth: f.depth }))]} />
+        );
+      })()}
       {dialog?.kind === 'groupDelete' && (
         <Confirm danger title={strings.deleteGroupTitle(dialog.node.folder.name)}
           text={strings.deleteGroupText(dialog.node.totalEntryCount, vault.pathOf(dialog.node.folder.id).slice(-2, -1)[0]?.name ?? null)}
