@@ -157,7 +157,10 @@
 .titlebar .menu button:hover, .titlebar .menu button:focus-visible { background: var(--accent-soft); }
 .titlebar .menu-btn { display: none; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--icon); cursor: pointer; }
 .titlebar .searchbox .search { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-@media (max-width: 1199px) { .titlebar .menu-btn { display: inline-flex; align-items: center; justify-content: center; } }
+@media (max-width: 1199px) {
+  .titlebar .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+  body:has(.titlebar) .sidebar { top: 40px; } /* the drawer opens below the Electron title row, which stays on top */
+}
 .menurow { height: 52px; gap: 14px; }
 
 .sync-status[data-sync="synced"] > span:first-child, .sync-status[data-sync="merged"] > span:first-child { color: var(--ok); font-size: 9px; vertical-align: 1px; }
