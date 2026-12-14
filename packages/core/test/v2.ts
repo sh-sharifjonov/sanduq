@@ -168,6 +168,15 @@ test('schema 2 tie key includes totp: merge stays commutative when only totp dif
   assert.deepEqual(mergeEntries([e], [f]), mergeEntries([f], [e]));
 });
 
+test('create: the fresh vault key is zeroed when creation fails (bad KDF, bad code)', () => {
+  const keys: Uint8Array[] = [];
+  const spy = { ...s, randombytes_buf: (n: number) => { const b = s.randombytes_buf(n); if (n === 32) keys.push(b); return b; } } as Sodium;
+  assert.throws(() => Vault.create(spy, PW, { ops: 0, mem: 1 }), VaultFormatError);
+  assert.throws(() => Vault.create(spy, PW, FAST_KDF, Date.now, 'bad'), RangeError);
+  assert.equal(keys.length, 2);
+  for (const k of keys) assert.ok(k.every(x => x === 0));
+});
+
 async function main() {
   await _sodium.ready;
   s = _sodium as unknown as Sodium;

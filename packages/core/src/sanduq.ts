@@ -572,7 +572,9 @@ export class Vault {
   static create(s: Sodium, password: string, kdf: KdfParams = DEFAULT_KDF, now: () => number = Date.now,
     recoveryCode: string | null = null): Vault {
     const key = s.randombytes_buf(KEY_BYTES);
-    const env = Vault.envelopeFor(s, { vaultId: Vault.newId(s), kid: Vault.newId(s) }, key, password, kdf, recoveryCode, []);
+    let env: VaultEnvelope;
+    try { env = Vault.envelopeFor(s, { vaultId: Vault.newId(s), kid: Vault.newId(s) }, key, password, kdf, recoveryCode, []); }
+    catch (e) { s.memzero(key); throw e; }
     return new Vault(s, key, env, [], new Map(), new Map(), now);
   }
 
