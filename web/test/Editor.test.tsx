@@ -17,7 +17,7 @@ const fakeSodium = {
 } as unknown as Sodium;
 const generate = (o: Parameters<typeof generatePassword>[1]) => generatePassword(fakeSodium, o);
 
-const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1', tags: ['2fa'] })];
+const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1' })];
 const folders = [folder('f1', 'Личное'), folder('f2', 'Работа')];
 
 let container: HTMLDivElement;

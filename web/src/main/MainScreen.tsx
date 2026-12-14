@@ -346,7 +346,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const askDelete = (t: VaultEntry[]) =>
     t.length > 1 ? openDialog({ kind: 'deleteMany', entries: t }) : t[0] && openDialog({ kind: 'delete', entry: t[0] });
   function duplicate(e: VaultEntry) {
-    const copy = vault.add({ title: e.title + strings.copySuffix, username: e.username, password: e.password, url: e.url, folderId: e.folderId, notes: e.notes, tags: [...e.tags] });
+    const copy = vault.add({ title: e.title + strings.copySuffix, username: e.username, password: e.password, url: e.url, folderId: e.folderId, notes: e.notes, totp: e.totp });
     setSel(new Set());
     anchor.current = copy.id;
     setSelectedId(copy.id);

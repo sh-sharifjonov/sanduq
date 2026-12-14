@@ -26,12 +26,13 @@ function runInWorker(job: VaultJob): Promise<VaultJobResult> {
   }).finally(() => worker.terminate());
 }
 
-async function finish(json: string | undefined, res: VaultJobResult): Promise<{ json: string; vault: Vault }> {
+async function finish(res: VaultJobResult): Promise<{ json: string; vault: Vault }> {
   if (!res.ok) throw new VaultOpenError(res.error);
   await _sodium.ready;
   const s = _sodium as unknown as Sodium;
   try {
-    return { json: res.json, vault: Vault.openWithKey(s, json ?? res.json, res.key) };
+    // res.json, not the input: a v1 file comes back from the worker as v2 (openWithKey reads v2 only).
+    return { json: res.json, vault: Vault.openWithKey(s, res.json, res.key) };
   } catch {
     throw new VaultOpenError('format');
   } finally {
@@ -50,6 +51,6 @@ export const generateForOpenVault = (options: Partial<PasswordOptions>): string 
   generatePassword(_sodium as unknown as Sodium, options);
 
 export const workerVaultService: VaultService = {
-  create: async (password) => finish(undefined, await runInWorker({ op: 'create', password })),
-  open: async (json, password) => (await finish(json, await runInWorker({ op: 'open', password, json }))).vault,
+  create: async (password) => finish(await runInWorker({ op: 'create', password })),
+  open: async (json, password) => (await finish(await runInWorker({ op: 'open', password, json }))).vault,
 };

@@ -41,8 +41,8 @@ beforeEach(async () => {
   defaultDeps.files = new LocalVaultStore(new MemFs());
   const vault = Vault.create(sodium, 'correct horse battery staple', KDF);
   const work = vault.addFolder('Работа');
-  entryId = vault.add({ title: 'GitHub', username: 'user1', password: 'pw-one', url: 'https://example.org', folderId: work.id, tags: ['dev'] }).id;
-  vault.add({ title: 'Банк', username: 'user2', password: 'pw-two', tags: [] });
+  entryId = vault.add({ title: 'GitHub', username: 'user1', password: 'pw-one', url: 'https://example.org', folderId: work.id }).id;
+  vault.add({ title: 'Банк', username: 'user2', password: 'pw-two' });
   act(() => { useVaultStore.setState({ vault, rev: 1 }); });
 });
 

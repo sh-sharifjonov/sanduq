@@ -31,7 +31,7 @@ describe('правки записей сохраняются на диск', () 
   test('add → update → delete: каждый шаг виден в файле и увеличивает rev', async () => {
     const { store, reopen } = await setup();
     const rev0 = store.getState().rev;
-    const e = ok(await store.getState().addEntry({ title: 'GitHub', username: 'u', password: 'p1', tags: ['dev'] }));
+    const e = ok(await store.getState().addEntry({ title: 'GitHub', username: 'u', password: 'p1' }));
     expect(store.getState().rev).toBeGreaterThan(rev0);
     expect((await reopen()).find(e.id)?.title).toBe('GitHub');
 
@@ -62,7 +62,7 @@ describe('правки записей сохраняются на диск', () 
 
   test('недопустимое значение (RangeError ядра) — понятное сообщение', async () => {
     const { store } = await setup();
-    const r = await store.getState().addEntry({ title: 'A', tags: ['x'.repeat(40)] });
+    const r = await store.getState().addFolder('a/b'); // имя папки с «/» — RangeError ядра
     expect(r).toEqual({ ok: false, message: INVALID_VALUE_TEXT });
   });
 
@@ -122,9 +122,9 @@ describe('поиск', () => {
   test('поиск идёт по всему хранилищу, а не по папке', async () => {
     const { store } = await setup();
     const f = ok(await store.getState().addFolder('Работа'));
-    await store.getState().addEntry({ title: 'GitHub', folderId: f.id, tags: ['dev', '2fa'] });
-    await store.getState().addEntry({ title: 'Gitea', tags: ['dev'] });
-    await store.getState().addEntry({ title: 'Bank', tags: ['2fa'] });
+    await store.getState().addEntry({ title: 'GitHub', folderId: f.id });
+    await store.getState().addEntry({ title: 'Gitea' });
+    await store.getState().addEntry({ title: 'Bank' });
     const v = store.getState().vault!;
     expect(buildListView(v, f.id, 'git')!.entries.map((e) => e.title).sort()).toEqual(['GitHub', 'Gitea']);
     expect(buildListView(v, '', 'git')!.searching).toBe(true);
@@ -132,7 +132,7 @@ describe('поиск', () => {
 
   test('теги не ищутся (ADR 0008, решение 9)', async () => {
     const { store } = await setup();
-    await store.getState().addEntry({ title: 'S1', tags: ['ssh'] });
+    await store.getState().addEntry({ title: 'S1' });
     expect(buildListView(store.getState().vault!, '', 'ssh')!.entries).toEqual([]);
   });
 

@@ -29,7 +29,7 @@ export type VaultOpener = (json: string, password: string) => Promise<Vault>;
 class OpenerFailure { constructor(readonly cause: unknown) {} }
 
 /** Поддерживаемая версия формата (VAULT_FORMAT.md): всё новее — «обновите приложение». */
-const CURRENT_FORMAT_VERSION = 1;
+const CURRENT_FORMAT_VERSION = 2; // ADR 0008: v2 is written; v1 is still read
 
 class Mutex {
   private tail: Promise<void> = Promise.resolve();

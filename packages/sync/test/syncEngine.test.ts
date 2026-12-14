@@ -101,7 +101,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
 
   test('T6: пароль сменён на другом устройстве — NeedsPassword, после ввода успех', async () => {
     const { drive, a, b } = await twoDevices();
-    await b.edit((v) => { v.add(entry('Wi-Fi')); v.changePassword('пароль-2'); });
+    await b.edit((v) => { v.add(entry('Wi-Fi')); v.rotate('пароль-2', null); });
     await b.sync();
     await a.edit((v) => v.add(entry('Server')));
     const [driveJson, uploads] = [drive.json, drive.uploadCalls];
@@ -198,7 +198,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
       ct[0] ^= 1;
       node.data.ct = ct.toString('base64');
     }
-    if (kind === 'newer-version') node.version = 2;
+    if (kind === 'newer-version') node.version = 3;
     const bad = kind === 'garbage' ? '{not a vault' : JSON.stringify(node);
     drive.writeExternally(bad);
     await a.edit((v) => v.add(entry('Server')));
@@ -241,7 +241,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
 describe('SyncEngine — служебные сценарии', () => {
   test('mergeWithPassword: нечитаемый удалённый файл — статус, ничего не изменено', async () => {
     const { drive, a } = await twoDevices();
-    const newer = { ...JSON.parse(drive.json!), version: 2 };
+    const newer = { ...JSON.parse(drive.json!), version: 3 };
     const before = a.local.vault;
 
     expect((await a.engine.mergeWithPassword(a.vault, JSON.stringify(newer), PASSWORD)).status).toBe('updateRequired');
@@ -332,7 +332,7 @@ describe('SyncEngine — служебные сценарии', () => {
 
   test('пароль сменён здесь, в Drive старый заголовок: слияние и загрузка с новым паролем', async () => {
     const { drive, a, b } = await twoDevices();
-    await a.edit((v) => v.changePassword('пароль-2'));
+    await a.edit((v) => v.rotate('пароль-2', null));
     await b.edit((v) => v.add(entry('Wi-Fi')));
     await b.sync();
 
