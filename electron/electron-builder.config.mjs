@@ -20,6 +20,7 @@ export default {
   linux: {
     target: [{ target: 'deb', arch: ['x64', 'arm64'] }, { target: 'AppImage', arch: ['x64', 'arm64'] }],
     executableName: 'sanduq',
+    syncDesktopName: true, // WM_CLASS = desktopName (package.json), so the window groups with its .desktop entry
     category: 'Utility',
     synopsis: 'Zero-knowledge password manager',
     description: 'Sanduq: a password manager whose encrypted vault lives in your Google Drive.',
