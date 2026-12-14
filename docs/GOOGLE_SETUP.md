@@ -116,6 +116,12 @@ Client secret desktop-клиента секретом не является (Goo
   (2) `refresh_token` приходит при каждом входе с `prompt=consent`; (3) нет предупреждения о неверифицированном
   приложении для `drive.file`; (4) refresh-токен в статусе Testing живёт 7 дней; (5) доступ `drive.file` к одному файлу у Desktop-
   и Web-клиентов проекта; (6) redirect на `http://127.0.0.1:{port}` не блокируют прокси/антивирус.
+- **Живой тест 2026-12-14** (Windows 11, `npm start -w electron`, проект в статусе Testing, «Взять из Google Drive»):
+  (1) обмен кода с PKCE + `client_secret` проходит (без секрета не пробовали); (2) refresh-токен пришёл и сохранён
+  (`google-refresh-token.bin`, `safeStorage`), после перезапуска вход не нужен — браузер не открывается;
+  (3) **предупреждение «Google hasn't verified this app» показывается** — уйдёт только после проверки бренда (R1);
+  (6) loopback на `127.0.0.1` работает. Не проверено: (4) срок 7 дней — повторить вход после 2026-12-21;
+  (5) общий файл Desktop- и Web-клиентов — в Drive пока нет `Sanduq/vault.sanduq` (ответ «нет хранилища» верный).
 
 ## 5. Android-клиент
 1. Console → APIs & Services → Credentials → Create credentials → OAuth client ID → **Android**.
