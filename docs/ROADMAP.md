@@ -90,11 +90,12 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] Mobile: недавние записи — хранить локально (только id, не данные) в настройках приложения
 - [x] Аудит UI по `UI.md`: Mobile — Е/Ё-разделы, избранное, чипы темы, «Ввод мастер-пароль», «Сайт», тексты Drive;
   Desktop — `Del`/`Enter`/type-to-search/`F2`, CanExecute, мультивыбор-копирование, `Cmd+G` в NativeMenu, «Выход», плитки-буквы
-- [ ] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
+- [x] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
   пересобрать `.ico`/`.icns`/Linux PNG/трей/`mobile/app/assets/*` из `sanduq-icon-light/-fullbleed/-glyph-*`,
   iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
   - **Sanduq 2.0 (владелец, 2026-12-11; `docs/design/2.0`, UI.md §1): web + Electron переведены — изумрудная палитра, Inter/JetBrains Mono (самохост), новая иконка A (`sanduq-icon-v2.svg`, PNG 16–512, favicon, знак в UI).** Осталось: mobile, C#-desktop, `.ico`/`.icns`, трей
   - Electron сделано: `icon` в `electron-builder.config.mjs` (`sanduq-512.png` → .ico exe/установщика) и `BrowserWindow.icon` в dev; не сделано: знак в UI веба (`favicon.svg`), трей
+  - закрыто 2026-12-14: web, Electron (`.ico`) и mobile (`icon`/`adaptive-icon`, PR #51) на иконке v2. Перенесено: `.icns` и Linux PNG — в L1, iOS dark icon — в I1; трея нет (`UI.md` §5.12); C#-desktop не переделываем (уходит в L1)
 - [ ] ~~Desktop в духе KeePass 2~~ — перенесено в W1 «Главный экран в стиле KeePass 2»: C#-desktop заменяется TS-desktop на UI веба (ADR 0007), в `Sanduq.App` не переделываем
 
 ## T0 — Общие TS-пакеты (ADR 0007)
@@ -154,18 +155,20 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки (перенос группы — меню и перетаскивание в дереве, `moveFolder` в `packages/core`; блокировка при сне и маркеры буфера сделаны в PR #32, настройки — `localStorage`)
 - [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)
   - [x] `npm run dist -w electron`: установщик без подписи, CI-артефакт x64 (`.github/workflows/electron.yml`)
+  - [x] arm64: `--win nsis:arm64` собирается на x64-Windows (2026-12-14, `Sanduq.exe` — PE `0xAA64`, установщик ~111 МБ); в CI на PR не гоняем (удвоит время), соберёт релизный workflow; на ARM-устройстве не запускалось
   - [ ] подпись, релизный workflow
 
 ## A1 — Android
 - [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
 - [x] Мобильный: зеркало локальной копии в выбранной папке (Android — SAF, iOS — «Файлы»; по умолчанию закрытая папка; `SYNC.md`, `UI.md` §3)
   - ответы синка как в вебе: `remoteChanged` → повторный синк, «Заменить файл в Drive моим» при `differentVault`, подсказка про корзину Drive при `remoteMissing` (PR «feat/m-sync-overwrite»)
-- [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно
+- [x] Перевести на `packages/sync` (`mobile/app/src/sync/runtime.ts`: `SyncEngine`, `GoogleDriveRemote`, `syncTypes`)
+- [ ] Общий с вебом стор и логика экранов, где возможно (низкий приоритет)
 - [ ] Release-сборка: подпись, SHA-1 release в Google Cloud
 
 ## L1 — Linux и macOS (TS-desktop)
 - [ ] Linux: AppImage x64/arm64, libsecret + запасной вариант (`SECURITY.md` §4.1), блокировка сессии
-- [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`
+- [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
 - [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
 
 ## F2 — Формат v2 (до публичного выпуска, пока нет пользователей) — `adr/0008-format-v2.md`
@@ -181,7 +184,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## I1 — iOS
 - [ ] `react-native-libsodium`: самопроверка векторов на устройстве; замер Argon2id 64 MiB (цель < 1,5 с)
 - [ ] Google Sign-In: iOS-клиент (`REVERSED_CLIENT_ID`), обновление токена
-- [ ] Release: EAS, bundle ID, TestFlight
+- [ ] Release: EAS, bundle ID, TestFlight; тёмная иконка iOS из `sanduq-icon-fullbleed-dark.svg`
 
 ## R1 — v1.0, публичный выпуск
 - [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
