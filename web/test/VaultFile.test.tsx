@@ -39,6 +39,15 @@ describe('ElectronLocalStorage', () => {
     expect(await s.read()).toBe('VAULT');
   });
 
+  it('the rotation marker (no secrets) survives a restart; a garbled one is dropped', async () => {
+    const { disk, bridge } = fakeFile();
+    const s = new ElectronLocalStorage(bridge);
+    await s.writeState({ remoteFileId: 'f', lastSyncedVersion: 3, lastSyncedAt: null, dirty: true, rotation: { uploadedAt: 5000, purge: false } });
+    expect((await new ElectronLocalStorage(bridge).readState()).rotation).toEqual({ uploadedAt: 5000, purge: false });
+    disk.state = JSON.stringify({ remoteFileId: 'f', dirty: false, rotation: { uploadedAt: 'x' } });
+    expect((await new ElectronLocalStorage(bridge).readState()).rotation).toBeUndefined();
+  });
+
   it('a failed write reaches the caller', async () => {
     const { bridge } = fakeFile();
     bridge.write.mockRejectedValue(new Error('disk full'));

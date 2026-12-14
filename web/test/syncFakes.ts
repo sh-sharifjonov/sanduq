@@ -1,5 +1,5 @@
 import type { Vault } from 'sanduq-core/src/sanduq';
-import { EMPTY_SYNC_STATE, type SyncResult, type SyncState } from 'sanduq-sync/src/syncTypes';
+import { EMPTY_SYNC_STATE, type OldRevisions, type SyncResult, type SyncState } from 'sanduq-sync/src/syncTypes';
 import type { VaultOpener } from 'sanduq-sync/src/SyncEngine';
 import { vi } from 'vitest';
 import type { KeyValue } from '../src/sync/kvLocalStorage';
@@ -28,6 +28,9 @@ export function fakeEngine(result: SyncResult = { status: 'upToDate' }) {
     overwriteRemote: vi.fn(async (_v: Vault): Promise<SyncResult> => (calls.push('overwriteRemote'), state.result)),
     downloadRemote: vi.fn(async (): Promise<string | null> => (calls.push('downloadRemote'), null)),
     discardLocalIfClean: vi.fn(async (): Promise<boolean> => (calls.push('discardLocalIfClean'), true)),
+    saveRotated: vi.fn(async (_v: Vault, _purge: boolean): Promise<void> => void calls.push('saveRotated')),
+    oldRevisions: vi.fn(async (): Promise<OldRevisions | null> => null),
+    deleteOldRevisions: vi.fn(async (): Promise<void> => void calls.push('deleteOldRevisions')),
     openRemote: vi.fn(async (_pw: string, _s?: AbortSignal, _o?: VaultOpener): Promise<Vault | null> => (calls.push('openRemote'), null)),
   } satisfies EnginePort & { state: { result: SyncResult }; calls: string[] };
 }

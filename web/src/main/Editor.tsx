@@ -4,12 +4,13 @@ import {
   DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
   type PasswordOptions, type VaultEntry,
 } from 'sanduq-core/src/sanduq';
+import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
 import { avatarColor } from './avatar';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
-export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes'>;
+export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'totp'>;
 
 /** Same attributes as the secret in the detail view, plus new-password so the browser never fills in its own value. */
 const secretProps = {
@@ -162,14 +163,15 @@ export function EntryEditor(props: {
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    notes: entry?.notes ?? '',
+    notes: entry?.notes ?? '', totp: entry?.totp ?? '',
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
   const [showGen, setShowGen] = useState(entry === null);
   const [shown, setShown] = useState(false);
+  const [totpShown, setTotpShown] = useState(false);
   const [tab, setTab] = useState<Tab>('main');
-  const [errors, setErrors] = useState<{ title?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; totp?: string; form?: string }>({});
   const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -191,10 +193,16 @@ export function EntryEditor(props: {
     e?.preventDefault();
     const next: typeof errors = {};
     if (f.title.trim() === '') next.title = strings.titleRequired;
+    // An untouched stored value is kept as is (even if unrecognised): only what the user typed is validated and normalised.
+    let totp = f.totp;
+    if (totp !== initial.totp) {
+      try { totp = normalizeTotpInput(totp); }
+      catch (err) { next.totp = err instanceof TotpError ? err.message : strings.totpInvalid; }
+    }
     setErrors(next);
-    if (next.title) { setTab('main'); return; }
+    if (next.title || next.totp) { setTab('main'); return; }
     try {
-      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes });
+      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, totp });
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : String(err) });
     }
@@ -242,6 +250,14 @@ export function EntryEditor(props: {
             </label>
             {showGen && <GeneratorBlock options={options} onRegenerate={() => regenerate()}
               onOptions={(o) => { setOptions(o); regenerate(o); }} />}
+            <label>{strings.fieldTotp}
+              <span className="pw-row">
+                <input type={totpShown ? 'text' : 'password'} value={f.totp} onChange={set('totp')} aria-invalid={errors.totp ? true : undefined} aria-describedby="totp-hint" {...secretProps} />
+                <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}>👁</button>
+              </span>
+            </label>
+            <p id="totp-hint" className="hint">{strings.totpHint}</p>
+            {errors.totp && <p role="alert" className="field-error">{errors.totp}</p>}
             <label>{strings.fieldSite}
               <input value={f.url} onChange={set('url')} autoComplete="off" spellCheck={false} translate="no" inputMode="url" />
             </label>

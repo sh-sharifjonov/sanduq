@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { VaultFormatError, WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { MainScreen } from '../src/main/MainScreen';
 import type { SyncActions } from '../src/main/SyncDialogs';
@@ -89,7 +89,7 @@ describe('SyncController: Argon2 of the dialogs runs through the vault worker se
     await vi.advanceTimersByTimeAsync(0);
     try { return await call(c, engine); } finally { c.stop(); }
   };
-  const service = (open: VaultService['open']): VaultService => ({ create: vi.fn(), open });
+  const service = (open: VaultService['open']): VaultService => ({ create: vi.fn(), open, ...rotationStubs });
 
   it('submitPassword and openFromDrive hand the engine an opener that calls vaults.open (the worker)', async () => {
     const open = vi.fn().mockResolvedValue(opened);
@@ -162,7 +162,7 @@ describe('sync dialogs', () => {
 
   it('needsPassword: wrong password shows an error and clears the field; cancel keeps the banner', async () => {
     const a = actions();
-    show({ indicator: 'needsPassword' }, a);
+    show({ indicator: 'needsPassword', sameVault: true }, a);
     act(() => btn(strings.syncEnterPassword).click());
     typePassword('secret-one');
     act(() => btn(strings.syncPwSubmit).click());
@@ -175,10 +175,23 @@ describe('sync dialogs', () => {
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
   });
 
+  it('needsPassword hint: the same vault (password changed elsewhere) vs another vault in Drive', () => {
+    show({ indicator: 'needsPassword', sameVault: true }, actions());
+    expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
+    act(() => btn(strings.syncEnterPassword).click());
+    expect(container.querySelector('[role=dialog]')?.textContent).toContain(strings.syncPwSame);
+    act(() => btn(strings.cancel).click());
+    show({ indicator: 'needsPassword', sameVault: false }, actions());
+    expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerOtherVaultPassword);
+    act(() => btn(strings.syncEnterPassword).click());
+    expect(container.querySelector('[role=dialog]')?.textContent).toContain(strings.syncPwOther);
+    expect(container.querySelector('[role=dialog]')?.textContent).not.toContain(strings.syncPwSame);
+  });
+
   it('needsPassword: success closes the dialog', async () => {
     const a = actions();
     a.submitPassword.mockResolvedValue('ok');
-    show({ indicator: 'needsPassword' }, a);
+    show({ indicator: 'needsPassword', sameVault: true }, a);
     act(() => btn(strings.syncEnterPassword).click());
     typePassword('right');
     act(() => btn(strings.syncPwSubmit).click());
@@ -241,7 +254,7 @@ describe('lock in every tab', () => {
   const info: RemoteFileInfo = { fileId: 'f1', version: 1, modifiedTime: Date.UTC(2026, 10, 26) };
   const remote: RemoteVaultStorage = { getInfo: async () => info, download: async () => ({ json: 'file', info }), upload: async () => info };
   const vault = fakeVault([]) as unknown as Vault;
-  const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault };
+  const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault, ...rotationStubs };
   const deps = (): FlowDeps => ({
     auth: { signIn: () => Promise.resolve(), cancel: () => {} }, remote, vaults,
     local: memoryLocal(), engine: fakeEngine(), generate: () => 'x',

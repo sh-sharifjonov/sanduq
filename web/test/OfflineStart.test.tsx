@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
@@ -17,6 +17,7 @@ import { fakeEngine, memoryLocal } from './syncFakes';
 const PASSWORD = 'correct horse battery';
 const stubVault = fakeVault([]) as unknown as Vault;
 const vaults = (): VaultService => ({
+  ...rotationStubs,
   create: async () => ({ json: 'NEW-FILE', vault: stubVault }),
   open: vi.fn(async (_j: string, p: string) => { if (p !== PASSWORD) throw new VaultOpenError('wrong-password'); return stubVault; }),
 });
@@ -69,7 +70,7 @@ describe('Electron offline-first start', () => {
     act(() => button(strings.createLocal)?.click());
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault)?.click());
     await flush();
     await flush();
