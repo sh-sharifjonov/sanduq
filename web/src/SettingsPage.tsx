@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import type { LocalVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { strings } from './strings';
-import { desktopSecure } from './desktopSecure';
+import { desktopPlatform, desktopSecure } from './desktopSecure';
 import type { AuthPort } from './VaultFlow';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { normalize, type Settings, type Theme } from './settings';
@@ -203,8 +203,8 @@ export function SettingsDialog({ settings, onChange, auth = null, local, onClose
               {pane('io', <Group><p className="srow muted">{strings.settingsImportExportNote}</p></Group>)}
               {pane('sup', <Group title={strings.supportedTitle}>
                 <table>
-                  <thead><tr><th scope="col">{strings.supportedFeature}</th><th scope="col">{strings.supportedBrowser}</th></tr></thead>
-                  <tbody>{strings.supported.map(([f, v]) => <tr key={f}><th scope="row">{f}</th><td>{v}</td></tr>)}</tbody>
+                  <thead><tr><th scope="col">{strings.supportedFeature}</th><th scope="col">{shell ? strings.supportedApp : strings.supportedBrowser}</th></tr></thead>
+                  <tbody>{(shell ? strings.supportedDesktop(desktopPlatform()) : strings.supported).map(([f, v]) => <tr key={f}><th scope="row">{f}</th><td>{v}</td></tr>)}</tbody>
                 </table>
               </Group>)}
             </div>

@@ -2,7 +2,8 @@ name: Release
 
 # Тег v* (например v0.1.0) → GitHub Release:
 #   Windows — установщики Electron x64 и arm64 (NSIS, без подписи — SmartScreen предупреждает);
-#   Linux, macOS — C#-desktop (до L1); Android — release APK, если есть ключ подписи.
+#   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64; пока там же C#-архив до живой проверки;
+#   macOS — C#-desktop (до L1); Android — release APK, если есть ключ подписи.
 #   git tag v0.1.0 && git push origin v0.1.0
 # Секреты — в окружении release (Settings → Environments → release):
 #   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него Windows и C# падают, релиза нет);
@@ -51,6 +52,44 @@ jobs:
         with:
           name: windows
           path: electron/release/Sanduq-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 1   # промежуточный: файлы уходят в релиз
+
+  linux:
+    name: Linux packages (Electron .deb + AppImage, unsigned)
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Build packages (x64 + arm64 from electron-builder.config.mjs)
+        env:
+          SANDUQ_OAUTH_JSON: ${{ secrets.SANDUQ_OAUTH_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SANDUQ_OAUTH_JSON" ]; then
+            echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md §4a)"; exit 1
+          fi
+          npm pkg set version="${GITHUB_REF_NAME#v}" -w electron
+          npm run build -w web
+          npm run build -w electron
+          npx -w electron electron-builder --config electron-builder.config.mjs --linux
+          ls -l electron/release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            electron/release/Sanduq-*.deb
+            electron/release/Sanduq-*.AppImage
           if-no-files-found: error
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
@@ -159,7 +198,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
-    needs: [windows, desktop, android]
+    needs: [windows, linux, desktop, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

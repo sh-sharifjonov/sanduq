@@ -19,13 +19,32 @@ export const shouldClear = (armed: string | null, current: string): boolean => a
 // Same formats and values as SecretClipboardFormats.For(Windows) in desktop/src/Sanduq.Platform (DWORD 0 each).
 export const WINDOWS_MARKERS = ['ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard'] as const;
 
-/** One ClipboardItem payload: text plus, on Windows, the history/cloud markers (raw formats via Electron's osclipboard type). */
+// SecretClipboardFormats.For(MacOS / Kde): only the type matters on macOS; KDE Klipper and compatible managers skip "secret".
+export const MAC_MARKER = 'org.nspasteboard.ConcealedType';
+export const KDE_MARKER = 'x-kde-passwordManagerHint';
+
+const raw = (name: string) => `electron application/osclipboard;format="${name}"`;
+
+/** One ClipboardItem payload: text plus the platform's "secret" markers (raw formats via Electron's osclipboard type). */
 export function clipboardEntries(platform: string, text: string): Record<string, string | Blob> {
   const entries: Record<string, string | Blob> = { 'text/plain': text };
-  if (platform === 'win32') {
-    for (const name of WINDOWS_MARKERS) entries[`electron application/osclipboard;format="${name}"`] = new Blob([new Uint8Array(4)]);
-  }
+  if (platform === 'win32') for (const name of WINDOWS_MARKERS) entries[raw(name)] = new Blob([new Uint8Array(4)]);
+  if (platform === 'darwin') entries[raw(MAC_MARKER)] = new Blob(['1']);
+  if (platform === 'linux') entries[raw(KDE_MARKER)] = new Blob(['secret']);
   return entries;
+}
+
+/**
+ * Linux has no 'lock-screen' event in Electron; Chromium reports 'locked' from the session's ScreenSaver D-Bus service
+ * (GNOME, KDE, XFCE…). Returns a poll step that fires once per lock, not on every tick while locked.
+ */
+export function lockEdge(isLocked: () => boolean, onLock: () => void): () => void {
+  let was = false;
+  return () => {
+    const now = isLocked();
+    if (now && !was) onLock();
+    was = now;
+  };
 }
 
 /** IPC arguments come from a renderer: validate before touching the clipboard. */

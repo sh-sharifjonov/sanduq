@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { clearDelayMs, clipboardEntries, fingerprint, MAX_LEN, parseCopy, shouldClear, WINDOWS_MARKERS } from '../src/clipboardGuard.js';
+import { clearDelayMs, clipboardEntries, fingerprint, KDE_MARKER, lockEdge, MAC_MARKER, MAX_LEN, parseCopy, shouldClear, WINDOWS_MARKERS } from '../src/clipboardGuard.js';
 
 describe('clipboardEntries', () => {
   it('Windows: text plus the three markers as DWORD 0', async () => {
@@ -11,9 +11,27 @@ describe('clipboardEntries', () => {
       expect(new Uint8Array(await (v as Blob).arrayBuffer())).toEqual(new Uint8Array(4));
     }
   });
+  it('macOS: ConcealedType; Linux: the KDE password-manager hint = "secret"', async () => {
+    const mac = clipboardEntries('darwin', 'pw');
+    expect(Object.keys(mac)).toEqual(['text/plain', `electron application/osclipboard;format="${MAC_MARKER}"`]);
+    const kde = clipboardEntries('linux', 'pw');
+    expect(Object.keys(kde)).toEqual(['text/plain', `electron application/osclipboard;format="${KDE_MARKER}"`]);
+    expect(await (Object.values(kde)[1] as Blob).text()).toBe('secret');
+    expect(kde['text/plain']).toBe('pw');
+  });
   it('other platforms: text only', () => {
-    expect(clipboardEntries('linux', 'pw')).toEqual({ 'text/plain': 'pw' });
-    expect(clipboardEntries('darwin', 'pw')).toEqual({ 'text/plain': 'pw' });
+    expect(clipboardEntries('freebsd', 'pw')).toEqual({ 'text/plain': 'pw' });
+  });
+});
+
+describe('lockEdge (Linux screen-lock poll)', () => {
+  it('fires once per lock, again only after an unlock', () => {
+    const states = [false, true, true, false, true];
+    let n = 0;
+    let calls = 0;
+    const step = lockEdge(() => states[n++]!, () => { calls++; });
+    for (let i = 0; i < states.length; i++) step();
+    expect(calls).toBe(2);
   });
 });
 

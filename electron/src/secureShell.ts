@@ -1,10 +1,11 @@
 import { app, BrowserWindow, clipboard, ClipboardItem, ipcMain, powerMonitor, type IpcMainInvokeEvent } from 'electron';
-import { clearDelayMs, clipboardEntries, fingerprint, parseCopy, shouldClear } from './clipboardGuard.js';
+import { clearDelayMs, clipboardEntries, fingerprint, lockEdge, parseCopy, shouldClear } from './clipboardGuard.js';
 import { isAppUrl } from './policy.js';
 
 // Lock/clipboard shell (UI.md §5.12). Text and Windows markers go in ONE atomic clipboard.write (writeBuffer would
 // start a new write per format and empty the clipboard).
 const CLOSE_FALLBACK_MS = 10_000;
+const LINUX_LOCK_POLL_MS = 3_000;
 
 let armed: string | null = null; // sha256 of the copied password; never the text itself
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -93,7 +94,12 @@ export function setupSecureShell(): void {
 
   void app.whenReady().then(() => {
     const first = () => BrowserWindow.getAllWindows()[0];
-    powerMonitor.on('lock-screen', () => { void clearIfOurs(); send(first(), 'screen'); });
+    const onScreenLock = () => { void clearIfOurs(); send(first(), 'screen'); };
+    if (process.platform === 'linux') {
+      setInterval(lockEdge(() => powerMonitor.getSystemIdleState(1) === 'locked', onScreenLock), LINUX_LOCK_POLL_MS).unref();
+    } else {
+      powerMonitor.on('lock-screen', onScreenLock);
+    }
     powerMonitor.on('suspend', () => { void clearIfOurs(); send(first(), 'sleep'); });
     powerMonitor.on('shutdown', () => { void clearIfOurs(); send(first(), 'sleep'); });
   });
