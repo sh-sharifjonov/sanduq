@@ -6,6 +6,7 @@ import { useFavorites } from '../store/favoritesStore';
 import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { modifiedLabel, webUrl } from '../services/entryDetail';
+import { TOTP_INVALID_TEXT, totpView } from '../services/totpView';
 import { Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
 import { IconButton, Toast, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
@@ -25,6 +26,14 @@ export function EntryView({ id }: { id: string }) {
   const [shown, setShown] = useState(false);
   const [toast, showToast] = useToast();
   const entry = vault?.find(id);
+  const hasTotp = !!entry?.totp;
+  const [now, setNow] = useState(Date.now);
+  // Код меняется раз в период: тикаем раз в секунду, только пока на карточке есть TOTP (и она открыта).
+  useEffect(() => {
+    if (!hasTotp) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [hasTotp]);
   useEffect(() => { if (vault && !entry) router.back(); }, [vault, entry]);   // запись удалена (в т.ч. из редактора)
   if (!vault || !entry) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
   const isFavorite = favoriteIds.includes(entry.id);
@@ -83,6 +92,17 @@ export function EntryView({ id }: { id: string }) {
               disabled={!site} hitSlop={4} onPress={openSite} style={[s.open, { opacity: site ? 1 : 0.4 }]}>
               <Icon name="external" color={t.muted} size={18} />
             </Pressable>)}
+          {(() => {
+            const tv = totpView(entry.totp, now);
+            if (tv.state === 'none') return null;
+            if (tv.state === 'invalid') return row('Одноразовый код (TOTP)', <Txt size={15} tone="danger">{TOTP_INVALID_TEXT}</Txt>, null, null);
+            return row('Одноразовый код (TOTP)',
+              <Text testID="totp-value" style={[s.password, { color: t.text, fontSize: 20 }]}>{tv.grouped}</Text>,
+              () => copy(tv.code, copiedText('Код')),
+              <Txt testID="totp-left" size={14} tone={tv.secondsRemaining <= 5 ? 'danger' : 'muted'} style={{ minWidth: 40, textAlign: 'right' }}>
+                {tv.secondsRemaining} с
+              </Txt>);
+          })()}
         </Card>
         {entry.password ? <StrengthMeter password={entry.password} /> : null}
         {entry.notes ? (

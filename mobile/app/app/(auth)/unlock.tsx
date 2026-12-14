@@ -92,6 +92,10 @@ export default function Unlock() {
           <Icon name="arrow" color={t.onAccent} size={20} strokeWidth={2.4} />
         </Pressable>
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Забыли пароль?" disabled={busy} hitSlop={8}
+        onPress={() => router.push('/recover')} style={{ alignItems: 'center', paddingVertical: 12 }}>
+        <Txt size={15} tone="accent">Забыли пароль?</Txt>
+      </Pressable>
     </Screen>
   );
 }

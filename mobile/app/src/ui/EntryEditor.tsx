@@ -5,7 +5,7 @@ import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel } from '../services/vaultView';
 import {
-  canSave, emptyForm, formFromEntry, isDirty, toDraft, type EntryForm,
+  canSave, emptyForm, formFromEntry, isDirty, toDraft, totpError, type EntryForm,
 } from '../services/entryForm';
 import { PASSWORD_LIMITS, type PasswordOptions } from '../../../../packages/core/src/sanduq';
 import { getSodium } from '../services/sodium';
@@ -37,6 +37,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   }
   const [form, setForm] = useState<EntryForm>(() => initial.current ?? emptyForm());
   const [showPassword, setShowPassword] = useState(false);
+  const [showTotp, setShowTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [options, setOptions] = useState<PasswordOptions>(initialOptions);   // 20 символов, все наборы
@@ -153,6 +154,18 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
           </View>
         </Card>
         <Card>
+          <View style={s.totpRow}>
+            <View style={{ flex: 1 }}>
+              <Field bare label="Одноразовый код (TOTP)" value={form.totp} onChangeText={(v) => set('totp', v)}
+                placeholder="Секрет или ссылка otpauth://" secureTextEntry={!showTotp} autoCapitalize="none" autoCorrect={false}
+                style={{ fontFamily: monoFamily }} />
+            </View>
+            <IconButton icon={showTotp ? 'eyeOff' : 'eye'} soft={false} label={showTotp ? 'Скрыть секрет TOTP' : 'Показать секрет TOTP'}
+              onPress={() => setShowTotp((v) => !v)} />
+          </View>
+        </Card>
+        {totpError(form) ? <Body danger>{totpError(form)}</Body> : null}
+        <Card>
           <Pressable accessibilityRole="button" accessibilityLabel={pathLabel(vault, form.folderId)} onPress={pickFolder} style={s.folderRow}>
             <Txt size={15} style={{ flex: 1 }}>Папка</Txt>
             <Txt size={15} tone="muted" numberOfLines={1} style={{ maxWidth: '60%' }}>{pathLabel(vault, form.folderId)}</Txt>
@@ -174,6 +187,7 @@ const s = StyleSheet.create({
   sep: { height: 1 },
   pad: { paddingHorizontal: 14 },
   regen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10 },
+  totpRow: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
   folderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
