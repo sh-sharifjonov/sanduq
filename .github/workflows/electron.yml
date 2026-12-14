@@ -32,6 +32,44 @@ jobs:
           path: electron/release/Sanduq-Setup-*.exe
           if-no-files-found: error
 
+  macos:
+    name: macOS .dmg (arm64, ad-hoc signed)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      # arm64 only on PRs (the runner's arch); the release workflow builds arm64 + x64 from the config.
+      # electron-builder skips signing on PR builds by default; the ad-hoc signature needs no secrets, so force it.
+      - run: npm run build -w web && npm run build -w electron && npx -w electron electron-builder --config electron-builder.config.mjs --mac dmg:arm64
+        env:
+          CSC_FOR_PULL_REQUEST: 'true'
+
+      # A broken signature makes an arm64 app "damaged" and unlaunchable; ad-hoc must verify cleanly.
+      - name: Ad-hoc signature is valid
+        run: codesign --verify --deep --strict --verbose=2 electron/release/mac-arm64/Sanduq.app
+
+      - name: Smoke - the app starts and stays up for 20 s
+        run: |
+          ./electron/release/mac-arm64/Sanduq.app/Contents/MacOS/Sanduq > run.log 2>&1 &
+          pid=$!
+          sleep 20
+          tail -n 30 run.log
+          if ! kill -0 "$pid" 2>/dev/null; then echo "::error::Sanduq exited early"; exit 1; fi
+          kill "$pid"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sanduq-mac-arm64
+          path: electron/release/Sanduq-*.dmg
+          if-no-files-found: error
+
   linux:
     name: Linux packages (.deb + AppImage, x64, unsigned)
     runs-on: ubuntu-24.04

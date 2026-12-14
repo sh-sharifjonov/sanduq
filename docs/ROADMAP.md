@@ -175,6 +175,9 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [x] блокировка экрана: опрос `powerMonitor.getSystemIdleState` = `locked` раз в 3 с (в Electron нет `lock-screen` на Linux), сон — `suspend`; буфер — `x-kde-passwordManagerHint: secret`; Настройки → «Что поддерживается» — таблица для приложения по ОС
   - [ ] живая проверка на Ubuntu 24.04 (GNOME) и KDE: запуск из `.deb` с песочницей, блокировка экрана, Klipper, вход Google; потом убрать C#-архив Linux из релиза
 - [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
+  - [x] без Apple Developer (решение владельца 2026-12-14): `.dmg` arm64 + x64, подпись ad-hoc (`identity: '-'`, без hardened runtime), без нотаризации — при первом запуске «Открыть всё равно»; CI на PR — arm64: `codesign --verify` и пробный запуск 20 с; релиз — обе архитектуры
+  - [x] меню: на macOS меню приложения (⌘Q) и «Правка» с ролями (⌘C/⌘V/⌘A в полях, в том числе на экране входа), «Выход» из «Файла» убран
+  - [ ] подпись Developer ID + нотаризация (нужен аккаунт Apple Developer, 99 $/год); живая проверка на Mac; `.icns` из 1024 px
 - [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
 
 ## F2 — Формат v2 (до публичного выпуска, пока нет пользователей) — `adr/0008-format-v2.md`
