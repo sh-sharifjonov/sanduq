@@ -33,6 +33,8 @@ VectorGen) удалён на L1, 2026-12-14; он остаётся в истор
 Действующая реализация — `packages/core/src/sanduq.ts` и `packages/sync`. Ниже дизайн, принятый для обоих ядер,
 пока существовал C#: имена и код C# — исторические, TS-аналоги названы рядом.
 
+Зависимость ядра: `@noble/hashes` 1.8.2 (HMAC для TOTP, `src/totp.ts`; чистый TS, один путь для веба, Electron и mobile; ADR 0008, решение 8) — в `packages/core` и `mobile/app`, версия одна.
+
 ### Ключевые интерфейсы (Sanduq.Sync)
 
 ```csharp
