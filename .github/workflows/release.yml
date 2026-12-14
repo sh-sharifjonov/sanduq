@@ -3,7 +3,8 @@ name: Release
 # Тег v* (например v0.1.0) → GitHub Release:
 #   Windows — установщики Electron x64 и arm64 (NSIS, без подписи — SmartScreen предупреждает);
 #   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64; пока там же C#-архив до живой проверки;
-#   macOS — C#-desktop (до L1); Android — release APK, если есть ключ подписи.
+#   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»),
+#   пока там же C#-архивы; Android — release APK, если есть ключ подписи.
 #   git tag v0.1.0 && git push origin v0.1.0
 # Секреты — в окружении release (Settings → Environments → release):
 #   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него Windows и C# падают, релиза нет);
@@ -90,6 +91,43 @@ jobs:
           path: |
             electron/release/Sanduq-*.deb
             electron/release/Sanduq-*.AppImage
+          if-no-files-found: error
+          retention-days: 1   # промежуточный: файлы уходят в релиз
+
+  macos:
+    name: macOS .dmg (Electron, ad-hoc signed, not notarized)
+    runs-on: macos-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Build .dmg (arm64 + x64 from electron-builder.config.mjs)
+        env:
+          SANDUQ_OAUTH_JSON: ${{ secrets.SANDUQ_OAUTH_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SANDUQ_OAUTH_JSON" ]; then
+            echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md §4a)"; exit 1
+          fi
+          npm pkg set version="${GITHUB_REF_NAME#v}" -w electron
+          npm run build -w web
+          npm run build -w electron
+          npx -w electron electron-builder --config electron-builder.config.mjs --mac
+          codesign --verify --deep --strict electron/release/mac-arm64/Sanduq.app
+          ls -l electron/release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: electron/release/Sanduq-*.dmg
           if-no-files-found: error
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
@@ -198,7 +236,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
-    needs: [windows, linux, desktop, android]
+    needs: [windows, linux, macos, desktop, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

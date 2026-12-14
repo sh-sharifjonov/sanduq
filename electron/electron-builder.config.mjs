@@ -27,6 +27,17 @@ export default {
     maintainer: 'Sanduq <156634706+sh-sharifjonov@users.noreply.github.com>',
     artifactName: 'Sanduq-${version}-${arch}.${ext}',
   },
+  // macOS (L1) without an Apple Developer account: ad-hoc signature ('-') so the arm64 build is not "damaged" after
+  // packing; Gatekeeper still asks the user to allow it once (no notarization). Hardened runtime is only needed for
+  // notarization and, ad-hoc, breaks library validation. With a Developer ID: identity from CSC_LINK, hardenedRuntime + notarize.
+  mac: {
+    target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
+    category: 'public.app-category.utilities',
+    identity: '-',
+    hardenedRuntime: false,
+    notarize: false,
+    artifactName: 'Sanduq-${version}-mac-${arch}.${ext}',
+  },
   // One installer per arch, no combined x64+arm64 one (it doubles the size).
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, buildUniversalInstaller: false },
   // The only Fuse set; applied by electron-builder after ASAR integrity is embedded.
