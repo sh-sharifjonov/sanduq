@@ -182,13 +182,17 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## F2 — Формат v2 (до публичного выпуска, пока нет пользователей) — `adr/0008-format-v2.md`
 - [x] ADR 0008 принят владельцем 2026-12-14 (решения — в конце ADR; 6: удаление старых ревизий Drive галочкой, по умолчанию вкл.; 9: теги удаляются): код восстановления — второй слот vault key
-- [x] Убрать теги из UI (веб, Electron, mobile) и поиска (ADR 0008, решение 9; CSV тегов не касался); поле `tags` v1 сохраняется при перезаписи, из формата — вместе с `schema: 2`
   (сброс через Google невозможен — `SECURITY.md` §1.1), новый vault key при любом изменении слотов + `keyring`,
   `vaultId`/`kid`, AAD `data` на весь конверт, TOTP (`schema: 2`), `version: 2` с чтением v1, строгий разбор конверта
-- [ ] `VAULT_FORMAT.md` v2 и `packages/core` по ADR 0008 §1–§6; эталонные векторы v2, v1 → v2, испорченный слот;
-  TOTP — RFC 6238, HMAC — зависимость из ADR 0008 §4
-- [ ] `packages/sync`: слияние по `kid`/keyring, принятие ротации и `DifferentVault` (ADR 0008 §1), тесты на fake remote;
-  биометрия и локальные секреты при ротации (§3)
+- [x] Убрать теги из UI (веб, Electron, mobile) и поиска (ADR 0008, решение 9; CSV тегов не касался)
+- [x] `VAULT_FORMAT.md` v2 (§7) и `packages/core` по ADR 0008 §1–§3, §5–§6: конверт v2, слоты, keyring до 32, `rotate`,
+  код восстановления (`generateRecoveryCode`, `openWithRecoveryCode`, `checkRecoveryCode`), чтение v1, строгий разбор,
+  слияние по `kid` (`tryMergeFrom` / `mergeFrom`), `schema: 2` без `tags` и с `totp` в ключе ничьей; векторы `vault-v2*`
+  (код, две ротации) + тесты `test/v2.ts`; `packages/sync` пишет/ждёт `version: 2` (`updateRequired` — с 3)
+- [ ] TOTP: вычисление кода RFC 6238, HMAC — `@noble/hashes` (ADR 0008 §4, решение 8), векторы RFC 6238 приложение B
+- [ ] Ротация на клиентах: биометрия mobile — `{keyId, key}` (сейчас ключ после ротации/файл v1 → «нужен пароль»),
+  `google-token.bin` при ротации (§3); удаление старых ревизий Drive после ротации (решение 6); подсказка `vaultId`
+  «пароль сменили» vs «другое хранилище» в `NeedsPassword`
 - [ ] UI на всех клиентах: «аварийный набор», восстановление по коду, смена пароля с кодом, TOTP-коды
 
 ## I1 — iOS

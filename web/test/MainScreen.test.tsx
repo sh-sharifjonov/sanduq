@@ -10,9 +10,9 @@ import { entry, fakeVault, folder } from './fakeVault';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const entries = [
-  entry({ id: 'a', title: 'Почта', username: 'me@example.com', password: 'pw-mail', url: 'https://mail.example.org', folderId: 'f1', tags: ['2fa'] }),
+  entry({ id: 'a', title: 'Почта', username: 'me@example.com', password: 'pw-mail', url: 'https://mail.example.org', folderId: 'f1' }),
   entry({ id: 'b', title: 'Git', username: 'dev', password: 'pw-git', url: 'javascript:alert(1)', folderId: 'f2' }),
-  entry({ id: 'c', title: 'Хостинг', username: 'ops', password: 'pw-host', tags: ['2fa', 'work'] }),
+  entry({ id: 'c', title: 'Хостинг', username: 'ops', password: 'pw-host' }),
 ];
 const folders = [folder('f1', 'Личное'), folder('f2', 'Работа')];
 

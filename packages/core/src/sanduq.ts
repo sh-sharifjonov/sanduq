@@ -1,5 +1,5 @@
 /**
- * Sanduq — ядро формата v1 для JS/TS (Android на React Native).
+ * Sanduq — ядро формата для всех клиентов: пишет v2 (ADR 0008), читает v1.
  * Контракт: docs/VAULT_FORMAT.md. Читает файлы прежнего C#-ядра (Sanduq.Core, удалено на L1): test-vectors/vault-from-csharp*.
  *
  * Работает с любой реализацией libsodium с API libsodium.js:
@@ -32,13 +32,32 @@ export interface KdfParams { ops: number; mem: number }
 export const DEFAULT_KDF: KdfParams = { ops: 3, mem: 64 * 1024 * 1024 };
 export const KDF_LIMITS = { minOps: 1, maxOps: 10, minMem: 8 * 1024 * 1024, maxMem: 1024 * 1024 * 1024 };
 
+/** Ровно один id хранилища/ключа: 16 случайных байт в base64. */
+export const ID_BYTES = 16;
+/** Прежних ключей в keyring — не больше (старшие отбрасываются). */
+export const MAX_KEYRING = 32;
+
+interface KdfField { alg: 'argon2id13'; ops: number; mem: number; salt: string }
+interface Box { nonce: string; ct: string }
+
+/** Слот: vault key, обёрнутый KEK из пароля или кода восстановления (VAULT_FORMAT.md §3). */
+export interface KeySlot extends Box { type: 'password' | 'recovery'; kdf: KdfField }
+/** Прежний vault key, обёрнутый текущим. */
+export interface KeyringItem extends Box { kid: string }
+
+/** Конверт v2 (ADR 0008): пишется всегда. */
 export interface VaultEnvelope {
   format: 'sanduq';
-  version: 1;
-  kdf: { alg: 'argon2id13'; ops: number; mem: number; salt: string };
-  key: { nonce: string; ct: string };
-  data: { nonce: string; ct: string };
+  version: 2;
+  vaultId: string;
+  kid: string;
+  slots: KeySlot[];
+  keyring: KeyringItem[];
+  data: Box;
 }
+
+/** Конверт v1: только чтение. */
+interface VaultEnvelopeV1 { format: 'sanduq'; version: 1; kdf: KdfField; key: Box; data: Box }
 
 export interface VaultEntry {
   id: string;
@@ -49,7 +68,8 @@ export interface VaultEntry {
   /** Id папки или '' (корень). Как в файле — эффективная папка: resolveFolders(...).folderOf. */
   folderId: string;
   notes: string;
-  tags: string[];
+  /** `otpauth://totp/…` или '' (нет TOTP). Секрет, как password. Тегов в schema 2 нет (ADR 0008, решение 9). */
+  totp: string;
   createdAt: number;
   updatedAt: number;
   deleted: boolean;
@@ -79,7 +99,6 @@ export interface FolderNode {
 
 export const MAX_FOLDER_DEPTH = 8;
 export const MAX_FOLDER_NAME_LENGTH = 64;
-export const MAX_TAG_LENGTH = 32;
 
 /** Результат Vault.tryMergeFrom. */
 export type MergeOutcome =
@@ -92,10 +111,30 @@ export class VaultFormatError extends Error {}
 export class WrongPasswordError extends Error {
   constructor() { super('Wrong master password or the vault file is corrupted.'); }
 }
+/** В хранилище нет кода восстановления (или это файл v1). */
+export class NoRecoveryCodeError extends Error {
+  constructor() { super('This vault has no recovery code.'); }
+}
 
-// ---------- вспомогательное ----------
-const header = (e: VaultEnvelope) =>
-  `sanduq/${e.version}/${e.kdf.alg}/${e.kdf.ops}/${e.kdf.mem}/${e.kdf.salt}`;
+// ---------- AAD (VAULT_FORMAT.md §3) ----------
+const v1Header = (e: VaultEnvelopeV1) => `sanduq/1/${e.kdf.alg}/${e.kdf.ops}/${e.kdf.mem}/${e.kdf.salt}`;
+type EnvelopeId = Pick<VaultEnvelope, 'vaultId' | 'kid'>;
+const aadBase = (e: EnvelopeId) => `sanduq/2/${e.vaultId}/${e.kid}`;
+const slotAad = (e: EnvelopeId, type: KeySlot['type'], k: KdfField) =>
+  `${aadBase(e)}/slot/${type}/argon2id13/${k.ops}/${k.mem}/${k.salt}`;
+const keyringAad = (e: EnvelopeId, kid: string) => `${aadBase(e)}/keyring/${kid}`;
+/** AAD нагрузки покрывает весь конверт: слоты и keyring нельзя испортить, подменить или откатить незаметно. */
+const dataAad = (e: Omit<VaultEnvelope, 'data'>) => aadBase(e) + '/data'
+  + e.slots.map(s => `/${s.type}/${s.kdf.ops}/${s.kdf.mem}/${s.kdf.salt}/${s.nonce}/${s.ct}`).join('')
+  + e.keyring.map(k => `/keyring/${k.kid}/${k.nonce}/${k.ct}`).join('');
+
+/** Строгий разбор v2: объект ровно с этими полями, иначе «неподдерживаемый формат». */
+function fields(o: unknown, keys: readonly string[], what: string): Record<string, unknown> {
+  if (typeof o !== 'object' || o === null || Array.isArray(o)) throw new VaultFormatError(`Bad ${what}.`);
+  const k = Object.keys(o);
+  if (k.length !== keys.length || !keys.every(x => k.includes(x))) throw new VaultFormatError(`Unsupported fields in ${what}.`);
+  return o as Record<string, unknown>;
+}
 
 function validKdf(k: KdfParams): boolean {
   return Number.isInteger(k.ops) && Number.isInteger(k.mem)
@@ -103,27 +142,13 @@ function validKdf(k: KdfParams): boolean {
     && k.mem >= KDF_LIMITS.minMem && k.mem <= KDF_LIMITS.maxMem;
 }
 
-/**
- * Нормализация тегов (§4.1): trim, toLowerCase, без пустых, длиннее MAX_TAG_LENGTH и дублей;
- * порядок первого вхождения сохраняется. Поле формата v1: UI тегов нет (ADR 0008, решение 9), из schema 2 уходит.
- */
-export function normalizeTags(tags: unknown): string[] {
-  if (!Array.isArray(tags)) return [];
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const raw of tags) {
-    const t = String(raw ?? '').trim().toLowerCase();
-    if (t.length > 0 && t.length <= MAX_TAG_LENGTH && !seen.has(t)) { seen.add(t); out.push(t); }
-  }
-  return out;
-}
-
+/** Запись из файла или черновика: известные поля (теги v1 отбрасываются — ADR 0008, решение 9), строки не null. */
 function normalizeEntry(e: Partial<VaultEntry>): VaultEntry {
   return {
     id: String(e.id ?? '').toLowerCase(),
     title: e.title ?? '', username: e.username ?? '', password: e.password ?? '',
     url: e.url ?? '', folderId: String(e.folderId ?? '').toLowerCase(), notes: e.notes ?? '',
-    tags: normalizeTags(e.tags),
+    totp: typeof e.totp === 'string' ? e.totp : '',
     createdAt: e.createdAt ?? 0, updatedAt: e.updatedAt ?? 0, deleted: e.deleted === true,
   };
 }
@@ -246,7 +271,8 @@ export function resolveFolders(folders: readonly Partial<VaultFolder>[]): Resolv
 }
 
 // ---------- слияние (раздел 5) ----------
-const tieKey = (e: VaultEntry) => [e.title, e.username, e.password, e.url, e.notes, e.folderId].join('\u0000');
+// schema 2: totp в ключе ничьей, иначе версии, различающиеся только totp, «равны» и каждое устройство оставит свою.
+const tieKey = (e: VaultEntry) => [e.title, e.username, e.password, e.url, e.notes, e.folderId, e.totp].join('\u0000');
 const folderTieKey = (f: VaultFolder) => [f.name, f.parentId].join('\u0000');
 
 export function pick(a: VaultEntry, b: VaultEntry): VaultEntry {
@@ -359,18 +385,20 @@ export function generatePassword(s: Sodium, options: Partial<PasswordOptions> = 
 }
 
 // ---------- хранилище ----------
+type Payload = { entries: Map<string, VaultEntry>; folders: Map<string, VaultFolder> };
+type RingKey = { kid: string; key: Uint8Array };
+
 export class Vault {
   private constructor(
     private readonly sodium: Sodium,
     private vaultKey: Uint8Array,
     private envelope: VaultEnvelope,
+    /** Прежние ключи (расшифрованный keyring), новые первыми. */
+    private keyring: RingKey[],
     private entries: Map<string, VaultEntry>,
     private folders: Map<string, VaultFolder>,
     private readonly now: () => number,
   ) {}
-
-  /** Прежние заголовки (до changePassword / mergeFrom): файл с таким — наша же старая версия. */
-  private previousEnvelopes: VaultEnvelope[] = [];
 
   // --- криптография ---
   private static b64 = (s: Sodium, b: Uint8Array) => s.to_base64(b, s.base64_variants.ORIGINAL);
@@ -381,35 +409,69 @@ export class Vault {
     if (expectedLen !== undefined && out.length !== expectedLen) throw new VaultFormatError('Bad field length.');
     return out;
   }
+  private static newId = (s: Sodium) => Vault.b64(s, s.randombytes_buf(ID_BYTES));
 
-  private static deriveKek(s: Sodium, password: string, salt: Uint8Array, kdf: KdfParams): Uint8Array {
-    const pwd = s.from_string(password.normalize('NFC'));
+  private static deriveKek(s: Sodium, secret: string, salt: Uint8Array, kdf: KdfParams): Uint8Array {
+    const pwd = s.from_string(secret.normalize('NFC'));
     try { return s.crypto_pwhash(KEY_BYTES, pwd, salt, kdf.ops, kdf.mem, s.crypto_pwhash_ALG_ARGON2ID13); }
     finally { s.memzero(pwd); }
   }
 
-  private static wrapKey(s: Sodium, vaultKey: Uint8Array, password: string, kdf: KdfParams): VaultEnvelope {
+  private static seal(s: Sodium, plain: Uint8Array, aad: string, key: Uint8Array): Box {
+    const nonce = s.randombytes_buf(NONCE_BYTES);
+    const ct = s.crypto_aead_xchacha20poly1305_ietf_encrypt(plain, s.from_string(aad), null, nonce, key);
+    return { nonce: Vault.b64(s, nonce), ct: Vault.b64(s, ct) };
+  }
+
+  /** null — AEAD не сошёлся: не тот ключ или порча. */
+  private static unseal(s: Sodium, box: Box, aad: string, key: Uint8Array): Uint8Array | null {
+    try {
+      return s.crypto_aead_xchacha20poly1305_ietf_decrypt(null, Vault.unb64(s, box.ct), s.from_string(aad), Vault.unb64(s, box.nonce), key);
+    } catch (e) {
+      if (e instanceof VaultFormatError) throw e;
+      return null;
+    }
+  }
+
+  private static wrapSlot(s: Sodium, key: Uint8Array, secret: string, type: KeySlot['type'], kdf: KdfParams, id: EnvelopeId): KeySlot {
     if (!validKdf(kdf)) throw new VaultFormatError('KDF parameters out of range.');
     const salt = s.randombytes_buf(SALT_BYTES);
-    const env: VaultEnvelope = {
-      format: 'sanduq', version: 1,
-      kdf: { alg: 'argon2id13', ops: kdf.ops, mem: kdf.mem, salt: Vault.b64(s, salt) },
-      key: { nonce: '', ct: '' }, data: { nonce: '', ct: '' },
-    };
-    const kek = Vault.deriveKek(s, password, salt, kdf);
+    const k: KdfField = { alg: 'argon2id13', ops: kdf.ops, mem: kdf.mem, salt: Vault.b64(s, salt) };
+    const kek = Vault.deriveKek(s, secret, salt, kdf);
+    try { return { type, kdf: k, ...Vault.seal(s, key, slotAad(id, type, k), kek) }; }
+    finally { s.memzero(kek); }
+  }
+
+  private static unwrapSlot(s: Sodium, env: EnvelopeId, slot: KeySlot, secret: string): Uint8Array {
+    const kek = Vault.deriveKek(s, secret, Vault.unb64(s, slot.kdf.salt), slot.kdf);
     try {
-      const nonce = s.randombytes_buf(NONCE_BYTES);
-      const ct = s.crypto_aead_xchacha20poly1305_ietf_encrypt(vaultKey, s.from_string(header(env) + '/key'), null, nonce, kek);
-      env.key = { nonce: Vault.b64(s, nonce), ct: Vault.b64(s, ct) };
-      return env;
+      const key = Vault.unseal(s, slot, slotAad(env, slot.type, slot.kdf), kek);
+      if (!key || key.length !== KEY_BYTES) throw new WrongPasswordError();
+      return key;
     } finally { s.memzero(kek); }
   }
 
-  private static parse(s: Sodium, json: string): VaultEnvelope {
+  /** Конверт v2 под ключом key: слот пароля, необязательный слот кода, keyring из прежних ключей. data — при save(). */
+  private static envelopeFor(s: Sodium, id: EnvelopeId, key: Uint8Array, password: string, kdf: KdfParams,
+    recoveryCode: string | null, ring: RingKey[]): VaultEnvelope {
+    const code = recoveryCode === null ? null : normalizeRecoveryCode(recoveryCode); // ошибка формата — до Argon2
+    const slots = [Vault.wrapSlot(s, key, password, 'password', kdf, id)];
+    if (code !== null) slots.push(Vault.wrapSlot(s, key, code, 'recovery', kdf, id));
+    const keyring = ring.map(k => ({ kid: k.kid, ...Vault.seal(s, k.key, keyringAad(id, k.kid), key) }));
+    return { format: 'sanduq', version: 2, vaultId: id.vaultId, kid: id.kid, slots, keyring, data: { nonce: '', ct: '' } };
+  }
+
+  // --- разбор ---
+  private static parse(s: Sodium, json: string): { v: 1; env: VaultEnvelopeV1 } | { v: 2; env: VaultEnvelope } {
     let e: any;
     try { e = JSON.parse(json); } catch { throw new VaultFormatError('Invalid JSON.'); }
     if (e?.format !== 'sanduq') throw new VaultFormatError('Not a sanduq file.');
-    if (e.version !== 1) throw new VaultFormatError(`Unsupported version ${e.version}.`);
+    if (e.version === 2) return { v: 2, env: Vault.parseV2(s, e) };
+    if (e.version === 1) return { v: 1, env: Vault.parseV1(s, e) };
+    throw new VaultFormatError(`Unsupported version ${e.version}.`);
+  }
+
+  private static parseV1(s: Sodium, e: any): VaultEnvelopeV1 {
     if (e.kdf?.alg !== 'argon2id13') throw new VaultFormatError('Unsupported KDF.');
     if (!validKdf({ ops: e.kdf.ops, mem: e.kdf.mem })) throw new VaultFormatError('KDF parameters out of range.');
     Vault.unb64(s, e.kdf.salt, SALT_BYTES);
@@ -417,7 +479,7 @@ export class Vault {
     Vault.unb64(s, e.key?.ct, KEY_BYTES + TAG_BYTES);
     Vault.unb64(s, e.data?.nonce, NONCE_BYTES);
     if (Vault.unb64(s, e.data?.ct).length < TAG_BYTES) throw new VaultFormatError('Bad data ciphertext.');
-    // Только проверенные поля: прочие поля конверта не защищены AEAD и не должны попасть в наш save() (как в C#).
+    // Только проверенные поля: прочие поля конверта не защищены AEAD.
     return {
       format: 'sanduq', version: 1,
       kdf: { alg: 'argon2id13', ops: e.kdf.ops, mem: e.kdf.mem, salt: String(e.kdf.salt) },
@@ -426,41 +488,137 @@ export class Vault {
     };
   }
 
+  /** ADR 0008 §6: конверт строится только из известных полей; неизвестное поле, слот или лишний ключ — отказ. */
+  private static parseV2(s: Sodium, root: unknown): VaultEnvelope {
+    const str = (v: unknown, len?: number): string => {
+      if (typeof v !== 'string') throw new VaultFormatError('Bad field type.');
+      Vault.unb64(s, v, len);
+      return v;
+    };
+    const kdf = (raw: unknown): KdfField => {
+      const k = fields(raw, ['alg', 'ops', 'mem', 'salt'], 'kdf');
+      if (k.alg !== 'argon2id13') throw new VaultFormatError('Unsupported KDF.');
+      if (!validKdf({ ops: k.ops as number, mem: k.mem as number })) throw new VaultFormatError('KDF parameters out of range.');
+      return { alg: 'argon2id13', ops: k.ops as number, mem: k.mem as number, salt: str(k.salt, SALT_BYTES) };
+    };
+    const r = fields(root, ['format', 'version', 'vaultId', 'kid', 'slots', 'keyring', 'data'], 'envelope');
+    const vaultId = str(r.vaultId, ID_BYTES), kid = str(r.kid, ID_BYTES);
+    if (!Array.isArray(r.slots) || r.slots.length < 1 || r.slots.length > 2) throw new VaultFormatError('Bad slots.');
+    const slots = r.slots.map((raw: unknown, i: number): KeySlot => {
+      const sl = fields(raw, ['type', 'kdf', 'nonce', 'ct'], 'slot');
+      if (sl.type !== (i === 0 ? 'password' : 'recovery')) throw new VaultFormatError('Unsupported slot.');
+      return { type: sl.type as KeySlot['type'], kdf: kdf(sl.kdf), nonce: str(sl.nonce, NONCE_BYTES), ct: str(sl.ct, KEY_BYTES + TAG_BYTES) };
+    });
+    if (!Array.isArray(r.keyring) || r.keyring.length > MAX_KEYRING) throw new VaultFormatError('Bad keyring.');
+    const seen = new Set([kid]);
+    const keyring = r.keyring.map((raw: unknown): KeyringItem => {
+      const k = fields(raw, ['kid', 'nonce', 'ct'], 'keyring item');
+      const id = str(k.kid, ID_BYTES);
+      if (seen.has(id)) throw new VaultFormatError('Duplicate key id in keyring.');
+      seen.add(id);
+      return { kid: id, nonce: str(k.nonce, NONCE_BYTES), ct: str(k.ct, KEY_BYTES + TAG_BYTES) };
+    });
+    const d = fields(r.data, ['nonce', 'ct'], 'data');
+    const data = { nonce: str(d.nonce, NONCE_BYTES), ct: str(d.ct) };
+    if (Vault.unb64(s, data.ct).length < TAG_BYTES) throw new VaultFormatError('Bad data ciphertext.');
+    return { format: 'sanduq', version: 2, vaultId, kid, slots, keyring, data };
+  }
+
+  /** Нагрузка: null — AEAD не сошёлся; schema должна соответствовать версии конверта (v1 ⇔ 1, v2 ⇔ 2). */
+  private static tryPayload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2): Payload | null {
+    const plain = Vault.unseal(s, box, aad, key);
+    if (!plain) return null;
+    let payload: any;
+    try { payload = JSON.parse(s.to_string(plain)); }
+    catch { throw new VaultFormatError('Invalid payload.'); }
+    finally { s.memzero(plain); }
+    if (payload?.schema !== schema) throw new VaultFormatError(`Unsupported schema ${payload?.schema}.`);
+    const entries = new Map<string, VaultEntry>();
+    for (const raw of payload.entries ?? []) { const e = normalizeEntry(raw); entries.set(e.id, e); }
+    const folders = new Map<string, VaultFolder>();
+    for (const raw of payload.folders ?? []) { const f = normalizeFolder(raw); folders.set(f.id, f); }
+    return { entries, folders };
+  }
+
+  private static payload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2): Payload {
+    const p = Vault.tryPayload(s, box, aad, key, schema);
+    if (!p) throw new VaultFormatError('Vault data is corrupted or was tampered with.');
+    return p;
+  }
+
+  private static unsealKeyring(s: Sodium, env: VaultEnvelope, key: Uint8Array): RingKey[] {
+    const ring: RingKey[] = [];
+    for (const k of env.keyring) {
+      const old = Vault.unseal(s, k, keyringAad(env, k.kid), key);
+      if (!old || old.length !== KEY_BYTES) {
+        for (const r of ring) s.memzero(r.key);
+        throw new VaultFormatError('Vault keyring is corrupted or was tampered with.');
+      }
+      ring.push({ kid: k.kid, key: old });
+    }
+    return ring;
+  }
+
+  /** Открыть v2 известным ключом; ключ переходит во владение Vault (при ошибке затирается). */
+  private static fromKey(s: Sodium, env: VaultEnvelope, key: Uint8Array, now: () => number): Vault {
+    try {
+      const { entries, folders } = Vault.payload(s, env.data, dataAad(env), key, 2); // проверяет и слоты, и keyring
+      return new Vault(s, key, env, Vault.unsealKeyring(s, env, key), entries, folders, now);
+    } catch (e) { s.memzero(key); throw e; }
+  }
+
   // --- публичный API ---
-  static create(s: Sodium, password: string, kdf: KdfParams = DEFAULT_KDF, now: () => number = Date.now): Vault {
-    const vaultKey = s.randombytes_buf(KEY_BYTES);
-    return new Vault(s, vaultKey, Vault.wrapKey(s, vaultKey, password, kdf), new Map(), new Map(), now);
+  /** recoveryCode — сразу слот кода восстановления (generateRecoveryCode), null — без него (можно добавить ротацией). */
+  static create(s: Sodium, password: string, kdf: KdfParams = DEFAULT_KDF, now: () => number = Date.now,
+    recoveryCode: string | null = null): Vault {
+    const key = s.randombytes_buf(KEY_BYTES);
+    let env: VaultEnvelope;
+    try { env = Vault.envelopeFor(s, { vaultId: Vault.newId(s), kid: Vault.newId(s) }, key, password, kdf, recoveryCode, []); }
+    catch (e) { s.memzero(key); throw e; }
+    return new Vault(s, key, env, [], new Map(), new Map(), now);
   }
 
   static open(s: Sodium, json: string, password: string, now: () => number = Date.now): Vault {
-    const env = Vault.parse(s, json);
-    const kek = Vault.deriveKek(s, password, Vault.unb64(s, env.kdf.salt), env.kdf);
-    let vaultKey: Uint8Array;
-    try {
-      vaultKey = s.crypto_aead_xchacha20poly1305_ietf_decrypt(null, Vault.unb64(s, env.key.ct),
-        s.from_string(header(env) + '/key'), Vault.unb64(s, env.key.nonce), kek);
-    } catch { throw new WrongPasswordError(); }
-    finally { s.memzero(kek); }
-
-    try {
-      const { entries, folders } = Vault.decryptData(s, env, vaultKey);
-      return new Vault(s, vaultKey, env, entries, folders, now);
-    } catch (e) { s.memzero(vaultKey); throw e; }
+    const p = Vault.parse(s, json);
+    if (p.v === 2) return Vault.fromKey(s, p.env, Vault.unwrapSlot(s, p.env, p.env.slots[0]!, password), now);
+    return Vault.openV1(s, p.env, password, now);
   }
 
   /**
-   * Открыть уже полученным vault key (биометрическая разблокировка, SECURITY.md §4): пароль и KDF не нужны.
-   * Это не изменение формата — ключ тот же, что раскрывает `open`. Ключ копируется (владелец затирает свой буфер сам);
-   * неверный ключ → `VaultFormatError` (данные не проходят проверку AEAD).
+   * ADR 0008 §5: v1 читается, в памяти сразу v2 — новые vaultId и kid, тот же ключ и пароль (новый salt),
+   * keyring пуст. Первое save() пишет v2. Ротация не нужна: набор секретов не изменился.
+   */
+  private static openV1(s: Sodium, env: VaultEnvelopeV1, password: string, now: () => number): Vault {
+    const kek = Vault.deriveKek(s, password, Vault.unb64(s, env.kdf.salt), env.kdf);
+    let key: Uint8Array | null;
+    try { key = Vault.unseal(s, env.key, v1Header(env) + '/key', kek); }
+    finally { s.memzero(kek); }
+    if (!key) throw new WrongPasswordError();
+    try {
+      const { entries, folders } = Vault.payload(s, env.data, v1Header(env) + '/data', key, 1);
+      const v2 = Vault.envelopeFor(s, { vaultId: Vault.newId(s), kid: Vault.newId(s) }, key, password, env.kdf, null, []);
+      return new Vault(s, key, v2, [], entries, folders, now);
+    } catch (e) { s.memzero(key); throw e; }
+  }
+
+  /** «Забыли пароль?» (ADR 0008 §2): открыть кодом восстановления. Дальше — обязательная rotate с новым паролем. */
+  static openWithRecoveryCode(s: Sodium, json: string, recoveryCode: string, now: () => number = Date.now): Vault {
+    const p = Vault.parse(s, json);
+    const code = normalizeRecoveryCode(recoveryCode);
+    if (p.v !== 2 || p.env.slots.length < 2) throw new NoRecoveryCodeError();
+    return Vault.fromKey(s, p.env, Vault.unwrapSlot(s, p.env, p.env.slots[1]!, code), now);
+  }
+
+  /**
+   * Открыть уже полученным vault key (биометрия, ключ из воркера; SECURITY.md §4): пароль и KDF не нужны.
+   * Только v2: файлу v1 один раз нужен пароль (иначе ядру пришлось бы писать v1). Ключ копируется; неверный ключ
+   * или ключ после ротации → VaultFormatError. Копию ключа на устройстве храните вместе с keyId (ADR 0008 §3).
    */
   static openWithKey(s: Sodium, json: string, key: Uint8Array, now: () => number = Date.now): Vault {
     if (key.length !== KEY_BYTES) throw new VaultFormatError('Invalid vault key length.');
-    const env = Vault.parse(s, json);
-    const vaultKey = new Uint8Array(key);
-    try {
-      const { entries, folders } = Vault.decryptData(s, env, vaultKey);
-      return new Vault(s, vaultKey, env, entries, folders, now);
-    } catch (e) { s.memzero(vaultKey); throw e; }
+    const p = Vault.parse(s, json);
+    if (p.v !== 2) throw new VaultFormatError('A format v1 vault opens with the password once.');
+    return Vault.fromKey(s, p.env, new Uint8Array(key), now);
   }
 
   /** Копия vault key для защищённого хранилища ОС. Вызывающий обязан затереть её (`memzero`) после использования. */
@@ -469,26 +627,11 @@ export class Vault {
     return new Uint8Array(this.vaultKey);
   }
 
-  private static decryptData(s: Sodium, env: VaultEnvelope, vaultKey: Uint8Array):
-    { entries: Map<string, VaultEntry>; folders: Map<string, VaultFolder> } {
-    let plain: Uint8Array;
-    try {
-      plain = s.crypto_aead_xchacha20poly1305_ietf_decrypt(null, Vault.unb64(s, env.data.ct),
-        s.from_string(header(env) + '/data'), Vault.unb64(s, env.data.nonce), vaultKey);
-    } catch { throw new VaultFormatError('Vault data is corrupted or was tampered with.'); }
-
-    let payload: any;
-    try { payload = JSON.parse(s.to_string(plain)); }
-    catch { throw new VaultFormatError('Invalid payload.'); }
-    finally { s.memzero(plain); }
-    if (payload?.schema !== 1) throw new VaultFormatError(`Unsupported schema ${payload?.schema}.`);
-
-    const entries = new Map<string, VaultEntry>();
-    for (const raw of payload.entries ?? []) { const e = normalizeEntry(raw); entries.set(e.id, e); }
-    const folders = new Map<string, VaultFolder>();
-    for (const raw of payload.folders ?? []) { const f = normalizeFolder(raw); folders.set(f.id, f); }
-    return { entries, folders };
-  }
+  /** Id текущего vault key: копию ключа на устройстве хранить как {keyId, key} и сверять с файлом (ADR 0008 §3). */
+  get keyId(): string { return this.envelope.kid; }
+  /** Постоянный id хранилища (не секрет, подсказка UI «пароль сменили» vs «другое хранилище»). */
+  get vaultId(): string { return this.envelope.vaultId; }
+  get hasRecoveryCode(): boolean { return this.envelope.slots.length === 2; }
 
   get isLocked() { return this.vaultKey.length === 0; }
 
@@ -503,7 +646,6 @@ export class Vault {
   }
 
   add(draft: Partial<Omit<VaultEntry, 'id' | 'createdAt' | 'updatedAt' | 'deleted'>>): VaultEntry {
-    validateTags(draft.tags);
     const t = this.now();
     const e = normalizeEntry({ ...draft, id: uuidV4(this.sodium), createdAt: t, updatedAt: t, deleted: false });
     this.requireFolderOrRoot(e.folderId);
@@ -514,7 +656,6 @@ export class Vault {
   update(changed: VaultEntry): VaultEntry {
     const old = this.entries.get(changed.id.toLowerCase());
     if (!old || old.deleted) throw new Error(`Entry ${changed.id} not found.`);
-    validateTags(changed.tags);
     const e = normalizeEntry({ ...changed, id: old.id, createdAt: old.createdAt, deleted: false,
       updatedAt: this.next(old.updatedAt) });
     // Висячую ссылку, пришедшую с синхронизацией, не трогаем; новую — не допускаем.
@@ -665,13 +806,47 @@ export class Vault {
   save(): string {
     this.assertUnlocked();
     const s = this.sodium;
-    const plain = s.from_string(JSON.stringify({ schema: 1, folders: this.allFolders, entries: this.allEntries }));
+    const plain = s.from_string(JSON.stringify({ schema: 2, folders: this.allFolders, entries: this.allEntries }));
     try {
-      const nonce = s.randombytes_buf(NONCE_BYTES);
-      const ct = s.crypto_aead_xchacha20poly1305_ietf_encrypt(plain, s.from_string(header(this.envelope) + '/data'), null, nonce, this.vaultKey);
-      this.envelope = { ...this.envelope, data: { nonce: Vault.b64(s, nonce), ct: Vault.b64(s, ct) } };
+      this.envelope = { ...this.envelope, data: Vault.seal(s, plain, dataAad(this.envelope), this.vaultKey) };
       return JSON.stringify(this.envelope, null, 2);
     } finally { s.memzero(plain); }
+  }
+
+  /**
+   * Ротация (ADR 0008 §1) при любом изменении слотов: смена пароля или KDF, новый или удалённый код,
+   * восстановление по коду. Новый vault key и kid; прежние ключи — в keyring (новые первыми, до 32).
+   * recoveryCode — код для слота recovery: прежний (проверьте checkRecoveryCode) или новый (generateRecoveryCode);
+   * null — без слота. Пароль и код подтверждает UI до вызова.
+   */
+  rotate(password: string, recoveryCode: string | null, kdf?: KdfParams): void {
+    this.assertUnlocked();
+    const s = this.sodium;
+    const all = [{ kid: this.envelope.kid, key: this.vaultKey }, ...this.keyring];
+    const ring = all.slice(0, MAX_KEYRING);
+    const key = s.randombytes_buf(KEY_BYTES);
+    let env: VaultEnvelope;
+    try {
+      env = Vault.envelopeFor(s, { vaultId: this.envelope.vaultId, kid: Vault.newId(s) }, key, password,
+        kdf ?? this.envelope.slots[0]!.kdf, recoveryCode, ring);
+    } catch (e) { s.memzero(key); throw e; }
+    for (const dropped of all.slice(MAX_KEYRING)) s.memzero(dropped.key);
+    this.envelope = env;
+    this.vaultKey = key;
+    this.keyring = ring;
+  }
+
+  /** Код открывает текущий слот recovery (перед ротацией «введите код восстановления»). */
+  checkRecoveryCode(recoveryCode: string): boolean {
+    this.assertUnlocked();
+    const slot = this.envelope.slots[1];
+    if (!slot) return false;
+    let code: string;
+    try { code = normalizeRecoveryCode(recoveryCode); } catch { return false; }
+    let key: Uint8Array;
+    try { key = Vault.unwrapSlot(this.sodium, this.envelope, slot, code); }
+    catch (e) { if (e instanceof WrongPasswordError) return false; throw e; }
+    try { return equalBytes(key, this.vaultKey); } finally { this.sodium.memzero(key); }
   }
 
   mergeFrom(remoteJson: string, password: string): void {
@@ -679,62 +854,118 @@ export class Vault {
     this.mergeFromOpened(Vault.open(this.sodium, remoteJson, password, this.now));
   }
 
-  /** Слияние с уже открытым удалённым хранилищем (открыто вне потока, напр. в воркере); `remote` блокируется. */
+  /**
+   * Слияние с уже открытым удалённым хранилищем (открыто вне потока, напр. в воркере); `remote` блокируется.
+   * Тот же ключ — слить, свой конверт остаётся. Родословная (ADR 0008 §1): в keyring удалённого есть наш ключ
+   * (по байтам, за постоянное время; kid не сверяется — после одновременного перехода v1 → v2 тот же ключ живёт под
+   * разными kid) — это ротация нашего хранилища: слить и принять удалённый конверт. Иначе — чужое хранилище:
+   * Error, ничего не изменено (DifferentVault).
+   */
   mergeFromOpened(remote: Vault): void {
     try {
       this.assertUnlocked();
-      if (!equalBytes(remote.vaultKey, this.vaultKey)) throw new Error('Remote file belongs to a different vault.');
-      const merged = mergeEntries(this.allEntries, remote.allEntries);
-      this.entries = new Map(merged.map(e => [e.id, e]));
-      this.folders = new Map(mergeFolders(this.allFolders, remote.allFolders).map(f => [f.id, f]));
-      if (!sameKey(remote.envelope, this.envelope)) this.previousEnvelopes.push(this.envelope);
-      this.envelope = remote.envelope;
+      const sameKey = equalBytes(remote.vaultKey, this.vaultKey);
+      // Знать ключ = знать хранилище: проверка по kid лишь отвергала бы законную ротацию после одновременной миграции.
+      let rotated = false;
+      if (!sameKey) for (const k of remote.keyring) rotated = equalBytes(k.key, this.vaultKey) || rotated;
+      if (!sameKey && !rotated) throw new Error('Remote file belongs to a different vault.');
+      this.mergeData(remote.entries, remote.folders);
+      if (rotated) {
+        this.wipeKeys();
+        this.vaultKey = new Uint8Array(remote.vaultKey);
+        this.keyring = remote.keyring.map(k => ({ kid: k.kid, key: new Uint8Array(k.key) }));
+        this.envelope = remote.envelope;
+      }
     } finally { remote.lock(); }
   }
 
   /**
-   * Слить удалённую версию без пароля (SYNC.md). Если kdf+key удалённого файла совпадают с текущими
-   * или с прежними заголовками этого хранилища (пароль сменили здесь и ещё не загрузили) — data
-   * расшифровывается ключом из памяти, текущий заголовок сохраняется. Иначе ничего не меняет и
-   * возвращает 'passwordChangedElsewhere'. VaultFormatError — файл не по формату или data повреждена.
+   * Слить удалённую версию без пароля (SYNC.md, ADR 0008 §1). Удалённый kid — текущий или из keyring: расшифровать
+   * этим ключом, свой конверт остаётся (удалённый файл старше). Неизвестный kid или файл v1: пробуем текущий ключ и
+   * ключи keyring. Тот же ключ под другим kid (два устройства одновременно перешли с v1) — сходимся на ординально
+   * большем kid. Иначе ничего не меняет: 'passwordChangedElsewhere'. VaultFormatError — файл не по формату или порча.
    */
   tryMergeFrom(remoteJson: string): MergeOutcome {
     this.assertUnlocked();
-    const remote = Vault.parse(this.sodium, remoteJson);
-    if (!sameKey(remote, this.envelope) && !this.previousEnvelopes.some(p => sameKey(remote, p)))
+    const s = this.sodium;
+    const p = Vault.parse(s, remoteJson);
+    const keys: RingKey[] = [{ kid: this.envelope.kid, key: this.vaultKey }, ...this.keyring];
+    if (p.v === 1) {
+      for (const k of keys) {
+        const data = Vault.tryPayload(s, p.env.data, v1Header(p.env) + '/data', k.key, 1);
+        if (data) { this.mergeData(data.entries, data.folders); return 'merged'; }
+      }
       return 'passwordChangedElsewhere';
-    const data = Vault.decryptData(this.sodium, remote, this.vaultKey);
-    this.entries = new Map(mergeEntries(this.allEntries, [...data.entries.values()]).map(e => [e.id, e]));
-    this.folders = new Map(mergeFolders(this.allFolders, [...data.folders.values()]).map(f => [f.id, f]));
-    return 'merged';
-  }
-
-  changePassword(newPassword: string, kdf?: KdfParams): void {
-    this.assertUnlocked();
-    this.previousEnvelopes.push(this.envelope);
-    this.envelope = Vault.wrapKey(this.sodium, this.vaultKey, newPassword, kdf ?? this.envelope.kdf);
+    }
+    const env = p.env;
+    const known = keys.find(k => k.kid === env.kid);
+    if (known) {
+      const data = Vault.payload(s, env.data, dataAad(env), known.key, 2);
+      this.mergeData(data.entries, data.folders);
+      return 'merged';
+    }
+    for (const k of keys) {
+      const data = Vault.tryPayload(s, env.data, dataAad(env), k.key, 2);
+      if (!data) continue;
+      const adopt = k.key === this.vaultKey && ordinal(env.kid, this.envelope.kid) > 0;
+      const ring = adopt ? Vault.unsealKeyring(s, env, this.vaultKey) : null;
+      this.mergeData(data.entries, data.folders);
+      if (ring) {
+        for (const r of this.keyring) s.memzero(r.key);
+        this.keyring = ring;
+        this.envelope = env;
+      }
+      return 'merged';
+    }
+    return 'passwordChangedElsewhere';
   }
 
   lock(): void {
-    this.sodium.memzero(this.vaultKey);
+    this.wipeKeys();
     this.vaultKey = new Uint8Array(0);
+    this.keyring = [];
     this.entries = new Map();
     this.folders = new Map();
-    this.previousEnvelopes = [];
+  }
+
+  private wipeKeys(): void {
+    this.sodium.memzero(this.vaultKey);
+    for (const k of this.keyring) this.sodium.memzero(k.key);
+  }
+
+  private mergeData(entries: Map<string, VaultEntry>, folders: Map<string, VaultFolder>): void {
+    this.entries = new Map(mergeEntries(this.allEntries, [...entries.values()]).map(e => [e.id, e]));
+    this.folders = new Map(mergeFolders(this.allFolders, [...folders.values()]).map(f => [f.id, f]));
   }
 
   private assertUnlocked() { if (this.isLocked) throw new Error('Vault is locked.'); }
 }
 
-/** Тот же заголовок KDF и тот же обёрнутый ключ (данные не секретные). */
-function sameKey(a: VaultEnvelope, b: VaultEnvelope): boolean {
-  return a.kdf.alg === b.kdf.alg && a.kdf.ops === b.kdf.ops && a.kdf.mem === b.kdf.mem && a.kdf.salt === b.kdf.salt
-    && a.key.nonce === b.key.nonce && a.key.ct === b.key.ct;
+// ---------- код восстановления (ADR 0008 §2) ----------
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const RECOVERY_CODE_LENGTH = 25;
+
+/** Новый код: 125 бит CSPRNG → 25 символов Crockford base32, группы по 5 через «-». Не хранится и не логируется. */
+export function generateRecoveryCode(s: Sodium): string {
+  const b = s.randombytes_buf(16);
+  let out = '';
+  for (let i = 0; i < RECOVERY_CODE_LENGTH; i++) {
+    let v = 0;
+    for (let j = 0; j < 5; j++) {
+      const bit = i * 5 + j;
+      v = (v << 1) | ((b[bit >> 3]! >> (7 - (bit & 7))) & 1);
+    }
+    out += CROCKFORD[v];
+  }
+  s.memzero(b);
+  return out.match(/.{5}/g)!.join('-');
 }
 
-function validateTags(tags: unknown): void {
-  if (Array.isArray(tags) && tags.some(t => String(t ?? '').trim().length > MAX_TAG_LENGTH))
-    throw new RangeError(`Tags must be at most ${MAX_TAG_LENGTH} characters.`);
+/** Ввод → 25 символов алфавита: верхний регистр, без пробелов и «-», O→0, I/L→1. Иначе RangeError — до Argon2. */
+export function normalizeRecoveryCode(input: string): string {
+  const c = input.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (!/^[0-9A-HJKMNP-TV-Z]{25}$/.test(c)) throw new RangeError('Invalid recovery code format.');
+  return c;
 }
 
 function equalBytes(a: Uint8Array, b: Uint8Array): boolean {

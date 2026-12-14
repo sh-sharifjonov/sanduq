@@ -4,7 +4,7 @@ import type { VaultView } from '../src/main/MainScreen';
 
 // jsdom's realm breaks libsodium (see vaultJob.test.ts), so the UI tests use this small in-memory stand-in.
 export function entry(o: Partial<VaultEntry> & { id: string; title: string }): VaultEntry {
-  return { username: '', password: '', url: '', folderId: '', notes: '', tags: [], createdAt: 1_700_000_000_000,
+  return { username: '', password: '', url: '', folderId: '', notes: '', totp: '', createdAt: 1_700_000_000_000,
     updatedAt: 1_700_000_000_000, deleted: false, ...o };
 }
 
@@ -21,7 +21,7 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
     get entriesList() { return live(); },
     search: (q) => {
       const n = q.trim().toLowerCase();
-      return n === '' ? live() : live().filter((e) => [e.title, e.username, e.url, ...e.tags].some((v) => v.toLowerCase().includes(n)));
+      return n === '' ? live() : live().filter((e) => [e.title, e.username, e.url].some((v) => v.toLowerCase().includes(n)));
     },
     entriesIn: (id) => live().filter((e) => e.folderId === id),
     get folderTree(): FolderNode[] {
