@@ -193,28 +193,16 @@ describe('Поиск and Справка menus', () => {
   });
 });
 
-describe('«Добавить запись ▼» templates', () => {
-  it('lists the templates; Wi-Fi opens the editor prefilled with v1 fields only', () => {
+describe('«Добавить запись» without templates', () => {
+  it('one button, no ▼ menu; it opens an empty editor', () => {
     mount();
-    act(() => (container.querySelector(`button[aria-label="${strings.templatesLabel}"]`) as HTMLElement).click());
-    const labels = [...container.querySelectorAll('.popup [role=menuitem]')].map((i) => i.textContent);
-    expect(labels.map((l) => l?.replace('Alt+N', ''))).toEqual([strings.tplLogin, strings.tplWifi, strings.tplCard, strings.tplNote]);
-    act(() => [...container.querySelectorAll<HTMLElement>('.popup [role=menuitem]')].find((i) => i.textContent === strings.tplWifi)!.click());
-    expect(container.querySelector('.popup')).toBeNull();
+    const split = container.querySelector('.split')!;
+    expect(split.querySelectorAll('button')).toHaveLength(1);
+    expect(split.querySelector('[aria-haspopup]')).toBeNull();
+    act(() => split.querySelector<HTMLElement>('button')!.click());
     const d = dialog()!;
     expect(d.getAttribute('aria-label')).toBe(strings.newEntry);
-    expect((d.querySelector('textarea') as HTMLTextAreaElement).value).toBe(strings.tplWifiNotes);
-    expect([...d.querySelectorAll<HTMLInputElement>('input')].some((i) => i.value === strings.tplWifi)).toBe(true);
-    expect(d.textContent).not.toContain('Теги'); // templates carry no tags (ADR 0008, decision 9)
-  });
-
-  it('Esc closes the dropdown and returns focus to the arrow', () => {
-    mount();
-    const arrow = container.querySelector<HTMLElement>(`button[aria-label="${strings.templatesLabel}"]`)!;
-    act(() => { arrow.focus(); arrow.click(); });
-    key(container.querySelector('.popup')!, { key: 'Escape' });
-    expect(container.querySelector('.popup')).toBeNull();
-    expect(document.activeElement).toBe(arrow);
+    expect((d.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
   });
 });
 

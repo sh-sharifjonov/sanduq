@@ -156,7 +156,7 @@
 @media (max-width: 767px) { .modal-scrim { place-items: stretch; } .modal { width: 100%; height: 100%; border-radius: 0; } }
 .drawer-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-strong); }
 
-/* KeePass-style tails (UI.md §5.5): split «Добавить запись ▼», popup menus, height separator, tree focus, help dialogs. */
+/* KeePass-style tails (UI.md §5.5): «Добавить запись», popup menus, height separator, tree focus, help dialogs. */
 .split { display: inline-flex; }
 .vault-screen .split button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .vault-screen .split button:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px; padding: 0 8px; }

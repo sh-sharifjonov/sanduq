@@ -172,15 +172,7 @@ function writeCollapsed(c: Set<string>) {
   try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...c])); } catch { /* works for this tab */ }
 }
 
-type Template = { title: string; notes: string };
-const TEMPLATES: { label: string; keys?: string; template?: Template }[] = [
-  { label: strings.tplLogin, keys: 'Alt+N' },
-  { label: strings.tplWifi, template: { title: strings.tplWifi, notes: strings.tplWifiNotes } },
-  { label: strings.tplCard, template: { title: strings.tplCard, notes: strings.tplCardNotes } },
-  { label: strings.tplNote, template: { title: '', notes: '' } },
-];
-
-type DialogState = { kind: 'editor'; entry: VaultEntry | null; template?: Template }
+type DialogState = { kind: 'editor'; entry: VaultEntry | null }
   | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'groupMove'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'import' } | { kind: 'exportCsv' };
 
 export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
@@ -830,12 +822,6 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             </span>
             <span className="split">
               <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}><Icon name="plus" size={16} /><span>{strings.addEntry}</span></button>
-              <button type="button" className="primary" aria-haspopup="menu" aria-label={strings.templatesLabel} title={strings.templatesLabel}
-                onClick={(ev) => {
-                  const r = ev.currentTarget.getBoundingClientRect();
-                  setPopup({ x: r.left, y: r.bottom, label: strings.templatesLabel,
-                    items: TEMPLATES.map((t) => ({ label: t.label, keys: t.keys, onSelect: () => openDialog({ kind: 'editor', entry: null, template: t.template }) })) });
-                }}><span aria-hidden="true">▼</span></button>
             </span>
             <span className="tbg" role="group">
             <button type="button" className="ibtn" disabled={!current} aria-label={strings.editEntry} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}><Icon name="edit" /></button>
@@ -909,7 +895,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
       {dialog?.kind === 'editor' && (
-        <EntryEditor entry={dialog.entry} template={dialog.template} generate={generate} folders={folderOptions}
+        <EntryEditor entry={dialog.entry} generate={generate} folders={folderOptions}
           defaultFolderId={filter.kind === 'folder' ? filter.id : ''}
           onSave={(draft) => saveEntry(dialog.entry, draft)}
           onDelete={dialog.entry ? () => deleteEntry(dialog.entry!) : undefined}
