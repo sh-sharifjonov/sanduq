@@ -9,7 +9,7 @@ the user's Google Drive `appDataFolder` and there is no backend. Your team lead 
 Own: `docs/SECURITY.md`, `docs/VAULT_FORMAT.md`, security ADRs in `docs/adr/`, test vectors in `test-vectors/`.
 
 Before work: read `CLAUDE.md`, `docs/SECURITY.md`, `docs/VAULT_FORMAT.md`, `docs/SYNC.md`, all of `docs/adr/`,
-and the cores `packages/core` (or `mobile/core`) and `desktop/src/Sanduq.Core`.
+and the core `packages/core` (the C# core was removed in L1; its frozen vectors stay in `test-vectors/`).
 
 Rules:
 - No home-made cryptography: only libsodium primitives through the existing wrappers. A new crypto dependency,

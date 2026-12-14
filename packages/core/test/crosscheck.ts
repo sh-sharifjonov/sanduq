@@ -1,5 +1,5 @@
 // Проверка совместимости с C#: открываем файл от C#, создаём файл для C#, сверяем merge.
-//   npm test   (перед этим: dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors)
+//   npm test. vault-from-csharp* заморожены: C#-ядро удалено на L1, его файлы должны открываться всегда.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';

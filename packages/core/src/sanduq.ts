@@ -1,6 +1,6 @@
 /**
  * Sanduq — ядро формата v1 для JS/TS (Android на React Native).
- * Контракт: docs/VAULT_FORMAT.md. Должно быть побайтово совместимо с Sanduq.Core (C#).
+ * Контракт: docs/VAULT_FORMAT.md. Читает файлы прежнего C#-ядра (Sanduq.Core, удалено на L1): test-vectors/vault-from-csharp*.
  *
  * Работает с любой реализацией libsodium с API libsodium.js:
  *   - React Native: `react-native-libsodium`

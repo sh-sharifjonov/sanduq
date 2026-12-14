@@ -18,14 +18,11 @@
 
 ## Прежний знак (индиго) — устарел
 Файлы `sanduq-icon-light|dark.svg`, `sanduq-icon-fullbleed*.svg`, `sanduq-glyph*.svg` и артефакты ниже собраны из **прошлой**
-индиго-иконки. Они нужны Desktop (C#) и mobile, пока те не перешли на 2.0; пересборка — задача «Иконка приложения» в M6.5
+индиго-иконки. Они нужны mobile, пока тот не перешёл на 2.0 (C#-desktop удалён на L1); пересборка — задача «Иконка приложения» в M6.5
 (`.ico`/`.icns`, Android adaptive, iOS, трей) — теперь из `sanduq-icon-v2.svg`.
 
 | Файл | Размеры / назначение |
 |---|---|
-| `desktop/src/Sanduq.App/Assets/sanduq.ico` | Windows 16–256 |
-| `desktop/src/Sanduq.App/Assets/sanduq.icns` | macOS 16–1024 |
-| `desktop/src/Sanduq.App/Assets/sanduq-icon-{32,256}.png` | логотип в окнах Desktop |
 | `assets/brand/export/tray/tray-{white,black,indigo}-{16,22,32,44,64}.png` | трей и строка меню |
 | `mobile/app/assets/icon.png` | iOS 1024 (fullbleed) |
 | `mobile/app/assets/adaptive-icon.png` | Android foreground |

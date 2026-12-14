@@ -27,7 +27,7 @@
 ## 3. OAuth-клиенты
 | Клиент | Тип | Для чего |
 |---|---|---|
-| Desktop | **Desktop app** | `Sanduq.App`, `Sanduq.Cli` — один клиент для Windows, macOS, Linux |
+| Desktop | **Desktop app** | Electron (`electron/`) — один клиент для Windows, macOS, Linux (§4a) |
 | Android debug | **Android**: package `tj.sanduq` + SHA-1 debug-ключа | dev build |
 | Android release | **Android**: тот же package + SHA-1 release-ключа | релиз |
 | iOS | **iOS**: bundle ID `tj.sanduq` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
@@ -68,7 +68,7 @@ Google в Chrome, Firefox, Safari; (2) закрывается ли callback-ок
 Desktop-клиентов проекта.
 
 ## 4. Где хранить идентификаторы (не в git)
-- Desktop: `desktop/src/Sanduq.App/sanduq.oauth.json` и `desktop/tools/Sanduq.Cli/sanduq.oauth.json`
+- Desktop (Electron): `sanduq.oauth.json` в корне репозитория (разработка) или в userData — §4a
   (один и тот же файл; копируется в выходную папку при сборке), пример — `sanduq.oauth.example.json`:
   ```json
   { "installed": { "client_id": "….apps.googleusercontent.com", "client_secret": "…",
