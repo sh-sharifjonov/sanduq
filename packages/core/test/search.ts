@@ -34,9 +34,9 @@ test('search sees edits and deletes', () => {
   const v = newVault();
   const a = v.add({ title: 'Alpha' });
   v.add({ title: 'Beta', tags: ['alpha-tag'] });
-  assert.equal(v.search('ALPHA').length, 2);
+  assert.equal(v.search('ALPHA').length, 1); // tags are not searched (ADR 0008, decision 9)
   v.update({ ...a, title: 'Gamma' });
-  assert.deepEqual(v.search('alpha').map(e => e.title), ['Beta']);
+  assert.deepEqual(v.search('alpha'), []);
   assert.deepEqual(v.search('gam').map(e => e.title), ['Gamma']);
   v.delete(a.id);
   assert.deepEqual(v.search('gamma'), []);

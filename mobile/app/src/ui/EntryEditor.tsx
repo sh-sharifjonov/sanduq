@@ -5,7 +5,7 @@ import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel } from '../services/vaultView';
 import {
-  addTags, canSave, emptyForm, formFromEntry, isDirty, removeTag, suggestTags, toDraft, type EntryForm,
+  canSave, emptyForm, formFromEntry, isDirty, toDraft, type EntryForm,
 } from '../services/entryForm';
 import { PASSWORD_LIMITS, type PasswordOptions } from '../../../../packages/core/src/sanduq';
 import { getSodium } from '../services/sodium';
@@ -36,7 +36,6 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     initial.current = f;
   }
   const [form, setForm] = useState<EntryForm>(() => initial.current ?? emptyForm());
-  const [tagInput, setTagInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -44,7 +43,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   const typedOwn = useRef(false);   // пользователь сам правил пароль — автогенерация не должна его затирать
   const leaving = useRef(false);   // сохранили/удалили/подтвердили выход — предупреждение не нужно
 
-  const dirty = initial.current !== null && (isDirty(form, initial.current) || tagInput.trim() !== '');
+  const dirty = initial.current !== null && isDirty(form, initial.current);
   useEffect(() => {
     return navigation.addListener('beforeRemove', (e) => {
       if (leaving.current || !dirty) return;
@@ -74,14 +73,12 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   if (!vault || (id && !existing)) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
 
   const set = <K extends keyof EntryForm>(k: K, v: EntryForm[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const commitTags = (input: string) => { set('tags', addTags(form.tags, input)); setTagInput(''); };
 
   const save = async () => {
     if (!canSave(form) || saving) return;
     setSaving(true);
     setError(null);
-    const finalForm = tagInput.trim() ? { ...form, tags: addTags(form.tags, tagInput) } : form;
-    const draft = toDraft(finalForm);
+    const draft = toDraft(form);
     const r = existing
       ? await useVaultStore.getState().updateEntry({ ...existing, ...draft })
       : await useVaultStore.getState().addEntry(draft);
@@ -106,8 +103,6 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     set('password', regenerate(await getSodium(), o));
   };
   const cancel = () => router.back();   // beforeRemove спросит подтверждение, если есть правки
-
-  const suggestions = suggestTags(vault.tags, form.tags, tagInput);
 
   return (
     <Screen>
@@ -150,7 +145,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
             <IconButton icon="plus" label="Длиннее" onPress={() => void generateWith(setLength(options, options.length + 1))} />
           </View>
           <Txt size={12} tone="muted" style={s.pad}>От {PASSWORD_LIMITS.minLength} до {PASSWORD_LIMITS.maxLength} символов</Txt>
-          <View style={[s.tags, s.pad]}>
+          <View style={[s.chips, s.pad]}>
             {CHAR_SET_KEYS.map((k) => (
               <Chip key={k} label={CHAR_SET_LABELS[k]} active={options[k]} onCard accessibilityLabel={`Набор ${CHAR_SET_LABELS[k]}`}
                 onPress={() => void generateWith(toggleSet(options, k))} />
@@ -164,23 +159,6 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
             <Icon name="chevron" color={t.muted} size={16} />
           </Pressable>
         </Card>
-        <View style={{ gap: 8 }}>
-          <View style={s.tags}>
-            {form.tags.map((x) => (
-              <Chip key={x} label={`#${x} ✕`} active accessibilityLabel={`Убрать тег ${x}`}
-                onPress={() => set('tags', removeTag(form.tags, x))} />
-            ))}
-          </View>
-          <Field label="Теги (через запятую)" value={tagInput}
-            onChangeText={(v) => (/[,\s]$/.test(v) ? commitTags(v) : setTagInput(v))}
-            onSubmitEditing={() => commitTags(tagInput)} />
-          <View style={s.tags}>
-            {suggestions.map((x) => (
-              <Chip key={x} label={`#${x}`} accessibilityLabel={`Добавить тег ${x}`}
-                onPress={() => { set('tags', addTags(form.tags, x)); setTagInput(''); }} />
-            ))}
-          </View>
-        </View>
         <Field label="Заметки" value={form.notes} onChangeText={(v) => set('notes', v)} multiline
           autoCapitalize="sentences" style={{ minHeight: 100, textAlignVertical: 'top' }} />
         {error ? <Body danger>{error}</Body> : null}
@@ -198,5 +176,5 @@ const s = StyleSheet.create({
   regen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10 },
   folderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

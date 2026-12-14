@@ -17,7 +17,6 @@
 .sidebar .nav-item[aria-current='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .nav-h { color: var(--muted); font-size: 12px; margin: 16px 8px 6px; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
 .vault-screen .chip { border-radius: 999px; min-height: 26px; padding: 0 10px; background: var(--panel); }
 .vault-screen .chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
 .list { overflow: auto; background: var(--panel); min-width: 0; }
@@ -193,7 +192,6 @@
 .wide .toolbar { gap: 6px; }
 .badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .vault-screen .chip[aria-pressed='true'] .badge { background: var(--panel); color: var(--accent-text); }
-.tags .chip { display: inline-flex; align-items: center; }
 /* Selected rows must beat zebra (nth-child) and hover: sel/sel-text is >= 4.5:1 in both themes (UI.md contrast table). */
 .kgrid .krow[aria-selected='true']:not(.khead), .kgrid .krow[aria-selected='true']:not(.khead):hover { background: var(--sel); color: var(--sel-text); }
 .list { overflow-x: auto; overflow-y: auto; }
@@ -263,7 +261,6 @@
 .kline a { color: var(--accent-text); }
 .vault-screen .chipbtn { min-height: 0; height: auto; padding: 0 4px; border: 0; border-radius: 4px; background: var(--chip); color: var(--text); gap: 0; display: inline; vertical-align: baseline; }
 .vault-screen .eyebtn { min-height: 22px; width: 22px; padding: 0; border: 0; background: transparent; color: var(--muted); vertical-align: middle; margin-left: 2px; }
-.kline .tagtxt { color: var(--accent-text); }
 .kd .notes { margin: 6px 0 0; }
 /* status bar */
 .statusbar { min-height: 26px; gap: 14px; padding: 0 12px; }

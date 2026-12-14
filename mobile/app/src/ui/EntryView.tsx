@@ -7,7 +7,7 @@ import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { modifiedLabel, webUrl } from '../services/entryDetail';
 import { Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
-import { Chip, IconButton, Toast, useToast } from './widgets';
+import { IconButton, Toast, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { Icon } from './Icon';
 import { monoFamily, useTheme } from './theme';
@@ -16,7 +16,7 @@ export const HIDDEN_PASSWORD = '••••••••••••';
 export const isWebUrl = (u: string) => webUrl(u) !== null;
 const copiedText = (what: string) => `${what} скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
-/** Карточка записи (Sanduq 2.0): шапка, сгруппированные поля Логин/Пароль/Сайт, заметки, теги, внизу — «Копировать пароль». Маршрут-лист (formSheet), закрывается свайпом вниз. */
+/** Карточка записи (Sanduq 2.0): шапка, сгруппированные поля Логин/Пароль/Сайт, заметки, внизу — «Копировать пароль». Маршрут-лист (formSheet), закрывается свайпом вниз. */
 export function EntryView({ id }: { id: string }) {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
@@ -93,9 +93,6 @@ export function EntryView({ id }: { id: string }) {
             </Card>
           </Pressable>
         ) : null}
-        {entry.tags.length > 0 ? (
-          <View style={s.tags}>{entry.tags.map((x) => <Chip key={x} label={`#${x}`} onCard />)}</View>
-        ) : null}
         {entry.updatedAt > 0 ? <Txt size={12} tone="muted">{modifiedLabel(entry.updatedAt)}</Txt> : null}
       </ScrollView>
       <Button title="Копировать пароль" disabled={!entry.password} onPress={() => copy(entry.password, COPIED_TEXT)} />
@@ -113,5 +110,4 @@ const s = StyleSheet.create({
   open: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   notes: { padding: 14 },
   password: { fontFamily: monoFamily, fontSize: 15, letterSpacing: 1.5 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

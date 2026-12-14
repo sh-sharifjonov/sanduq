@@ -49,7 +49,7 @@ async function main() {
     const exp = JSON.parse(readFileSync(join(dir, 'vault-from-csharp-empty.expected.json'), 'utf8'));
     const ev = Vault.open(s, readFileSync(join(dir, 'vault-from-csharp-empty.json'), 'utf8'), exp.password);
     assert.deepEqual([exp.entries, exp.folders], [[], []]);
-    assert.deepEqual([ev.allEntries, ev.allFolders, ev.folderTree, ev.tags], [[], [], [], []]);
+    assert.deepEqual([ev.allEntries, ev.allFolders, ev.folderTree], [[], [], []]);
     console.log('C# → JS (empty): OK');
   }
 

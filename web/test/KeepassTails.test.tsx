@@ -205,7 +205,7 @@ describe('«Добавить запись ▼» templates', () => {
     expect(d.getAttribute('aria-label')).toBe(strings.newEntry);
     expect((d.querySelector('textarea') as HTMLTextAreaElement).value).toBe(strings.tplWifiNotes);
     expect([...d.querySelectorAll<HTMLInputElement>('input')].some((i) => i.value === strings.tplWifi)).toBe(true);
-    expect([...d.querySelectorAll<HTMLInputElement>('input')].some((i) => i.value === strings.tplWifiTag)).toBe(true);
+    expect(d.textContent).not.toContain('Теги'); // templates carry no tags (ADR 0008, decision 9)
   });
 
   it('Esc closes the dropdown and returns focus to the arrow', () => {
@@ -225,16 +225,16 @@ describe('columns (Вид → Колонки)', () => {
     mount();
     expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colUrl, strings.colNotes]);
     act(() => top(strings.menuView).click());
-    expect(menuItem(strings.columnItem(strings.colTags)).getAttribute('aria-checked')).toBe('false');
-    act(() => menuItem(strings.columnItem(strings.colTags)).click());
+    expect(menuItem(strings.columnItem(strings.colCreated)).getAttribute('aria-checked')).toBe('false');
+    act(() => menuItem(strings.columnItem(strings.colCreated)).click());
     act(() => top(strings.menuView).click());
     act(() => menuItem(strings.columnItem(strings.colUrl)).click());
-    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colNotes, strings.colTags]);
-    expect(JSON.parse(window.localStorage.getItem('sanduq.columns')!)).toEqual(['password', 'notes', 'tags']);
+    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colNotes, strings.colCreated]);
+    expect(JSON.parse(window.localStorage.getItem('sanduq.columns')!)).toEqual(['password', 'notes', 'createdAt']);
     expect(container.querySelector('.kgrid')!.textContent).not.toContain('pw-');
     act(() => root.render(<div />));
     mount();
-    expect(headers()).toContain(strings.colTags); // remembered
+    expect(headers()).toContain(strings.colCreated); // remembered
     expect(headers()).not.toContain(strings.colUrl);
   });
 

@@ -32,11 +32,6 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
       });
       return build('', 1);
     },
-    get tags() {
-      const counts = new Map<string, number>();
-      for (const e of live()) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-      return [...counts].map(([tag, count]) => ({ tag, count }));
-    },
     pathOf: (id) => folders.filter((f) => f.id === id),
     find: (id) => live().find((e) => e.id === id),
     add: (draft) => {

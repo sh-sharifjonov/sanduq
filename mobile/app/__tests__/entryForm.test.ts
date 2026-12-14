@@ -1,4 +1,4 @@
-import { addTags, canSave, emptyForm, formFromEntry, isDirty, removeTag, suggestTags, toDraft } from '../src/services/entryForm';
+import { canSave, emptyForm, formFromEntry, isDirty, toDraft } from '../src/services/entryForm';
 import type { VaultEntry } from '../../../packages/core/src/sanduq';
 
 const entry: VaultEntry = {
@@ -14,18 +14,17 @@ test('пустая форма не сохраняется без названи�
 
 test('папка по умолчанию — текущая', () => expect(emptyForm('abc').folderId).toBe('abc'));
 
-test('isDirty замечает любое изменение, включая теги', () => {
+test('isDirty замечает любое изменение', () => {
   const a = formFromEntry(entry);
   expect(isDirty(a, formFromEntry(entry))).toBe(false);
   expect(isDirty(a, { ...a, notes: 'x' })).toBe(true);
-  expect(isDirty(a, { ...a, tags: ['dev', 'x'] })).toBe(true);
   expect(isDirty(a, { ...a, folderId: '' })).toBe(true);
 });
 
-test('теги: запятые и пробелы, нормализация, без дублей', () => {
-  expect(addTags(['dev'], 'Work, 2FA  dev')).toEqual(['dev', 'work', '2fa']);
-  expect(removeTag(['a', 'b'], 'a')).toEqual(['b']);
-  expect(suggestTags([{ tag: 'dev' }, { tag: 'devops' }, { tag: 'bank' }], ['dev'], 'de')).toEqual(['devops']);
+test('тегов в форме нет (ADR 0008, решение 9): черновик не трогает поле tags записи v1', () => {
+  const draft = toDraft(formFromEntry(entry));
+  expect('tags' in draft).toBe(false);
+  expect({ ...entry, ...draft }.tags).toEqual(['dev']);
 });
 
 test('черновик обрезает название и URL', () => {

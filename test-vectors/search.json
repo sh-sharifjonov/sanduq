@@ -1,5 +1,5 @@
 {
-  "_comment": "Общие векторы поиска (ARCHITECTURE.md §2, VaultData.Search / Vault.search). Пишутся вручную; проверяются Sanduq.Core.Tests (C#) и packages/core/test/search.ts (TS). Записи загружаются как из файла (с нормализацией); expect — id живых записей в каноническом порядке (createdAt, затем id). Пароль и заметки не ищутся.",
+  "_comment": "Общие векторы поиска (ARCHITECTURE.md §2, VaultData.Search / Vault.search). Пишутся вручную; проверяются packages/core/test/search.ts. Записи загружаются как из файла (с нормализацией); expect — id живых записей в каноническом порядке (createdAt, затем id). Пароль, заметки и теги не ищутся.",
   "entries": [
     {
       "id": "e1",
@@ -137,18 +137,14 @@
       ]
     },
     {
-      "name": "tag (normalized to lower case)",
+      "name": "tags are not searched (ADR 0008, decision 9)",
       "query": "HOME",
-      "expect": [
-        "e3"
-      ]
+      "expect": []
     },
     {
-      "name": "tag, cyrillic",
+      "name": "tags are not searched, cyrillic",
       "query": "Финан",
-      "expect": [
-        "e2"
-      ]
+      "expect": []
     },
     {
       "name": "several fields, canonical order",
@@ -180,11 +176,9 @@
       ]
     },
     {
-      "name": "emoji tag",
+      "name": "tags are not searched, emoji",
       "query": "😀",
-      "expect": [
-        "e5"
-      ]
+      "expect": []
     },
     {
       "name": "password is not searched",

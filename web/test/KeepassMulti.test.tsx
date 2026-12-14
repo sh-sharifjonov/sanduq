@@ -177,12 +177,11 @@ describe('group tree collapse', () => {
 });
 
 describe('Поиск menu', () => {
-  it('«По тегу…» picks a tag and filters', () => {
+  it('no tag filter: tags are removed (ADR 0008, decision 9)', () => {
     mount();
-    choose(strings.menuSearch, strings.byTag);
-    act(() => btn(dialog()!, '#bank (1)').click());
-    expect([...container.querySelectorAll('[role=row][data-id]')].map((r) => r.getAttribute('data-id'))).toEqual(['b']);
-    expect(dialog()).toBeNull();
+    act(() => top(strings.menuSearch).click());
+    expect(container.textContent).not.toContain('По тегу');
+    expect(container.querySelector('.tags')).toBeNull();
   });
 
   it('«Недавно изменённые» shows the last 30 days, newest first', () => {
