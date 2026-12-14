@@ -9,6 +9,9 @@ export default {
   // New brand (assets/brand); electron-builder turns a PNG >= 256 px into the Windows .ico for the exe and the installer.
   icon: '../assets/brand/export/linux/sanduq-512.png',
   publish: null,
+  // Chromium's own UI strings (context menu, form validation): ru + en-US fallback instead of 55 locales (-48 MB unpacked).
+  // The app's strings are ours (web/src/strings.ts) and do not depend on this.
+  electronLanguages: ['ru', 'en-US'],
   // web/dist is copied into the ASAR; main.ts reads it from <asar>/web/dist when packaged.
   files: ['dist/**', 'package.json', { from: '../web/dist', to: 'web/dist' }],
   win: { target: [{ target: 'nsis', arch: ['x64', 'arm64'] }], artifactName: 'Sanduq-Setup-${version}-${arch}.${ext}' },
