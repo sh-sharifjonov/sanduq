@@ -253,7 +253,7 @@ describe('sync banners in the main screen', () => {
   it('popup blocked: the banner says so; needsPassword: banner only', () => {
     render(undefined, { sync: view({ indicator: 'authRequired', popupBlocked: true }) });
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerPopupBlocked);
-    act(() => root.render(<MainScreen vault={fakeVault([])} onLock={() => {}} generate={generate} sync={view({ indicator: 'needsPassword' })} />));
+    act(() => root.render(<MainScreen vault={fakeVault([])} onLock={() => {}} generate={generate} sync={view({ indicator: 'needsPassword', sameVault: true })} />));
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
     expect(container.querySelector('.statusbar')?.textContent).toContain(strings.syncNeedsPassword);
   });

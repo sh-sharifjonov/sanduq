@@ -69,3 +69,11 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
     lock: vi.fn() as never,
   };
 }
+
+/** VaultService members for tests that do not exercise rotation (they reject like a failed worker). */
+export const TEST_CODE = 'ABCDE-FGHJK-MNPQR-STVWX-YZ012';
+export const rotationStubs = {
+  newCode: async () => TEST_CODE,
+  rotate: () => Promise.reject(new Error('rotate not stubbed')),
+  recover: () => Promise.reject(new Error('recover not stubbed')),
+};

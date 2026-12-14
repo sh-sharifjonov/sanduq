@@ -267,3 +267,14 @@
 .statusbar .msg { flex: 1; color: var(--muted); }
 .vsep { width: 1px; height: 14px; background: var(--border); }
 .khead > [role=columnheader]:last-child .rsz { right: 0; }
+
+/* Emergency kit: the code is for paper; selecting it is off and only the sheet prints. */
+.kit-sheet { border: 1px dashed var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+.kit-sheet h3 { margin: 0 0 8px; }
+.kit-code { display: flex; flex-wrap: wrap; gap: 12px; font: 600 1.25rem/1.4 ui-monospace, monospace; letter-spacing: 0.08em; user-select: none; }
+.kit-note { margin: 6px 0 0; font-size: 0.85em; }
+@media print {
+  body * { visibility: hidden; }
+  .kit-sheet, .kit-sheet * { visibility: visible; }
+  .kit-sheet { position: absolute; inset: 0 auto auto 0; border: 0; color: #000; background: #fff; }
+}

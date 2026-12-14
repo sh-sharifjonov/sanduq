@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { loadSettings } from '../src/settings';
 import { strings } from '../src/strings';
@@ -18,7 +18,7 @@ import { fakeEngine, memoryKv, memoryLocal } from './syncFakes';
 const info: RemoteFileInfo = { fileId: 'f1', version: 1, modifiedTime: Date.UTC(2026, 10, 26) };
 const remote: RemoteVaultStorage = { getInfo: async () => info, download: async () => ({ json: 'file', info }), upload: async () => info };
 const vault = fakeVault([]) as unknown as Vault;
-const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault };
+const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault, ...rotationStubs };
 const deps = (): FlowDeps => ({
   auth: { signIn: () => Promise.resolve(), cancel: () => {} }, remote, vaults,
   local: memoryLocal(), engine: fakeEngine(), generate: () => 'x',
