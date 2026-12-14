@@ -61,7 +61,7 @@
 .scrim { display: none; }
 @media (max-width: 1199px) {
   .vault-body { grid-template-columns: minmax(0, 1fr) 340px; }
-  .vault-screen .menu-btn { display: inline-flex !important; }
+  .vault-screen .menu-btn, .titlebar .menu-btn { display: inline-flex !important; } /* Electron portals ☰ into the titlebar */
   .sidebar { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: 280px; transform: translateX(-105%); transition: transform 0.2s; }
   .sidebar[data-open='true'] { transform: none; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.4); }
