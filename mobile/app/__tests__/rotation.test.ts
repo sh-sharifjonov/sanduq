@@ -42,6 +42,25 @@ describe('создание', () => {
   });
 });
 
+describe('rotate: запись на устройство упала', () => {
+  test('новый код всё равно показан: ротация уже в памяти и уйдёт со следующим сохранением/синком', async () => {
+    const sodium = await testSodium();
+    const files = new LocalVaultStore(new MemFs());
+    let fail = false;
+    const onRotated = jest.fn();
+    const store = createVaultStore({
+      sodium: async () => sodium, files, kdf: FAST_KDF, yieldToUi: async () => undefined, onRotated,
+      saveLocal: async (v) => { if (fail) throw new Error('disk full'); await files.write(v.save()); },
+    });
+    await store.getState().createVault(PW, PW, true, false);
+    fail = true;
+    const r = await store.getState().rotate({ currentPassword: PW, recovery: { mode: 'new' } });
+    expect(r.ok && r.recoveryCode).toMatch(/^([0-9A-Z]{5}-){4}[0-9A-Z]{5}$/);
+    expect(store.getState().vault!.checkRecoveryCode((r as { recoveryCode: string }).recoveryCode)).toBe(true);
+    expect(onRotated).toHaveBeenCalled();
+  });
+});
+
 describe('rotate: подтверждение паролем', () => {
   test('неверный текущий пароль — ничего не меняется', async () => {
     const { store, file, onRotated } = await setup(false);

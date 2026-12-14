@@ -252,7 +252,9 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
           vault.rotate(req.newPassword ?? req.currentPassword, issued ?? code);
           notifyChanged();
           set({ passwordEnteredAt: (deps.now ?? Date.now)() });
-          try { await saveLocal(vault); } catch { return { ok: false, error: 'saveFailed' }; }
+          // Ротация уже в памяти, и синк (notifyChanged) сохранит её позже: при сбое записи код всё равно показываем,
+          // иначе файл уйдёт с кодом восстановления, которого пользователь не видел.
+          try { await saveLocal(vault); } catch { /* повтор — следующее сохранение / синк */ }
           deps.onRotated?.(vault);
           return issued === undefined ? { ok: true } : { ok: true, recoveryCode: issued };
         });
