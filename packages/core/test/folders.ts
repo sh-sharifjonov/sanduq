@@ -141,16 +141,12 @@ test('folderTree: sorted by name, counts', () => {
   assert.deepEqual(v.pathOf('nope'), []);
 });
 
-test('tags: normalized on add/update, too long rejected, counts', () => {
+test('tags (v1 field, no UI): normalized on add/update, too long rejected', () => {
   const v = newVault();
   const e = v.add({ tags: [' Dev', 'dev', '', '2FA'] });
   assert.deepEqual(e.tags, ['dev', '2fa']);
   assert.deepEqual(v.update({ ...e, tags: ['ВАЖНОЕ '] }).tags, ['важное']);
   assert.throws(() => v.add({ tags: ['t'.repeat(33)] }), RangeError);
-  v.add({ tags: ['web', 'важное'] });
-  v.add({ tags: ['bank'] });
-  v.delete(v.add({ tags: ['bank', 'old'] }).id);
-  assert.deepEqual(v.tags, [{ tag: 'важное', count: 2 }, { tag: 'bank', count: 1 }, { tag: 'web', count: 1 }]);
 });
 
 // ---- слияние (§5.1, §5.2) — те же случаи, что FolderTests в C# ----

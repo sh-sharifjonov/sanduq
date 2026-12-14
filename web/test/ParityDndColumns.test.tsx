@@ -119,11 +119,11 @@ describe('table columns: order, width, reset', () => {
     fire(head('notes'), 'dragstart');
     fire(head('password'), 'drop');
     dragMouse(head('url').querySelector('.rsz')!, 200);
-    choose(strings.menuView, strings.columnItem(strings.colTags));
-    expect(headOrder()).toContain('tags');
+    choose(strings.menuView, strings.columnItem(strings.colCreated));
+    expect(headOrder()).toContain('createdAt');
     choose(strings.menuView, strings.colsReset);
     expect(headOrder().slice(-3)).toEqual(['password', 'url', 'notes']);
-    expect(headOrder()).not.toContain('tags');
+    expect(headOrder()).not.toContain('createdAt');
     expect(kcols()).not.toContain('300px');
     expect(JSON.parse(window.localStorage.getItem('sanduq.colwidths')!)).toEqual({});
   });

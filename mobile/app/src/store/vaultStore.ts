@@ -19,7 +19,7 @@ export type EntryDraft = Partial<Omit<VaultEntry, 'id' | 'createdAt' | 'updatedA
 
 export const SAVE_FAILED_TEXT = 'Не удалось сохранить хранилище на устройстве. Изменение осталось только в памяти — повторите.';
 export const INVALID_VALUE_TEXT =
-  'Недопустимое значение: имя папки — 1–64 символа без «/», вложенность — до 8 уровней, тег — до 32 символов.';
+  'Недопустимое значение: имя папки — 1–64 символа без «/», вложенность — до 8 уровней.';
 export const LOCKED_TEXT = 'Хранилище заблокировано.';
 export const MUTATION_FAILED_TEXT = 'Не удалось применить изменение.';
 

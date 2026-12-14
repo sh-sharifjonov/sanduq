@@ -1,7 +1,7 @@
 // Entry editor, generator block and generator dialog (UI.md §5.6). The vault itself is changed by the caller.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
-  DEFAULT_PASSWORD_OPTIONS, MAX_TAG_LENGTH, PASSWORD_LIMITS, passwordEntropyBits,
+  DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
   type PasswordOptions, type VaultEntry,
 } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
@@ -9,7 +9,7 @@ import { avatarColor } from './avatar';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
-export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'tags'>;
+export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes'>;
 
 /** Same attributes as the secret in the detail view, plus new-password so the browser never fills in its own value. */
 const secretProps = {
@@ -144,12 +144,11 @@ function pathOf(folders: FolderOption[], id: string): string {
   return names.join(' › ');
 }
 
-const splitTags = (text: string) => text.split(',').map((t) => t.trim()).filter((t) => t !== '');
 
 export function EntryEditor(props: {
   entry: VaultEntry | null;
   /** Prefill for a new entry («Добавить запись ▼»): only fields of format v1. */
-  template?: Partial<Pick<EntryDraft, 'title' | 'notes' | 'tags'>>;
+  template?: Partial<Pick<EntryDraft, 'title' | 'notes'>>;
   defaultFolderId: string;
   folders: FolderOption[];
   generate: Generate;
@@ -165,14 +164,14 @@ export function EntryEditor(props: {
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    tags: (entry?.tags ?? props.template?.tags ?? []).join(', '), notes: entry?.notes ?? props.template?.notes ?? '',
+    notes: entry?.notes ?? props.template?.notes ?? '',
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
   const [showGen, setShowGen] = useState(entry === null);
   const [shown, setShown] = useState(false);
   const [tab, setTab] = useState<Tab>('main');
-  const [errors, setErrors] = useState<{ title?: string; tags?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; form?: string }>({});
   const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -192,16 +191,12 @@ export function EntryEditor(props: {
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    const tags = splitTags(f.tags);
     const next: typeof errors = {};
     if (f.title.trim() === '') next.title = strings.titleRequired;
-    if (tags.some((t) => t.length > MAX_TAG_LENGTH)) next.tags = strings.tagTooLong(MAX_TAG_LENGTH);
     setErrors(next);
-    if (next.title) setTab('main');
-    else if (next.tags) setTab('more');
-    if (next.title || next.tags) return;
+    if (next.title) { setTab('main'); return; }
     try {
-      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, tags });
+      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes });
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : String(err) });
     }
@@ -260,10 +255,6 @@ export function EntryEditor(props: {
             </label>
           </div>
           <div role="tabpanel" id="panel-more" aria-labelledby="tab-more" className="editor-panel" hidden={tab !== 'more'}>
-            <label>{strings.fieldTags}
-              <input value={f.tags} onChange={set('tags')} autoComplete="off" placeholder={strings.tagsHint} aria-invalid={errors.tags ? true : undefined} />
-            </label>
-            {errors.tags && <p role="alert" className="field-error">{errors.tags}</p>}
             <label>{strings.fieldNotes}
               <textarea rows={4} value={f.notes} onChange={set('notes')} />
             </label>

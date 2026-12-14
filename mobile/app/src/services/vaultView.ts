@@ -1,4 +1,4 @@
-// Представление списка: только склейка API ядра (folderTree, entriesIn, pathOf, tags, search).
+// Представление списка: только склейка API ядра (folderTree, entriesIn, pathOf, search).
 import type { FolderNode, Vault, VaultEntry } from '../../../../packages/core/src/sanduq';
 
 export interface ListView {
@@ -7,7 +7,6 @@ export interface ListView {
   parentName: string;
   subfolders: FolderNode[];
   entries: VaultEntry[];
-  tags: { tag: string; count: number }[];
   searching: boolean;
 }
 
@@ -33,20 +32,16 @@ export function pathLabelOfEntry(vault: Vault, e: VaultEntry): string {
 }
 
 /** null — папки больше нет (удалена на этом или другом устройстве). */
-export function buildListView(vault: Vault, folderId: string, query: string, tag: string | null): ListView | null {
+export function buildListView(vault: Vault, folderId: string, query: string): ListView | null {
   const tree = vault.folderTree;
   const node = folderId === '' ? undefined : findNode(tree, folderId);
   if (folderId !== '' && !node) return null;
   const path = vault.pathOf(folderId);
   const parentName = path.length >= 2 ? path[path.length - 2].name : ROOT_LABEL;
-  const base = { title: node ? node.folder.name : 'Sanduq', parentName, tags: vault.tags };
-  const hasTag = (e: VaultEntry) => tag === null || e.tags.includes(tag);
+  const base = { title: node ? node.folder.name : 'Sanduq', parentName };
 
   if (query.trim() !== '') {
-    return { ...base, subfolders: [], entries: vault.search(query).filter(hasTag), searching: true };
-  }
-  if (tag !== null) {
-    return { ...base, subfolders: [], entries: vault.entriesIn(folderId, true).filter(hasTag), searching: false };
+    return { ...base, subfolders: [], entries: vault.search(query), searching: true };
   }
   return {
     ...base,

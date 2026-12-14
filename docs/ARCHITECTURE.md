@@ -114,7 +114,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 `ArgumentException`; перенос в потомка, превышение глубины — `InvalidOperationException`.
 
 В TS (`sanduq.ts`) те же операции у `Vault` в camelCase: `addFolder`, `renameFolder`, `moveFolder`,
-`deleteFolder`, `moveEntry`, `folderTree`, `entriesIn`, `pathOf`, `tags`, `foldersList` / `allFolders`,
+`deleteFolder`, `moveEntry`, `folderTree`, `entriesIn`, `pathOf`, `foldersList` / `allFolders`,
 `findFolder`, `resolve()`, `search(query)`; ошибки — `Error` (не найдено) и `RangeError` (нарушение ограничений).
 
 `VaultMerger` сливает `folders` и `entries` независимо (`Merge` / `MergeFolders`). Разрешение висячих
@@ -124,7 +124,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 **Поиск** `VaultData.Search(query)` (C#) / `Vault.search(query)` (TS) — одинаковое поведение на двух
 платформах, общие векторы `test-vectors/search.json`:
 - только живые записи; порядок — канонический, как `Entries` / `entriesList`;
-- подстрока ищется в `title`, `username`, `url` и каждом теге; **пароль и заметки не ищутся**
+- подстрока ищется в `title`, `username`, `url`; **пароль, заметки и теги не ищутся** (тегов в продукте нет — ADR 0008, решение 9)
   (поиск не должен раскрывать секреты);
 - сравнение: обе строки — NFC, затем нижний регистр (C# `ToLowerInvariant()`, JS `toLowerCase()`),
   затем ординальное вхождение (`Contains(…, Ordinal)` / `includes`); запрос обрезается по краям (`Trim` / `trim`);

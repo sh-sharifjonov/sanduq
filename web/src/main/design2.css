@@ -35,15 +35,6 @@
 .nav-row:has(> .nav-item[aria-current='true']) { background: var(--accent-soft); color: var(--side-sel-text); }
 .sidebar .nav-item[aria-current='true'] { font-weight: 600; }
 .nav-row:has(> .nav-item[aria-current='true']) .icon { color: var(--side-sel-text); }
-.tags { flex-direction: column; flex-wrap: nowrap; gap: 1px; padding: 0; }
-.vault-screen .tags .chip { justify-content: flex-start; gap: 8px; height: 26px; min-height: 26px; padding: 0 8px; border-radius: var(--r-sm); background: transparent; border: 0; font-size: 13px; }
-.vault-screen .tags .chip:hover { background: var(--chip); }
-.vault-screen .tags .chip::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tc, #0a84ff); }
-.tags .chip:nth-child(4n + 2)::before { --tc: #ff9f0a; }
-.tags .chip:nth-child(4n + 3)::before { --tc: #bf5af2; }
-.tags .chip:nth-child(4n)::before { --tc: #ff375f; }
-.vault-screen .tags .chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--side-sel-text); }
-.tags .chip > span:first-child { flex: 1; text-align: left; }
 
 /* table */
 .list { background: var(--panel); }

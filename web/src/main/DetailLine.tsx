@@ -34,7 +34,6 @@ export function DetailLine({ entry: e, path, clip }: { entry: VaultEntry; path: 
             </>
           )}
           {e.url !== '' && <>, <b>{strings.fieldSite}:</b> {href ? <a href={href} target="_blank" rel="noopener noreferrer" translate="no">{e.url}</a> : <span translate="no">{e.url}</span>}</>}
-          {e.tags.length > 0 && <>, <b>{strings.fieldTags}:</b> <span className="tagtxt">{e.tags.map((t) => `#${t}`).join(' ')}</span></>}
           , {strings.createdOn(new Date(e.createdAt))}, {strings.changedOn(new Date(e.updatedAt))}
         </div>
         {e.notes !== '' && <p className="notes">{e.notes}</p>}

@@ -4,7 +4,7 @@ import { fontFamily, radius, useTheme } from './theme';
 import { Button, MasterPasswordField, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 
-/** Чип канваса 2.0 (фильтр папки, набор символов, тег): pill 32; активный — accent/onAccent, иначе panel (на карточке — accentSoft, `onCard`). */
+/** Чип канваса 2.0 (фильтр папки, набор символов): pill 32; активный — accent/onAccent, иначе panel (на карточке — accentSoft, `onCard`). */
 export function Chip({ label, active, onPress, onLongPress, accessibilityLabel, onCard }:
   { label: string; active?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string; onCard?: boolean }) {
   const t = useTheme();

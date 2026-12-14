@@ -52,7 +52,7 @@ describe('entry dialog tabs', () => {
     expect(panel('more').hidden).toBe(true);
     act(() => tab(strings.tabMore).click());
     expect(panel('more').hidden).toBe(false);
-    expect(panel('more').textContent).toContain(strings.fieldTags);
+    expect(panel('more').textContent).not.toContain('Теги'); // tags removed (ADR 0008, decision 9)
     expect(panel('more').querySelector('textarea')?.value).toBe('заметка');
     act(() => tab(strings.tabProps).click());
     expect(panel('props').textContent).toContain(strings.propId);

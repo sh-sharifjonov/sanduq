@@ -105,7 +105,7 @@ function validKdf(k: KdfParams): boolean {
 
 /**
  * Нормализация тегов (§4.1): trim, toLowerCase, без пустых, длиннее MAX_TAG_LENGTH и дублей;
- * порядок первого вхождения сохраняется. Как VaultEntry.NormalizeTags в C#.
+ * порядок первого вхождения сохраняется. Поле формата v1: UI тегов нет (ADR 0008, решение 9), из schema 2 уходит.
  */
 export function normalizeTags(tags: unknown): string[] {
   if (!Array.isArray(tags)) return [];
@@ -547,24 +547,15 @@ export class Vault {
   }
 
   /**
-   * Поиск по всему хранилищу (UI.md): живые записи, у которых подстрока query входит в title, username, url
-   * или один из тегов — без учёта регистра. Пароль и заметки не ищутся. Пустой/пробельный запрос — все
-   * живые записи. Порядок — канонический, как entriesList. Сравнение то же, что VaultData.Search в C#.
+   * Поиск по всему хранилищу (UI.md): живые записи, у которых подстрока query входит в title, username или url —
+   * без учёта регистра. Пароль, заметки и теги не ищутся (теги удаляются из продукта, ADR 0008 решение 9).
+   * Пустой/пробельный запрос — все живые записи. Порядок — канонический, как entriesList.
    */
   search(query: string): VaultEntry[] {
     const needle = searchKey(query).trim();
     if (needle === '') return this.entriesList;
     return this.entriesList.filter(e =>
-      searchKey(e.title).includes(needle) || searchKey(e.username).includes(needle)
-      || searchKey(e.url).includes(needle) || e.tags.some(t => searchKey(t).includes(needle)));
-  }
-
-  /** Теги живых записей: по убыванию частоты, затем по тегу (ординально). */
-  get tags(): { tag: string; count: number }[] {
-    const counts = new Map<string, number>();
-    for (const e of this.entriesList) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-    return [...counts].map(([tag, count]) => ({ tag, count }))
-      .sort((a, b) => b.count - a.count || ordinal(a.tag, b.tag));
+      searchKey(e.title).includes(needle) || searchKey(e.username).includes(needle) || searchKey(e.url).includes(needle));
   }
 
   // --- папки ---

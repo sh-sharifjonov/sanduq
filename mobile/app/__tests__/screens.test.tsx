@@ -237,11 +237,11 @@ describe('редактор', () => {
   test('создание в текущей папке: запись сохраняется, экран закрывается', async () => {
     render(<EntryEditor folder={ids.work} />);
     fireEvent.changeText(screen.getByLabelText('Название *'), 'Новая');
-    fireEvent.changeText(screen.getByLabelText('Теги (через запятую)'), 'Work, ');
+    expect(screen.queryByLabelText('Теги (через запятую)')).toBeNull(); // tags removed (ADR 0008, decision 9)
     await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
     const created = vault.entriesList.find((e) => e.title === 'Новая')!;
     expect(created.folderId).toBe(ids.work);
-    expect(created.tags).toEqual(['work']);
+    expect(created.tags).toEqual([]);
     expect(mockRouter.back).toHaveBeenCalled();
     expect(await defaultDeps.files.exists()).toBe(true);
   });
