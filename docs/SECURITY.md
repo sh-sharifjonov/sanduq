@@ -68,7 +68,14 @@ vault key (base64) в `expo-secure-store` с `requireAuthentication` и `WHEN_PA
 ### 4.0 Electron-desktop (TS): refresh-токен Google
 `electron/src/refreshTokenStore.ts`: `safeStorage.encryptString` → `userData/google-refresh-token.bin` (`0600`). Если `isEncryptionAvailable() == false` или `getSelectedStorageBackend() == 'basic_text'` (Linux без keyring) — **на диск не пишется**: токен живёт в памяти main-процесса до выхода, вход повторяется при каждом запуске, UI получает `persistent: false` от `auth.signIn()`. Шифрование vault key (как в §4.1 ниже) в Electron пока не делается. В renderer уходит только access token; IPC-каналы `sanduq:auth:*` принимают вызовы лишь от `app://sanduq` (`senderFrame`); loopback-сервер — `127.0.0.1`, порт 0, один запрос, 5 мин, проверка Host/метода. Токены, коды и PKCE verifier не логируются.
 
-### 4.1 Хранение токена Google на Desktop (`ISecretStore`, `Sanduq.Platform`)
+### 4.1 Хранение токена Google на Desktop
+
+**Electron (действующий):** refresh-токен — `safeStorage` (`electron/src/refreshTokenStore.ts`), файл
+`google-refresh-token.bin` в userData: Windows — DPAPI, macOS — Связка ключей, Linux — Secret Service
+(libsecret/KWallet). Шифрования нет или на Linux выбран `basic_text` — на диск не пишется, токен живёт в памяти
+до выхода, в Настройках — предупреждение «вход придётся повторять». Своей обёртки vault key для токена в Electron нет.
+
+**C#-desktop (`ISecretStore`, `Sanduq.Platform`; удалён на L1, 2026-12-14) — для истории:**
 | ОС | Где | Детали |
 |---|---|---|
 | Windows | `DataDir\secrets\{hex(SHA-256(key))}.dpapi` | DPAPI `CurrentUser`; дополнительная энтропия `"sanduq-secret:" + key` — блоб нельзя подложить под другой ключ |

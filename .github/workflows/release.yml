@@ -2,12 +2,12 @@ name: Release
 
 # Тег v* (например v0.1.0) → GitHub Release:
 #   Windows — установщики Electron x64 и arm64 (NSIS, без подписи — SmartScreen предупреждает);
-#   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64; пока там же C#-архив до живой проверки;
-#   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»),
-#   пока там же C#-архивы; Android — release APK, если есть ключ подписи.
-#   git tag v0.1.0 && git push origin v0.1.0
+#   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64;
+#   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»);
+#   Android — release APK, если есть ключ подписи.
+#   git tag v1.4.0 && git push origin v1.4.0
 # Секреты — в окружении release (Settings → Environments → release):
-#   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него Windows и C# падают, релиза нет);
+#   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него desktop-сборки падают, релиза нет);
 #   SANDUQ_ANDROID_KEYSTORE (PKCS12 в base64) + SANDUQ_ANDROID_KEYSTORE_PASSWORD — необязательны: без них APK пропускается.
 
 on:
@@ -131,49 +131,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
-  desktop:
-    runs-on: ubuntu-latest
-    environment: release   # секреты подписи — только в окружении release (теги v*)
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Test
-        run: dotnet test desktop/Sanduq.sln
-
-      - name: OAuth client
-        env:
-          SANDUQ_OAUTH_JSON: ${{ secrets.SANDUQ_OAUTH_JSON }}
-        run: |
-          if [ -z "$SANDUQ_OAUTH_JSON" ]; then
-            echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md)"; exit 1
-          fi
-          printf '%s' "$SANDUQ_OAUTH_JSON" > desktop/src/Sanduq.App/sanduq.oauth.json
-
-      - name: Publish
-        run: |
-          set -euo pipefail
-          ver="${GITHUB_REF_NAME#v}"
-          mkdir -p dist
-          # Windows ships as the Electron installer (job windows); C# stays for Linux/macOS until L1.
-          for rid in linux-x64 osx-arm64 osx-x64; do
-            out="publish/Sanduq-$ver-$rid"
-            dotnet publish desktop/src/Sanduq.App -c Release -r "$rid" --self-contained \
-              -p:Version="$ver" -o "$out"
-            chmod +x "$out/Sanduq"
-            tar -C publish -czf "dist/Sanduq-$ver-$rid.tar.gz" "Sanduq-$ver-$rid"
-          done
-          ls -l dist
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: desktop
-          path: dist/*
-          retention-days: 1   # промежуточный: файлы уходят в релиз
-
   android:
     runs-on: ubuntu-latest
     environment: release
@@ -236,7 +193,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
-    needs: [windows, linux, macos, desktop, android]
+    needs: [windows, linux, macos, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

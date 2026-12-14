@@ -9,8 +9,8 @@ env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 
 jobs:
-  dotnet:
-    name: .NET tests (${{ matrix.os }})
+  core-package:
+    name: packages/core — typecheck, tests, vectors (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -18,28 +18,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Test
-        run: dotnet test desktop/Sanduq.sln
-
-  crosscheck:
-    name: C# <-> TS crosscheck (${{ matrix.os }})
-    needs: dotnet
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '8.0.x'
 
       - uses: actions/setup-node@v7
         with:
@@ -47,17 +25,12 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Generate C# vectors
-        run: dotnet run --project desktop/tools/Sanduq.VectorGen -- generate test-vectors
-
-      - name: TS core — typecheck & crosscheck (C# -> TS, writes TS vectors)
+      # test-vectors/vault-from-csharp*.json were written by the removed C# core: existing vaults keep opening.
+      - name: Typecheck & tests (incl. the frozen C# vectors)
         run: |
           npm ci
           npm run typecheck -w packages/core
           npm test -w packages/core
-
-      - name: Verify all TS vectors in C# (TS -> C#)
-        run: dotnet run --project desktop/tools/Sanduq.VectorGen -- verify test-vectors
 
   sync-package:
     name: packages/sync — typecheck, tests (${{ matrix.os }})

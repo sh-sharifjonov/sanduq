@@ -173,12 +173,12 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [x] сборка: `.deb` (ставит профиль AppArmor — песочница Chromium на Ubuntu 24+) и AppImage (другие дистрибутивы; без `--no-sandbox`), x64 + arm64; CI на PR — x64, релиз — обе архитектуры
   - [x] секреты: `safeStorage` (libsecret/KWallet), без связки ключей (`basic_text`) — токен только в памяти (было в D1)
   - [x] блокировка экрана: опрос `powerMonitor.getSystemIdleState` = `locked` раз в 3 с (в Electron нет `lock-screen` на Linux), сон — `suspend`; буфер — `x-kde-passwordManagerHint: secret`; Настройки → «Что поддерживается» — таблица для приложения по ОС
-  - [ ] живая проверка на Ubuntu 24.04 (GNOME) и KDE: запуск из `.deb` с песочницей, блокировка экрана, Klipper, вход Google; потом убрать C#-архив Linux из релиза
+  - [ ] живая проверка на Ubuntu 24.04 (GNOME) и KDE: запуск из `.deb` с песочницей, блокировка экрана, Klipper, вход Google
 - [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
   - [x] без Apple Developer (решение владельца 2026-12-14): `.dmg` arm64 + x64, подпись ad-hoc (`identity: '-'`, без hardened runtime), без нотаризации — при первом запуске «Открыть всё равно»; CI на PR — arm64: `codesign --verify` и пробный запуск 20 с; релиз — обе архитектуры
   - [x] меню: на macOS меню приложения (⌘Q) и «Правка» с ролями (⌘C/⌘V/⌘A в полях, в том числе на экране входа), «Выход» из «Файла» убран
   - [ ] подпись Developer ID + нотаризация (нужен аккаунт Apple Developer, 99 $/год); живая проверка на Mac; `.icns` из 1024 px
-- [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
+- [x] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md` (решение владельца 2026-12-14, до живой проверки Linux/macOS: C# хранил файл в `appDataFolder` и не синхронизировался с остальными). `crosscheck.ts` остался — проверяет замороженные C#-векторы; тесты `packages/core` — отдельная задача CI на трёх ОС
 
 ## F2 — Формат v2 (до публичного выпуска, пока нет пользователей) — `adr/0008-format-v2.md`
 - [ ] ADR 0008 принят владельцем (сейчас «предложено», вопросы — в конце ADR): код восстановления — второй слот vault key

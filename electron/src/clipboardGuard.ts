@@ -16,10 +16,10 @@ export const fingerprint = (text: string): string => createHash('sha256').update
 /** Clear only if the clipboard still holds exactly what we wrote (the user may have copied something else since). */
 export const shouldClear = (armed: string | null, current: string): boolean => armed !== null && fingerprint(current) === armed;
 
-// Same formats and values as SecretClipboardFormats.For(Windows) in desktop/src/Sanduq.Platform (DWORD 0 each).
+// Win+V history / cloud clipboard opt-out (DWORD 0 each), as the removed C# Sanduq.Platform did.
 export const WINDOWS_MARKERS = ['ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard'] as const;
 
-// SecretClipboardFormats.For(MacOS / Kde): only the type matters on macOS; KDE Klipper and compatible managers skip "secret".
+// macOS: only the type matters (nspasteboard.org); Linux: KDE Klipper and compatible managers skip "secret".
 export const MAC_MARKER = 'org.nspasteboard.ConcealedType';
 export const KDE_MARKER = 'x-kde-passwordManagerHint';
 
