@@ -155,6 +155,17 @@ test('lineage: a device two rotations behind accepts them with the new password;
   assert.equal(phone.tryMergeFrom(desktop.save()), 'merged');
 });
 
+test('concurrent v1 → v2 migration, then a rotation before they converged: the other device accepts it', () => {
+  const v1 = readFileSync(join(dir, 'vault-from-js-empty.json'), 'utf8');
+  const pw = JSON.parse(readFileSync(join(dir, 'vault-from-js-empty.expected.json'), 'utf8')).password;
+  const a = Vault.open(s, v1, pw), b = Vault.open(s, v1, pw); // same key, different kids
+  a.rotate('новый', null); // a's keyring holds its own migration kid, not b's
+  const remote = a.save();
+  assert.equal(b.tryMergeFrom(remote), 'passwordChangedElsewhere');
+  b.mergeFrom(remote, 'новый'); // lineage = our key in the remote keyring, whatever its kid
+  assert.equal(b.keyId, a.keyId);
+});
+
 test('another vault with the same password is not adopted', () => {
   const a = Vault.create(s, PW, FAST_KDF), b = Vault.create(s, PW, FAST_KDF);
   b.rotate(PW, null);

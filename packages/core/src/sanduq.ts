@@ -856,15 +856,18 @@ export class Vault {
 
   /**
    * Слияние с уже открытым удалённым хранилищем (открыто вне потока, напр. в воркере); `remote` блокируется.
-   * Тот же ключ — слить, свой конверт остаётся. Родословная (ADR 0008 §1): в keyring удалённого есть наш kid
-   * с нашим ключом — это ротация нашего хранилища: слить и принять удалённый конверт. Иначе — чужое хранилище:
+   * Тот же ключ — слить, свой конверт остаётся. Родословная (ADR 0008 §1): в keyring удалённого есть наш ключ
+   * (по байтам, за постоянное время; kid не сверяется — после одновременного перехода v1 → v2 тот же ключ живёт под
+   * разными kid) — это ротация нашего хранилища: слить и принять удалённый конверт. Иначе — чужое хранилище:
    * Error, ничего не изменено (DifferentVault).
    */
   mergeFromOpened(remote: Vault): void {
     try {
       this.assertUnlocked();
       const sameKey = equalBytes(remote.vaultKey, this.vaultKey);
-      const rotated = !sameKey && remote.keyring.some(k => k.kid === this.envelope.kid && equalBytes(k.key, this.vaultKey));
+      // Знать ключ = знать хранилище: проверка по kid лишь отвергала бы законную ротацию после одновременной миграции.
+      let rotated = false;
+      if (!sameKey) for (const k of remote.keyring) rotated = equalBytes(k.key, this.vaultKey) || rotated;
       if (!sameKey && !rotated) throw new Error('Remote file belongs to a different vault.');
       this.mergeData(remote.entries, remote.folders);
       if (rotated) {
