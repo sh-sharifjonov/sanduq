@@ -170,6 +170,10 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## L1 — Linux и macOS (TS-desktop)
 - [ ] Linux: AppImage x64/arm64, libsecret + запасной вариант (`SECURITY.md` §4.1), блокировка сессии
+  - [x] сборка: `.deb` (ставит профиль AppArmor — песочница Chromium на Ubuntu 24+) и AppImage (другие дистрибутивы; без `--no-sandbox`), x64 + arm64; CI на PR — x64, релиз — обе архитектуры
+  - [x] секреты: `safeStorage` (libsecret/KWallet), без связки ключей (`basic_text`) — токен только в памяти (было в D1)
+  - [x] блокировка экрана: опрос `powerMonitor.getSystemIdleState` = `locked` раз в 3 с (в Electron нет `lock-screen` на Linux), сон — `suspend`; буфер — `x-kde-passwordManagerHint: secret`; Настройки → «Что поддерживается» — таблица для приложения по ОС
+  - [ ] живая проверка на Ubuntu 24.04 (GNOME) и KDE: запуск из `.deb` с песочницей, блокировка экрана, Klipper, вход Google; потом убрать C#-архив Linux из релиза
 - [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
 - [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
 

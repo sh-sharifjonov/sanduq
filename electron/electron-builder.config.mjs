@@ -15,6 +15,18 @@ export default {
   // web/dist is copied into the ASAR; main.ts reads it from <asar>/web/dist when packaged.
   files: ['dist/**', 'package.json', { from: '../web/dist', to: 'web/dist' }],
   win: { target: [{ target: 'nsis', arch: ['x64', 'arm64'] }], artifactName: 'Sanduq-Setup-${version}-${arch}.${ext}' },
+  // Linux (L1): .deb installs electron-builder's AppArmor profile, so Chromium's sandbox works on Ubuntu 24+;
+  // AppImage cannot, there it needs unprivileged user namespaces (other distros). Never ship --no-sandbox.
+  linux: {
+    target: [{ target: 'deb', arch: ['x64', 'arm64'] }, { target: 'AppImage', arch: ['x64', 'arm64'] }],
+    executableName: 'sanduq',
+    syncDesktopName: true, // WM_CLASS = desktopName (package.json), so the window groups with its .desktop entry
+    category: 'Utility',
+    synopsis: 'Zero-knowledge password manager',
+    description: 'Sanduq: a password manager whose encrypted vault lives in your Google Drive.',
+    maintainer: 'Sanduq <156634706+sh-sharifjonov@users.noreply.github.com>',
+    artifactName: 'Sanduq-${version}-${arch}.${ext}',
+  },
   // One installer per arch, no combined x64+arm64 one (it doubles the size).
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, buildUniversalInstaller: false },
   // The only Fuse set; applied by electron-builder after ASAR integrity is embedded.

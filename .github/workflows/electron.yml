@@ -2,7 +2,7 @@ name: Electron installer
 
 on:
   pull_request:
-    paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/electron.yml']
+    paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/electron.yml', '.github/workflows/release.yml']
 
 permissions:
   contents: read
@@ -30,4 +30,47 @@ jobs:
         with:
           name: sanduq-setup-win-x64
           path: electron/release/Sanduq-Setup-*.exe
+          if-no-files-found: error
+
+  linux:
+    name: Linux packages (.deb + AppImage, x64, unsigned)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      # x64 only on PRs; the release workflow builds x64 + arm64 from the config.
+      - run: npm run build -w web && npm run build -w electron && npx -w electron electron-builder --config electron-builder.config.mjs --linux deb:x64 AppImage:x64
+
+      - name: The .deb carries the AppArmor profile (Chromium sandbox on Ubuntu 24+)
+        run: dpkg-deb -c electron/release/Sanduq-*.deb | grep -q 'resources/apparmor-profile'
+
+      # Ubuntu 24.04 desktops forbid unprivileged user namespaces unless an AppArmor profile allows them; without one
+      # Chromium dies with "No usable sandbox". Install the .deb as a user would and run it under Xvfb, sandbox on.
+      - name: Smoke - the .deb starts with the Chromium sandbox under Ubuntu 24.04 AppArmor rules
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ./electron/release/Sanduq-*.deb
+          sudo aa-status | grep -i sanduq
+          set +e
+          timeout 20 xvfb-run -a /opt/Sanduq/sanduq > run.log 2>&1
+          code=$?
+          set -e
+          tail -n 30 run.log
+          if grep -qE 'No usable sandbox|setuid_sandbox|FATAL' run.log; then echo "::error::Sanduq did not start with the sandbox"; exit 1; fi
+          [ "$code" = 124 ] || { echo "::error::Sanduq exited early (code $code)"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sanduq-linux-x64
+          path: |
+            electron/release/Sanduq-*.deb
+            electron/release/Sanduq-*.AppImage
           if-no-files-found: error

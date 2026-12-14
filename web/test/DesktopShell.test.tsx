@@ -218,6 +218,16 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(text()).not.toContain(strings.googleNotPersistent);
   });
 
+  it('Settings → «Что поддерживается» shows the desktop table for the OS, not the browser one', async () => {
+    (window as unknown as { sanduqDesktop: { platform?: string } }).sanduqDesktop.platform = 'linux';
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.supportedApp);
+    expect(text()).toContain('только KDE Klipper и совместимые');
+    expect(text()).not.toContain('только пока вкладка открыта'); // browser row
+  });
+
   it('web (no signOut): no Google section; the delay setting is clamped to 10-300', async () => {
     window.location.hash = '#/settings';
     act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
