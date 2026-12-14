@@ -108,6 +108,8 @@ return Merged
   итог `RemoteMissing`; после подтверждения пользователя `RecreateRemoteAsync` забывает старый
   `fileId` и загружает локальную копию (строка «есть / нет» таблицы первого запуска). Если
   `remoteFileId` ещё не было (хранилище только что создано) — загрузка сразу, как в алгоритме.
+- **Формат v2:** слияние без пароля и с паролем идёт по `kid` и `keyring` (`VAULT_FORMAT.md` §7.6): свои ротации
+  принимаются, чужое хранилище — `DifferentVault`; `sameVault` (по `vaultId`, без расшифровки) выбирает подсказку UI.
 - **`NeedsPassword` → пароль** — `MergeWithPasswordAsync(vault, json, pwd)`: `vault.MergeFrom`,
   локальное сохранение (уже с заголовком нового пароля), затем `SyncAsync`. Неверный пароль —
   `WrongPassword`, ничего не изменено.
