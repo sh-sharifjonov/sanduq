@@ -189,7 +189,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   код восстановления (`generateRecoveryCode`, `openWithRecoveryCode`, `checkRecoveryCode`), чтение v1, строгий разбор,
   слияние по `kid` (`tryMergeFrom` / `mergeFrom`), `schema: 2` без `tags` и с `totp` в ключе ничьей; векторы `vault-v2*`
   (код, две ротации) + тесты `test/v2.ts`; `packages/sync` пишет/ждёт `version: 2` (`updateRequired` — с 3)
-- [ ] TOTP: вычисление кода RFC 6238, HMAC — `@noble/hashes` (ADR 0008 §4, решение 8), векторы RFC 6238 приложение B
+- [x] TOTP: вычисление кода RFC 6238, HMAC — `@noble/hashes` (ADR 0008 §4, решение 8), векторы RFC 6238 приложение B
 - [ ] Ротация на клиентах: биометрия mobile — `{keyId, key}` (сейчас ключ после ротации/файл v1 → «нужен пароль»),
   `google-token.bin` при ротации (§3); удаление старых ревизий Drive после ротации (решение 6); подсказка `vaultId`
   «пароль сменили» vs «другое хранилище» в `NeedsPassword`
