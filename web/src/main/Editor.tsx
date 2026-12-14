@@ -147,8 +147,6 @@ function pathOf(folders: FolderOption[], id: string): string {
 
 export function EntryEditor(props: {
   entry: VaultEntry | null;
-  /** Prefill for a new entry («Добавить запись ▼»): only fields of format v1. */
-  template?: Partial<Pick<EntryDraft, 'title' | 'notes'>>;
   defaultFolderId: string;
   folders: FolderOption[];
   generate: Generate;
@@ -160,11 +158,11 @@ export function EntryEditor(props: {
 }) {
   const { entry } = props;
   const [initial] = useState(() => ({
-    title: entry?.title ?? props.template?.title ?? '', username: entry?.username ?? '',
+    title: entry?.title ?? '', username: entry?.username ?? '',
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    notes: entry?.notes ?? props.template?.notes ?? '',
+    notes: entry?.notes ?? '',
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
