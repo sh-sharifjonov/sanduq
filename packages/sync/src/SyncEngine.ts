@@ -11,7 +11,7 @@ import {
 } from '../../core/src/sanduq';
 import {
   EMPTY_SYNC_STATE, RemoteStorageError, SyncBackoff, isAbortError, throwIfAborted,
-  type LocalVaultStorage, type RemoteErrorKind, type RemoteFileInfo, type RemoteVaultStorage,
+  type LocalVaultStorage, type OldRevisions, type RemoteErrorKind, type RemoteFileInfo, type RemoteVaultStorage,
   type SyncResult, type SyncState, type SyncStatus,
 } from './syncTypes';
 
@@ -30,6 +30,9 @@ class OpenerFailure { constructor(readonly cause: unknown) {} }
 
 /** Поддерживаемая версия формата (VAULT_FORMAT.md): всё новее — «обновите приложение». */
 const CURRENT_FORMAT_VERSION = 2; // ADR 0008: v2 is written; v1 is still read
+
+/** Drive хранит ревизии не дольше ~30 дней (ADR 0008, решение 6). */
+const REVISION_KEEP_MS = 30 * 24 * 3600 * 1000;
 
 class Mutex {
   private tail: Promise<void> = Promise.resolve();
@@ -59,6 +62,8 @@ export class SyncEngine {
   private readonly io = new Mutex();      // локальный файл + sync-state.json
   private state: SyncState | null = null; // кэш sync-state.json (под io)
   private localEdits = 0;                 // счётчик saveLocal (под io)
+  /** Номер saveLocal с ротированным файлом: загрузка более раннего снимка (старый ключ) не считается «первой на новом». */
+  private rotationEdits: number | null = null;
 
   private running = false;                // мьютекс прогонов
   private queued: Queued | null = null;
@@ -87,6 +92,36 @@ export class SyncEngine {
       this.localEdits++;
       await this.storeState({ ...(await this.loadState()), dirty: true });
     });
+  }
+
+  /**
+   * Ротация vault key (ADR 0008): записать ротированное хранилище локально, пометить dirty и поставить отметку
+   * «ревизии старше ротации». `purge` — удалить прежние ревизии Drive после загрузки (галочка диалога).
+   * Затем — обычный синк. Всё под замком: ни одна загрузка более раннего снимка не станет «первой на новом ключе».
+   */
+  saveRotated(vault: Vault, purge: boolean): Promise<void> {
+    return this.io.run(async () => {
+      await this.local.write(vault.save());
+      this.localEdits++;
+      this.rotationEdits = this.localEdits;
+      await this.storeState({ ...(await this.loadState()), dirty: true, rotation: { uploadedAt: null, purge } });
+    });
+  }
+
+  /** Ревизии Drive старше ротации (null — отметки нет, файл ещё не загружен на новом ключе или таких ревизий нет). Ошибки Drive — исключением. */
+  async oldRevisions(signal?: AbortSignal): Promise<OldRevisions | null> {
+    const { state, old } = await this.findOldRevisions(signal);
+    return old.length === 0 || state.rotation?.uploadedAt == null
+      ? null : { count: old.length, until: state.rotation.uploadedAt + REVISION_KEEP_MS };
+  }
+
+  /** «Удалить сейчас»: удалить ревизии старше ротации. Ошибки Drive — исключением (UI покажет и предложит повторить). */
+  async deleteOldRevisions(signal?: AbortSignal): Promise<void> {
+    await this.io.run(async () => {
+      const state = await this.loadState();
+      if (state.rotation) await this.storeState({ ...state, rotation: { ...state.rotation, purge: true } });
+    });
+    await this.purgeOldRevisions(signal);
   }
 
   /** Синхронизировать (SYNC.md, «Алгоритм»). Ошибки сети и формата — статусом, не исключением. */
@@ -246,6 +281,11 @@ export class SyncEngine {
   private async runOnce(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
     const absorbed = await this.absorbDuplicates(vault, signal);
     const result = await this.syncMainFile(vault, signal);
+    if (result.status === 'uploaded' || result.status === 'merged' || result.status === 'upToDate') {
+      // Не вышло — не страшно: отметка остаётся, повтор при следующем синке (ADR 0008, решение 6).
+      try { if ((await this.getState()).rotation?.purge) await this.purgeOldRevisions(signal); }
+      catch (e) { if (remoteErrorKind(e, signal) === null) throw e; }
+    }
     // Удалять лишние файлы можно только когда их содержимое точно лежит в основном файле.
     if (absorbed.length > 0 && (result.status === 'uploaded' || result.status === 'merged')) {
       for (const fileId of absorbed) {
@@ -310,7 +350,7 @@ export class SyncEngine {
       if (e instanceof VaultFormatError) return fromBadRemote(remoteJson, e);   // Drive не перезаписываем
       throw e;
     }
-    if (outcome === 'passwordChangedElsewhere') return { status: 'needsPassword', remoteJson };
+    if (outcome === 'passwordChangedElsewhere') return { status: 'needsPassword', remoteJson, sameVault: remoteVaultId(remoteJson) === vault.vaultId };
 
     // результат слияния — сразу локально, затем в Drive
     const { merged, mergedEdits } = await this.io.run(async () => {
@@ -339,9 +379,30 @@ export class SyncEngine {
     return this.io.run(async () => {
       const state = await this.loadState();
       const dirty = edits === null ? state.dirty : this.localEdits !== edits;
+      const first = edits !== null && state.rotation?.uploadedAt === null && (this.rotationEdits === null || edits >= this.rotationEdits);
       await this.storeState({
         remoteFileId: info.fileId, lastSyncedVersion: info.version, lastSyncedAt: this.iso(), dirty,
+        ...(state.rotation ? { rotation: first ? { ...state.rotation, uploadedAt: info.modifiedTime } : state.rotation } : {}),
       });
+    });
+  }
+
+  private async findOldRevisions(signal?: AbortSignal): Promise<{ state: SyncState; old: Array<{ id: string }> }> {
+    const state = await this.getState();
+    const at = state.rotation?.uploadedAt;
+    if (at == null || state.remoteFileId === null || !this.remote.listRevisions) return { state, old: [] };
+    const all = await this.remote.listRevisions(state.remoteFileId, signal);
+    return { state, old: all.filter((r) => r.modifiedTime < at) };   // текущая ревизия не старее загрузки: её не трогаем
+  }
+
+  private async purgeOldRevisions(signal?: AbortSignal): Promise<void> {
+    const { state, old } = await this.findOldRevisions(signal);
+    if (!state.rotation || state.rotation.uploadedAt === null || !this.remote.deleteRevision) return;
+    for (const r of old) await this.remote.deleteRevision(state.remoteFileId!, r.id, signal);
+    // Все удалены: отметка не нужна. Новые ротации ставят свою; commit мог обновить состояние за время запросов.
+    await this.io.run(async () => {
+      const now = await this.loadState();
+      if (now.rotation?.uploadedAt === state.rotation!.uploadedAt) await this.storeState({ ...now, rotation: null });
     });
   }
 
@@ -377,6 +438,15 @@ function fromRemoteError(kind: RemoteErrorKind, error: unknown): SyncResult {
  */
 function fromBadRemote(remoteJson: string, error: VaultFormatError): SyncResult {
   return { status: isNewerFormat(remoteJson) ? 'updateRequired' : 'remoteCorrupted', error };
+}
+
+/** `vaultId` удалённого файла; v1 и нечитаемое — null (чужое хранилище или без идентификатора). */
+function remoteVaultId(json: string): string | null {
+  try {
+    const root: unknown = JSON.parse(json);
+    const id = typeof root === 'object' && root !== null ? (root as Record<string, unknown>).vaultId : undefined;
+    return typeof id === 'string' ? id : null;
+  } catch { return null; }
 }
 
 function isNewerFormat(json: string): boolean {

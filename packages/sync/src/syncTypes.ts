@@ -20,6 +20,33 @@ export interface RemoteVaultStorage {
   listDuplicates?(signal?: AbortSignal): Promise<RemoteFileInfo[]>;
   downloadDuplicate?(fileId: string, signal?: AbortSignal): Promise<string>;
   deleteDuplicate?(fileId: string, signal?: AbortSignal): Promise<void>;
+  // Ревизии файла в Drive (ADR 0008, решение 6). Фейки без ревизий могут не определять эти методы.
+  /** Все ревизии файла, включая текущую (её удалить нельзя). */
+  listRevisions?(fileId: string, signal?: AbortSignal): Promise<RemoteRevision[]>;
+  /** Нет такой ревизии (уже удалена) — не ошибка. */
+  deleteRevision?(fileId: string, revisionId: string, signal?: AbortSignal): Promise<void>;
+}
+
+/** Ревизия файла в Drive. `modifiedTime` — по часам Drive (Unix ms). */
+export interface RemoteRevision {
+  id: string;
+  modifiedTime: number;
+}
+
+/**
+ * Отметка «ревизии старше ротации» (ADR 0008, решение 6); секретов нет. `uploadedAt` — `modifiedTime` Drive у первой
+ * загрузки файла на новом vault key (null — ещё не загружен); ревизии старее него зашифрованы прежним ключом.
+ * `purge` — удалить их после загрузки (галочка в диалоге ротации); false — оставить, Settings предложит «Удалить сейчас».
+ */
+export interface RotationMarker {
+  uploadedAt: number | null;
+  purge: boolean;
+}
+
+/** Ревизии до ротации, ещё лежащие в Drive. `until` — Unix ms, к которому Google удалит их сам (~30 дней). */
+export interface OldRevisions {
+  count: number;
+  until: number;
 }
 
 /** Локальная копия: `vault.sanduq` + `sync-state.json`. Запись атомарна. */
@@ -41,6 +68,8 @@ export interface SyncState {
   /** ISO 8601. */
   lastSyncedAt: string | null;
   dirty: boolean;
+  /** Отметка ротации vault key; отсутствует — ротации не было (или всё уже удалено). */
+  rotation?: RotationMarker | null;
 }
 
 export const EMPTY_SYNC_STATE: SyncState = Object.freeze({
@@ -107,6 +136,8 @@ export interface SyncResult {
   status: SyncStatus;
   /** Для `needsPassword`: удалённый файл (шифротекст) для `mergeWithPassword`. */
   remoteJson?: string;
+  /** Для `needsPassword`: `vaultId` удалённого файла совпадает с нашим — пароль сменили на другом устройстве, а не чужое хранилище. */
+  sameVault?: boolean;
   /** Для `offline`: через сколько мс повторить (экспоненциально, 5 с → 5 мин). */
   retryAfterMs?: number;
   /** Исходная ошибка (сообщения не содержат секретов). */
