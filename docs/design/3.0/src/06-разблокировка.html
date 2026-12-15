@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<title>Разблокировка</title>
+<script src="5e78a2ad-6de5-4634-9e39-d9021745cf22"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button,input,textarea{font:inherit;border:0;color:inherit;background:none}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:44px;background:var(--bg);color:var(--ink);font-family:Onest,Inter,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.light{--bg:#F3F4F1;--sheet:#FFFFFF;--surf:#FFFFFF;--surf2:#ECEEE9;--ink:#0E0F0C;--ink2:#5D615A;--line:#E3E5DF;--hero:#0E0F0C;--onHero:#FFFFFF;--heroMute:#A5AAA0;--heroLine:rgba(255,255,255,.14);--chipOn:#0E0F0C;--onChipOn:#FFFFFF;--nav:#0E0F0C;--navIcon:#8A8F86;--danger:#C93A2B;--dangerSoft:#FBE6E3;--swOff:#D5D8D1;--swOn:#0E0F0C;--knobOn:var(--acc);--warn:#B26A00;--warnSoft:#FFF1D6;--ghost:#FFFFFF}
+.dark{--bg:#0B0C0A;--sheet:#161814;--surf:#161814;--surf2:#22251F;--ink:#F2F4EE;--ink2:#9EA39A;--line:#2A2D27;--hero:#1C1F19;--onHero:#F2F4EE;--heroMute:#9EA39A;--heroLine:rgba(255,255,255,.08);--chipOn:var(--acc);--onChipOn:#0E0F0C;--nav:#1C1F19;--navIcon:#8A8F86;--danger:#FF7A66;--dangerSoft:rgba(255,122,102,.14);--swOff:#33372F;--swOn:var(--acc);--knobOn:#0E0F0C;--warn:#F5B94A;--warnSoft:rgba(245,185,74,.14);--ghost:#161814}
+.mute{color:var(--ink2)}
+.ib{width:44px;height:44px;border-radius:22px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+.surf{background:var(--surf);border-radius:24px}
+.hero{background:var(--hero);color:var(--onHero);border-radius:28px}
+.nav{position:absolute;left:16px;right:16px;bottom:24px;height:68px;border-radius:34px;background:var(--nav);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 6px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.nt{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--navIcon)}
+.nt.on{color:var(--acc)}
+.plus{width:54px;height:54px;border-radius:27px;background:var(--acc);color:#0E0F0C;display:flex;align-items:center;justify-content:center;justify-self:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px}
+.chip{flex:none;height:38px;padding:0 16px;border-radius:19px;font-size:14px;font-weight:600;background:var(--surf);color:var(--ink);white-space:nowrap}
+.chip.on{background:var(--chipOn);color:var(--onChipOn)}
+.tag{flex:none;height:20px;padding:0 8px;border-radius:10px;background:var(--surf2);color:var(--ink2);font-size:12px;font-weight:600;line-height:20px}
+.cico{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:800}
+.ci{width:40px;height:40px;border-radius:20px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;width:100%;text-align:left;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:68px;right:14px;height:1px;background:var(--line)}
+.ir{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 8px 8px 16px;position:relative;font-size:15px}
+.ir + .ir::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.h2{margin:22px 6px 10px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
+.sw{width:50px;height:30px;border-radius:15px;padding:3px;display:flex;background:var(--swOff);justify-content:flex-start;flex:none}
+.sw.on{background:var(--swOn);justify-content:flex-end}
+.sw span{width:24px;height:24px;border-radius:12px;background:#FFFFFF}
+.sw.on span{background:var(--knobOn)}
+.btn{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+.sb{width:38px;height:38px;border-radius:19px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:108px;height:40px;padding:0 16px;border-radius:20px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+</style>
+</helmet>
+<div style="width: 860px; height: 844px; display: flex; gap: 80px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div class="ph {{th.cls}}" style="--acc: {{acc}}">
+<div style="height: 844px; display: flex; flex-direction: column; padding: 96px 24px 40px">
+<dc-import name="Mark" size="{{ 76 }}" tile="{{ true }}" bg="{{markBg}}" color="{{markFg}}" hint-size="76px,76px"></dc-import>
+<h1 style="margin: 24px 0 0; font-size: 34px; line-height: 38px; font-weight: 800; letter-spacing: -1px">Хранилище<br>заблокировано</h1>
+<p class="mute" style="margin: 10px 0 0; font-size: 15px">shuhrat@gmail.com · Google Диск</p>
+<label class="surf" style="display: flex; align-items: center; gap: 6px; height: 60px; margin-top: 30px; padding: 0 8px 0 20px; border-radius: 30px; box-shadow: 0 0 0 2px {{ring}}">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Мастер-пароль</span>
+<input type="{{inputType}}" value="{{pw}}" sc-camel-on-change="{{onPw}}" placeholder="Мастер-пароль" style="flex: 1; min-width: 0; font-size: 17px; outline: none; color: var(--ink)">
+<button type="button" class="sb" sc-camel-on-click="{{toggle}}" aria-label="{{eyeLabel}}"><svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button>
+<a href="Main.dc.html" aria-label="Открыть" style="width: 46px; height: 46px; border-radius: 23px; background: var(--acc); color: #0E0F0C; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</label>
+<p class="mute" style="margin: 12px 8px 0; font-size: 13px; line-height: 18px">Ключ вычисляется на телефоне. Мастер-пароль никуда не отправляется.</p>
+<a href="RecoverAccess.dc.html" style="align-self: flex-start; margin: 14px 8px 0; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Забыли пароль?</a>
+<div style="flex: 1"></div>
+<a href="Main.dc.html" style="align-self: center; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<span style="width: 76px; height: 76px; border-radius: 38px; background: var(--surf); display: flex; align-items: center; justify-content: center"><svg width="36" height="36" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5A8 8 0 0 1 20 12v2M4 12a8 8 0 0 1 .7-3.3M8 19.5A12 12 0 0 1 8 12a4 4 0 0 1 8 0v1.5M12 12v3a10 10 0 0 0 1.5 5.5M16 17a14 14 0 0 1-.5 3.5"></path></svg></span>
+<span style="font-size: 15px; font-weight: 600">Войти по отпечатку</span>
+</a>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;acc&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#6BE3A4&quot;,&quot;options&quot;:[&quot;#6BE3A4&quot;,&quot;#C8F169&quot;,&quot;#7CE0C3&quot;,&quot;#FFB547&quot;]},&quot;$preview&quot;:{&quot;width&quot;:860,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { pw: '', reveal: false }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      acc: this.props.acc ?? '#6BE3A4', themes: [{ cls: 'light' }, { cls: 'dark' }],
+      markBg: 'var(--acc)', markFg: '#0E0F0C',
+      pw: s.pw, onPw: (e) => this.setState({ pw: e.target.value }),
+      inputType: s.reveal ? 'text' : 'password', eyeLabel: s.reveal ? 'Скрыть пароль' : 'Показать пароль',
+      toggle: () => this.setState({ reveal: !s.reveal }),
+      ring: s.pw ? 'var(--acc)' : 'transparent',
+    };
+  }
+}
+</script>
+
+
+</body></html>

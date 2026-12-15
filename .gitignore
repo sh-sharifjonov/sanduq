@@ -40,3 +40,6 @@ web/.env.*
 electron/dist/
 
 electron/release/
+
+# Claude design export (17 MB bundle with fonts); unpacked copy is docs/design/3.0/screens + src
+docs/design/3.0/*.html
