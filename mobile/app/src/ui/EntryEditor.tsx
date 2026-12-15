@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useNavigation } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
@@ -12,10 +12,10 @@ import { getSodium } from '../services/sodium';
 import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, initialOptions, regenerate, setLength, toggleSet,
 } from '../services/generatorModel';
-import { Body, Button, Card, Field, Screen, StrengthMeter, Txt } from './components';
+import { Tap, Body, Button, Card, Field, Screen, StrengthMeter, Txt } from './components';
 import { Icon } from './Icon';
 import { Chip, IconButton, confirmDialog } from './widgets';
-import { monoFamily, useTheme } from './theme';
+import { monoFamily, radius, useTheme } from './theme';
 
 interface BeforeRemoveEvent { preventDefault(): void; data: { action: unknown } }
 interface GuardedNavigation {
@@ -108,14 +108,14 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   return (
     <Screen>
       <View style={s.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={8} onPress={cancel} style={s.headerSide}>
+        <Tap accessibilityRole="button" accessibilityLabel="Отмена" hitSlop={8} onPress={cancel} style={s.headerSide}>
           <Txt size={16} tone="accent">Отмена</Txt>
-        </Pressable>
+        </Tap>
         <Txt accessibilityRole="header" weight="semibold" size={16}>{existing ? 'Правка' : 'Новая запись'}</Txt>
-        <Pressable accessibilityRole="button" accessibilityLabel="Сохранить" accessibilityState={{ disabled: !canSave(form) || saving, busy: saving }}
+        <Tap accessibilityRole="button" accessibilityLabel="Сохранить" accessibilityState={{ disabled: !canSave(form) || saving, busy: saving }}
           hitSlop={8} disabled={!canSave(form) || saving} onPress={() => void save()} style={[s.headerSide, { alignItems: 'flex-end', opacity: canSave(form) && !saving ? 1 : 0.5 }]}>
           <Txt size={16} weight="semibold" tone="accent">Сохранить</Txt>
-        </Pressable>
+        </Tap>
       </View>
       <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Card>
@@ -131,11 +131,11 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
             secureTextEntry={!showPassword} autoCapitalize="none" autoCorrect={false} style={{ fontFamily: monoFamily, fontSize: 17 }} />
           <View style={s.pad}><StrengthMeter password={form.password} /></View>
           <View style={[s.row, s.pad]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Сгенерировать заново" onPress={() => void generateWith(options)}
+            <Tap accessibilityRole="button" accessibilityLabel="Сгенерировать заново" onPress={() => void generateWith(options)}
               style={[s.regen, { backgroundColor: t.accentSoft }]}>
               <Icon name="refresh" color={t.accentText} size={15} strokeWidth={2.2} />
               <Txt size={14} weight="semibold" tone="accent">Сгенерировать заново</Txt>
-            </Pressable>
+            </Tap>
             <View style={{ flex: 1 }} />
             <IconButton icon={showPassword ? 'eyeOff' : 'eye'} soft={false} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
               onPress={() => setShowPassword((v) => !v)} />
@@ -166,11 +166,11 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
         </Card>
         {totpError(form) ? <Body danger>{totpError(form)}</Body> : null}
         <Card>
-          <Pressable accessibilityRole="button" accessibilityLabel={pathLabel(vault, form.folderId)} onPress={pickFolder} style={s.folderRow}>
+          <Tap accessibilityRole="button" accessibilityLabel={pathLabel(vault, form.folderId)} onPress={pickFolder} style={s.folderRow}>
             <Txt size={15} style={{ flex: 1 }}>Папка</Txt>
             <Txt size={15} tone="muted" numberOfLines={1} style={{ maxWidth: '60%' }}>{pathLabel(vault, form.folderId)}</Txt>
             <Icon name="chevron" color={t.muted} size={16} />
-          </Pressable>
+          </Tap>
         </Card>
         <Field label="Заметки" value={form.notes} onChangeText={(v) => set('notes', v)} multiline
           autoCapitalize="sentences" style={{ minHeight: 100, textAlignVertical: 'top' }} />
@@ -186,7 +186,7 @@ const s = StyleSheet.create({
   headerSide: { minWidth: 88, minHeight: 44, justifyContent: 'center' },
   sep: { height: 1 },
   pad: { paddingHorizontal: 14 },
-  regen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10 },
+  regen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: radius.pill },
   totpRow: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
   folderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },

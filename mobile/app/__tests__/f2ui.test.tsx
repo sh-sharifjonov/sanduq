@@ -1,7 +1,6 @@
 // Экраны формата v2 (ADR 0008): TOTP на карточке и в редакторе, аварийный набор, код восстановления в Настройках,
 // «Забыли пароль?», создание с кодом.
 import React from 'react';
-import { Switch } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
@@ -217,8 +216,8 @@ describe('Настройки: код восстановления и смена 
     fireEvent.press(screen.getByLabelText('Новый код восстановления'));
     expect(screen.queryByLabelText(PURGE_LABEL)).toBeNull();   // без Google галочки нет
     view.rerender(<RecoverySettings drive />);
-    expect(screen.getByLabelText(PURGE_LABEL).props.value).toBe(true);
-    fireEvent(screen.getByLabelText(PURGE_LABEL), 'valueChange', false);
+    expect(screen.getByLabelText(PURGE_LABEL).props.accessibilityState.checked).toBe(true);
+    fireEvent.press(screen.getByLabelText(PURGE_LABEL));
     fill('Текущий мастер-пароль', PW);
     await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
     await waitFor(() => expect(saveRotated).toHaveBeenCalledWith(expect.anything(), false));
@@ -261,7 +260,7 @@ describe('вход, восстановление и создание', () => {
     defaultDeps.saveRotated = saveRotated;
     defaultDeps.driveLinked = async () => true;
     render(<Recover />);
-    fireEvent(await screen.findByLabelText(PURGE_LABEL), 'valueChange', false);
+    fireEvent.press(await screen.findByLabelText(PURGE_LABEL));
     fireEvent.changeText(screen.getByLabelText('Код восстановления'), code);
     fireEvent.changeText(screen.getByLabelText('Новый мастер-пароль (не короче 12 символов)'), NEW_PW);
     fireEvent.changeText(screen.getByLabelText('Повторите новый пароль'), NEW_PW);
@@ -284,13 +283,13 @@ describe('вход, восстановление и создание', () => {
     fireEvent.changeText(screen.getByLabelText('Мастер-пароль (не короче 12 символов)'), PW);
     fireEvent.changeText(screen.getByLabelText('Повторите пароль'), PW);
   };
-  const switches = () => screen.UNSAFE_getAllByType(Switch);   // [0] «я понимаю», [1] «код восстановления»
+  const switches = () => screen.getAllByRole('switch');   // [0] «я понимаю», [1] «код восстановления»
 
   test('создание: код предлагается по умолчанию → экран набора', async () => {
     render(<Create />);
-    expect(switches()[1].props.value).toBe(true);
+    expect(switches()[1].props.accessibilityState.checked).toBe(true);
     fillCreate();
-    fireEvent(switches()[0], 'valueChange', true);
+    fireEvent.press(switches()[0]);
     await act(async () => { fireEvent.press(screen.getByLabelText('Создать')); });
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/vault/kit'));
     expect(useKit.getState()).toMatchObject({ then: 'vault' });
@@ -301,8 +300,8 @@ describe('вход, восстановление и создание', () => {
   test('создание: код можно отложить → сразу в хранилище, напоминание в Настройках', async () => {
     render(<Create />);
     fillCreate();
-    fireEvent(switches()[0], 'valueChange', true);
-    fireEvent(switches()[1], 'valueChange', false);
+    fireEvent.press(switches()[0]);
+    fireEvent.press(switches()[1]);
     await act(async () => { fireEvent.press(screen.getByLabelText('Создать')); });
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/vault'));
     expect(useKit.getState().code).toBeNull();

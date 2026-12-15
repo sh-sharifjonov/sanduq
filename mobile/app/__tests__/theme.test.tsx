@@ -72,20 +72,17 @@ describe('тема', () => {
     expect(screen.getByTestId('bg').props.children).toBe(light.bg);
   });
 
-  test('токены Sanduq 2.0 (канвас): зелёный акцент, оба набора с одинаковыми ключами', () => {
+  test('токены Sanduq 3.0: мятный акцент, оба набора с одинаковыми ключами', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-    expect(light.accent).toBe('#047857');
-    expect(dark.accent).toBe('#30D158');
-    expect(light.accentText).toBe('#047857');
-    expect(dark.accentText).toBe('#4ADE9A');
-    expect(dark.accentSoft).toBe('rgba(48,209,88,0.14)');
-    expect(light.chrome).toBe('#F8F8FA');
-    expect(dark.chrome).toBe('#121214');
+    expect([light.bg, dark.bg]).toEqual(['#F3F4F1', '#0B0C0A']);
+    expect([light.accent, dark.accent]).toEqual(['#6BE3A4', '#6BE3A4']);
+    expect([light.onAccent, dark.onAccent]).toEqual(['#0E0F0C', '#0E0F0C']);
+    expect([light.nav, dark.nav]).toEqual(['#0E0F0C', '#1C1F19']);
   });
 
-  test('исправления контраста UI.md §6.3: ok, danger, borderField, warnSoft', () => {
-    expect([light.ok, light.danger, light.borderField, light.warnSoft]).toEqual(['#147A3A', '#C81E1E', '#8E8E93', '#FEF5E7']);
-    expect([dark.ok, dark.danger, dark.borderField, dark.warnSoft]).toEqual(['#4ADE80', '#F87171', '#636366', 'rgba(251,191,36,0.14)']);
+  test('цвета состояний 3.0: danger, warn', () => {
+    expect([light.danger, light.warn]).toEqual(['#C93A2B', '#B26A00']);
+    expect([dark.danger, dark.warn]).toEqual(['#FF7A66', '#F5B94A']);
   });
 
   test('аватар: цвет стабилен по названию, из палитры; инициал — первая буква заглавной', () => {

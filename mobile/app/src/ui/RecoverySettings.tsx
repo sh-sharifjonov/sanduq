@@ -1,11 +1,11 @@
 // Настройки → безопасность: смена мастер-пароля и код восстановления (ADR 0008 §2, решения 1, 3). Любое действие —
 // ротация vault key: подтверждается текущим мастер-паролем. Новый код показывается один раз (экран «Аварийный набор»).
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore, type RecoveryChoice } from '../store/vaultStore';
 import { useKit } from '../store/kitStore';
-import { Body, Button, Card, Field, MasterPasswordField, StrengthMeter, Txt } from './components';
+import { Body, Button, Card, Field, MasterPasswordField, StrengthMeter, Toggle, Txt } from './components';
 import { authErrorText } from './messages';
 import { radius, useTheme } from './theme';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
@@ -22,7 +22,7 @@ export function PurgeSwitch({ value, onChange, disabled }: { value: boolean; onC
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Txt size={14} style={{ flex: 1 }}>{PURGE_LABEL}</Txt>
-        <Switch accessibilityLabel={PURGE_LABEL} value={value} onValueChange={onChange} disabled={disabled} />
+        <Toggle accessibilityLabel={PURGE_LABEL} value={value} onValueChange={onChange} disabled={disabled} />
       </View>
       <Txt size={13} tone="muted">{PURGE_HINT}</Txt>
     </View>

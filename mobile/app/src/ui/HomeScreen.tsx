@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
@@ -9,7 +9,7 @@ import { useFavorites } from '../store/favoritesStore';
 import { buildHomeView, resolveRecents, type FolderChip } from '../services/homeModel';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { secretClipboard } from '../services/clipboard';
-import { Avatar, Body, Screen, SectionLabel, Txt } from './components';
+import { Tap, Avatar, Body, Screen, SectionLabel, Txt } from './components';
 import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
@@ -122,16 +122,16 @@ export function HomeScreen() {
       <View style={s.headerRow}>
         <View style={{ flex: 1 }}><Txt accessibilityRole="header" weight="bold" size={32} style={s.title}>Записи</Txt></View>
         <SyncStatusBadge />
-        <Pressable accessibilityRole="button" accessibilityLabel="Настройки" hitSlop={4}
+        <Tap accessibilityRole="button" accessibilityLabel="Настройки" hitSlop={4}
           onPress={() => router.push('/vault/settings')}
-          style={[s.headerAvatar, { backgroundColor: t.accentSoft }]}>
-          <Icon name="person" color={t.accentText} size={18} strokeWidth={2.2} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Заблокировать" hitSlop={4}
+          style={[s.headerAvatar, { backgroundColor: t.panel }]}>
+          <Icon name="sliders" color={t.text} size={18} strokeWidth={2.2} />
+        </Tap>
+        <Tap accessibilityRole="button" accessibilityLabel="Заблокировать" hitSlop={4}
           onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }}
-          style={[s.headerAvatar, { backgroundColor: t.accentSoft }]}>
-          <Icon name="lock" color={t.accentText} size={17} strokeWidth={2.2} />
-        </Pressable>
+          style={[s.headerAvatar, { backgroundColor: t.panel }]}>
+          <Icon name="lock" color={t.text} size={17} strokeWidth={2.2} />
+        </Tap>
       </View>
 
       {!view.searching && recents.length > 0 ? (
@@ -139,12 +139,12 @@ export function HomeScreen() {
           <SectionLabel>Недавние</SectionLabel>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.recents}>
             {recents.map((e) => (
-              <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`Недавняя запись ${e.title}`}
+              <Tap key={e.id} accessibilityRole="button" accessibilityLabel={`Недавняя запись ${e.title}`}
                 onPress={() => open(e)} onLongPress={() => entryMenu(e)}
                 style={[s.recent, { backgroundColor: t.panel }]}>
                 <Avatar title={e.title} size={40} />
                 <Txt size={12} numberOfLines={1} style={s.recentTitle}>{e.title}</Txt>
-              </Pressable>
+              </Tap>
             ))}
           </ScrollView>
         </View>
@@ -199,8 +199,8 @@ export function HomeScreen() {
             </SwipeRow>
           )}
         />
-        <View style={[s.bottom, { backgroundColor: t.chrome, borderTopColor: t.border }]}>
-          <View style={[s.search, { backgroundColor: t.sunken }]}>
+        <View style={[s.bottom, { backgroundColor: t.bg }]}>
+          <View style={[s.search, { backgroundColor: t.panel }]}>
             <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
             <TextInput
               accessibilityLabel="Поиск" placeholder="Поиск по всему хранилищу" placeholderTextColor={t.muted}
@@ -208,11 +208,11 @@ export function HomeScreen() {
               autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
               style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Новая запись"
+          <Tap accessibilityRole="button" accessibilityLabel="Новая запись"
             onPress={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })}
             style={[s.add, { backgroundColor: t.accent, shadowColor: t.accentShadow }]}>
-            <Icon name="plus" color={t.onAccent} size={22} strokeWidth={2.5} />
-          </Pressable>
+            <Icon name="plus" color={t.onAccent} size={26} strokeWidth={2.5} />
+          </Tap>
         </View>
       </KeyboardAvoidingView>
       <Toast text={toast} />
@@ -234,7 +234,7 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
   return (
     <View style={[s.entry, { backgroundColor: t.panel, borderTopColor: t.line, borderTopWidth: first ? 0 : 1 },
       first && s.entryFirst, last && s.entryLast]}>
-      <Pressable
+      <Tap
         accessibilityRole="button" accessibilityLabel={entry.title} onPress={onOpen} onLongPress={onMenu}
         style={s.entryMain}>
         <Avatar title={entry.title} size={36} />
@@ -243,7 +243,7 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
           {path !== null ? <Txt size={13} tone="muted" numberOfLines={1}>{path}</Txt> : null}
           {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
         </View>
-      </Pressable>
+      </Tap>
       <IconButton icon="copy" label={`Копировать пароль: ${entry.title}`} onPress={onCopy} />
     </View>
   );
@@ -252,15 +252,15 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { letterSpacing: -0.96 },
-  headerAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', gap: 8, paddingRight: 8 },
   recents: { gap: 8, paddingRight: 8 },
   recent: { width: 78, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 2, borderRadius: radius.card },
   recentTitle: { maxWidth: 70, textAlign: 'center' },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -18, marginBottom: -14, marginTop: 8, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 14, borderRadius: radius.field },
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -18, marginBottom: -14, marginTop: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 16, borderRadius: radius.pill },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  add: { width: 46, height: 46, borderRadius: radius.fab, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 6 },
+  add: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 6 },
   entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 14, paddingRight: 8 },
   entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
