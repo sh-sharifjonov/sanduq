@@ -1,7 +1,7 @@
 // Настройки → безопасность: смена мастер-пароля и код восстановления (ADR 0008 §2, решения 1, 3). Любое действие —
 // ротация vault key: подтверждается текущим мастер-паролем. Новый код показывается один раз (экран «Аварийный набор»).
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore, type RecoveryChoice } from '../store/vaultStore';
 import { useKit } from '../store/kitStore';
@@ -13,6 +13,22 @@ import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
 export type RotateMode = 'changePassword' | 'createCode' | 'newCode' | 'removeCode';
 
 export const RECOVERY_MISSING_TEXT = 'Код восстановления не создан: если забудете мастер-пароль, данные будет не вернуть.';
+export const PURGE_LABEL = 'Удалить старые версии из Google Drive';
+export const PURGE_HINT = 'Их можно открыть старым паролем; оставьте, если меняете пароль не из-за утечки и хотите иметь возможность откатиться.';
+
+/** Галочка «Удалить старые версии» (ADR 0008, решение 6): по умолчанию включена. */
+export function PurgeSwitch({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Txt size={14} style={{ flex: 1 }}>{PURGE_LABEL}</Txt>
+        <Switch accessibilityLabel={PURGE_LABEL} value={value} onValueChange={onChange} disabled={disabled} />
+      </View>
+      <Txt size={13} tone="muted">{PURGE_HINT}</Txt>
+    </View>
+  );
+}
+
 export const RECOVERY_PRESENT_TEXT = 'Код восстановления создан. Показать его снова нельзя — только выпустить новый.';
 const TITLES: Record<RotateMode, string> = {
   changePassword: 'Смена мастер-пароля', createCode: 'Создать код восстановления',
@@ -23,7 +39,8 @@ const HINTS: Partial<Record<RotateMode, string>> = {
   removeCode: 'Без кода забытый мастер-пароль восстановить нельзя.',
 };
 
-export function RecoverySettings() {
+/** `drive` — вход в Google выполнен: показать галочку удаления старых версий. */
+export function RecoverySettings({ drive = false }: { drive?: boolean }) {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
   useVaultStore((s) => s.rev);   // vault меняется на месте
@@ -35,9 +52,10 @@ export function RecoverySettings() {
   const [confirm, setConfirm] = useState('');
   const [code, setCode] = useState('');
   const [noCode, setNoCode] = useState(false);
+  const [purge, setPurge] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const open = (m: RotateMode) => { setMode(m); setCurrent(''); setNext(''); setConfirm(''); setCode(''); setNoCode(false); setError(null); };
+  const open = (m: RotateMode) => { setMode(m); setCurrent(''); setNext(''); setConfirm(''); setCode(''); setNoCode(false); setPurge(true); setError(null); };
   const close = () => setMode(null);
   const askCode = mode === 'changePassword' && hasCode && !noCode;
 
@@ -49,7 +67,7 @@ export function RecoverySettings() {
       : mode === 'removeCode' ? { mode: 'none' }
       : hasCode ? (noCode ? { mode: 'new' } : { mode: 'keep', code }) : { mode: 'none' };
     const r = await useVaultStore.getState().rotate({
-      currentPassword: current, recovery,
+      currentPassword: current, recovery, purge,
       ...(mode === 'changePassword' ? { newPassword: next, confirm } : {}),
     });
     if (!r.ok) { setError(authErrorText[r.error]); return; }
@@ -94,6 +112,7 @@ export function RecoverySettings() {
                   ) : <Txt size={14} tone="muted">Будет выпущен новый код восстановления: покажем его после смены пароля.</Txt>) : null}
                 </>
               ) : null}
+              {drive ? <PurgeSwitch value={purge} onChange={setPurge} disabled={busy} /> : null}
               {error ? <Body danger>{error}</Body> : null}
               <Button title={mode === 'removeCode' ? 'Удалить' : 'Продолжить'} onPress={() => void submit()} busy={busy} disabled={!ready} />
               <Button title="Отмена" secondary onPress={close} disabled={busy} />

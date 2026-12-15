@@ -12,7 +12,7 @@ import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { EmergencyKit } from '../src/ui/EmergencyKit';
-import { RecoverySettings } from '../src/ui/RecoverySettings';
+import { PURGE_LABEL, RecoverySettings } from '../src/ui/RecoverySettings';
 import Recover from '../app/(auth)/recover';
 import Unlock from '../app/(auth)/unlock';
 import Create from '../app/(auth)/create';
@@ -58,6 +58,8 @@ beforeEach(async () => {
   files = new LocalVaultStore(new MemFs());
   defaultDeps.files = files;
   defaultDeps.kdf = KDF;
+  defaultDeps.saveRotated = undefined;
+  defaultDeps.driveLinked = undefined;
   const { generateRecoveryCode } = jest.requireActual('../../../packages/core/src/sanduq') as typeof import('../../../packages/core/src/sanduq');
   code = generateRecoveryCode(sodium);
   vault = Vault.create(sodium, PW, KDF, undefined, code);
@@ -207,6 +209,21 @@ describe('Настройки: код восстановления и смена 
     Vault.openWithRecoveryCode(sodium, (await files.read())!, code).lock();   // прежний код продолжает работать
   });
 
+  test('«Удалить старые версии из Google Drive»: только при входе в Google, включена по умолчанию, выбор уходит в синк', async () => {
+    const saveRotated = jest.fn(async (v: Vault) => { await files.write(v.save()); });
+    defaultDeps.saveRotated = saveRotated;
+    await openStoreWith(vault);
+    const view = render(<RecoverySettings />);
+    fireEvent.press(screen.getByLabelText('Новый код восстановления'));
+    expect(screen.queryByLabelText(PURGE_LABEL)).toBeNull();   // без Google галочки нет
+    view.rerender(<RecoverySettings drive />);
+    expect(screen.getByLabelText(PURGE_LABEL).props.value).toBe(true);
+    fireEvent(screen.getByLabelText(PURGE_LABEL), 'valueChange', false);
+    fill('Текущий мастер-пароль', PW);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await waitFor(() => expect(saveRotated).toHaveBeenCalledWith(expect.anything(), false));
+  });
+
   test('удалить код', async () => {
     await openStoreWith(vault);
     render(<RecoverySettings />);
@@ -236,6 +253,20 @@ describe('вход, восстановление и создание', () => {
     expect(useVaultStore.getState().vault).not.toBeNull();
     expect(useKit.getState()).toMatchObject({ then: 'vault' });
     expect(useKit.getState().code).not.toBe(code);
+  });
+
+  test('восстановление на устройстве, связанном с Drive: галочка есть, выбор уходит в синк', async () => {
+    await files.write(vault.save());
+    const saveRotated = jest.fn(async (v: Vault) => { await files.write(v.save()); });
+    defaultDeps.saveRotated = saveRotated;
+    defaultDeps.driveLinked = async () => true;
+    render(<Recover />);
+    fireEvent(await screen.findByLabelText(PURGE_LABEL), 'valueChange', false);
+    fireEvent.changeText(screen.getByLabelText('Код восстановления'), code);
+    fireEvent.changeText(screen.getByLabelText('Новый мастер-пароль (не короче 12 символов)'), NEW_PW);
+    fireEvent.changeText(screen.getByLabelText('Повторите новый пароль'), NEW_PW);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Восстановить')); });
+    await waitFor(() => expect(saveRotated).toHaveBeenCalledWith(expect.anything(), false));
   });
 
   test('восстановление: неверный код — ошибка, хранилище закрыто', async () => {

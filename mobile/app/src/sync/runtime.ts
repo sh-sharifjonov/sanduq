@@ -45,6 +45,8 @@ export function installAutolock(): () => void {
 export function installSync(): void {
   defaultDeps.files = local;
   defaultDeps.saveLocal = (vault) => syncController.saveLocal(vault);
+  defaultDeps.saveRotated = (vault, purge) => syncController.saveRotated(vault, purge);
+  defaultDeps.driveLinked = async () => (await local.readState()).remoteFileId !== null;
   defaultDeps.openRemote = (password) => syncEngine.openRemote(password, undefined, undefined, useSettings.getState().keepLocalCopy);
   defaultDeps.driveOnly = () => !useSettings.getState().keepLocalCopy;
   defaultDeps.fetchRemoteJson = async () => {
