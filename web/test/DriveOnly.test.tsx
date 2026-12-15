@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
@@ -20,7 +20,7 @@ const PASSWORD = 'correct horse battery';
 const FILE = 'drive-file';
 const stubVault = fakeVault([]) as unknown as Vault;
 const vaults = (open = vi.fn(async (_j: string, p: string) => { if (p !== PASSWORD) throw new VaultOpenError('wrong-password'); return stubVault; })): VaultService & { open: typeof open } =>
-  ({ create: async () => ({ json: FILE, vault: stubVault }), open });
+  ({ create: async () => ({ json: FILE, vault: stubVault }), open, ...rotationStubs });
 
 function remoteWith(file: string | null, over: Partial<RemoteVaultStorage> = {}): RemoteVaultStorage & { uploaded: string[] } {
   const info: RemoteFileInfo = { fileId: 'f1', version: 1, modifiedTime: Date.UTC(2026, 10, 26) };
@@ -82,7 +82,7 @@ describe('web is Drive-only', () => {
     await start({ remote, vaults: vaults(), local });
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault).click());
     await flush();
     await flush();
@@ -98,7 +98,7 @@ describe('web is Drive-only', () => {
     await start({ remote, vaults: vaults(), local });
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault).click());
     await flush();
     await flush();

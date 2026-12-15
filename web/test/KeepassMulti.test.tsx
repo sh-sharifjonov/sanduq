@@ -10,8 +10,8 @@ import { entry, fakeVault, folder } from './fakeVault';
 
 const DAY = 24 * 3600 * 1000;
 const makeEntries = () => [
-  entry({ id: 'a', title: 'A1', tags: ['work'], updatedAt: Date.now() - 40 * DAY }),
-  entry({ id: 'b', title: 'B2', tags: ['work', 'bank'], updatedAt: Date.now() - 10 * DAY }),
+  entry({ id: 'a', title: 'A1', updatedAt: Date.now() - 40 * DAY }),
+  entry({ id: 'b', title: 'B2', updatedAt: Date.now() - 10 * DAY }),
   entry({ id: 'c', title: 'C3', updatedAt: Date.now() - 2 * DAY, username: 'cu', password: 'pw', url: 'https://c.example' }),
   entry({ id: 'd', title: 'D4', updatedAt: Date.now() - 1 * DAY, folderId: 'f1' }),
 ];
@@ -177,12 +177,11 @@ describe('group tree collapse', () => {
 });
 
 describe('Поиск menu', () => {
-  it('«По тегу…» picks a tag and filters', () => {
+  it('no tag filter: tags are removed (ADR 0008, decision 9)', () => {
     mount();
-    choose(strings.menuSearch, strings.byTag);
-    act(() => btn(dialog()!, '#bank (1)').click());
-    expect([...container.querySelectorAll('[role=row][data-id]')].map((r) => r.getAttribute('data-id'))).toEqual(['b']);
-    expect(dialog()).toBeNull();
+    act(() => top(strings.menuSearch).click());
+    expect(container.textContent).not.toContain('По тегу');
+    expect(container.querySelector('.tags')).toBeNull();
   });
 
   it('«Недавно изменённые» shows the last 30 days, newest first', () => {

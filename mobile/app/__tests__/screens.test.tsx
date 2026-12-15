@@ -44,8 +44,8 @@ beforeEach(async () => {
   vault = Vault.create(sodium, 'correct horse battery staple', KDF);
   const work = vault.addFolder('Работа');
   const dev = vault.addFolder('Разработка', work.id);
-  const gh = vault.add({ title: 'GitHub', username: 'shuhrat', password: 'hunter2-secret', url: 'https://github.com', folderId: dev.id, tags: ['dev'] });
-  const bank = vault.add({ title: 'Банк', username: '+992900', password: 'bank-pass', tags: ['2fa'] });
+  const gh = vault.add({ title: 'GitHub', username: 'shuhrat', password: 'hunter2-secret', url: 'https://github.com', folderId: dev.id });
+  const bank = vault.add({ title: 'Банк', username: '+992900', password: 'bank-pass' });
   ids = { work: work.id, dev: dev.id, gh: gh.id, bank: bank.id };
   act(() => { useVaultStore.setState({ vault, rev: 1 }); });
 });
@@ -237,11 +237,10 @@ describe('редактор', () => {
   test('создание в текущей папке: запись сохраняется, экран закрывается', async () => {
     render(<EntryEditor folder={ids.work} />);
     fireEvent.changeText(screen.getByLabelText('Название *'), 'Новая');
-    fireEvent.changeText(screen.getByLabelText('Теги (через запятую)'), 'Work, ');
+    expect(screen.queryByLabelText('Теги (через запятую)')).toBeNull(); // tags removed (ADR 0008, decision 9)
     await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
     const created = vault.entriesList.find((e) => e.title === 'Новая')!;
     expect(created.folderId).toBe(ids.work);
-    expect(created.tags).toEqual(['work']);
     expect(mockRouter.back).toHaveBeenCalled();
     expect(await defaultDeps.files.exists()).toBe(true);
   });

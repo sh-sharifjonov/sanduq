@@ -6,12 +6,15 @@ import type { Vault } from '../../../packages/core/src/sanduq';
 
 type Listener = (s: string) => void;
 
-function setup() {
+function setup(onKeyChanged?: (v: Vault) => void) {
   const listeners = new Set<Listener>();
   const results: SyncResult[] = [];
   const engine = {
     sync: jest.fn(async (_v: Vault, _signal?: AbortSignal): Promise<SyncResult> => results.shift() ?? { status: 'upToDate' }),
     saveLocal: jest.fn(async (_v: Vault) => undefined),
+    saveRotated: jest.fn(async (_v: Vault, _purge: boolean) => undefined),
+    oldRevisions: jest.fn(async () => null),
+    deleteOldRevisions: jest.fn(async () => undefined),
     mergeWithPassword: jest.fn(async (): Promise<SyncResult> => ({ status: 'merged' })),
     recreateRemote: jest.fn(async (): Promise<SyncResult> => ({ status: 'uploaded' })),
     overwriteRemote: jest.fn(async (_v: Vault, _s?: AbortSignal): Promise<SyncResult> => ({ status: 'uploaded' })),
@@ -30,8 +33,8 @@ function setup() {
   const appState = {
     addEventListener: jest.fn((_t: 'change', l: Listener) => { listeners.add(l); return { remove: () => { listeners.delete(l); } }; }),
   };
-  const ctl = new SyncController({ engine, remote, account, appState, now: () => Date.now() });
-  const vault = { isLocked: false } as unknown as Vault;
+  const ctl = new SyncController({ engine, remote, account, appState, now: () => Date.now(), onKeyChanged });
+  const vault = { isLocked: false, keyId: 'kid-old' } as unknown as Vault;
   const onChanged = jest.fn();
   const emit = (s: string) => listeners.forEach((l) => l(s));
   const ui = () => ctl.useStatus.getState();
@@ -67,6 +70,18 @@ describe('триггеры', () => {
     await t.flush();
     expect(t.engine.sync).toHaveBeenCalledTimes(1);
     expect(t.engine.saveLocal).toHaveBeenCalledTimes(2);
+  });
+
+  test('ротация: отметка с purge уходит в движок, синк — тем же debounce', async () => {
+    const t = setup();
+    t.ctl.start(t.vault, t.onChanged);
+    await t.flush();
+    t.engine.sync.mockClear();
+    await t.ctl.saveRotated(t.vault, false);
+    expect(t.engine.saveRotated).toHaveBeenCalledWith(t.vault, false);
+    jest.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+    await t.flush();
+    expect(t.engine.sync).toHaveBeenCalledTimes(1);
   });
 
   test('сохранение работает и без входа в Google: локально — всегда, синк не запускается', async () => {
@@ -237,6 +252,23 @@ describe('статусы и диалоги', () => {
     expect(t.engine.mergeWithPassword).toHaveBeenLastCalledWith(t.vault, 'REMOTE', 'good', expect.anything());
     expect(t.ui()).toMatchObject({ indicator: 'synced', passwordPrompt: false, passwordWrong: false });
     expect(t.onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  test('принята ротация с паролем (keyId сменился) → onKeyChanged; без смены ключа — нет', async () => {
+    const onKeyChanged = jest.fn();
+    const t = setup(onKeyChanged);
+    t.results.push({ status: 'needsPassword', remoteJson: 'REMOTE' });
+    t.ctl.start(t.vault, t.onChanged);
+    await t.flush();
+    t.engine.mergeWithPassword.mockImplementationOnce(async () => ({ status: 'merged' }));
+    await t.ctl.submitPassword('same-key');
+    expect(onKeyChanged).not.toHaveBeenCalled();
+
+    t.results.push({ status: 'needsPassword', remoteJson: 'REMOTE2' });
+    await t.ctl.refresh();
+    t.engine.mergeWithPassword.mockImplementationOnce(async () => { (t.vault as { keyId: string }).keyId = 'kid-new'; return { status: 'merged' }; });
+    await t.ctl.submitPassword('new-password');
+    expect(onKeyChanged).toHaveBeenCalledWith(t.vault);
   });
 
   test('закрытый диалог пароля можно открыть снова с индикатора', async () => {

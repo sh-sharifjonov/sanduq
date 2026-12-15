@@ -108,6 +108,8 @@ return Merged
   итог `RemoteMissing`; после подтверждения пользователя `RecreateRemoteAsync` забывает старый
   `fileId` и загружает локальную копию (строка «есть / нет» таблицы первого запуска). Если
   `remoteFileId` ещё не было (хранилище только что создано) — загрузка сразу, как в алгоритме.
+- **Формат v2:** слияние без пароля и с паролем идёт по `kid` и `keyring` (`VAULT_FORMAT.md` §7.6): свои ротации
+  принимаются, чужое хранилище — `DifferentVault`; `sameVault` (по `vaultId`, без расшифровки) выбирает подсказку UI.
 - **`NeedsPassword` → пароль** — `MergeWithPasswordAsync(vault, json, pwd)`: `vault.MergeFrom`,
   локальное сохранение (уже с заголовком нового пароля), затем `SyncAsync`. Неверный пароль —
   `WrongPassword`, ничего не изменено.
@@ -253,6 +255,23 @@ A и B одновременно прочитали версию 10, оба за�
 
 Отмена вызывающим (`CancellationToken`) не переводится — `OperationCanceledException`. Повторов внутри
 библиотеки нет (`ExponentialBackOffPolicy.None`): задержку задаёт `SyncBackoff`.
+
+## Ревизии Drive и ротация vault key (ADR 0008, решение 6)
+Любая смена слотов (пароль, KDF, код восстановления) — ротация: новый vault key и `kid`. Старые ревизии файла в Drive остаются зашифрованы
+прежним ключом, поэтому пользователь в диалоге ротации выбирает, удалять ли их (галочка «Удалить старые версии из Google Drive», по умолчанию да).
+- **Интерфейс** `RemoteVaultStorage` (необязательные методы): `listRevisions(fileId)` → `{id, modifiedTime}[]` по времени Drive; `deleteRevision(fileId, id)`
+  (404 — не ошибка). Drive REST v3: `GET files/{id}/revisions?fields=nextPageToken,revisions(id,modifiedTime)` и `DELETE files/{id}/revisions/{revId}`;
+  scope по-прежнему `drive.file`. Текущую ревизию Drive удалить не даёт — мы её и не трогаем.
+- **Отметка в `sync-state.json`** (секретов нет): `rotation: { uploadedAt, purge }`. `SyncEngine.saveRotated(vault, purge)` под замком записывает
+  ротированный файл локально, ставит dirty и отметку `{ uploadedAt: null, purge }`. Первая загрузка снимка, взятого **после** ротации, записывает
+  `uploadedAt` = `modifiedTime` Drive этой загрузки (снимок, снятый до ротации и ушедший в Drive позже, не считается).
+- **Удаление:** `purge` = true и `uploadedAt` известен → после синка удаляются все ревизии с `modifiedTime < uploadedAt`, затем отметка снимается.
+  Сеть/403 не отменяют ротацию: отметка остаётся, повтор при следующем синке.
+- **Галочка снята:** `oldRevisions()` → `{ count, until }` (`until` = `uploadedAt` + 30 дней), Настройки показывают «В Drive N версий до смены пароля,
+  Google удалит их сам до <дата>»; `deleteOldRevisions()` («Удалить сейчас») ставит `purge` и удаляет, ошибки Drive — исключением.
+- **Не под контролем приложения:** экспорт `.sanduq`, сделанный пользователем, и локальные файлы устройств, ещё не получивших ротацию.
+- **needsPassword:** `SyncResult.sameVault` — `vaultId` удалённого файла совпадает с нашим (пароль сменили на другом устройстве), иначе в Drive другое хранилище.
+- Тесты: `packages/sync/test/revisions.test.ts`.
 
 ## Локальное хранилище (`FileLocalVaultStore`)
 `DataDir/vault.sanduq` и `DataDir/sync-state.json`. Запись атомарная: `<имя>.<guid>.tmp` в том же

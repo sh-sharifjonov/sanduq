@@ -3,7 +3,7 @@
 // Idea ported from mobile/app/src/sync/SyncController.ts; no secrets are held here.
 import { VaultFormatError, WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
 import type { VaultOpener } from 'sanduq-sync/src/SyncEngine';
-import { isAbortError, isSuccess, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
+import { isAbortError, isSuccess, type OldRevisions, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
 import { GoogleAuthError } from '../google/GoogleAuth';
 import { VaultOpenError, type VaultService } from '../vault/vaultService';
 
@@ -26,6 +26,12 @@ export interface EnginePort {
   downloadRemote(signal?: AbortSignal): Promise<string | null>;
   /** Drive-only web: deletes the encrypted browser copy when everything is uploaded (under the engine lock). */
   discardLocalIfClean(): Promise<boolean>;
+  /** Rotation (ADR 0008): the rotated vault goes to the browser copy as dirty, with the «old revisions» marker (`purge`: delete them after the upload). */
+  saveRotated(vault: Vault, purge: boolean, replaced?: Vault): Promise<void>;
+  /** Drive revisions older than the rotation; null: none (or nothing known). Rejects when Drive is unreachable. */
+  oldRevisions(signal?: AbortSignal): Promise<OldRevisions | null>;
+  /** «Удалить сейчас». Rejects on a Drive error. */
+  deleteOldRevisions(signal?: AbortSignal): Promise<void>;
   /** Opens the Drive file with its password and makes it the browser copy; null: no file in Drive. */
   openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<Vault | null>;
 }
@@ -45,9 +51,11 @@ export interface SyncUiState {
   /** The Google window was blocked by the browser (UI.md §5.7). */
   popupBlocked: boolean;
   problem: SyncStatus | null;
+  /** `needsPassword`: the Drive file is this vault (the password was changed on another device), not someone else's. */
+  sameVault?: boolean;
 }
 
-const INITIAL: SyncUiState = { indicator: 'idle', lastSyncedAt: null, popupBlocked: false, problem: null };
+const INITIAL: SyncUiState = { indicator: 'idle', lastSyncedAt: null, popupBlocked: false, problem: null, sameVault: false };
 /** Indicators that a new local save must not hide: the user still has to act on them. */
 const STICKY: readonly SyncIndicator[] = ['offline', 'authRequired', 'accessRevoked', 'needsPassword', 'problem'];
 
@@ -279,7 +287,7 @@ export class SyncController {
       case 'accessRevoked': return this.set({ indicator: 'accessRevoked' });
       case 'needsPassword':
         this.remoteJson = r.remoteJson ?? null;
-        return this.set({ indicator: 'needsPassword' });
+        return this.set({ indicator: 'needsPassword', sameVault: r.sameVault === true });
       default: return this.set({ indicator: 'problem', problem: r.status });
     }
   }

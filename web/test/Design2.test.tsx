@@ -40,7 +40,7 @@ describe('title bar (hidden OS title bar, native controls on the right)', () => 
 
 describe('entry dialog tabs', () => {
   const mount = () => act(() => root.render(
-    <EntryEditor entry={entry({ id: 'a', title: 'Почта', tags: ['2fa'], notes: 'заметка', folderId: 'f2', createdAt: 1, updatedAt: 2 })} defaultFolderId=""
+    <EntryEditor entry={entry({ id: 'a', title: 'Почта', notes: 'заметка', folderId: 'f2', createdAt: 1, updatedAt: 2 })} defaultFolderId=""
       folders={[{ id: 'f1', name: 'Работа', depth: 0 }, { id: 'f2', name: 'Разработка', depth: 1 }]} generate={() => 'x'} onSave={() => {}} onClose={() => {}} />));
   const panel = (id: string) => container.querySelector<HTMLElement>(`#panel-${id}`)!;
   const tab = (label: string) => [...container.querySelectorAll<HTMLElement>('[role=tab]')].find((t) => t.textContent === label)!;
@@ -52,7 +52,7 @@ describe('entry dialog tabs', () => {
     expect(panel('more').hidden).toBe(true);
     act(() => tab(strings.tabMore).click());
     expect(panel('more').hidden).toBe(false);
-    expect(panel('more').textContent).toContain(strings.fieldTags);
+    expect(panel('more').textContent).not.toContain('Теги'); // tags removed (ADR 0008, decision 9)
     expect(panel('more').querySelector('textarea')?.value).toBe('заметка');
     act(() => tab(strings.tabProps).click());
     expect(panel('props').textContent).toContain(strings.propId);

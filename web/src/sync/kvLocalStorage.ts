@@ -16,7 +16,9 @@ function parseState(raw: unknown): SyncState {
     const o = JSON.parse(String(raw)) as Partial<Record<keyof SyncState, unknown>>;
     const s = (v: unknown) => (typeof v === 'string' ? v : null);
     const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-    return { remoteFileId: s(o.remoteFileId), lastSyncedVersion: n(o.lastSyncedVersion), lastSyncedAt: s(o.lastSyncedAt), dirty: o.dirty === true };
+    const r = o.rotation as { uploadedAt?: unknown; purge?: unknown } | null | undefined;
+    const rotation = r && typeof r === 'object' && typeof r.purge === 'boolean' ? { uploadedAt: n(r.uploadedAt), purge: r.purge } : null;
+    return { remoteFileId: s(o.remoteFileId), lastSyncedVersion: n(o.lastSyncedVersion), lastSyncedAt: s(o.lastSyncedAt), dirty: o.dirty === true, ...(rotation ? { rotation } : {}) };
   } catch {
     return EMPTY_SYNC_STATE;
   }

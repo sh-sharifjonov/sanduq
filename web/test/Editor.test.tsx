@@ -17,7 +17,7 @@ const fakeSodium = {
 } as unknown as Sodium;
 const generate = (o: Parameters<typeof generatePassword>[1]) => generatePassword(fakeSodium, o);
 
-const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1', tags: ['2fa'] })];
+const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1' })];
 const folders = [folder('f1', 'Личное'), folder('f2', 'Работа')];
 
 let container: HTMLDivElement;
@@ -82,16 +82,13 @@ describe('editor', () => {
     expect(pw.hasAttribute('data-1p-ignore')).toBe(true);
   });
 
-  it('validation: the title is required, a too long tag is refused; nothing is saved', () => {
+  it('validation: the title is required; nothing is saved; there is no tags field', () => {
     const onSaved = vi.fn();
     const vault = render(undefined, { onSaved });
     key({ key: 'n', code: 'KeyN', altKey: true });
     act(() => btn(strings.save).click());
     expect(dialog()?.querySelector('[role=alert]')?.textContent).toBe(strings.titleRequired);
-    setValue(field(strings.fieldTitle), 'Сайт');
-    setValue(field(strings.fieldTags), 'x'.repeat(33));
-    act(() => btn(strings.save).click());
-    expect(dialog()?.textContent).toContain(strings.tagTooLong(32));
+    expect(dialog()?.textContent).not.toContain('Теги');
     expect(vault.entriesList).toHaveLength(1);
     expect(onSaved).not.toHaveBeenCalled();
   });
@@ -102,13 +99,12 @@ describe('editor', () => {
     key({ key: 'n', code: 'KeyN', altKey: true });
     setValue(field(strings.fieldTitle), 'Банк');
     setValue(field(strings.fieldLogin), 'user');
-    setValue(field(strings.fieldTags), 'Fin, 2fa');
     act(() => { const s = field(strings.fieldFolder); s.value = 'f2'; s.dispatchEvent(new Event('change', { bubbles: true })); });
     act(() => btn(strings.save).click());
     await flush();
     expect(dialog()).toBeNull();
     const added = vault.entriesList.find((e) => e.title === 'Банк')!;
-    expect(added).toMatchObject({ username: 'user', folderId: 'f2', tags: ['Fin', '2fa'] });
+    expect(added).toMatchObject({ username: 'user', folderId: 'f2' });
     expect(added.password).toHaveLength(20);
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(rowIds()).toContain(added.id);
@@ -257,7 +253,7 @@ describe('sync banners in the main screen', () => {
   it('popup blocked: the banner says so; needsPassword: banner only', () => {
     render(undefined, { sync: view({ indicator: 'authRequired', popupBlocked: true }) });
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerPopupBlocked);
-    act(() => root.render(<MainScreen vault={fakeVault([])} onLock={() => {}} generate={generate} sync={view({ indicator: 'needsPassword' })} />));
+    act(() => root.render(<MainScreen vault={fakeVault([])} onLock={() => {}} generate={generate} sync={view({ indicator: 'needsPassword', sameVault: true })} />));
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
     expect(container.querySelector('.statusbar')?.textContent).toContain(strings.syncNeedsPassword);
   });

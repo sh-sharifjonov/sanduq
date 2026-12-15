@@ -98,7 +98,7 @@ export class LocalVaultStore implements LocalVaultStorage {
     try {
       const f: unknown = JSON.parse(json);
       if (typeof f !== 'object' || f === null || (f as { format?: unknown }).format !== 'sanduq' ||
-          (f as { version?: unknown }).version !== 1) return 'invalid';
+          ![1, 2].includes((f as { version?: unknown }).version as number)) return 'invalid';
     } catch { return 'invalid'; }
     await this.writeAtomic(this.path, this.tmpPath, json);
     return 'imported';
@@ -111,12 +111,16 @@ export class LocalVaultStore implements LocalVaultStorage {
       const raw: unknown = JSON.parse(await this.fs.read(this.statePath));
       if (typeof raw !== 'object' || raw === null) return EMPTY_SYNC_STATE;
       const r = raw as Record<string, unknown>;
+      const rot = r.rotation as { uploadedAt?: unknown; purge?: unknown } | null | undefined;
+      const rotation = rot && typeof rot === 'object' && typeof rot.purge === 'boolean'
+        ? { uploadedAt: typeof rot.uploadedAt === 'number' ? rot.uploadedAt : null, purge: rot.purge } : null;
       return {
         remoteFileId: typeof r.remoteFileId === 'string' ? r.remoteFileId : null,
         lastSyncedVersion: typeof r.lastSyncedVersion === 'number' && Number.isSafeInteger(r.lastSyncedVersion)
           ? r.lastSyncedVersion : null,
         lastSyncedAt: typeof r.lastSyncedAt === 'string' ? r.lastSyncedAt : null,
         dirty: r.dirty === true,
+        ...(rotation ? { rotation } : {}),
       };
     } catch {
       return EMPTY_SYNC_STATE;

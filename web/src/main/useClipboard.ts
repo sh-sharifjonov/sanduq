@@ -21,6 +21,7 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const deadline = useRef(0);
   const pending = useRef(false);
+  const label = useRef<string>(strings.passwordCopied);
 
   const stopTimer = () => {
     if (timer.current !== null) clearInterval(timer.current);
@@ -46,7 +47,7 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
     if (left <= 0) {
       setToast(null);
       wipe();
-    } else setToast({ text: strings.passwordCopied, left });
+    } else setToast({ text: label.current, left });
   }, [wipe]);
 
   useEffect(() => {
@@ -92,16 +93,20 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
     setToast({ text: strings.urlCopied });
   }
 
-  async function copyPassword(password: string) {
+  async function copyPassword(password: string, text: string = strings.passwordCopied) {
     if (!(await write(password, 'password'))) return;
+    label.current = text;
     stopTimer();
     pending.current = true;
     deadline.current = Date.now() + clearSec * 1000;
-    setToast({ text: strings.passwordCopied, left: clearSec });
+    setToast({ text, left: clearSec });
     timer.current = setInterval(tick, 1000);
   }
 
-  return { toast, copyLogin, copyUrl, copyPassword, wipe };
+  /** A one-time code is a secret too: same clipboard path and auto-clear as the password. */
+  const copyTotp = (code: string) => copyPassword(code, strings.totpCopied);
+
+  return { toast, copyLogin, copyUrl, copyPassword, copyTotp, wipe };
 }
 
 /** Only http(s) links may be opened (SECURITY.md §4.2); returns the normalised href or null. */

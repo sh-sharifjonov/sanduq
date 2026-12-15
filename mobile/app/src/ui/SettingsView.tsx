@@ -11,9 +11,11 @@ import { getSodium } from '../services/sodium';
 import { sensitiveClipboardAvailable } from '../services/clipboard';
 import { screenGuard } from '../services/screenGuard';
 import { buildSupportLines } from '../services/supportInfo';
+import { RecoverySettings } from './RecoverySettings';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
 import { folderLabel } from '../sync/vaultLocation';
+import type { OldRevisions } from '../../../../packages/sync/src/syncTypes';
 
 // Настройки: Google Drive, внешний вид (тема), безопасность (автоблокировка, биометрия, «что поддерживается»).
 const autolockLabel = (s: number) => (s === 0 ? 'Сразу' : s < 60 ? `${s} с` : `${s / 60} мин`);
@@ -61,7 +63,7 @@ export function SettingsView() {
     const key = exportVaultKey();
     if (!key) return;
     try {
-      const ok = await biometric.enable(key, passwordEnteredAt);
+      const ok = await biometric.enable(key, vault!.keyId, passwordEnteredAt);
       setBioMessage(ok ? null : 'Не удалось включить биометрию.');
     } finally {
       (await getSodium()).memzero(key);
@@ -145,6 +147,8 @@ export function SettingsView() {
             secondary onPress={() => { void toggleBio(); }} />
         ) : null}
       </Card>
+      <RecoverySettings drive={signedIn} />
+      {signedIn ? <OldRevisionsCard refresh={lastSyncedAt} /> : null}
       <Card style={{ padding: 16, gap: 10 }}>
         <Txt weight="semibold">Что поддерживается на этом устройстве</Txt>
         {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, os }).map((l) => (
@@ -156,5 +160,41 @@ export function SettingsView() {
       </Card>
       <Button title="Заблокировать" icon="lock" onPress={() => { lock(); router.replace('/'); }} />
     </Screen>
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** «В Drive N версий до смены пароля, Google удалит их сам до ДД.ММ.ГГГГ». */
+export function oldRevisionsText(r: OldRevisions): string {
+  const n = r.count;
+  const word = n % 10 === 1 && n % 100 !== 11 ? 'версия' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'версии' : 'версий';
+  const d = new Date(r.until);
+  return `В Drive ${n} ${word} до смены пароля, Google удалит их сам до ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+
+/** Ревизии Drive старше ротации, если галочку «Удалить старые версии» сняли (ADR 0008, решение 6). Обновляется после синка. */
+function OldRevisionsCard({ refresh }: { refresh: unknown }) {
+  const [old, setOld] = useState<OldRevisions | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    syncController.oldRevisions().then((r) => { if (live) setOld(r); }, () => undefined);   // нет связи — строку не показываем
+    return () => { live = false; };
+  }, [refresh]);
+  if (!old) return null;
+  const remove = async () => {
+    setBusy(true); setError(null);
+    try { await syncController.deleteOldRevisions(); setOld(null); }
+    catch { setError('Не удалось удалить: нет связи с Drive. Попробуйте позже.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Card style={{ padding: 16, gap: 10 }}>
+      <Txt weight="semibold">Старые версии в Drive</Txt>
+      <Txt tone="muted" size={13}>{oldRevisionsText(old)}. Старые версии открываются старым паролем и старым кодом.</Txt>
+      {error ? <Body danger>{error}</Body> : null}
+      <Button title="Удалить сейчас" secondary busy={busy} onPress={() => { void remove(); }} />
+    </Card>
   );
 }

@@ -1,12 +1,16 @@
-// Проверка совместимости с C#: открываем файл от C#, создаём файл для C#, сверяем merge.
+// Совместимость с C#: замороженные файлы от удалённого C#-ядра открываются ядром v2; сверяем merge.
 //   npm test. vault-from-csharp* заморожены: C#-ядро удалено на L1, его файлы должны открываться всегда.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import _sodium from 'libsodium-wrappers-sumo';
 import { Vault, mergeEntries, WrongPasswordError, VaultFormatError, type Sodium, type VaultEntry } from '../src/sanduq';
 
 const dir = join(__dirname, '..', '..', '..', 'test-vectors');
+
+/** Ожидание v1 (с tags) в виде записи schema 2: тегов нет, totp пустой (ADR 0008, решение 9). */
+const asV2 = (entries: (VaultEntry & { tags?: unknown })[]) =>
+  entries.map(({ tags: _drop, ...e }) => ({ ...e, totp: '' }));
 
 async function main() {
   await _sodium.ready;
@@ -19,7 +23,7 @@ async function main() {
   assert.notEqual(nfdPassword, expected.password, 'test needs a password that differs in NFD');
 
   const v = Vault.open(s, fileFromCs, nfdPassword);
-  assert.deepEqual(v.allEntries, expected.entries);
+  assert.deepEqual(v.allEntries, asV2(expected.entries));
   assert.deepEqual(v.allFolders, expected.folders);
   assert.ok(v.allFolders.length > 0 && v.allFolders.some(f => f.deleted), 'C# vector must contain folders and a deleted folder');
   assert.throws(() => Vault.open(s, fileFromCs, 'wrong'), WrongPasswordError);
@@ -36,7 +40,7 @@ async function main() {
     const nfd = (exp.password as string).normalize('NFD');
     assert.notEqual(nfd, exp.password, 'test needs a new password that differs in NFD');
     const cv = Vault.open(s, file, nfd);
-    assert.deepEqual(cv.allEntries, exp.entries);
+    assert.deepEqual(cv.allEntries, asV2(exp.entries));
     assert.deepEqual(cv.allFolders, exp.folders);
     assert.ok(cv.allEntries.length > 0, 'changed-password vector must contain entries');
     assert.deepEqual(JSON.parse(file).kdf.ops, 2, 'changed-password vector must carry the new KDF params');
@@ -49,7 +53,7 @@ async function main() {
     const exp = JSON.parse(readFileSync(join(dir, 'vault-from-csharp-empty.expected.json'), 'utf8'));
     const ev = Vault.open(s, readFileSync(join(dir, 'vault-from-csharp-empty.json'), 'utf8'), exp.password);
     assert.deepEqual([exp.entries, exp.folders], [[], []]);
-    assert.deepEqual([ev.allEntries, ev.allFolders, ev.folderTree, ev.tags], [[], [], [], []]);
+    assert.deepEqual([ev.allEntries, ev.allFolders, ev.folderTree], [[], [], []]);
     console.log('C# → JS (empty): OK');
   }
 
@@ -58,46 +62,11 @@ async function main() {
   assert.throws(() => Vault.open(s, JSON.stringify(tampered), expected.password), VaultFormatError);
   console.log('Tamper/DoS checks: OK');
 
-  // 3. JS → C#
-  const password = 'js-пароль-😀';
-  const js = Vault.create(s, password);
-  const home = js.addFolder('Дом');
-  const net = js.addFolder('Сеть', home.id);
-  const trash = js.addFolder('Корзина', home.id);
-  js.add({ title: 'Wi-Fi дома', password: 'qwerty"\\\n', folderId: net.id, tags: ['Home', ' net', 'home'] });
-  js.add({ title: 'Роутер', folderId: trash.id });
-  js.deleteFolder(trash.id);
-  const tmp = js.add({ title: 'temp' });
-  js.delete(tmp.id);
-  writeFileSync(join(dir, 'vault-from-js.json'), js.save());
-  writeFileSync(join(dir, 'vault-from-js.expected.json'), JSON.stringify({ password, folders: js.allFolders, entries: js.allEntries }, null, 2));
-  console.log('JS → C#: vault-from-js.json written');
-
-  // 3b. JS → C#: пароль сменён через changePassword (вместе с KDF).
-  const oldPassword = 'js-старый-1';
-  const newPassword = 'js-новый-Ёж-é-🔑';
-  const changed = Vault.create(s, oldPassword);
-  const mail = changed.addFolder('Почта');
-  changed.add({ title: 'Mail', username: 'me@example.com', password: 'm@il', folderId: mail.id, tags: ['Mail'] });
-  changed.changePassword(newPassword, { ops: 2, mem: 32 * 1024 * 1024 });
-  const changedFile = changed.save();
-  assert.throws(() => Vault.open(s, changedFile, oldPassword), WrongPasswordError);
-  writeFileSync(join(dir, 'vault-from-js-changed-password.json'), changedFile);
-  writeFileSync(join(dir, 'vault-from-js-changed-password.expected.json'), JSON.stringify(
-    { password: newPassword, oldPassword, folders: changed.allFolders, entries: changed.allEntries }, null, 2));
-  console.log('JS → C#: vault-from-js-changed-password.json written');
-
-  // 3c. JS → C#: пустое хранилище.
-  const emptyPassword = 'js-пусто-∅';
-  const empty = Vault.create(s, emptyPassword);
-  writeFileSync(join(dir, 'vault-from-js-empty.json'), empty.save());
-  writeFileSync(join(dir, 'vault-from-js-empty.expected.json'), JSON.stringify(
-    { password: emptyPassword, folders: empty.allFolders, entries: empty.allEntries }, null, 2));
-  console.log('JS → C#: vault-from-js-empty.json written');
+  // 3. Файлы v1 от прежнего JS-ядра (vault-from-js*) заморожены и проверяются в vectors.ts.
 
   // 4. Merge — те же правила, что в C# (VaultDataAndMergeTests.Merge_IsCommutative)
   const E = (id: string, updatedAt: number, title: string, deleted = false): VaultEntry =>
-    ({ id, title, username: '', password: '', url: '', folderId: '', notes: '', tags: [], createdAt: 1, updatedAt, deleted });
+    ({ id, title, username: '', password: '', url: '', folderId: '', notes: '', totp: '', createdAt: 1, updatedAt, deleted });
   const left = [E('a', 5, 'x'), E('b', 1, 'b1'), E('c', 7, 'c')];
   const right = [E('a', 5, 'y'), E('b', 2, 'b2'), E('d', 1, 'd')];
   const lr = mergeEntries(left, right), rl = mergeEntries(right, left);

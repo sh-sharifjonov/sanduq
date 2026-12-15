@@ -33,6 +33,8 @@ VectorGen) удалён на L1, 2026-12-14; он остаётся в истор
 Действующая реализация — `packages/core/src/sanduq.ts` и `packages/sync`. Ниже дизайн, принятый для обоих ядер,
 пока существовал C#: имена и код C# — исторические, TS-аналоги названы рядом.
 
+Зависимость ядра: `@noble/hashes` 1.8.2 (HMAC для TOTP, `src/totp.ts`; чистый TS, один путь для веба, Electron и mobile; ADR 0008, решение 8) — в `packages/core` и `mobile/app`, версия одна.
+
 ### Ключевые интерфейсы (Sanduq.Sync)
 
 ```csharp
@@ -86,7 +88,9 @@ public MergeOutcome TryMergeFrom(string remoteJson);
 Прежние заголовки нужны для случая «пароль сменили здесь и ещё не загрузили, а на другом устройстве
 под старым паролем появились правки»: это не смена пароля «где-то ещё», и `MergeFrom` с чужим
 заголовком откатил бы локальную смену пароля. Список живёт в памяти и очищается при `Lock()`.
-То же — в `sanduq.ts` (`tryMergeFrom` → `'merged' | 'passwordChangedElsewhere'`). Плюс в обоих ядрах: генератор паролей — `Sanduq.Core.Crypto.PasswordGenerator` / `generatePassword`
+То же — в `sanduq.ts` (`tryMergeFrom` → `'merged' | 'passwordChangedElsewhere'`). **С формата v2 (ADR 0008)
+прежние заголовки заменены `keyring` в файле и слиянием по `kid`** — `VAULT_FORMAT.md` §7.6; смена пароля = `rotate`
+(новый ключ). Плюс в обоих ядрах: генератор паролей — `Sanduq.Core.Crypto.PasswordGenerator` / `generatePassword`
 (см. `SECURITY.md` §5).
 
 ### Папки и теги в ядре (milestone M1, `VAULT_FORMAT.md` §4.1, ADR 0006)
@@ -114,7 +118,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 `ArgumentException`; перенос в потомка, превышение глубины — `InvalidOperationException`.
 
 В TS (`sanduq.ts`) те же операции у `Vault` в camelCase: `addFolder`, `renameFolder`, `moveFolder`,
-`deleteFolder`, `moveEntry`, `folderTree`, `entriesIn`, `pathOf`, `tags`, `foldersList` / `allFolders`,
+`deleteFolder`, `moveEntry`, `folderTree`, `entriesIn`, `pathOf`, `foldersList` / `allFolders`,
 `findFolder`, `resolve()`, `search(query)`; ошибки — `Error` (не найдено) и `RangeError` (нарушение ограничений).
 
 `VaultMerger` сливает `folders` и `entries` независимо (`Merge` / `MergeFolders`). Разрешение висячих
@@ -124,7 +128,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 **Поиск** `VaultData.Search(query)` (C#) / `Vault.search(query)` (TS) — одинаковое поведение на двух
 платформах, общие векторы `test-vectors/search.json`:
 - только живые записи; порядок — канонический, как `Entries` / `entriesList`;
-- подстрока ищется в `title`, `username`, `url` и каждом теге; **пароль и заметки не ищутся**
+- подстрока ищется в `title`, `username`, `url`; **пароль, заметки и теги не ищутся** (тегов в продукте нет — ADR 0008, решение 9)
   (поиск не должен раскрывать секреты);
 - сравнение: обе строки — NFC, затем нижний регистр (C# `ToLowerInvariant()`, JS `toLowerCase()`),
   затем ординальное вхождение (`Contains(…, Ordinal)` / `includes`); запрос обрезается по краям (`Trim` / `trim`);

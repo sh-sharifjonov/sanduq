@@ -74,7 +74,7 @@ export function GroupNameDialog(props: { title: string; hint?: string; initial: 
   );
 }
 
-/** Pick one item from a list (move to group, filter by tag). Esc cancels. */
+/** Pick one item from a list (move to group). Esc cancels. */
 export function PickDialog(props: { title: string; options: { key: string; label: string; depth?: number }[]; onPick: (key: string) => void; onClose: () => void }) {
   return (
     <Dialog title={props.title} onEscape={props.onClose}>

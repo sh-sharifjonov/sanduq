@@ -4,7 +4,7 @@ import type { VaultView } from '../src/main/MainScreen';
 
 // jsdom's realm breaks libsodium (see vaultJob.test.ts), so the UI tests use this small in-memory stand-in.
 export function entry(o: Partial<VaultEntry> & { id: string; title: string }): VaultEntry {
-  return { username: '', password: '', url: '', folderId: '', notes: '', tags: [], createdAt: 1_700_000_000_000,
+  return { username: '', password: '', url: '', folderId: '', notes: '', totp: '', createdAt: 1_700_000_000_000,
     updatedAt: 1_700_000_000_000, deleted: false, ...o };
 }
 
@@ -21,7 +21,7 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
     get entriesList() { return live(); },
     search: (q) => {
       const n = q.trim().toLowerCase();
-      return n === '' ? live() : live().filter((e) => [e.title, e.username, e.url, ...e.tags].some((v) => v.toLowerCase().includes(n)));
+      return n === '' ? live() : live().filter((e) => [e.title, e.username, e.url].some((v) => v.toLowerCase().includes(n)));
     },
     entriesIn: (id) => live().filter((e) => e.folderId === id),
     get folderTree(): FolderNode[] {
@@ -31,11 +31,6 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
         return { folder: f, depth, children, entryCount: n, totalEntryCount: n + children.reduce((x, c) => x + c.totalEntryCount, 0) };
       });
       return build('', 1);
-    },
-    get tags() {
-      const counts = new Map<string, number>();
-      for (const e of live()) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-      return [...counts].map(([tag, count]) => ({ tag, count }));
     },
     pathOf: (id) => folders.filter((f) => f.id === id),
     find: (id) => live().find((e) => e.id === id),
@@ -74,3 +69,11 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
     lock: vi.fn() as never,
   };
 }
+
+/** VaultService members for tests that do not exercise rotation (they reject like a failed worker). */
+export const TEST_CODE = 'ABCDE-FGHJK-MNPQR-STVWX-YZ012';
+export const rotationStubs = {
+  newCode: async () => TEST_CODE,
+  rotate: () => Promise.reject(new Error('rotate not stubbed')),
+  recover: () => Promise.reject(new Error('recover not stubbed')),
+};

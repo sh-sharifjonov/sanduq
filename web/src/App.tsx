@@ -14,6 +14,7 @@ import { Titlebar } from './Titlebar';
 import { isDesktopShell } from './desktopSecure';
 import { ThemeContext } from './shellContext';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
+import type { VaultSession } from './main/Rotation';
 
 // Token lives only in this tab's memory (ADR 0007).
 const googleAuth = createSessionAuth();
@@ -54,6 +55,7 @@ function useRoute(): string {
 
 export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { deps?: FlowDeps; settingsKv?: KeyValue } = {}) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [session, setSession] = useState<VaultSession | null>(null);
   const onSettings = useRoute() === '#/settings';
   const theme = settings.theme;
 
@@ -105,9 +107,9 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
       <main className="empty">
         {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
         <div className="flow-host">
-          <VaultFlow deps={deps} settings={settings} />
+          <VaultFlow deps={deps} settings={settings} onSession={setSession} />
         </div>
-        {onSettings && <SettingsDialog settings={settings} onChange={change} auth={deps.auth} local={deps.local} onClose={() => { window.location.hash = '#/'; }} />}
+        {onSettings && <SettingsDialog settings={settings} onChange={change} auth={deps.auth} local={deps.local} session={session} onClose={() => { window.location.hash = '#/'; }} />}
       </main>
     </div>
     </ThemeContext.Provider>

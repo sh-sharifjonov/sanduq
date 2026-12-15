@@ -5,6 +5,7 @@ import { desktopPlatform, desktopSecure } from './desktopSecure';
 import type { AuthPort } from './VaultFlow';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { normalize, type Settings, type Theme } from './settings';
+import { RotationDialog, type RotationMode, type VaultSession } from './main/Rotation';
 
 const themes: { value: Theme; label: string }[] = [
   { value: 'system', label: strings.themeSystem },
@@ -80,7 +81,8 @@ const sec = (n: number): [number, string] => [n, `${n} ${plural(n, 'секунд
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Settings as a modal dialog over the main window (docs/design/2.0/Settings.dc.html). Opened by #/settings (Сервис → Настройки, Ctrl+,). */
-export function SettingsDialog({ settings, onChange, auth = null, local, onClose }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null; local?: LocalVaultStorage; onClose: () => void }) {
+export function SettingsDialog({ settings, onChange, auth = null, local, session = null, onClose }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null; local?: LocalVaultStorage; /** The open vault (null while locked: the vault-bound rows are hidden). */ session?: VaultSession | null; onClose: () => void }) {
+  const [rotation, setRotation] = useState<RotationMode | null>(null);
   const persist = usePersist();
   const kdf = useKdf(local);
   const [signedOut, setSignedOut] = useState(false);
@@ -176,8 +178,20 @@ export function SettingsDialog({ settings, onChange, auth = null, local, onClose
                     <Pick label={strings.settingsClipboardAfter} value={settings.clipboardClearSec} options={[10, 20, 30, 60, 120, 300].map(sec)} onPick={(n) => set({ clipboardClearSec: n })} />
                   </Row>
                 </Group>
-                {kdf && <Group title={strings.settingsMasterPassword}>
-                  <Row label={strings.settingsKdf} hint={kdfText(kdf)}><span className="pill">Argon2id</span></Row>
+                {(kdf || session) && <Group title={strings.settingsMasterPassword}>
+                  {session && <Row label={strings.changePasswordRow}>
+                    <button type="button" className="sbtn" onClick={() => setRotation('change')}>{strings.changePassword}</button>
+                  </Row>}
+                  {kdf && <Row label={strings.settingsKdf} hint={kdfText(kdf)}><span className="pill">Argon2id</span></Row>}
+                </Group>}
+                {session && <Group title={strings.settingsRecovery}>
+                  {!session.hasRecoveryCode && <p className="srow" role="status">{strings.kitReminder}</p>}
+                  <Row label={session.hasRecoveryCode ? strings.kitStatusOn : strings.kitStatusOff}>
+                    {session.hasRecoveryCode ? (<>
+                      <button type="button" className="sbtn" onClick={() => setRotation('new')}>{strings.kitNew}</button>
+                      <button type="button" className="sbtn danger" onClick={() => setRotation('remove')}>{strings.kitRemove}</button>
+                    </>) : <button type="button" className="sbtn" onClick={() => setRotation('create')}>{strings.kitCreate}</button>}
+                  </Row>
                 </Group>}
               </>)}
               {pane('sync', <>
@@ -190,6 +204,7 @@ export function SettingsDialog({ settings, onChange, auth = null, local, onClose
                   </>)}
                   <p className="srow muted" role="status">{persist}</p>
                 </Group>
+                {session && <OldRevisionsGroup session={session} />}
                 {sdesk?.vaultFile && <LocalCopy path={sdesk.vaultFile.path} />}
               </>)}
               {pane('look', <Group title={strings.themeLabel}>
@@ -211,7 +226,34 @@ export function SettingsDialog({ settings, onChange, auth = null, local, onClose
           </div>
         </div>
       </div>
+      {rotation && session && <RotationDialog mode={rotation} session={session} onClose={() => setRotation(null)} />}
     </div>
+  );
+}
+
+/** «В Drive N версий до смены пароля…» + «Удалить сейчас» (decision 6): shown only while such versions are left. */
+function OldRevisionsGroup({ session }: { session: VaultSession }) {
+  const [old, setOld] = useState<{ count: number; until: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void session.oldRevisions().then((o) => live && setOld(o), () => undefined); // no Drive: nothing to show
+    return () => { live = false; };
+  }, [session]);
+  if (!old) return null;
+  const remove = () => {
+    setBusy(true);
+    setFailed(false);
+    session.deleteOldRevisions().then(() => setOld(null), () => { setBusy(false); setFailed(true); });
+  };
+  return (
+    <Group title={strings.settingsRevisions}>
+      <Row label={strings.oldRevisions(old.count, new Date(old.until).toLocaleDateString('ru-RU'))} hint={strings.oldRevisionsHint}>
+        <button type="button" className="sbtn danger" disabled={busy} onClick={remove}>{strings.deleteNow}</button>
+      </Row>
+      {failed && <p className="srow" role="alert">{strings.deleteNowFailed}</p>}
+    </Group>
   );
 }
 

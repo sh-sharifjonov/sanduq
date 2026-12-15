@@ -7,7 +7,10 @@ import type { LocalVaultStorage, RemoteVaultStorage, RemoteFileInfo } from 'sand
 import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
-import { strengthLevel, strengthScore } from './passwordStrength';
+import { NewPasswordFields, newPasswordOk, noSaveProps } from './PasswordFields';
+import { RecoverScreen } from './Recover';
+import { RecoveryKit } from './main/RecoveryKit';
+import type { VaultSession } from './main/Rotation';
 import { MainScreen } from './main/MainScreen';
 import { Confirm } from './main/Editor';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
@@ -22,18 +25,8 @@ import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
 import { SyncController, type EnginePort } from './sync/SyncController';
 import { VaultOpenError, type VaultService } from './vault/vaultService';
 
-/** Same limit as mobile (MIN_MASTER_PASSWORD_LENGTH). */
-export const MIN_MASTER_PASSWORD_LENGTH = 12;
+export { MIN_MASTER_PASSWORD_LENGTH } from './PasswordFields';
 const SLOW_KDF_HINT_MS = 1500;
-
-/** The browser must not offer to save the master password (SECURITY.md §4.2). */
-const noSaveProps = {
-  autoComplete: 'off',
-  spellCheck: false,
-  translate: 'no',
-  'data-1p-ignore': true,
-  'data-lpignore': 'true',
-} as const;
 
 export interface AuthPort {
   signIn(prompt?: GooglePrompt): Promise<void>;
@@ -70,9 +63,11 @@ type Stage =
   | { name: 'drive-found'; info: RemoteFileInfo; busy: boolean; failed: boolean }
   // `info` null: Drive was not reachable, the vault is opened from the browser copy. `adopt`: json comes from Drive, save it locally.
   | { name: 'unlock'; json: string; info: RemoteFileInfo | null; adopt: boolean }
+  // «Забыли пароль?»: same file as the unlock stage it came from.
+  | { name: 'recover'; json: string; info: RemoteFileInfo | null; adopt: boolean }
   | { name: 'open'; vault: Vault };
 
-export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDeps; settings?: Settings }) {
+export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { deps: FlowDeps; settings?: Settings; /** The open vault's Settings handle (null while locked). */ onSession?: (s: VaultSession | null) => void }) {
   const { auth, remote, vaults, local, engine } = deps;
   const driveOnly = deps.driveOnly === true;
   const offlineFirst = deps.offlineFirst === true;
@@ -266,16 +261,28 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS }: { deps: FlowDep
             return vault;
           }}
           onDone={opened}
+          onForgot={() => setStage({ ...stage, name: 'recover' })}
         />
+      );
+    case 'recover':
+      return (
+        <RecoverScreen vaults={vaults} json={stage.json} drive={!offlineFirst || stage.info !== null}
+          onBack={() => setStage({ ...stage, name: 'unlock' })}
+          onDone={async (vault, purge) => {
+            // The Drive file becomes the browser copy first, then the rotated vault goes over it (dirty) and the sync uploads it.
+            if (stage.adopt && stage.info) await adoptRemote(local, stage.json, stage.info).catch(() => undefined);
+            await engine.saveRotated(vault, purge);
+            opened(vault);
+          }} />
       );
     case 'open':
       // Lock: drop the entries from React, flush pending saves, wipe the key, back to the unlock screen.
       return <OpenVault vault={stage.vault} deps={deps} settings={settings} onLock={(r, flushed, draftLost) => lockNow(stage.vault, r, flushed, draftLost)}
-        onReplace={(v) => setStage({ name: 'open', vault: v })} />;
+        onReplace={(v) => setStage({ name: 'open', vault: v })} onSession={onSession} />;
   }
 }
 
-function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void }) {
+function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void; onSession?: (s: VaultSession | null) => void }) {
   const { auth, engine, generate } = deps;
   const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults, deps.driveOnly === true), [engine, auth, deps.vaults, deps.driveOnly]);
   const draftDirty = useRef(false);
@@ -338,6 +345,26 @@ function OpenVault({ vault, deps, settings, onLock, onReplace }: { vault: Vault;
     },
   }), [vault, deps.vaults]);
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  // Settings acts on the open vault through this handle (rotation: password change, recovery code, Drive revisions).
+  const { vaults } = deps;
+  const localOnly = deps.offlineFirst === true && state.indicator === 'authRequired'; // Electron, Google not connected
+  useEffect(() => {
+    onSession?.({
+      hasRecoveryCode: vault.hasRecoveryCode === true,
+      drive: !localOnly,
+      newCode: () => vaults.newCode(),
+      rotate: async (req) => (await vaults.rotate(vault.save(), req)).vault,
+      commit: async (next, purge) => {
+        await engine.saveRotated(next, purge, vault); // throws: the old vault stays open and unchanged
+        await controller.flush();
+        vault.lock();
+        onReplace(next);
+      },
+      oldRevisions: () => engine.oldRevisions(),
+      deleteOldRevisions: () => engine.deleteOldRevisions(),
+    });
+    return () => onSession?.(null);
+  }, [vault, vaults, engine, controller, localOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     controller.start(vault, () => setRevision((r) => r + 1));
     return () => controller.stop();
@@ -400,7 +427,7 @@ function useSlowHint(busy: boolean): boolean {
   return slow;
 }
 
-function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void }) {
+function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
@@ -438,19 +465,10 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : strings.open}</button>
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
+        <button type="button" className="link" disabled={busy} onClick={props.onForgot}>{strings.forgotPassword}</button>
       </form>
       {desktopVaultFile() && <div className="notice">{icons.warn}<span>{strings.offlineOpenNotice}</span></div>}
     </section>
-  );
-}
-
-function StrengthMeter({ password }: { password: string }) {
-  const level = strengthLevel(password);
-  const score = strengthScore(password);
-  return (
-    <p className={`strength strength-${level}`} data-testid="strength">
-      <span aria-hidden="true">{'▮'.repeat(score)}{'▯'.repeat(4 - score)}</span> {strings.strength[level]}
-    </p>
   );
 }
 
@@ -458,15 +476,16 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [understood, setUnderstood] = useState(false);
-  const [phase, setPhase] = useState<'idle' | 'deriving' | 'saving'>('idle');
+  // Offer of the emergency kit (ADR 0008, decision 1): on by default, can be postponed to Settings.
+  const [withKit, setWithKit] = useState(true);
+  const [kitCode, setKitCode] = useState<string | null>(null);
+  const [phase, setPhase] = useState<'idle' | 'deriving' | 'kit' | 'saving'>('idle');
   const [error, setError] = useState<string | null>(null);
   // A vault that was created but not uploaded yet (upload failed): retry uploads the same file, not a new key.
   const pending = useRef<{ json: string; vault: Vault } | null>(null);
   const slow = useSlowHint(phase === 'deriving');
 
-  const tooShort = password !== '' && password.length < MIN_MASTER_PASSWORD_LENGTH;
-  const mismatch = repeat !== '' && repeat !== password;
-  const ready = password.length >= MIN_MASTER_PASSWORD_LENGTH && repeat === password && understood && phase === 'idle';
+  const ready = newPasswordOk(password, repeat) && understood && phase === 'idle';
 
   // Password was cleared after deriving; on an upload retry only the file is needed.
   const canRetry = pending.current !== null && phase === 'idle';
@@ -475,14 +494,28 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
     e.preventDefault();
     if (!(ready || canRetry)) return;
     setError(null);
-    try {
-      if (!pending.current) {
-        setPhase('deriving');
-        const attempt = password;
-        setPassword('');
-        setRepeat('');
-        pending.current = await props.vaults.create(attempt);
+    if (!pending.current) {
+      setPhase('deriving');
+      const attempt = password;
+      setPassword('');
+      setRepeat('');
+      try {
+        const code = withKit ? await props.vaults.newCode() : null;
+        pending.current = await props.vaults.create(attempt, code);
+        // The kit comes before the upload: a vault whose code was never shown must not become the only copy.
+        if (code) { setKitCode(code); return setPhase('kit'); }
+      } catch {
+        setPhase('idle');
+        return setError(strings.openFailed);
       }
+    }
+    await save();
+  }
+
+  async function save() {
+    setError(null);
+    try {
+      if (!pending.current) return;
       setPhase('saving');
       if (props.offline) {
         // Electron: only the local file; Google is connected later and the engine uploads it then.
@@ -504,30 +537,32 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
     }
   }
 
+  if (phase === 'kit' && kitCode) {
+    return (
+      <section className="card" aria-labelledby="flow-title">
+        <h1 id="flow-title">{strings.kitTitle}</h1>
+        <RecoveryKit code={kitCode} onConfirm={() => { setKitCode(null); void save(); }}
+          onCancel={() => { pending.current?.vault.lock(); pending.current = null; setKitCode(null); setPhase('idle'); }} />
+      </section>
+    );
+  }
   return (
     <section className="card" aria-labelledby="flow-title">
       <Logo size={72} />
       <h1 id="flow-title">{strings.createTitle}</h1>
       <form onSubmit={submit}>
-        <label>
-          {strings.masterPassword}
-          <input type="password" {...noSaveProps} value={password}
-            disabled={phase !== 'idle'} onChange={(e) => setPassword(e.target.value)} />
-        </label>
         <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
-        {password !== '' && <StrengthMeter password={password} />}
-        {tooShort && <p role="alert">{strings.passwordTooShort}</p>}
-        <label>
-          {strings.repeatPassword}
-          <input type="password" {...noSaveProps} value={repeat}
-            disabled={phase !== 'idle'} onChange={(e) => setRepeat(e.target.value)} />
-        </label>
-        {mismatch && <p role="alert">{strings.passwordMismatch}</p>}
+        <NewPasswordFields password={password} repeat={repeat} disabled={phase !== 'idle'} onPassword={setPassword} onRepeat={setRepeat} />
         <p>{strings.noRecoveryWarning}</p>
         <label>
           <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
           {strings.understood}
         </label>
+        <label className="inline">
+          <input type="checkbox" checked={withKit} disabled={phase !== 'idle' || pending.current !== null} onChange={(e) => setWithKit(e.target.checked)} />
+          {strings.kitCreateNow}
+        </label>
+        <p className="hint">{strings.kitCreateHint}</p>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={!(ready || canRetry)}>{strings.createVault}</button>
         {phase !== 'idle' && (

@@ -51,11 +51,11 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
   );
 }
 
-export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; actions: SyncActions; onClose: () => void }) {
+export function SyncDialog({ kind, actions, sameVault = false, onClose }: { kind: SyncDialogKind; actions: SyncActions; /** needsPassword: the Drive file is this vault (password changed elsewhere), not another one. */ sameVault?: boolean; onClose: () => void }) {
   const [step, setStep] = useState<'choose' | 'confirm' | 'overwrite' | 'password'>('choose');
   if (kind === 'password') {
     return (
-      <PasswordDialog title={strings.syncPwTitle} hint={strings.syncPwHint} submitLabel={strings.syncPwSubmit} onClose={onClose}
+      <PasswordDialog title={strings.syncPwTitle} hint={`${sameVault ? strings.syncPwSame : strings.syncPwOther}. ${strings.syncPwHint}`} submitLabel={strings.syncPwSubmit} onClose={onClose}
         submit={async (pw) => {
           const r = await actions.submitPassword(pw);
           return r === 'ok' || r === 'differentVault' ? null : r === 'wrongPassword' ? strings.wrongPassword : strings.openFailed;

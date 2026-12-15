@@ -6,8 +6,9 @@ import { useFavorites } from '../store/favoritesStore';
 import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { modifiedLabel, webUrl } from '../services/entryDetail';
+import { TOTP_INVALID_TEXT, totpView } from '../services/totpView';
 import { Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
-import { Chip, IconButton, Toast, useToast } from './widgets';
+import { IconButton, Toast, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { Icon } from './Icon';
 import { monoFamily, useTheme } from './theme';
@@ -16,7 +17,7 @@ export const HIDDEN_PASSWORD = '••••••••••••';
 export const isWebUrl = (u: string) => webUrl(u) !== null;
 const copiedText = (what: string) => `${what} скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
-/** Карточка записи (Sanduq 2.0): шапка, сгруппированные поля Логин/Пароль/Сайт, заметки, теги, внизу — «Копировать пароль». Маршрут-лист (formSheet), закрывается свайпом вниз. */
+/** Карточка записи (Sanduq 2.0): шапка, сгруппированные поля Логин/Пароль/Сайт, заметки, внизу — «Копировать пароль». Маршрут-лист (formSheet), закрывается свайпом вниз. */
 export function EntryView({ id }: { id: string }) {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
@@ -25,6 +26,14 @@ export function EntryView({ id }: { id: string }) {
   const [shown, setShown] = useState(false);
   const [toast, showToast] = useToast();
   const entry = vault?.find(id);
+  const hasTotp = !!entry?.totp;
+  const [now, setNow] = useState(Date.now);
+  // Код меняется раз в период: тикаем раз в секунду, только пока на карточке есть TOTP (и она открыта).
+  useEffect(() => {
+    if (!hasTotp) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [hasTotp]);
   useEffect(() => { if (vault && !entry) router.back(); }, [vault, entry]);   // запись удалена (в т.ч. из редактора)
   if (!vault || !entry) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
   const isFavorite = favoriteIds.includes(entry.id);
@@ -83,6 +92,17 @@ export function EntryView({ id }: { id: string }) {
               disabled={!site} hitSlop={4} onPress={openSite} style={[s.open, { opacity: site ? 1 : 0.4 }]}>
               <Icon name="external" color={t.muted} size={18} />
             </Pressable>)}
+          {(() => {
+            const tv = totpView(entry.totp, now);
+            if (tv.state === 'none') return null;
+            if (tv.state === 'invalid') return row('Одноразовый код (TOTP)', <Txt size={15} tone="danger">{TOTP_INVALID_TEXT}</Txt>, null, null);
+            return row('Одноразовый код (TOTP)',
+              <Text testID="totp-value" style={[s.password, { color: t.text, fontSize: 20 }]}>{tv.grouped}</Text>,
+              () => copy(tv.code, copiedText('Код')),
+              <Txt testID="totp-left" size={14} tone={tv.secondsRemaining <= 5 ? 'danger' : 'muted'} style={{ minWidth: 40, textAlign: 'right' }}>
+                {tv.secondsRemaining} с
+              </Txt>);
+          })()}
         </Card>
         {entry.password ? <StrengthMeter password={entry.password} /> : null}
         {entry.notes ? (
@@ -92,9 +112,6 @@ export function EntryView({ id }: { id: string }) {
               <Txt size={15} style={{ lineHeight: 22 }}>{entry.notes}</Txt>
             </Card>
           </Pressable>
-        ) : null}
-        {entry.tags.length > 0 ? (
-          <View style={s.tags}>{entry.tags.map((x) => <Chip key={x} label={`#${x}`} onCard />)}</View>
         ) : null}
         {entry.updatedAt > 0 ? <Txt size={12} tone="muted">{modifiedLabel(entry.updatedAt)}</Txt> : null}
       </ScrollView>
@@ -113,5 +130,4 @@ const s = StyleSheet.create({
   open: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   notes: { padding: 14 },
   password: { fontFamily: monoFamily, fontSize: 15, letterSpacing: 1.5 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
 });

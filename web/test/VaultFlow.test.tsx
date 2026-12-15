@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { GoogleAuthError } from '../src/google/GoogleAuth';
 import { strings } from '../src/strings';
@@ -21,6 +21,7 @@ const FILE = 'encrypted-file';
 const stubVault = fakeVault([]) as unknown as Vault;
 function fakeVaults(): VaultService {
   return {
+    ...rotationStubs,
     create: async () => ({ json: FILE, vault: stubVault }),
     open: async (_json, password) => {
       if (password !== PASSWORD) throw new VaultOpenError('wrong-password');
@@ -140,7 +141,7 @@ describe('vault flow', () => {
     expect(text()).toContain(strings.passwordMismatch);
     type(field(1), PASSWORD);
     expect(submit().disabled).toBe(true); // checkbox not ticked
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     expect(submit().disabled).toBe(false);
     act(() => submit().click());
     await flush();
@@ -208,7 +209,7 @@ describe('browser copy and sync wiring', () => {
     await signIn(d);
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault).click());
     await flush();
     await flush();

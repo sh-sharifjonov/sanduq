@@ -1,15 +1,16 @@
 // Entry editor, generator block and generator dialog (UI.md §5.6). The vault itself is changed by the caller.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
-  DEFAULT_PASSWORD_OPTIONS, MAX_TAG_LENGTH, PASSWORD_LIMITS, passwordEntropyBits,
+  DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
   type PasswordOptions, type VaultEntry,
 } from 'sanduq-core/src/sanduq';
+import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
 import { avatarColor } from './avatar';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
-export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'tags'>;
+export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'totp'>;
 
 /** Same attributes as the secret in the detail view, plus new-password so the browser never fills in its own value. */
 const secretProps = {
@@ -144,12 +145,9 @@ function pathOf(folders: FolderOption[], id: string): string {
   return names.join(' › ');
 }
 
-const splitTags = (text: string) => text.split(',').map((t) => t.trim()).filter((t) => t !== '');
 
 export function EntryEditor(props: {
   entry: VaultEntry | null;
-  /** Prefill for a new entry («Добавить запись ▼»): only fields of format v1. */
-  template?: Partial<Pick<EntryDraft, 'title' | 'notes' | 'tags'>>;
   defaultFolderId: string;
   folders: FolderOption[];
   generate: Generate;
@@ -161,18 +159,19 @@ export function EntryEditor(props: {
 }) {
   const { entry } = props;
   const [initial] = useState(() => ({
-    title: entry?.title ?? props.template?.title ?? '', username: entry?.username ?? '',
+    title: entry?.title ?? '', username: entry?.username ?? '',
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    tags: (entry?.tags ?? props.template?.tags ?? []).join(', '), notes: entry?.notes ?? props.template?.notes ?? '',
+    notes: entry?.notes ?? '', totp: entry?.totp ?? '',
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
   const [showGen, setShowGen] = useState(entry === null);
   const [shown, setShown] = useState(false);
+  const [totpShown, setTotpShown] = useState(false);
   const [tab, setTab] = useState<Tab>('main');
-  const [errors, setErrors] = useState<{ title?: string; tags?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; totp?: string; form?: string }>({});
   const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -192,16 +191,18 @@ export function EntryEditor(props: {
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    const tags = splitTags(f.tags);
     const next: typeof errors = {};
     if (f.title.trim() === '') next.title = strings.titleRequired;
-    if (tags.some((t) => t.length > MAX_TAG_LENGTH)) next.tags = strings.tagTooLong(MAX_TAG_LENGTH);
+    // An untouched stored value is kept as is (even if unrecognised): only what the user typed is validated and normalised.
+    let totp = f.totp;
+    if (totp !== initial.totp) {
+      try { totp = normalizeTotpInput(totp); }
+      catch (err) { next.totp = err instanceof TotpError ? err.message : strings.totpInvalid; }
+    }
     setErrors(next);
-    if (next.title) setTab('main');
-    else if (next.tags) setTab('more');
-    if (next.title || next.tags) return;
+    if (next.title || next.totp) { setTab('main'); return; }
     try {
-      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, tags });
+      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, totp });
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : String(err) });
     }
@@ -249,6 +250,14 @@ export function EntryEditor(props: {
             </label>
             {showGen && <GeneratorBlock options={options} onRegenerate={() => regenerate()}
               onOptions={(o) => { setOptions(o); regenerate(o); }} />}
+            <label>{strings.fieldTotp}
+              <span className="pw-row">
+                <input type={totpShown ? 'text' : 'password'} value={f.totp} onChange={set('totp')} aria-invalid={errors.totp ? true : undefined} aria-describedby="totp-hint" {...secretProps} />
+                <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}>👁</button>
+              </span>
+            </label>
+            <p id="totp-hint" className="hint">{strings.totpHint}</p>
+            {errors.totp && <p role="alert" className="field-error">{errors.totp}</p>}
             <label>{strings.fieldSite}
               <input value={f.url} onChange={set('url')} autoComplete="off" spellCheck={false} translate="no" inputMode="url" />
             </label>
@@ -260,10 +269,6 @@ export function EntryEditor(props: {
             </label>
           </div>
           <div role="tabpanel" id="panel-more" aria-labelledby="tab-more" className="editor-panel" hidden={tab !== 'more'}>
-            <label>{strings.fieldTags}
-              <input value={f.tags} onChange={set('tags')} autoComplete="off" placeholder={strings.tagsHint} aria-invalid={errors.tags ? true : undefined} />
-            </label>
-            {errors.tags && <p role="alert" className="field-error">{errors.tags}</p>}
             <label>{strings.fieldNotes}
               <textarea rows={4} value={f.notes} onChange={set('notes')} />
             </label>

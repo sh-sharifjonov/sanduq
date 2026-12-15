@@ -10,9 +10,9 @@ import { entry, fakeVault, folder } from './fakeVault';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const entries = [
-  entry({ id: 'a', title: 'Почта', username: 'me@example.com', password: 'pw-mail', url: 'https://mail.example.org', folderId: 'f1', tags: ['2fa'] }),
+  entry({ id: 'a', title: 'Почта', username: 'me@example.com', password: 'pw-mail', url: 'https://mail.example.org', folderId: 'f1' }),
   entry({ id: 'b', title: 'Git', username: 'dev', password: 'pw-git', url: 'javascript:alert(1)', folderId: 'f2' }),
-  entry({ id: 'c', title: 'Хостинг', username: 'ops', password: 'pw-host', tags: ['2fa', 'work'] }),
+  entry({ id: 'c', title: 'Хостинг', username: 'ops', password: 'pw-host' }),
 ];
 const folders = [folder('f1', 'Личное'), folder('f2', 'Работа')];
 
@@ -54,16 +54,15 @@ const key = (el: Element, init: KeyboardEventInit) =>
 const row = (id: string) => container.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
 
 describe('main screen: filtering', () => {
-  it('lists all entries with counts, then filters by search, folder and tag', () => {
+  it('lists all entries with counts, then filters by search and folder; no tag chips', () => {
     mount();
     expect(rowIds()).toEqual(['a', 'c', 'b']); // Почта, Хостинг, Git (ru collation)
     expect(nav(strings.allEntries).textContent).toContain('3');
+    expect(container.querySelector('.chip')).toBeNull(); // tags removed (ADR 0008, decision 9)
     act(() => (nav('Личное') as HTMLElement).click());
     expect(rowIds()).toEqual(['a']);
-    act(() => [...container.querySelectorAll<HTMLElement>('.chip')].find((c) => c.textContent?.startsWith('#work'))!.click());
-    expect(rowIds()).toEqual(['c']);
     type(byLabel(strings.searchLabel) as HTMLInputElement, 'dev');
-    expect(rowIds()).toEqual(['b']); // search ignores the folder/tag filter
+    expect(rowIds()).toEqual(['b']); // search ignores the folder filter
   });
 
   it('empty states: no results (with clear), empty folder, empty vault', () => {

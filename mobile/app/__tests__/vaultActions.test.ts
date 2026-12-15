@@ -31,7 +31,7 @@ describe('правки записей сохраняются на диск', () 
   test('add → update → delete: каждый шаг виден в файле и увеличивает rev', async () => {
     const { store, reopen } = await setup();
     const rev0 = store.getState().rev;
-    const e = ok(await store.getState().addEntry({ title: 'GitHub', username: 'u', password: 'p1', tags: ['dev'] }));
+    const e = ok(await store.getState().addEntry({ title: 'GitHub', username: 'u', password: 'p1' }));
     expect(store.getState().rev).toBeGreaterThan(rev0);
     expect((await reopen()).find(e.id)?.title).toBe('GitHub');
 
@@ -60,9 +60,9 @@ describe('правки записей сохраняются на диск', () 
     if (!r.ok) expect(r.message).not.toContain('secret-title');
   });
 
-  test('слишком длинный тег — понятное сообщение', async () => {
+  test('недопустимое значение (RangeError ядра) — понятное сообщение', async () => {
     const { store } = await setup();
-    const r = await store.getState().addEntry({ title: 'A', tags: ['x'.repeat(40)] });
+    const r = await store.getState().addFolder('a/b'); // имя папки с «/» — RangeError ядра
     expect(r).toEqual({ ok: false, message: INVALID_VALUE_TEXT });
   });
 
@@ -89,7 +89,7 @@ describe('папки', () => {
     expect(pathLabel(v, dev.id)).toBe('Офис › Разработка');
     ok(await store.getState().deleteFolder(dev.id));
     expect(v.entriesIn(work.id, false).map((x) => x.id)).toEqual([e.id]);   // переехала к «Офис»
-    const view = buildListView(v, dev.id, '', null);
+    const view = buildListView(v, dev.id, '');
     expect(view).toBeNull();                                  // удалённой папки больше нет
     expect(pathLabel(await reopen(), e.folderId)).toBe('Офис');
   });
@@ -107,41 +107,33 @@ describe('папки', () => {
     await store.getState().addEntry({ title: 'A', folderId: f.id });
     await store.getState().addEntry({ title: 'B', folderId: g.id });
     await store.getState().addEntry({ title: 'C' });
-    const root = buildListView(store.getState().vault!, '', '', null)!;
+    const root = buildListView(store.getState().vault!, '', '')!;
     expect(root.subfolders.map((n) => [n.folder.name, n.totalEntryCount])).toEqual([['Банки', 2]]);
     expect(root.entries.map((e) => e.title)).toEqual(['C']);
-    const inner = buildListView(store.getState().vault!, f.id, '', null)!;
+    const inner = buildListView(store.getState().vault!, f.id, '')!;
     expect(inner.title).toBe('Банки');
     expect(inner.parentName).toBe(ROOT_LABEL);
     expect(inner.subfolders.map((n) => n.folder.name)).toEqual(['Карты']);
-    expect(buildListView(store.getState().vault!, g.id, '', null)!.parentName).toBe('Банки');
+    expect(buildListView(store.getState().vault!, g.id, '')!.parentName).toBe('Банки');
   });
 });
 
-describe('поиск и теги', () => {
-  test('поиск идёт по всему хранилищу, а не по папке; тег сужает', async () => {
+describe('поиск', () => {
+  test('поиск идёт по всему хранилищу, а не по папке', async () => {
     const { store } = await setup();
     const f = ok(await store.getState().addFolder('Работа'));
-    await store.getState().addEntry({ title: 'GitHub', folderId: f.id, tags: ['dev', '2fa'] });
-    await store.getState().addEntry({ title: 'Gitea', tags: ['dev'] });
-    await store.getState().addEntry({ title: 'Bank', tags: ['2fa'] });
+    await store.getState().addEntry({ title: 'GitHub', folderId: f.id });
+    await store.getState().addEntry({ title: 'Gitea' });
+    await store.getState().addEntry({ title: 'Bank' });
     const v = store.getState().vault!;
-    expect(buildListView(v, f.id, 'git', null)!.entries.map((e) => e.title).sort()).toEqual(['GitHub', 'Gitea']);
-    expect(buildListView(v, '', 'git', '2fa')!.entries.map((e) => e.title)).toEqual(['GitHub']);
-    expect(buildListView(v, '', 'git', null)!.searching).toBe(true);
+    expect(buildListView(v, f.id, 'git')!.entries.map((e) => e.title).sort()).toEqual(['GitHub', 'Gitea']);
+    expect(buildListView(v, '', 'git')!.searching).toBe(true);
   });
 
-  test('фильтр тега в папке включает подпапки; теги — чипы по частоте', async () => {
+  test('теги не ищутся (ADR 0008, решение 9)', async () => {
     const { store } = await setup();
-    const f = ok(await store.getState().addFolder('Работа'));
-    const g = ok(await store.getState().addFolder('Серверы', f.id));
-    await store.getState().addEntry({ title: 'S1', folderId: g.id, tags: ['ssh'] });
-    await store.getState().addEntry({ title: 'S2', folderId: g.id, tags: ['ssh'] });
-    await store.getState().addEntry({ title: 'X', tags: ['ssh', 'other'] });
-    const v = store.getState().vault!;
-    const view = buildListView(v, f.id, '', 'ssh')!;
-    expect(view.entries.map((e) => e.title).sort()).toEqual(['S1', 'S2']);
-    expect(view.tags[0]).toEqual({ tag: 'ssh', count: 3 });
+    await store.getState().addEntry({ title: 'S1' });
+    expect(buildListView(store.getState().vault!, '', 'ssh')!.entries).toEqual([]);
   });
 
   test('путь к папке записи для результатов поиска', async () => {
