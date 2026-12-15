@@ -134,7 +134,12 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - хвост: Bitwarden `fields`/`totp` не переносятся (карты и личности попадают как записи с названием и заметками); пункты в Настройках — вместе с W9; в живом браузере не запускалось
 - [x] `SECURITY.md`: веб в модели угроз (доставка кода), раздел про браузер
 - [x] Веб — база только через Drive (решение владельца 2026-12-11): без постоянной копии в браузере; зашифрованные неотправленные правки временно в IndexedDB и удаляются после загрузки (`discardLocalIfClean`); оффлайн — только Electron и мобильное (`SYNC.md`, `UI.md` §5.4)
-- [ ] Деплой по тегу, хэш сборки в релизе; e2e веб ↔ Android
+- [x] Деплой по тегу, хэш сборки в релизе: задача `web` в `release.yml` — две сборки должны совпасть байт в байт, `wrangler pages deploy`
+  в `sanduq.pages.dev`, манифест `sanduq-web-<тег>.sha256` в релизе, сайт проверяется по нему (`web/scripts/verify-deploy.sh`).
+  Владелец: секреты окружения `release` (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_GOOGLE_CLIENT_ID`), в Cloudflare
+  выключить автодеплой из Git (Settings → Builds → Branch control). Хвост: хэш в «О Sanduq» (`UI.md`) не делаем — сборка
+  не знает своего хэша, а подменённый сайт покажет любой; проверка — только скриптом снаружи
+- [ ] E2E веб ↔ Android (живая проверка владельцем)
 - [x] ADR 0009: синхронизация в видимый файл Drive (`drive.file`) — эксперимент владельца 2026-12-11: доступ на проект; принят
 - [x] Видимый файл Drive по ADR 0009: `GoogleDriveRemote` (папка `Sanduq`, `appProperties`), scope `drive.file` на web, Electron, Android; документы и правило scope в `CLAUDE.md`
 
