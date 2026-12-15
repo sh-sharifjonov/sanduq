@@ -6,7 +6,7 @@ import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, agoText, syncSt
 import { syncController, useSyncStatus } from '../src/sync/runtime';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { useRecents } from '../src/store/recentsStore';
-import { SettingsView } from '../src/ui/SettingsView';
+import { SettingsView, oldRevisionsText } from '../src/ui/SettingsView';
 import { useVaultStore } from '../src/store/vaultStore';
 import { Vault } from '../../../packages/core/src/sanduq';
 import { router } from 'expo-router';
@@ -163,6 +163,23 @@ describe('экраны', () => {
     render(<SettingsView />);
     expect(screen.getByText('Выйти из Google')).toBeTruthy();
     expect(screen.getByText('Синхронизировать')).toBeTruthy();
+  });
+
+  test('настройки: старые версии в Drive после ротации — счёт, срок и «Удалить сейчас»', async () => {
+    const until = new Date(2027, 0, 13).getTime();
+    jest.spyOn(syncController, 'oldRevisions').mockResolvedValue({ count: 3, until });
+    const del = jest.spyOn(syncController, 'deleteOldRevisions').mockResolvedValue(undefined);
+    setUi({ indicator: 'synced', lastSyncedAt: Date.now() });
+    render(<SettingsView />);
+    expect(await screen.findByText(/В Drive 3 версии до смены пароля, Google удалит их сам до 13\.01\.2027/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('Удалить сейчас')); });
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Удалить сейчас')).toBeNull();
+  });
+
+  test('склонение «версия/версии/версий»', () => {
+    const t = (count: number) => oldRevisionsText({ count, until: 0 }).split(' ').slice(2, 4).join(' ');
+    expect([1, 2, 5, 11, 21, 22, 25].map(t)).toEqual(['1 версия', '2 версии', '5 версий', '11 версий', '21 версия', '22 версии', '25 версий']);
   });
 });
 

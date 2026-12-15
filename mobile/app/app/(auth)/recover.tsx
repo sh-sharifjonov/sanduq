@@ -1,11 +1,12 @@
 // «Забыли пароль?» (ADR 0008 §2, решение 4): код восстановления → обязательный новый пароль → ротация с НОВЫМ кодом.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
 import { useKit } from '../../src/store/kitStore';
 import { Body, Button, Field, MasterPasswordField, Screen, StrengthMeter, Title } from '../../src/ui/components';
 import { authErrorText } from '../../src/ui/messages';
+import { PurgeSwitch } from '../../src/ui/RecoverySettings';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../src/services/passwordStrength';
 
 export default function Recover() {
@@ -15,10 +16,13 @@ export default function Recover() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [purge, setPurge] = useState(true);
+  const [drive, setDrive] = useState(false);
+  useEffect(() => { void useVaultStore.getState().driveLinked().then(setDrive, () => undefined); }, []);
 
   const submit = async () => {
     setError(null);
-    const r = await recoverWithCode(code, password, confirm);
+    const r = await recoverWithCode(code, password, confirm, purge);
     setCode(''); setPassword(''); setConfirm('');
     if (!r.ok) { setError(authErrorText[r.error]); return; }
     useKit.getState().show(r.recoveryCode!, 'vault');   // после восстановления код всегда новый
@@ -37,6 +41,7 @@ export default function Recover() {
         <StrengthMeter password={password} />
         <MasterPasswordField label="Повторите новый пароль" value={confirm} onChangeText={setConfirm}
           editable={!busy} onSubmitEditing={submit} textContentType="newPassword" />
+        {drive && <PurgeSwitch value={purge} onChange={setPurge} disabled={busy} />}
         {error && <Body danger>{error}</Body>}
         <Button title="Восстановить" onPress={submit} busy={busy} disabled={code.trim().length === 0 || password.length === 0} />
         {busy && <Body muted>Идёт вычисление ключа, это может занять несколько секунд…</Body>}

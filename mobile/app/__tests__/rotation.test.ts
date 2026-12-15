@@ -42,6 +42,24 @@ describe('создание', () => {
   });
 });
 
+describe('rotate: галочка «Удалить старые версии» доходит до синка', () => {
+  test('смена пароля и восстановление по коду — через saveRotated; по умолчанию purge = true', async () => {
+    const sodium = await testSodium();
+    const files = new LocalVaultStore(new MemFs());
+    const saveRotated = jest.fn(async (v: Vault) => { await files.write(v.save()); });
+    const store = createVaultStore({ sodium: async () => sodium, files, kdf: FAST_KDF, yieldToUi: async () => undefined, saveRotated });
+    const created = await store.getState().createVault(PW, PW, true, true);
+    expect(await store.getState().rotate({ currentPassword: PW, recovery: { mode: 'new' }, purge: false })).toMatchObject({ ok: true });
+    expect(saveRotated).toHaveBeenLastCalledWith(expect.anything(), false);
+    const r = await store.getState().rotate({ currentPassword: PW, recovery: { mode: 'new' } });
+    expect(saveRotated).toHaveBeenLastCalledWith(expect.anything(), true);
+    store.getState().lock();
+    expect(created.ok).toBe(true);
+    expect(await store.getState().recoverWithCode((r as { recoveryCode: string }).recoveryCode, NEW_PW, NEW_PW, false)).toMatchObject({ ok: true });
+    expect(saveRotated).toHaveBeenLastCalledWith(expect.anything(), false);
+  });
+});
+
 describe('rotate: запись на устройство упала', () => {
   test('новый код всё равно показан: ротация уже в памяти и уйдёт со следующим сохранением/синком', async () => {
     const sodium = await testSodium();

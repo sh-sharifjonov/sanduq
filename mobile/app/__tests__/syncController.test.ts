@@ -12,6 +12,9 @@ function setup(onKeyChanged?: (v: Vault) => void) {
   const engine = {
     sync: jest.fn(async (_v: Vault, _signal?: AbortSignal): Promise<SyncResult> => results.shift() ?? { status: 'upToDate' }),
     saveLocal: jest.fn(async (_v: Vault) => undefined),
+    saveRotated: jest.fn(async (_v: Vault, _purge: boolean) => undefined),
+    oldRevisions: jest.fn(async () => null),
+    deleteOldRevisions: jest.fn(async () => undefined),
     mergeWithPassword: jest.fn(async (): Promise<SyncResult> => ({ status: 'merged' })),
     recreateRemote: jest.fn(async (): Promise<SyncResult> => ({ status: 'uploaded' })),
     overwriteRemote: jest.fn(async (_v: Vault, _s?: AbortSignal): Promise<SyncResult> => ({ status: 'uploaded' })),
@@ -67,6 +70,18 @@ describe('триггеры', () => {
     await t.flush();
     expect(t.engine.sync).toHaveBeenCalledTimes(1);
     expect(t.engine.saveLocal).toHaveBeenCalledTimes(2);
+  });
+
+  test('ротация: отметка с purge уходит в движок, синк — тем же debounce', async () => {
+    const t = setup();
+    t.ctl.start(t.vault, t.onChanged);
+    await t.flush();
+    t.engine.sync.mockClear();
+    await t.ctl.saveRotated(t.vault, false);
+    expect(t.engine.saveRotated).toHaveBeenCalledWith(t.vault, false);
+    jest.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+    await t.flush();
+    expect(t.engine.sync).toHaveBeenCalledTimes(1);
   });
 
   test('сохранение работает и без входа в Google: локально — всегда, синк не запускается', async () => {

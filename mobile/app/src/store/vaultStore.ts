@@ -24,6 +24,8 @@ export interface RotateRequest {
   newPassword?: string;
   confirm?: string;
   recovery: RecoveryChoice;
+  /** «Удалить старые версии из Google Drive» (ADR 0008, решение 6); по умолчанию — да. */
+  purge?: boolean;
 }
 
 /** Результат правки: текст ошибки — без данных хранилища (только общая формулировка). */
@@ -44,6 +46,10 @@ export interface VaultStoreDeps {
   yieldToUi: () => Promise<void>;
   /** Записать vault локально и пометить «не загружено в Drive» (SyncController). Без него — просто `files.write`. */
   saveLocal?: (vault: Vault) => Promise<void>;
+  /** Ротация: записать, как saveLocal, и поставить отметку ротации (удалить ревизии Drive старше неё, если purge). */
+  saveRotated?: (vault: Vault, purge: boolean) => Promise<void>;
+  /** Это устройство уже синхронизировалось с Drive (показывать галочку «Удалить старые версии»). */
+  driveLinked?: () => Promise<boolean>;
   /** «Локально нет, в Drive есть»: скачать и открыть мастер-паролем; null — в Drive пусто. */
   openRemote?: (password: string) => Promise<Vault | null>;
   /** Режим «только Drive» (настройка «Хранить копию на устройстве» выкл): локального файла нет — берём из Drive. */
@@ -83,7 +89,8 @@ export interface VaultState {
   /** Любое изменение слотов = ротация vault key (ADR 0008 §1). Код возвращается в `recoveryCode`, если выпущен новый. */
   rotate(req: RotateRequest): Promise<AuthResult>;
   /** «Забыли пароль?»: открыть кодом, обязательный новый пароль, ротация с новым кодом (решение 4). */
-  recoverWithCode(code: string, newPassword: string, confirm: string): Promise<AuthResult>;
+  recoverWithCode(code: string, newPassword: string, confirm: string, purge?: boolean): Promise<AuthResult>;
+  driveLinked(): Promise<boolean>;
   /** Копия vault key для хранилища ОС (включение биометрии). Вызывающий затирает её сам. null — заблокировано. */
   exportVaultKey(): Uint8Array | null;
   /** Первый запуск на устройстве: хранилище уже есть в Drive (вход в Google выполнен). */
@@ -135,6 +142,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
     }
 
     const saveLocal = (vault: Vault) => deps.saveLocal ? deps.saveLocal(vault) : deps.files.write(vault.save());
+    const saveRotated = (vault: Vault, purge: boolean) => deps.saveRotated ? deps.saveRotated(vault, purge) : saveLocal(vault);
     /** Файл для открытия: локальный (в т.ч. неотправленные правки) или, в режиме «только Drive», из Drive. */
     async function readJson(): Promise<{ json: string } | { error: AuthError }> {
       const local = await deps.files.read();
@@ -254,13 +262,15 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
           set({ passwordEnteredAt: (deps.now ?? Date.now)() });
           // Ротация уже в памяти, и синк (notifyChanged) сохранит её позже: при сбое записи код всё равно показываем,
           // иначе файл уйдёт с кодом восстановления, которого пользователь не видел.
-          try { await saveLocal(vault); } catch { /* повтор — следующее сохранение / синк */ }
+          try { await saveRotated(vault, req.purge ?? true); } catch { /* повтор — следующее сохранение / синк */ }
           deps.onRotated?.(vault);
           return issued === undefined ? { ok: true } : { ok: true, recoveryCode: issued };
         });
       },
 
-      recoverWithCode: (code, newPassword, confirm) => {
+      driveLinked: () => deps.driveLinked?.() ?? Promise.resolve(false),
+
+      recoverWithCode: (code, newPassword, confirm, purge = true) => {
         if (newPassword.length < MIN_MASTER_PASSWORD_LENGTH) return Promise.resolve({ ok: false, error: 'tooShort' });
         if (newPassword !== confirm) return Promise.resolve({ ok: false, error: 'mismatch' });
         return guarded(async () => {
@@ -280,7 +290,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
           const recoveryCode = generateRecoveryCode(s);
           try {
             vault.rotate(newPassword, recoveryCode);
-            await saveLocal(vault);
+            await saveRotated(vault, purge);
           } catch {
             vault.lock();
             return { ok: false, error: 'saveFailed' };

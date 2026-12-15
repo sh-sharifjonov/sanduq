@@ -6,7 +6,7 @@ import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import type { Vault } from '../../../../packages/core/src/sanduq';
 import type { SignInOutcome } from './GoogleAuth';
 import type { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
-import { isAbortError, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from '../../../../packages/sync/src/syncTypes';
+import { isAbortError, type OldRevisions, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from '../../../../packages/sync/src/syncTypes';
 
 export const SAVE_DEBOUNCE_MS = 2_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;
@@ -55,7 +55,7 @@ export interface AppStateLike {
 }
 
 export interface SyncControllerDeps {
-  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'>;
+  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'saveRotated' | 'oldRevisions' | 'deleteOldRevisions' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'>;
   remote: Pick<RemoteVaultStorage, 'getInfo'>;
   account: {
     isConfigured(): boolean;
@@ -149,6 +149,22 @@ export class SyncController {
   /** Любая правка: локально (dirty) всегда, даже без входа в Google; синк — через 2 с после последней. */
   async saveLocal(vault: Vault): Promise<void> {
     await this.deps.engine.saveLocal(vault);
+    this.scheduleSync();
+  }
+
+  /** Ротация vault key: запись + отметка ротации (`purge` — удалить прежние ревизии Drive после загрузки), затем синк. */
+  async saveRotated(vault: Vault, purge: boolean): Promise<void> {
+    await this.deps.engine.saveRotated(vault, purge);
+    this.scheduleSync();
+  }
+
+  /** Ревизии Drive старше ротации (Настройки); null — нет. Бросает, если Drive недоступен. */
+  oldRevisions(): Promise<OldRevisions | null> { return this.deps.engine.oldRevisions(); }
+
+  /** «Удалить сейчас». Бросает, если Drive недоступен. */
+  deleteOldRevisions(): Promise<void> { return this.deps.engine.deleteOldRevisions(); }
+
+  private scheduleSync(): void {
     if (!this.started) return;
     if (!this.keepCopy()) this.setUi({ pending: true });
     if (this.debounceTimer) clearTimeout(this.debounceTimer);

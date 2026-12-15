@@ -19,6 +19,14 @@ describe('sync-state.json', () => {
     expect(await store.readState()).toEqual(STATE);
   });
 
+  test('отметка ротации переживает перезапуск (иначе ревизии Drive не удалятся)', async () => {
+    const store = new LocalVaultStore(new MemFs());
+    await store.writeState({ ...STATE, rotation: { uploadedAt: null, purge: true } });
+    expect((await store.readState()).rotation).toEqual({ uploadedAt: null, purge: true });
+    await store.writeState({ ...STATE, rotation: { uploadedAt: 1_700_000_000_000, purge: false } });
+    expect((await store.readState()).rotation).toEqual({ uploadedAt: 1_700_000_000_000, purge: false });
+  });
+
   test('перезапись, в том числе на платформе без замены при move', async () => {
     const fs = new MemFs();
     fs.moveFailsIfTargetExists = true;
