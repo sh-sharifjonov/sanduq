@@ -8,6 +8,7 @@ import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
 import { Select } from '../Select';
 import { avatarColor } from './avatar';
+import { Icon } from './Icon';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
@@ -245,8 +246,8 @@ export function EntryEditor(props: {
             <label>{strings.fieldPassword}
               <span className="pw-row">
                 <input type={shown ? 'text' : 'password'} value={f.password} onChange={set('password')} {...secretProps} />
-                <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}>👁</button>
-                <button type="button" className="sq" aria-expanded={showGen} aria-label={strings.generatorTitle} onClick={() => setShowGen(!showGen)} title={strings.generatorHint}>{strings.generatorTitle}</button>
+                <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name="eye" size={16} /></button>
+                <button type="button" className="sq" aria-expanded={showGen} aria-label={strings.generatorTitle} onClick={() => setShowGen(!showGen)} title={strings.generatorHint}><Icon name="dice" size={16} /></button>
               </span>
             </label>
             {showGen && <GeneratorBlock options={options} onRegenerate={() => regenerate()}
@@ -254,7 +255,7 @@ export function EntryEditor(props: {
             <label>{strings.fieldTotp}
               <span className="pw-row">
                 <input type={totpShown ? 'text' : 'password'} value={f.totp} onChange={set('totp')} aria-invalid={errors.totp ? true : undefined} aria-describedby="totp-hint" {...secretProps} />
-                <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}>👁</button>
+                <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}><Icon name="eye" size={16} /></button>
               </span>
             </label>
             <p id="totp-hint" className="hint">{strings.totpHint}</p>

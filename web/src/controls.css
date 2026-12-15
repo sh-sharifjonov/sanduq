@@ -65,7 +65,7 @@
     & .sbtn.danger:hover:not(:disabled) { background: var(--danger-soft); }
     & .ibtn:hover:not(:disabled), & .sq:hover:not(:disabled), & .eye:hover:not(:disabled), & .eyebtn:hover:not(:disabled), & .menu-btn:hover, & .twisty:hover { background: var(--ghost-hover); color: var(--text); }
     & .vault-screen .toolbar > .ibtn:hover:not(:disabled) { background: var(--chip-hover); }
-    & .vault-screen .toolbar .tbg .ibtn:hover:not(:disabled) { background: var(--card); }
+    & .vault-screen .toolbar .tbg .ibtn:hover:not(:disabled) { background: var(--lift); }
     & .vault-screen .chipbtn:hover, & .vault-screen .linkbtn:hover { background: var(--chip-hover); }
     & .vault-screen .linkbtn:hover { background: none; text-decoration-thickness: 2px; }
   }
@@ -97,7 +97,7 @@
   & .pw-row input { font-family: var(--font-mono); }
   & .pw-row .sq { min-height: 30px; }
   /* search field with the shortcut hint */
-  & .searchbox { height: 38px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--card); color: var(--muted); }
+  & .searchbox { height: 38px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); border-radius: var(--r-pill); background: var(--card); color: var(--muted); }
   & .searchbox .search { border: 0; background: transparent; box-shadow: none; min-height: 0; padding: 0; border-radius: 0; }
   & .kbd-hint { padding: 2px 8px; border-radius: var(--r-pill); background: var(--chip); font-family: var(--font-mono); font-size: var(--fs-xs); }
   @media (hover: hover) {
@@ -182,10 +182,10 @@
   & .menu .keys { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); }
   & .menu button[aria-disabled='true'] { color: var(--muted); cursor: default; }
   & .vault-screen .menubar-top, & .titlebar .menubar-top { height: 30px; min-height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text2); font-size: var(--fs-md); font-weight: 600; cursor: pointer; }
-  & .vault-screen .menubar-top[aria-expanded='true'], & .titlebar .menubar-top[aria-expanded='true'] { background: var(--card); color: var(--text); }
+  & .vault-screen .menubar-top[aria-expanded='true'], & .titlebar .menubar-top[aria-expanded='true'] { background: var(--lift); color: var(--text); }
   @media (hover: hover) {
     & .vault-screen .menu button:hover:not([aria-disabled='true']), & .titlebar .menu button:hover:not([aria-disabled='true']) { background: var(--ghost-hover); }
-    & .vault-screen .menubar-top:hover, & .titlebar .menubar-top:hover { background: var(--card); color: var(--text); }
+    & .vault-screen .menubar-top:hover, & .titlebar .menubar-top:hover { background: var(--lift); color: var(--text); }
   }
   & .vault-screen .menu button:active:not([aria-disabled='true']), & .titlebar .menu button:active:not([aria-disabled='true']) { background: var(--ghost-press); }
 
@@ -260,4 +260,13 @@
 @media (prefers-reduced-motion: reduce) {
   :root:root:root *, :root:root:root *::before, :root:root:root *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   :root:root:root :where(button, .btn):active:not(:disabled) { transform: none; }
+}
+
+/* inside-field actions are round icon buttons; the split primary keeps a normal label size (only the ▾ half is small) */
+:root:root:root {
+  & .pw-row .sq { flex: none; width: 30px; padding: 0; }
+  & .pw-row .sq svg { display: block; }
+  & .vault-screen .split .primary { font-size: var(--fs-md); font-weight: 700; }
+  & .vault-screen .split .primary:last-child:not(:only-child) { font-size: 10px; }
+  & .vault-screen .searchbox { border-color: var(--border); }
 }
