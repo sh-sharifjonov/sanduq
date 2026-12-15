@@ -62,6 +62,8 @@
 
   /* checkbox / radio rows with a title and a small explanation */
   & .fcheck, & .fopt { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
+  /* beat `.fcard label` (column) so the radio / checkbox sits left of title + description */
+  & .fcard label.fcheck, & .fcard label.fopt, & .fcol > label.fcheck { flex-direction: row; align-items: flex-start; gap: 12px; }
   & .fcheck > input, & .fopt > input { margin-top: 1px; }
   & .fcheck > span, & .fopt > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   & .fcheck small, & .fopt small { font-size: var(--fs-sm); font-weight: 400; line-height: 1.45; color: var(--muted); }
