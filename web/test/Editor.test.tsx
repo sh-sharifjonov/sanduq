@@ -190,7 +190,7 @@ describe('generator', () => {
     act(() => check(strings.genExcludeSimilar).click());
     setValue(container.querySelector('[role=dialog] input[type=range]')!, '30');
     for (let i = 0; i < 20; i++) {
-      act(() => btn(strings.regenerate).click());
+      act(() => btn(strings.genNew).click());
       expect(out()).toMatch(/^[a-km-z]{30}$/); // lowercase only, no «l» (similar)
     }
     expect(container.querySelector('[data-testid=entropy]')?.textContent).toBe(strings.genEntropy(30 * Math.log2(25)));
@@ -209,7 +209,7 @@ describe('generator', () => {
     render();
     open();
     const shown = out();
-    act(() => btn(strings.copyPassword).click());
+    act(() => btn(strings.genCopy).click());
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(shown);
     key({ key: 'Escape' });
     expect(dialog()).toBeNull();
