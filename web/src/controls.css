@@ -122,10 +122,10 @@
   }
   & input[type='checkbox'] { border-radius: 7px; }
   & input[type='radio'] { border-radius: 50%; }
-  & input[type='checkbox']::after { content: ''; position: absolute; left: 5.5px; top: 2px; width: 5px; height: 10px; border: solid var(--on-accent); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg) scale(0); transition: transform var(--t-fast) var(--ease); }
+  & input[type='checkbox']:not([role='switch'])::after { content: ''; position: absolute; left: 5.5px; top: 2px; width: 5px; height: 10px; border: solid var(--on-accent); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg) scale(0); transition: transform var(--t-fast) var(--ease); }
   & input[type='radio']::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--on-accent); transform: scale(0); transition: transform var(--t-fast) var(--ease); }
   & input[type='checkbox']:checked, & input[type='radio']:checked { background: var(--accent); border-color: var(--accent); }
-  & input[type='checkbox']:checked::after { transform: rotate(45deg) scale(1); }
+  & input[type='checkbox']:not([role='switch']):checked::after { transform: rotate(45deg) scale(1); }
   & input[type='radio']:checked::after { transform: scale(1); }
   & input[type='checkbox']:active:not(:disabled), & input[type='radio']:active:not(:disabled) { box-shadow: 0 0 0 4px var(--ring); }
   & input[type='checkbox'][aria-invalid='true'], & input[type='radio'][aria-invalid='true'] { border-color: var(--danger); }
