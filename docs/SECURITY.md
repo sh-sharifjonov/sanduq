@@ -181,6 +181,12 @@ plaintext = записи по порядку ключей (Ordinal): u16 LE дл
 | `Strict-Transport-Security` | откат на HTTP. Сейчас 1 день — до выбора адреса; поднять при задаче W1 «Cloudflare Pages» (на `*.pages.dev` HSTS и так даёт preload зоны `.dev`) |
 | `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` | утечка адреса, подмена типа файла, доступ к камере/микрофону/геолокации и т. п. |
 
+**NEL (Network Error Logging) — принимаемый риск.** Cloudflare сам добавляет `Report-To`/`NEL` (группа `cf-nel`,
+`success_fraction` 0): при сетевой ошибке загрузки браузер может отправить отчёт на `a.nel.cloudflare.com` — адрес
+страницы (без фрагмента), тип ошибки, IP сервера. Секретов в адресах нет (токен OAuth — во фрагменте `/oauth/callback`,
+в отчёт не попадает). Через `_headers` и на `*.pages.dev` не отключается; Cloudflare и так видит каждый запрос как
+хостинг. Проверено на `https://sanduq.pages.dev` 2026-12-15. Это не наш сетевой вызов и не телеметрия приложения.
+
 **XSS, расширения и функции браузера.**
 - XSS в нашем origin = всё: ключ, записи, токен. Правила: без `dangerouslySetInnerHTML`/`innerHTML`/`eval`; ссылки из
   поля `url` записи — только `http:`/`https:` (`javascript:` закрывает и CSP, проверяем дважды), `rel="noopener
