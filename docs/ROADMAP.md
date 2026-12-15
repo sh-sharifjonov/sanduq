@@ -217,7 +217,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   scope — только `drive.file`
 - [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных
 - [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех платформах
-- [ ] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC
+- [x] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC (2026-12-15: описание для пользователя, веб sanduq.pages.dev; iOS — дописать, когда появится)
 
 ## После v1.0
 - Расширение для браузера — на UI и пакетах веба (Manifest V3, Chrome/Edge, Firefox)
