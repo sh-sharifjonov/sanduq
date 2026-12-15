@@ -1,0 +1,201 @@
+/* «Sanduq 3.0» flows: first run, create, unlock, settings, recovery / rotation / emergency-kit / sync dialogs
+   (docs/design/3.0: screens 14, 15, 17, 32-38). Imported after controls.css (main.tsx); controls and tokens come from controls.css / theme.css.
+   Everything sits under :root:root:root so it wins over theme.css and the lazily loaded main.css / design2.css whatever the load order.
+   No new tokens are needed; --mint is the brand green from theme.css. */
+
+:root:root:root {
+  /* ---------- shared ---------- */
+  & .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  /* the mark is the black tile with the mint chest (Mark.dc.html) in every theme */
+  & .card .logo rect { fill: #0e0f0c; }
+  & .card .logo path { fill: var(--mint); }
+  & .card .logo { border-radius: 24px; }
+
+  /* flow card: a grouped white surface on the page / dialog background */
+  & .fcard { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 20px 24px 24px; border: 0; border-radius: var(--r-card); background: var(--card); text-align: left; min-width: 0; }
+  & .fcard > h2, & fieldset.fcard > legend { margin: 0; padding: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+  & fieldset.fcard > legend { float: left; width: 100%; margin-bottom: 12px; }
+  & fieldset.fcard > legend + * { clear: both; }
+  & .fcard > p { margin: 0; line-height: 1.5; color: var(--text2); }
+  & .fcard > .lead { color: var(--muted); }
+  & .fcard label { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text2); }
+  & .fnote { margin: 0; padding: 16px 20px; border-radius: var(--r-card); background: var(--card); color: var(--text2); font-size: var(--fs-md); line-height: 1.5; text-align: left; }
+  & .fnote.warn, & .notice { background: var(--warn-soft); color: var(--warn-text); font-weight: 600; }
+  & .fnote.warn .fcheck { color: var(--warn-text); }
+  & .fhero { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: var(--r-card); background: #0e0f0c; color: #f2f4ee; text-align: left; }
+  & .fhero svg { width: 52px; height: 52px; padding: 14px; box-sizing: border-box; border-radius: 50%; background: rgba(107, 227, 164, 0.16); color: var(--mint); }
+  & .fhero p { margin: 0; font-size: var(--fs-lg); line-height: 1.55; }
+
+  /* two-column body of a flow (stacks on narrow windows) */
+  & .fcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; align-items: start; }
+  & .fcols.one { grid-template-columns: minmax(0, 1fr); }
+  & .fcol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  & .fcol > [role='alert'], & .fcol > [role='status'] { margin: 0; }
+  & .fcol .modal-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 0; }
+  & .fcard .modal-acts { margin-top: 4px; }
+  & .fcard [role='alert'], & .fcol > [role='alert'] { margin: 0; color: var(--danger); font-size: var(--fs-md); font-weight: 600; }
+  & .fcard [role='status'], & .fcol > [role='status'] { color: var(--muted); font-size: var(--fs-md); }
+
+  /* fields inside flow cards: filled pills without a border (design 32-38) */
+  & .fcard :is(input[type='text'], input[type='password'], input:not([type])) { min-height: 48px; border-color: transparent; border-radius: var(--r-pill); background: var(--field); padding: 0 52px 0 18px; font-size: var(--fs-base); }
+  & .fcard :is(input[type='text'], input[type='password'], input:not([type])):focus { border-color: var(--focus-ring); }
+  & .fcard .code-input { padding-right: 18px; font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  & .fcard .code-input:placeholder-shown { text-transform: none; }
+  & .field { position: relative; display: flex; flex-direction: column; }
+  & .field > label { display: flex; flex-direction: column; gap: 6px; }
+  & .field .eye, & .field .match { position: absolute; right: 7px; bottom: 7px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; }
+  & .field .eye { background: var(--card); color: var(--text); cursor: pointer; }
+  & .field .eye[aria-pressed='true'] { background: var(--sel); color: var(--sel-text); }
+  & .field .match { background: var(--mint); color: #0e0f0c; pointer-events: none; }
+  & .field + .field { margin-top: 0; }
+
+  /* password strength: four bars and one line */
+  & .strength { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 0; font-size: var(--fs-sm); text-align: left; }
+  & .strength .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  & .strength .bars i { height: 6px; border-radius: var(--r-pill); background: var(--sunken); }
+  & .strength-weak .bars i.on { background: var(--danger); }
+  & .strength-medium .bars i.on { background: #f5b94a; }
+  & .strength-strong .bars i.on { background: var(--mint); }
+  & .strength p { margin: 0; color: var(--muted); }
+  & .strength p b { color: var(--text); }
+
+  /* checkbox / radio rows with a title and a small explanation */
+  & .fcheck, & .fopt { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; margin: 0; font-size: var(--fs-base); font-weight: 600; color: var(--text); text-align: left; cursor: pointer; }
+  & .fcheck > input, & .fopt > input { margin-top: 1px; }
+  & .fcheck > span, & .fopt > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  & .fcheck small, & .fopt small { font-size: var(--fs-sm); font-weight: 400; line-height: 1.45; color: var(--muted); }
+  & .fnote .fcheck { margin-top: 10px; }
+  & .fcard .fopt { padding: 12px 14px; border-radius: 18px; background: var(--field); }
+  & .fcard .fopt:has(input:checked) { box-shadow: inset 0 0 0 2px var(--accent); }
+  & .fcard .tip, & .tips > p { display: flex; gap: 10px; align-items: flex-start; }
+  & .tips .tip svg { flex: none; margin-top: 2px; color: var(--ok-text); }
+
+  /* page-style flows (create vault) and dialog-style flows (recovery, emergency kit) */
+  & .card.flow-page { max-width: 1072px; align-items: stretch; text-align: left; gap: 24px; }
+  & .card.flow-page h1 { font-size: var(--fs-2xl); }
+  & .card.flow-page .fcheck { padding: 4px 4px 0; }
+  & .card.flow-page .fcard.tips { gap: 14px; }
+  & .card.flow-page .primary { align-self: flex-end; padding: 0 28px; }
+  & .card.fdlg { max-width: 980px; align-items: stretch; gap: 20px; padding: 24px; border-radius: var(--r-hero); background: var(--bg); box-shadow: var(--shadow); text-align: left; }
+  & .fhead { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+  & .fhead .eyebrow { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+  & .fhead h1 { font-size: var(--fs-xl); }
+  & .card.fdlg > .fcols { gap: 24px; }
+
+  /* dialogs (Dialog from Editor.tsx) that hold a two-column flow are wider and sit on the page background */
+  & .modal:has(.fcols) { width: min(980px, 100vw); background: var(--bg); padding: 24px; }
+  & .modal:has(.fcols) h2 { margin: 0 0 16px; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+  & .modal:has(.fcols) .fcard h2 { margin: 0; font-size: var(--fs-lg); }
+  & .modal:has(.fcols) form { display: grid; }
+  & .modal:has(.fcols) form:not(.editor) label:not(.fcheck, .fopt) { display: flex; }
+  & .modal:has(.fcols) .fcard :is(input[type='text'], input[type='password'], input:not([type])) { min-height: 48px; padding: 0 52px 0 18px; border-color: transparent; border-radius: var(--r-pill); background: var(--field); }
+  & .modal:has(.fcols) .fcard .code-input { padding-right: 18px; }
+  & .modal:has(.fcols) form:not(.editor) p { margin: 0; }
+  & .modal:has(.fcols) .fcard p, & .modal:has(.fcols) .fnote { line-height: 1.5; }
+
+  /* ---------- first run: brand panel + choices (screen 14) ---------- */
+  & .card.welcome { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; padding: 0; align-items: stretch; text-align: left; }
+  & .card.welcome > .hero { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 560px; padding: 56px 56px 48px; border-radius: var(--r-hero); background: var(--mint); color: #0e0f0c; text-align: left; }
+  & .hero::before { content: ''; position: absolute; top: -160px; right: -120px; width: 440px; height: 440px; border-radius: 50%; background: rgba(14, 15, 12, 0.07); }
+  & .hero::after { content: ''; position: absolute; top: -100px; right: -60px; width: 320px; height: 320px; border-radius: 50%; background: var(--mint); }
+  & .hero > * { position: relative; z-index: 1; margin: 0; }
+  & .hero .logo { margin-bottom: 26px; }
+  & .hero .eyebrow { font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.72; }
+  & .hero .wordmark { font-size: 76px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; }
+  & .hero .tagline { max-width: 320px; margin-top: 14px; font-size: var(--fs-lg); line-height: 1.5; font-weight: 500; }
+  & .hero ul { margin: auto 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-md); opacity: 0.8; }
+  & .hero li::before { content: '\2022\00a0'; }
+  & .card.welcome > .wbody { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px 40px; min-width: 0; }
+  & .wbody h1 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.03em; }
+  & .card.welcome .wbody > p { max-width: none; margin: 0; color: var(--muted); line-height: 1.5; }
+  & .card.welcome .wbody > [role='status']:empty { display: none; }
+  & .card.welcome .opts, & .card.welcome .opts:has(> .opt:only-child) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  & .opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px; align-items: center; padding: 16px 20px; border: 2px solid transparent; border-radius: var(--r-card); background: var(--card); }
+  & .opt:has(.primary) { border-color: var(--text); box-shadow: none; }
+  & .opt .ico { grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: 50%; background: var(--chip); color: var(--text); }
+  & .opt:has(.primary) .ico { background: var(--accent-soft); color: var(--text); }
+  & .card .opt .opt-btn, & .card .opt .opt-btn.primary { grid-column: 2; align-self: end; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); font-size: var(--fs-base); font-weight: 700; text-align: left; }
+  & .card .opt .opt-btn:hover:not(:disabled) { background: none; }
+  & .opt p { grid-column: 2; align-self: start; font-size: var(--fs-sm); }
+  & .opt .chev { grid-column: 3; grid-row: 1 / span 2; display: grid; place-items: center; color: var(--text); }
+  & .opt:hover { border-color: var(--border-strong); }
+  & .opt:has(.primary):hover { border-color: var(--text); }
+  & .opt:has(.opt-btn:disabled) { opacity: var(--disabled); }
+  & .wbody .info { padding: 0; border: 0; background: transparent; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
+  & .wbody .info b { font-weight: 500; }
+  & .wbody .info span { color: var(--muted); }
+  & .wbody .info svg { color: var(--ok-text); width: 14px; height: 14px; margin-top: 3px; }
+  & .wbody .links { margin: 0; }
+  & .wbody > button { align-self: flex-start; }
+
+  /* ---------- unlock (screen 15) ---------- */
+  & .card:not(.welcome, .fdlg, .flow-page) { gap: 20px; }
+  & .card:not(.welcome, .fdlg, .flow-page) h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; }
+  & .card:not(.welcome, .fdlg, .flow-page) > [role='status'] { color: var(--muted); }
+  & .card .pw-field { padding: 0 8px 0 0; background: var(--card); border-color: var(--mint); box-shadow: 0 0 0 4px var(--ring); }
+  & .card .pw-field input { padding-left: 22px; background: transparent; border: 0; }
+  & .card .pw-field .eye { width: 40px; height: 40px; border-radius: 50%; background: var(--chip); color: var(--text); }
+  & .card .pw-field .go { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; margin-left: 6px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: #0e0f0c; cursor: pointer; }
+  & .card .pw-field .go:hover:not(:disabled) { background: var(--accent-hover); }
+  & .card .pw-field .go:disabled { opacity: var(--disabled); cursor: not-allowed; }
+  & .card form > .hint { text-align: center; margin: 2px 0 0; }
+  & .card button.link { align-self: center; min-height: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--text); border-radius: 0; background: none; color: var(--text); font-weight: 700; cursor: pointer; }
+  & .card button.link:hover:not(:disabled) { background: none; color: var(--text2); }
+  & .card button.link:disabled { opacity: var(--disabled); cursor: not-allowed; }
+
+  /* ---------- emergency kit (screen 33); print styles below stay black on white ---------- */
+  & .kit { align-items: start; }
+  & .kit .kit-sheet { margin: 0; padding: 28px 32px; border: 0; border-radius: var(--r-card); background: #0e0f0c; color: #f2f4ee; text-align: left; }
+  & .kit .kit-sheet h3 { margin: 0 0 18px; font-size: var(--fs-md); font-weight: 500; color: #c5c9be; }
+  & .kit .kit-code { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; margin: 0 0 20px; counter-reset: grp; font-family: var(--font-mono); font-size: 34px; font-weight: 600; letter-spacing: 0.2em; line-height: 1.2; color: #f2f4ee; }
+  & .kit .kit-code span { display: flex; align-items: baseline; gap: 20px; counter-increment: grp; }
+  & .kit .kit-code span::before { content: counter(grp); width: 14px; font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: #9ea39a; }
+  & .kit .kit-note { margin: 4px 0 0; font-size: var(--fs-sm); color: #c5c9be; }
+  & .kit .kit-print { align-self: stretch; min-height: 52px; border: 0; border-radius: var(--r-pill); background: var(--card); color: var(--text); font-weight: 700; cursor: pointer; }
+  & .kit .kit-print:hover { background: var(--chip); }
+
+  /* ---------- settings (screen 17) ---------- */
+  & .sdlg-scrim { background: var(--scrim); }
+  & .sdlg { background: var(--bg); box-shadow: var(--shadow); }
+  & .sdlg-head { height: 72px; background: transparent; border: 0; }
+  & .sdlg-title { width: 244px; padding: 0 0 0 28px; background: transparent; border: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
+  & .sdlg-sec { padding: 0 28px 0 32px; }
+  & .sdlg-sec > span { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
+  & .sdlg-sec .primary { height: 40px; padding: 0 24px; border-radius: var(--r-pill); }
+  & .sdlg-body { padding: 0 0 0 16px; gap: 0; }
+  & .snav { align-self: flex-start; width: 244px; padding: 10px; border: 0; border-radius: var(--r-card); background: var(--card); }
+  & .smain { padding: 0 28px 32px 28px; background: transparent; }
+  & .scol { max-width: 760px; gap: 24px; }
+  & .sgroup-wrap { gap: 10px; }
+  & .sgroup-wrap h2 { margin: 0 0 0 4px; font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
+  & .sgroup { border: 0; border-radius: var(--r-card); background: var(--card); }
+  & .srow { min-height: 64px; padding: 10px 20px; font-size: var(--fs-base); font-weight: 600; }
+  & .srow .stxt small { font-size: var(--fs-sm); font-weight: 400; }
+  & .srow + .srow { border-top: 1px solid var(--grid); }
+  & .srow.muted { font-weight: 400; }
+  & .sbtn { height: 36px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--sel); color: var(--sel-text); font-weight: 700; }
+  & .sbtn:hover:not(:disabled) { background: var(--sel-hover); }
+  & .sbtn.danger { background: var(--danger-soft); color: var(--danger); }
+  & .sbtn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 18%, var(--card)); }
+  & .pill { height: 32px; padding: 0 14px; background: var(--chip); font-weight: 600; }
+
+  /* ---------- narrow windows ---------- */
+  @media (max-width: 860px) {
+    & .card.welcome { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+    & .card.welcome > .hero { display: none; }
+    & .card.welcome > .wbody { padding: 24px 0; }
+    & .fcols { grid-template-columns: minmax(0, 1fr); }
+    & .modal:has(.fcols) { padding: 16px; }
+    & .card.fdlg { padding: 16px; border-radius: var(--r-card); }
+    & .sdlg-head { height: 56px; }
+    & .snav { width: auto; align-self: stretch; }
+    & .sdlg-body { padding: 0; }
+  }
+}
+
+/* The emergency-kit sheet prints black on white whatever the screen theme (beats the dark sheet above and main.css). */
+@media print {
+  :root:root:root .kit .kit-sheet { background: #fff !important; color: #000 !important; padding: 0 !important; border-radius: 0 !important; }
+  :root:root:root .kit .kit-sheet * { color: #000 !important; }
+}
