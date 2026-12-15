@@ -9,7 +9,7 @@
 - `src/components/Desktop.dc.html`, `DesktopUnlock.dc.html`, `Mark.dc.html` — общие компоненты Desktop-экранов (токены `--…`
   и вёрстка — тут). Тёмная тема Desktop — `Desktop` с `dark=true` (экран 13).
 
-Шрифты: **Onest** 400–800 и **JetBrains Mono** 500–600 (Google Fonts, OFL). В приложении — только self-hosted woff2
+Шрифты (`fonts/`, вариативные woff2 из экспорта, лицензии OFL — `fonts/LICENSES.txt`): **Onest** 400–800 и **JetBrains Mono** 500–600 (Google Fonts, OFL). В приложении — только self-hosted woff2
 (CSP `'self'`), никаких запросов к fonts.googleapis.com.
 
 Правила редизайна (владелец): **никаких системных элементов** — кнопки, поля, флажки, переключатели, списки, выпадающие
