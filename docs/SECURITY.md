@@ -178,8 +178,14 @@ plaintext = записи по порядку ключей (Ordinal): u16 LE дл
 | `connect-src` `www.googleapis.com`, `oauth2.googleapis.com` | утечка данных на другие хосты даже при XSS через `fetch` (но не через навигацию и popup) |
 | `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'` | подгрузка с чужих origin, плагины, подмена базового URL, отправка формы с мастер-паролем наружу |
 | `frame-ancestors 'none'` (только заголовком, не `<meta>`) | clickjacking на поле мастер-пароля |
-| `Strict-Transport-Security` | откат на HTTP. Сейчас 1 день — до выбора домена; поднять при задаче W1 «свой домен» |
+| `Strict-Transport-Security` | откат на HTTP. Сейчас 1 день — до выбора адреса; поднять при задаче W1 «Cloudflare Pages» (на `*.pages.dev` HSTS и так даёт preload зоны `.dev`) |
 | `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` | утечка адреса, подмена типа файла, доступ к камере/микрофону/геолокации и т. п. |
+
+**NEL (Network Error Logging) — принимаемый риск.** Cloudflare сам добавляет `Report-To`/`NEL` (группа `cf-nel`,
+`success_fraction` 0): при сетевой ошибке загрузки браузер может отправить отчёт на `a.nel.cloudflare.com` — адрес
+страницы (без фрагмента), тип ошибки, IP сервера. Секретов в адресах нет (токен OAuth — во фрагменте `/oauth/callback`,
+в отчёт не попадает). Через `_headers` и на `*.pages.dev` не отключается; Cloudflare и так видит каждый запрос как
+хостинг. Проверено на `https://sanduq.pages.dev` 2026-12-15. Это не наш сетевой вызов и не телеметрия приложения.
 
 **XSS, расширения и функции браузера.**
 - XSS в нашем origin = всё: ключ, записи, токен. Правила: без `dangerouslySetInnerHTML`/`innerHTML`/`eval`; ссылки из

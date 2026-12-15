@@ -107,7 +107,10 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
 - [x] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
-- [ ] Cloudflare Pages: проект, свой домен, HSTS; аналитика и скрипты Cloudflare выключены
+- [x] Cloudflare Pages: проект на бесплатном адресе `*.pages.dev` — `https://sanduq.pages.dev` (2026-12-15, заголовки проверены) (решение владельца 2026-12-15: свой домен не обязателен;
+  GitHub Pages отклонён — нет своих заголовков, `frame-ancestors` не задать, общий origin `<user>.github.io`), HSTS
+  (зона `.dev` целиком в HSTS preload); аналитика и скрипты Cloudflare выключены. Свой домен — по желанию и лучше сразу:
+  смена адреса = новый origin (повторный вход Google, локальная копия в браузере не переезжает, правка origins в OAuth)
 - [x] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте); тихого обновления нет — popup по клику (`web/src/google/`, `docs/GOOGLE_SETUP.md` §3a); живой тест — после создания клиента владельцем
 - [x] Создание и открытие хранилища из Drive; Argon2 в Web Worker (UI не замирает)
 - [x] Главный экран: папки, теги, список, поиск, просмотр, редактор, генератор (`UI.md`)
@@ -210,7 +213,8 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## R1 — v1.0, публичный выпуск
 - [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
 - [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
-  политика конфиденциальности, сайт, домен; scope — только `drive.file`
+  политика конфиденциальности, сайт, домен (проверить, примет ли Google `*.pages.dev` в Search Console; иначе — свой домен);
+  scope — только `drive.file`
 - [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных
 - [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех платформах
 - [ ] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC
