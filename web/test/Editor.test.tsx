@@ -196,6 +196,16 @@ describe('generator', () => {
     expect(container.querySelector('[data-testid=entropy]')?.textContent).toBe(strings.genEntropy(30 * Math.log2(25)));
   });
 
+  it('strength bars describe the shown password, not the generator settings', () => {
+    render(fakeVault([entry({ id: 'a', title: 'Почта', password: 'pw-mail' })]));
+    selectRow(); // existing password «pw-mail»
+    key({ key: 'e', code: 'KeyE', ctrlKey: true });
+    const on = () => dialog()!.querySelectorAll('.bars span[data-on=true]').length;
+    expect(on()).toBeLessThan(4);
+    expect(dialog()!.querySelector('[data-testid=strength]')!.textContent).toContain(strings.strength.weak);
+    expect(dialog()!.querySelector('[data-testid=entropy]')!.textContent).toContain('Новый пароль');
+  });
+
   it('the last character set cannot be switched off', () => {
     render();
     open();

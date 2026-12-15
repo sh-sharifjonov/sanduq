@@ -368,3 +368,4 @@
     & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { width: 100%; max-height: none; }
   }
 }
+:root:root:root:root { & .gen-bits { display: block; font-size: var(--fs-xs); color: var(--hero-mute); } }

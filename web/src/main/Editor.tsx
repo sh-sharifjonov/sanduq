@@ -9,6 +9,7 @@ import { strings } from '../strings';
 import { Select } from '../Select';
 import { avatarColor } from './avatar';
 import { Icon } from './Icon';
+import { strengthLevel, strengthScore } from '../passwordStrength';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
@@ -73,7 +74,9 @@ export function Confirm(props: { title: string; text: string; yes: string; no: s
 }
 
 /** Length, sets, «без похожих», entropy, «Новый» / «Копировать». Shared by the editor and the standalone generator; lives on the dark password card. */
-export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o: PasswordOptions) => void; onRegenerate: () => void; onCopy?: () => void }) {
+export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o: PasswordOptions) => void; onRegenerate: () => void; onCopy?: () => void;
+  /** The password shown above: the bars and the label describe it, not the generator settings. */
+  password: string }) {
   const o = props.options;
   const [warn, setWarn] = useState(false);
   const toggle = (key: 'lowercase' | 'uppercase' | 'digits' | 'symbols') => {
@@ -85,7 +88,7 @@ export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o:
   };
   const setLen = (n: number) => props.onOptions({ ...o, length: Math.min(PASSWORD_LIMITS.maxLength, Math.max(PASSWORD_LIMITS.minLength, n)) });
   const bits = passwordEntropyBits(o);
-  const level = bits < 40 ? 1 : bits < 60 ? 2 : bits < 80 ? 3 : 4; // same thresholds as the master-password meter
+  const level = strengthScore(props.password); // the shown password itself, same meter as the master password
   const set = (key: 'lowercase' | 'uppercase' | 'digits' | 'symbols', label: string) => (
     <label className="inline chipset"><input type="checkbox" checked={o[key]} onChange={() => toggle(key)} /> <span>{label}</span></label>
   );
@@ -93,10 +96,10 @@ export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o:
     <div className="gen">
       <div className="gen-strength">
         <span className="bars" aria-hidden="true">{[1, 2, 3, 4].map((n) => <span key={n} data-on={n <= level} />)}</span>
-        <p className="muted" data-testid="entropy">{strings.genEntropy(bits)}</p>
+        <p className="muted" data-testid="strength">{props.password === '' ? strings.strength.none : strings.strength[strengthLevel(props.password)]}{props.password !== '' && ` · ${[...props.password].length} симв.`}</p>
       </div>
       <div className="gen-len">
-        <span>{strings.genLength}</span>
+        <span>{strings.genLength}<small className="gen-bits" data-testid="entropy">{strings.genEntropy(bits)}</small></span>
         <button type="button" className="step" aria-label={strings.genShorter} onClick={() => setLen(o.length - 1)}>−</button>
         <output>{o.length}</output>
         <button type="button" className="step" aria-label={strings.genLonger} onClick={() => setLen(o.length + 1)}>+</button>
@@ -128,7 +131,7 @@ export function GeneratorDialog(props: { generate: Generate; onCopy: (password: 
       <div className="pw-card">
         <span className="pw-cap">{strings.genNewPassword}</span>
         <output className="gen-out secret" translate="no" data-testid="generated">{password}</output>
-        <GeneratorBlock options={options} onRegenerate={() => setPassword(props.generate(options))} onCopy={() => props.onCopy(password)}
+        <GeneratorBlock password={password} options={options} onRegenerate={() => setPassword(props.generate(options))} onCopy={() => props.onCopy(password)}
           onOptions={(o) => { setOptions(o); setPassword(props.generate(o)); }} />
       </div>
     </Dialog>
@@ -293,7 +296,7 @@ export function EntryEditor(props: {
                   <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name="eye" size={16} /></button>
                 </span>
               </label>
-              <GeneratorBlock options={options} onRegenerate={() => regenerate()} onCopy={props.onCopyPassword ? () => props.onCopyPassword?.(f.password) : undefined}
+              <GeneratorBlock password={f.password} options={options} onRegenerate={() => regenerate()} onCopy={props.onCopyPassword ? () => props.onCopyPassword?.(f.password) : undefined}
                 onOptions={(o) => { setOptions(o); regenerate(o); }} />
             </div>
           </div>

@@ -158,7 +158,7 @@ export const strings = {
   genDigits: '0–9',
   genSymbols: '!@#',
   genExcludeSimilar: 'Без похожих символов (Il1O0)',
-  genEntropy: (bits: number) => `Стойкость: ${Math.round(bits)} бит`,
+  genEntropy: (bits: number) => `Новый пароль: ${Math.round(bits)} бит`,
   genOneSet: 'Нужен хотя бы один набор символов.',
   close: 'Закрыть',
   discardTitle: 'Отменить изменения?',
