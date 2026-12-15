@@ -52,6 +52,7 @@ function fakeSession(over: Partial<VaultSession> = {}): VaultSession & { rotate:
   const next = fakeVault([]) as unknown as Vault;
   return {
     hasRecoveryCode: false,
+    drive: true,
     newCode: async () => TEST_CODE,
     rotate: vi.fn(async () => next),
     commit: vi.fn(async () => undefined),
@@ -115,6 +116,11 @@ describe('RotationDialog', () => {
     expect(session.commit).not.toHaveBeenCalled();
     await confirmKit();
     expect(session.commit).toHaveBeenCalledWith(expect.anything(), true);
+  });
+
+  it('no Drive connected (Electron, local file only): no revisions box', () => {
+    open('new', fakeSession({ drive: false }));
+    expect(text()).not.toContain(strings.rotPurgeLabel);
   });
 
   it('unticking «Удалить старые версии» is passed to commit', async () => {

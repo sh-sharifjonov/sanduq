@@ -12,6 +12,8 @@ export function RecoverScreen(props: {
   vaults: VaultService;
   json: string;
   onBack: () => void;
+  /** false: Electron vault with no Drive file found; the revisions checkbox is hidden. */
+  drive?: boolean;
   /** Persists the rotated vault (browser copy + marker) and opens it. Rejects if that failed. */
   onDone: (vault: Vault, purgeOldRevisions: boolean) => Promise<void>;
 }) {
@@ -68,10 +70,12 @@ export function RecoverScreen(props: {
           <input {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
         </label>
         <NewPasswordFields label={strings.rotNewPassword} password={password} repeat={repeat} disabled={busy} onPassword={setPassword} onRepeat={setRepeat} />
-        <label className="inline">
-          <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} /> {strings.rotPurgeLabel}
-        </label>
-        <p className="hint">{strings.rotPurgeHint}</p>
+        {props.drive !== false && (<>
+          <label className="inline">
+            <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} /> {strings.rotPurgeLabel}
+          </label>
+          <p className="hint">{strings.rotPurgeHint}</p>
+        </>)}
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="primary" disabled={!ready}>{busy ? strings.opening : strings.recoverSubmit}</button>
         {busy && <p role="status">{strings.kdfHint}</p>}

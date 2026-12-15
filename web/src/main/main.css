@@ -148,6 +148,12 @@
 .field-error { color: var(--danger, inherit); margin: 0; }
 .modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .modal-acts .spacer { flex: 1; }
+/* Dialog forms other than the entry editor (password, rotation, export): the label sits above its field. */
+.modal form:not(.editor) { display: grid; gap: 10px; }
+.modal form:not(.editor) p { margin: 0; }
+.modal form:not(.editor) label:not(.inline) { display: grid; gap: 4px; }
+.modal form:not(.editor) input:not([type=checkbox]):not([type=radio]) { min-height: 34px; padding: 4px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border-field); border-radius: 6px; font: inherit; }
+.modal fieldset { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .modal button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; }
 .modal button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .modal button.danger { background: var(--danger, #c81e1e); color: #fff; border-color: transparent; }

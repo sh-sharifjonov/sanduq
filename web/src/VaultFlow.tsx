@@ -266,7 +266,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
       );
     case 'recover':
       return (
-        <RecoverScreen vaults={vaults} json={stage.json}
+        <RecoverScreen vaults={vaults} json={stage.json} drive={!offlineFirst || stage.info !== null}
           onBack={() => setStage({ ...stage, name: 'unlock' })}
           onDone={async (vault, purge) => {
             // The Drive file becomes the browser copy first, then the rotated vault goes over it (dirty) and the sync uploads it.
@@ -347,9 +347,11 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   // Settings acts on the open vault through this handle (rotation: password change, recovery code, Drive revisions).
   const { vaults } = deps;
+  const localOnly = deps.offlineFirst === true && state.indicator === 'authRequired'; // Electron, Google not connected
   useEffect(() => {
     onSession?.({
       hasRecoveryCode: vault.hasRecoveryCode === true,
+      drive: !localOnly,
       newCode: () => vaults.newCode(),
       rotate: async (req) => (await vaults.rotate(vault.save(), req)).vault,
       commit: async (next, purge) => {
@@ -362,7 +364,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       deleteOldRevisions: () => engine.deleteOldRevisions(),
     });
     return () => onSession?.(null);
-  }, [vault, vaults, engine, controller]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [vault, vaults, engine, controller, localOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     controller.start(vault, () => setRevision((r) => r + 1));
     return () => controller.stop();
