@@ -107,7 +107,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
 - [x] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
-- [ ] Cloudflare Pages: проект на бесплатном адресе `*.pages.dev` (решение владельца 2026-12-15: свой домен не обязателен;
+- [x] Cloudflare Pages: проект на бесплатном адресе `*.pages.dev` — `https://sanduq.pages.dev` (2026-12-15, заголовки проверены) (решение владельца 2026-12-15: свой домен не обязателен;
   GitHub Pages отклонён — нет своих заголовков, `frame-ancestors` не задать, общий origin `<user>.github.io`), HSTS
   (зона `.dev` целиком в HSTS preload); аналитика и скрипты Cloudflare выключены. Свой домен — по желанию и лучше сразу:
   смена адреса = новый origin (повторный вход Google, локальная копия в браузере не переезжает, правка origins в OAuth)
