@@ -178,7 +178,7 @@ plaintext = записи по порядку ключей (Ordinal): u16 LE дл
 | `connect-src` `www.googleapis.com`, `oauth2.googleapis.com` | утечка данных на другие хосты даже при XSS через `fetch` (но не через навигацию и popup) |
 | `default-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'` | подгрузка с чужих origin, плагины, подмена базового URL, отправка формы с мастер-паролем наружу |
 | `frame-ancestors 'none'` (только заголовком, не `<meta>`) | clickjacking на поле мастер-пароля |
-| `Strict-Transport-Security` | откат на HTTP. Сейчас 1 день — до выбора домена; поднять при задаче W1 «свой домен» |
+| `Strict-Transport-Security` | откат на HTTP. Сейчас 1 день — до выбора адреса; поднять при задаче W1 «Cloudflare Pages» (на `*.pages.dev` HSTS и так даёт preload зоны `.dev`) |
 | `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` | утечка адреса, подмена типа файла, доступ к камере/микрофону/геолокации и т. п. |
 
 **XSS, расширения и функции браузера.**
