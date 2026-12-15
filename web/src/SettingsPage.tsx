@@ -6,6 +6,7 @@ import type { AuthPort } from './VaultFlow';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { normalize, type Settings, type Theme } from './settings';
 import { RotationDialog, type RotationMode, type VaultSession } from './main/Rotation';
+import { Select } from './Select';
 
 const themes: { value: Theme; label: string }[] = [
   { value: 'system', label: strings.themeSystem },
@@ -67,13 +68,11 @@ const Row = ({ label, hint, children }: { label: string; hint?: string; children
     {children}
   </div>
 );
-/** Pill dropdown («5 минут ▼»): a native select, so the keyboard and screen readers work as is. */
+/** Pill dropdown («5 минут ▼»): the themed Select (button + listbox). */
 function Pick({ label, value, options, onPick }: { label: string; value: number; options: [number, string][]; onPick: (n: number) => void }) {
   const all = options.some(([v]) => v === value) ? options : [...options, [value, String(value)] as [number, string]].sort((a, b) => a[0] - b[0]);
   return (
-    <select className="pill-select" aria-label={label} value={value} onChange={(e) => onPick(Number(e.target.value))}>
-      {all.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-    </select>
+    <Select className="pill-select" ariaLabel={label} value={String(value)} onChange={(v) => onPick(Number(v))} options={all.map(([v, t]) => ({ value: String(v), label: t }))} />
   );
 }
 const min = (n: number): [number, string] => [n, `${n} ${plural(n, 'минута', 'минуты', 'минут')}`];
@@ -209,9 +208,7 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
               </>)}
               {pane('look', <Group title={strings.themeLabel}>
                 <Row label={strings.settingsAppearance}>
-                  <select className="pill-select" aria-label={strings.themeLabel} value={settings.theme} onChange={(e) => onChange({ ...settings, theme: e.target.value as Theme })}>
-                    {themes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
+                  <Select className="pill-select" ariaLabel={strings.themeLabel} value={settings.theme} onChange={(v) => onChange({ ...settings, theme: v as Theme })} options={themes.map((t) => ({ value: t.value, label: t.label }))} />
                 </Row>
               </Group>)}
               {pane('gen2', <Group><p className="srow muted">{strings.settingsGeneratorNote}</p></Group>)}

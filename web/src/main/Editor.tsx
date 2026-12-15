@@ -6,6 +6,7 @@ import {
 } from 'sanduq-core/src/sanduq';
 import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
+import { Select } from '../Select';
 import { avatarColor } from './avatar';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
@@ -262,10 +263,7 @@ export function EntryEditor(props: {
               <input value={f.url} onChange={set('url')} autoComplete="off" spellCheck={false} translate="no" inputMode="url" />
             </label>
             <label>{strings.fieldFolder}
-              <select value={f.folderId} onChange={set('folderId')}>
-                <option value="">{strings.noFolder}</option>
-                {props.folders.map((o) => <option key={o.id} value={o.id}>{'  '.repeat(o.depth)}{o.name}</option>)}
-              </select>
+              <Select value={f.folderId} onChange={(v) => setF({ ...f, folderId: v })} options={[{ value: '', label: strings.noFolder }, ...props.folders.map((o) => ({ value: o.id, label: o.name, depth: o.depth }))]} />
             </label>
           </div>
           <div role="tabpanel" id="panel-more" aria-labelledby="tab-more" className="editor-panel" hidden={tab !== 'more'}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Tooltips } from './Tooltips';
 import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
 import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createSessionAuth } from './google/desktopAuth';
@@ -86,6 +87,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   return (
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
+      <Tooltips />
       {isDesktopShell() && <Titlebar theme={theme} />}
       {!isDesktopShell() && <header className="topbar">
         <Logo size={28} />

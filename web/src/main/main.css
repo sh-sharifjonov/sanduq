@@ -6,7 +6,6 @@
 .toolbar .lock { margin-left: auto; }
 .menu-btn { display: none !important; }
 .vault-screen button, .vault-screen .btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-.vault-screen button:hover, .vault-screen .btn:hover { background: var(--accent-soft); }
 .vault-screen button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .vault-screen :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .skip { position: absolute; left: 8px; top: -48px; background: var(--panel); padding: 6px 10px; border-radius: 6px; z-index: 30; }
@@ -26,7 +25,6 @@
 .cols { position: sticky; top: 0; background: var(--chrome); border-block: 1px solid var(--border); }
 .vault-screen .cols button { border: 0; background: none; color: var(--muted); font-weight: 600; justify-content: flex-start; }
 .row { min-height: 32px; font-size: 13px; }
-.row:hover { background: var(--sunken); }
 .row .c { padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .row .name small { display: none; color: var(--muted); }
@@ -88,7 +86,6 @@
 .vault-screen .menubar-top[aria-expanded='true'] { background: var(--accent-soft); }
 .menu { position: absolute; top: 100%; z-index: 30; min-width: 240px; padding: 4px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); display: grid; }
 .vault-screen .menu button { justify-content: flex-start; gap: 8px; border-color: transparent; background: none; min-height: 28px; text-align: left; }
-.vault-screen .menu button:hover, .vault-screen .menu button:focus-visible { background: var(--accent-soft); }
 .menu button[aria-disabled='true'] { color: var(--muted); cursor: default; }
 .menu .mark { width: 14px; }
 .menu .keys { margin-left: auto; padding-left: 24px; color: var(--muted); }
@@ -111,7 +108,6 @@
 .krow > * { border-right: 1px solid var(--border); min-height: 28px; display: flex; align-items: center; }
 .krow .c { padding: 0 8px; overflow: hidden; white-space: nowrap; display: block; line-height: 28px; text-overflow: ellipsis; }
 .krow:nth-child(even):not(.khead) { background: var(--sunken); }
-.krow:not(.khead):hover { background: var(--accent-soft); }
 .krow[aria-selected='true'] { background: var(--sel); color: var(--sel-text); }
 .krow:focus { outline: none; }
 .krow:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
@@ -169,7 +165,6 @@
 .menu.popup { z-index: 50; }
 .menu.popup button { display: flex; align-items: center; }
 .kp-sep { flex: none; height: 6px; cursor: row-resize; background: var(--border-strong); touch-action: none; }
-.kp-sep:hover { background: var(--accent); }
 .kp-sep:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--accent); }
 .kp-detail { max-height: 50%; }
 .sidebar .nav-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
@@ -199,7 +194,6 @@
 .badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .vault-screen .chip[aria-pressed='true'] .badge { background: var(--panel); color: var(--accent-text); }
 /* Selected rows must beat zebra (nth-child) and hover: sel/sel-text is >= 4.5:1 in both themes (UI.md contrast table). */
-.kgrid .krow[aria-selected='true']:not(.khead), .kgrid .krow[aria-selected='true']:not(.khead):hover { background: var(--sel); color: var(--sel-text); }
 .list { overflow-x: auto; overflow-y: auto; }
 
 /* Design pass (Main.dc.html): KeePass-style desktop window. System font stack (the canvas uses Inter via Google Fonts: not allowed by CSP 'self'). */
@@ -209,11 +203,9 @@
 .grow { flex: 1; }
 .wide .toolbar { gap: 2px; padding: 6px 10px; flex-wrap: wrap; }
 .vault-screen .toolbar .ibtn { width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--icon); }
-.vault-screen .toolbar .ibtn:hover:not(:disabled) { background: var(--accent-soft); }
 .wide .split { margin-right: 6px; }
 .vault-screen .split .primary { height: 34px; min-height: 34px; border: 0; background: var(--sel); color: var(--sel-text); font-weight: 600; border-radius: 7px 0 0 7px; padding: 0 10px; }
 .vault-screen .split .primary:last-child { margin-left: 0; border-left: 1px solid var(--split-line); border-radius: 0 7px 7px 0; padding: 0 9px; font-size: 10px; }
-.vault-screen .split .primary:hover { filter: brightness(1.08); background: var(--sel); }
 .tb-sep { width: 1px; height: 24px; margin: 0 6px; background: var(--border); }
 .searchbox { display: flex; align-items: center; gap: 8px; width: 300px; max-width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--panel); border: 1px solid var(--border-strong); color: var(--muted); }
 .searchbox:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
@@ -226,7 +218,6 @@
 .nav-item .icon { color: var(--folder); }
 .n { font-size: 11px; }
 .nav-row { border-radius: 5px; }
-.nav-row:hover { background: var(--accent-soft); }
 .nav-row:has(> .nav-item[aria-current='true']) { background: var(--sel); color: var(--sel-text); }
 .sidebar .nav-item[aria-current='true'] { background: none; color: inherit; font-weight: 600; }
 .nav-row:has(> .nav-item[aria-current='true']) .icon, .nav-row:has(> .nav-item[aria-current='true']) .n, .nav-row:has(> .nav-item[aria-current='true']) .twisty { color: inherit; }
@@ -256,8 +247,6 @@
 /* splitter and details */
 .kp-sep { height: 5px; display: grid; place-items: center; background: var(--chrome); border-block: 1px solid var(--border); }
 .kp-sep::after { content: ''; width: 36px; height: 2px; border-radius: 1px; background: var(--border-strong); }
-.kp-sep:hover { background: var(--chrome); }
-.kp-sep:hover::after, .kp-sep:focus-visible::after { background: var(--accent); }
 .kp-detail { padding: 12px 16px 16px; border-top: 0; }
 .kd { display: flex; gap: 14px; align-items: flex-start; }
 .kav { line-height: 1; width: 36px; height: 36px; margin-top: 2px; border-radius: 9px; font-size: 16px; }
