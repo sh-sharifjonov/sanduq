@@ -12,6 +12,8 @@ import { RecoveryKit } from './RecoveryKit';
 /** What Settings may do with the open vault. Built by OpenVault; null while locked. */
 export interface VaultSession {
   hasRecoveryCode: boolean;
+  /** Google Drive is connected (false: Electron vault kept only on this computer); hides the revisions checkbox. */
+  drive: boolean;
   /** Worker: opens the current file with `req.password`, rotates, returns the new vault. Nothing is persisted yet. */
   rotate(req: RotateRequest): Promise<Vault>;
   /** Persists the rotated vault (browser copy + marker) and swaps it for the open one; rejects if the copy could not be written. */
@@ -110,10 +112,12 @@ export function RotationDialog({ mode, session, onClose }: { mode: RotationMode;
             <p className="hint">{haveCode ? strings.rotCodeHint : strings.rotNoCodeHint}</p>
           </fieldset>
         )}
-        <label className="inline">
-          <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} /> {strings.rotPurgeLabel}
-        </label>
-        <p className="hint">{strings.rotPurgeHint}</p>
+        {session.drive && (<>
+          <label className="inline">
+            <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} /> {strings.rotPurgeLabel}
+          </label>
+          <p className="hint">{strings.rotPurgeHint}</p>
+        </>)}
         {error && <p role="alert">{error}</p>}
         {busy && <p role="status">{strings.kdfHint}</p>}
         <div className="modal-acts">
