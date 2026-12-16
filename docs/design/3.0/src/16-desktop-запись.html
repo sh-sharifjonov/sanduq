@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<title>Desktop — запись</title>
+<script src="583cc521-87c4-4351-81c9-6451964944fb"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button,input,textarea{font:inherit;border:0;color:inherit;background:none}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.phx{width:390px;height:844px;position:relative;overflow:hidden;border-radius:44px;background:var(--bg);color:var(--ink);font-family:Onest,Inter,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.light{--bg:#F3F4F1;--sheet:#FFFFFF;--surf:#FFFFFF;--surf2:#ECEEE9;--ink:#0E0F0C;--ink2:#5D615A;--line:#E3E5DF;--hero:#0E0F0C;--onHero:#FFFFFF;--heroMute:#A5AAA0;--heroLine:rgba(255,255,255,.14);--chipOn:#0E0F0C;--onChipOn:#FFFFFF;--nav:#0E0F0C;--navIcon:#8A8F86;--danger:#C93A2B;--dangerSoft:#FBE6E3;--swOff:#D5D8D1;--swOn:#0E0F0C;--knobOn:var(--acc);--warn:#B26A00;--warnSoft:#FFF1D6;--ghost:#FFFFFF}
+.dark{--bg:#0B0C0A;--sheet:#161814;--surf:#161814;--surf2:#22251F;--ink:#F2F4EE;--ink2:#9EA39A;--line:#2A2D27;--hero:#1C1F19;--onHero:#F2F4EE;--heroMute:#9EA39A;--heroLine:rgba(255,255,255,.08);--chipOn:var(--acc);--onChipOn:#0E0F0C;--nav:#1C1F19;--navIcon:#8A8F86;--danger:#FF7A66;--dangerSoft:rgba(255,122,102,.14);--swOff:#33372F;--swOn:var(--acc);--knobOn:#0E0F0C;--warn:#F5B94A;--warnSoft:rgba(245,185,74,.14);--ghost:#161814}
+.mute{color:var(--ink2)}
+.ib{width:44px;height:44px;border-radius:22px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+.surf{background:var(--surf);border-radius:24px}
+.hero{background:var(--hero);color:var(--onHero);border-radius:28px}
+.nav{position:absolute;left:16px;right:16px;bottom:24px;height:68px;border-radius:34px;background:var(--nav);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 6px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.nt{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--navIcon)}
+.nt.on{color:var(--acc)}
+.plus{width:54px;height:54px;border-radius:27px;background:var(--acc);color:#0E0F0C;display:flex;align-items:center;justify-content:center;justify-self:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px}
+.chip{flex:none;height:38px;padding:0 16px;border-radius:19px;font-size:14px;font-weight:600;background:var(--surf);color:var(--ink);white-space:nowrap}
+.chip.on{background:var(--chipOn);color:var(--onChipOn)}
+.tag{flex:none;height:20px;padding:0 8px;border-radius:10px;background:var(--surf2);color:var(--ink2);font-size:12px;font-weight:600;line-height:20px}
+.cico{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:800}
+.ci{width:40px;height:40px;border-radius:20px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;width:100%;text-align:left;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:68px;right:14px;height:1px;background:var(--line)}
+.ir{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 8px 8px 16px;position:relative;font-size:15px}
+.ir + .ir::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.h2{margin:22px 6px 10px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
+.sw{width:50px;height:30px;border-radius:15px;padding:3px;display:flex;background:var(--swOff);justify-content:flex-start;flex:none}
+.sw.on{background:var(--swOn);justify-content:flex-end}
+.sw span{width:24px;height:24px;border-radius:12px;background:#FFFFFF}
+.sw.on span{background:var(--knobOn)}
+.btn{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+.sb{width:38px;height:38px;border-radius:19px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:108px;height:40px;padding:0 16px;border-radius:20px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+
+.win{width:100%;min-height:900px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:Onest,Inter,system-ui,sans-serif;font-size:14px}
+.menu{height:30px;padding:0 10px;border-radius:15px;font-size:13px;font-weight:600;color:var(--ink2)}
+.menu:hover{background:var(--surf)}
+.tb{height:40px;padding:0 14px;border-radius:20px;background:var(--surf);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;flex:none}
+.tbi{width:40px;height:40px;border-radius:20px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+.grp{display:flex;gap:4px;padding:4px;border-radius:24px;background:var(--surf2)}
+.grp .tbi,.grp .tb{background:transparent;height:36px}
+.grp .tbi{width:36px}
+.grp .tbi:hover,.grp .tb:hover{background:var(--surf)}
+.node{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:19px;width:100%;text-align:left;font-size:14px;font-weight:600}
+.node.on{background:var(--chipOn);color:var(--onChipOn)}
+.node .c{margin-left:auto;font-size:12px;opacity:.6}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+th{height:40px;text-align:left;padding:0;font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px}
+th button{width:100%;height:40px;padding:0 12px;display:flex;align-items:center;gap:6px;text-align:left;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+td{height:52px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid var(--line)}
+tr.sel td{background:var(--chipOn);color:var(--onChipOn);border-top-color:transparent}
+tr.sel td:first-child{border-radius:26px 0 0 26px}
+tr.sel td:last-child{border-radius:0 26px 26px 0}
+tr.sel + tr td{border-top-color:transparent}
+.av{width:32px;height:32px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex:none}
+.kv{display:flex;flex-direction:column;gap:4px;min-width:0}
+.kv b{font-size:12px;font-weight:600;color:var(--ink2)}
+.pillv{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 14px;border-radius:18px;background:var(--bg);font-weight:600;max-width:100%}
+.mini{width:28px;height:28px;border-radius:14px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+
+.pg{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:8px 24px 40px}
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.col{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surf);border-radius:28px;padding:24px}
+.ct{margin:0 0 4px;font-size:18px;font-weight:800}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld b{font-size:12px;font-weight:600;color:var(--ink2)}
+.inp{height:48px;border-radius:24px;background:var(--bg);padding:0 18px;font-size:15px;font-weight:600;outline:none;color:var(--ink);width:100%}
+.inpw{height:48px;border-radius:24px;background:var(--bg);display:flex;align-items:center;gap:6px;padding:0 6px 0 18px}
+.inpw input{flex:1;min-width:0;font-size:15px;font-weight:600;outline:none;color:var(--ink)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:var(--bg);text-align:left;width:100%}
+.box{width:22px;height:22px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.pbtn{height:48px;padding:0 24px;border-radius:24px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700;flex:none}
+.note{display:flex;gap:12px;padding:14px 16px;border-radius:20px;font-size:14px;line-height:20px}
+.bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.bars span{height:6px;border-radius:3px}
+.opt{height:34px;padding:0 14px;border-radius:17px;font-size:13px;font-weight:700;background:var(--heroLine);color:var(--heroMute)}
+.opt.on{background:var(--acc);color:#0E0F0C}
+.lb{width:36px;height:36px;border-radius:18px;background:var(--heroLine);color:var(--onHero);font-size:20px;display:flex;align-items:center;justify-content:center}
+.rad{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:var(--bg);text-align:left;width:100%}
+.dot{width:22px;height:22px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
+</style>
+</helmet>
+<div class="win {{cls}}" style="--acc: {{acc}}">
+<div style="flex: 1; position: relative; min-height: 900px; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none"><dc-import name="Desktop" dark="{{dark}}" hint-size="100%,900px"></dc-import></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(14,15,12,0.5)"></div>
+<section role="dialog" aria-modal="true" aria-label="Изменить запись" style="position: relative; margin: 40px auto; width: calc(100% - 48px); max-width: 980px; max-height: 820px; overflow-y: auto; border-radius: 32px; background: var(--bg); box-shadow: 0 30px 80px rgba(0,0,0,0.35)">
+<header style="display: flex; align-items: center; gap: 12px; padding: 22px 24px 10px">
+<span style="flex: 1; min-width: 0"><span class="mute" style="display: block; font-size: 13px; font-weight: 600">Работа › Разработка · GitHub</span><span style="display: block; font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -0.8px">Изменить запись</span></span><a href="Desktop.dc.html" class="tb" style="height: 44px; padding: 0 20px; border-radius: 22px">Отмена</a><a href="Desktop.dc.html" class="tb" style="height: 44px; padding: 0 22px; border-radius: 22px; background: var(--chipOn); color: var(--onChipOn)">Сохранить</a>
+<a href="Desktop.dc.html" class="tbi" style="background: var(--surf)" aria-label="Закрыть"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</header>
+<div class="pg"><div class="cols">
+<div class="col">
+<div class="card" style="display: flex; flex-direction: column; gap: 14px">
+<label class="fld"><b>Название</b><input class="inp" value="GitHub"></label>
+<label class="fld"><b>Логин</b><input class="inp" value="shuhrat"></label>
+<label class="fld"><b>Сайт</b><input class="inp" value="https://github.com"></label>
+<label class="fld"><b>Одноразовый код (TOTP)</b><span class="inpw"><input class="mono" type="{{totpType}}" value="JBSWY3DPEHPK3PXP" aria-label="Одноразовый код (TOTP)"><button type="button" class="mini" style="width: 36px; height: 36px; border-radius: 18px; background: var(--surf)" sc-camel-on-click="{{toggleTotp}}" aria-label="Показать секрет"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg></button></span><span class="mute" style="font-size: 12px; margin: 2px 6px 0">Секрет base32 или ссылка otpauth://totp/…</span></label>
+<label class="fld"><b>Папка</b><span class="inp" style="display: flex; align-items: center; justify-content: space-between">Работа › Разработка<svg width="14" height="14" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></label>
+<label class="fld"><b>Заметки</b><textarea class="inp" rows="3" style="height: auto; padding: 12px 18px; border-radius: 20px; resize: none; line-height: 21px; font-weight: 500">Личный аккаунт. Ключ 2FA — в приложении-аутентификаторе.</textarea></label>
+<span class="mute" style="font-size: 12px">Создано 12.03.2026 · изменено 26.11.2026</span>
+</div>
+</div>
+<div class="col">
+<section class="hero" style="padding: 26px; display: flex; flex-direction: column">
+<span style="font-size: 14px; color: var(--heroMute)">Пароль</span>
+<div class="mono" style="margin-top: 10px; min-height: 64px; font-size: 24px; line-height: 32px; font-weight: 600; word-break: break-all">{{pw}}</div>
+<div class="bars" style="margin-top: 10px" aria-hidden="true"><sc-for list="{{bars}}" as="b" hint-placeholder-count="4"><span style="background: {{b.c}}"></span></sc-for></div>
+<span style="margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--acc)">{{strength}}</span>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 22px"><span style="flex: 1; color: var(--heroMute)">Длина</span><button type="button" class="lb" sc-camel-on-click="{{minus}}" aria-label="Короче">−</button><span class="num" style="width: 30px; text-align: center; font-size: 20px; font-weight: 700">{{len}}</span><button type="button" class="lb" sc-camel-on-click="{{plus}}" aria-label="Длиннее">+</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px"><sc-for list="{{opts}}" as="o" hint-placeholder-count="4"><button type="button" class="{{o.cls}}" aria-pressed="{{o.on}}" sc-camel-on-click="{{o.flip}}">{{o.label}}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 22px">
+<button type="button" sc-camel-on-click="{{regen}}" style="height: 48px; border-radius: 24px; background: var(--heroLine); color: var(--onHero); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"></path></svg>Новый</button>
+<button type="button" style="height: 48px; border-radius: 24px; background: var(--acc); color: #0E0F0C; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700"><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h10v12H9zM5 15V3h10"></path></svg>Копировать</button>
+</div>
+</section>
+</div>
+</div></div>
+
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;dark&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;acc&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#6BE3A4&quot;,&quot;options&quot;:[&quot;#6BE3A4&quot;,&quot;#C8F169&quot;,&quot;#7CE0C3&quot;,&quot;#FFB547&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { totp: false, len: 20, seed: 0, sets: { up: true, low: true, num: true, sym: true } }; }
+  renderVals() {
+    const S = ['vR7#qT2!mKx9@Lp4wZs8&Nd3eJ5hYb6aF', 'Hc4!zQ8#tWm2@Xr7kPv9&Ls5nBf3yGd6Tq'];
+    const g = this.state;
+    let pw = S[g.seed % 2].slice(0, g.len);
+    if (!g.sets.sym) pw = pw.replace(/[^A-Za-z0-9]/g, '7');
+    if (!g.sets.num) pw = pw.replace(/[0-9]/g, 'k');
+    if (!g.sets.up) pw = pw.toLowerCase();
+    if (!g.sets.low) pw = pw.toUpperCase();
+    const sc = Math.min(4, Math.floor(g.len / 5));
+    const dark = this.props.dark ?? false;
+    return { dark: this.props.dark ?? false,  acc: this.props.acc ?? '#6BE3A4', cls: dark ? 'dark' : 'light', totpType: this.state.totp ? 'text' : 'password', toggleTotp: () => this.setState({ totp: !this.state.totp }), pw, len: g.len,
+      strength: ['Слабый', 'Слабый', 'Средний', 'Надёжный', 'Очень надёжный'][sc] + ' · ' + g.len + ' симв.',
+      bars: [0, 1, 2, 3].map((i) => ({ c: i < sc ? 'var(--acc)' : 'var(--heroLine)' })),
+      minus: () => this.setState({ len: Math.max(8, g.len - 1) }), plus: () => this.setState({ len: Math.min(32, g.len + 1) }),
+      regen: () => this.setState({ seed: g.seed + 1 }),
+      opts: [['up', 'A–Z'], ['low', 'a–z'], ['num', '0–9'], ['sym', '!@#']].map(([k, label]) => ({ label, on: String(g.sets[k]), cls: g.sets[k] ? 'opt on' : 'opt', flip: () => this.setState({ sets: { ...g.sets, [k]: !g.sets[k] } }) })) };
+  }
+}
+</script>
+
+
+</body></html>
