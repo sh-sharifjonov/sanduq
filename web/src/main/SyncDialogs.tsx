@@ -2,6 +2,7 @@
 // Passwords live only in the input; the field is cleared after each attempt and nothing is stored.
 import { useState, type FormEvent } from 'react';
 import { strings } from '../strings';
+import { icons } from '../Welcome';
 import { Confirm, Dialog } from './Editor';
 
 export type SyncDialogKind = 'password' | 'differentVault' | 'remoteMissing';
@@ -36,15 +37,21 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
   }
   return (
     <Dialog title={props.title} onEscape={props.onClose}>
-      <form onSubmit={(e) => void onSubmit(e)}>
-        <p>{props.hint}</p>
-        <label>{strings.masterPassword}
-          <input type="password" {...pwProps} value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <div className="modal-acts">
-          <button type="button" onClick={props.onClose} disabled={busy}>{strings.cancel}</button>
-          <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : props.submitLabel}</button>
+      <form className="fcols" onSubmit={(e) => void onSubmit(e)}>
+        <div className="fcol">
+          <div className="fhero">{icons.lock}<p>{props.hint}</p></div>
+        </div>
+        <div className="fcol">
+          <div className="fcard">
+            <label>{strings.masterPassword}
+              <input type="password" {...pwProps} value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <div className="modal-acts">
+              <button type="button" onClick={props.onClose} disabled={busy}>{strings.cancel}</button>
+              <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : props.submitLabel}</button>
+            </div>
+          </div>
         </div>
       </form>
     </Dialog>

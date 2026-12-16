@@ -94,35 +94,42 @@ export function RotationDialog({ mode, session, onClose }: { mode: RotationMode;
   }
   return (
     <Dialog title={TITLES[mode]} onEscape={() => !busy && onClose()}>
-      <form onSubmit={(e) => void submit(e)}>
-        <p>{mode === 'remove' ? strings.rotRemoveWarn : strings.rotNote}</p>
-        <label>{strings.rotCurrentPassword}
-          <input type="password" {...noSaveProps} value={current} disabled={busy} onChange={(e) => setCurrent(e.target.value)} />
-        </label>
-        {change && <NewPasswordFields label={strings.rotNewPassword} password={password} repeat={repeat} disabled={busy} onPassword={setPassword} onRepeat={setRepeat} />}
-        {change && session.hasRecoveryCode && (
-          <fieldset>
-            <label className="inline"><input type="radio" name="rc" checked={haveCode} onChange={() => setHaveCode(true)} /> {strings.rotHaveCode}</label>
-            <label className="inline"><input type="radio" name="rc" checked={!haveCode} onChange={() => setHaveCode(false)} /> {strings.rotNoCode}</label>
-            {haveCode ? (
-              <label>{strings.rotEnterCode}
-                <input {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
-              </label>
-            ) : null}
-            <p className="hint">{haveCode ? strings.rotCodeHint : strings.rotNoCodeHint}</p>
-          </fieldset>
-        )}
-        {session.drive && (<>
-          <label className="inline">
-            <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} /> {strings.rotPurgeLabel}
-          </label>
-          <p className="hint">{strings.rotPurgeHint}</p>
-        </>)}
-        {error && <p role="alert">{error}</p>}
-        {busy && <p role="status">{strings.kdfHint}</p>}
-        <div className="modal-acts">
-          <button type="button" onClick={onClose} disabled={busy}>{strings.cancel}</button>
-          <button type="submit" className={mode === 'remove' ? 'danger' : 'primary'} disabled={busy || !ready}>{strings.rotSubmit}</button>
+      <form className={change ? 'fcols' : 'fcols one'} onSubmit={(e) => void submit(e)}>
+        <div className="fcol">
+          <div className="fcard">
+            {change && <h2>{strings.flowPasswordTitle}</h2>}
+            <label>{strings.rotCurrentPassword}
+              <input type="password" {...noSaveProps} value={current} disabled={busy} onChange={(e) => setCurrent(e.target.value)} />
+            </label>
+            {change && <NewPasswordFields label={strings.rotNewPassword} password={password} repeat={repeat} disabled={busy} onPassword={setPassword} onRepeat={setRepeat} />}
+          </div>
+          <p className={mode === 'remove' ? 'fnote warn' : 'fnote'}>{mode === 'remove' ? strings.rotRemoveWarn : strings.rotNote}</p>
+        </div>
+        <div className="fcol">
+          {change && session.hasRecoveryCode && (
+            <fieldset className="fcard">
+              <legend>{strings.flowCodeTitle}</legend>
+              <label className="fopt"><input type="radio" name="rc" checked={haveCode} onChange={() => setHaveCode(true)} /><span>{strings.rotHaveCode}<small>{strings.rotCodeHint}</small></span></label>
+              <label className="fopt"><input type="radio" name="rc" checked={!haveCode} onChange={() => setHaveCode(false)} /><span>{strings.rotNoCode}<small>{strings.rotNoCodeHint}</small></span></label>
+              {haveCode ? (
+                <label>{strings.rotEnterCode}
+                  <input className="code-input" {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
+                </label>
+              ) : null}
+            </fieldset>
+          )}
+          {session.drive && (
+            <label className="fcheck">
+              <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} />
+              <span>{strings.rotPurgeLabel}<small>{strings.rotPurgeHint}</small></span>
+            </label>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {busy && <p role="status">{strings.kdfHint}</p>}
+          <div className="modal-acts">
+            <button type="button" onClick={onClose} disabled={busy}>{strings.cancel}</button>
+            <button type="submit" className={mode === 'remove' ? 'danger' : 'primary'} disabled={busy || !ready}>{strings.rotSubmit}</button>
+          </div>
         </div>
       </form>
     </Dialog>

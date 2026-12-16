@@ -2,7 +2,6 @@
 // the rotation makes a new code, and the new kit is shown before anything is persisted.
 import { useState, type FormEvent } from 'react';
 import type { Vault } from 'sanduq-core/src/sanduq';
-import { Logo } from './Logo';
 import { NewPasswordFields, newPasswordOk, noSaveProps } from './PasswordFields';
 import { RecoveryKit } from './main/RecoveryKit';
 import { strings } from './strings';
@@ -53,33 +52,47 @@ export function RecoverScreen(props: {
 
   if (kit) {
     return (
-      <section className="card" aria-labelledby="flow-title">
-        <h1 id="flow-title">{strings.kitTitle}</h1>
+      <section className="card fdlg" aria-labelledby="flow-title">
+        <header className="fhead"><h1 id="flow-title">{strings.kitTitle}</h1></header>
         <RecoveryKit code={kit.code} busy={busy} error={error} onConfirm={() => void confirm(kit)}
           onCancel={() => { kit.vault.lock(); setKit(null); setError(null); }} />
       </section>
     );
   }
   return (
-    <section className="card" aria-labelledby="flow-title">
-      <Logo size={72} />
-      <h1 id="flow-title">{strings.recoverTitle}</h1>
-      <form onSubmit={(e) => void submit(e)}>
-        <p>{strings.recoverHint}</p>
-        <label>{strings.recoverCodeLabel}
-          <input {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
-        </label>
-        <NewPasswordFields label={strings.rotNewPassword} password={password} repeat={repeat} disabled={busy} onPassword={setPassword} onRepeat={setRepeat} />
-        {props.drive !== false && (<>
-          <label className="inline">
-            <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} /> {strings.rotPurgeLabel}
-          </label>
-          <p className="hint">{strings.rotPurgeHint}</p>
-        </>)}
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" className="primary" disabled={!ready}>{busy ? strings.opening : strings.recoverSubmit}</button>
-        {busy && <p role="status">{strings.kdfHint}</p>}
-        <button type="button" onClick={props.onBack} disabled={busy}>{strings.recoverBack}</button>
+    <section className="card fdlg" aria-labelledby="flow-title">
+      <header className="fhead">
+        <p className="eyebrow">{strings.forgotPassword}</p>
+        <h1 id="flow-title">{strings.recoverTitle}</h1>
+      </header>
+      <form className="fcols" onSubmit={(e) => void submit(e)}>
+        <div className="fcol">
+          <div className="fcard">
+            <h2>{strings.flowStepCode}</h2>
+            <label>{strings.recoverCodeLabel}
+              <input className="code-input" {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
+            </label>
+          </div>
+          <p className="fnote">{strings.recoverHint}</p>
+        </div>
+        <div className="fcol">
+          <div className="fcard">
+            <h2>{strings.flowStepPassword}</h2>
+            <NewPasswordFields label={strings.rotNewPassword} password={password} repeat={repeat} disabled={busy} onPassword={setPassword} onRepeat={setRepeat} />
+          </div>
+          {props.drive !== false && (
+            <label className="fcheck">
+              <input type="checkbox" checked={purge} disabled={busy} onChange={(e) => setPurge(e.target.checked)} />
+              <span>{strings.rotPurgeLabel}<small>{strings.rotPurgeHint}</small></span>
+            </label>
+          )}
+          {error && <p role="alert">{error}</p>}
+          {busy && <p role="status">{strings.kdfHint}</p>}
+          <div className="modal-acts">
+            <button type="button" onClick={props.onBack} disabled={busy}>{strings.recoverBack}</button>
+            <button type="submit" className="primary" disabled={!ready}>{busy ? strings.opening : strings.recoverSubmit}</button>
+          </div>
+        </div>
       </form>
     </section>
   );
