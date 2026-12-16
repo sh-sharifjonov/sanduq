@@ -47,7 +47,7 @@ const setValue = (el: Element, v: string) => act(() => {
 });
 const field = (label: string) =>
   [...container.querySelectorAll<HTMLElement>('[role=dialog] label')]
-    .find((l) => l.firstChild?.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input, textarea, select')!;
+    .find((l) => l.firstChild?.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input, textarea, [role=combobox]')!;
 const selectRow = () => {
   const row = container.querySelector<HTMLElement>('[data-id=a]')!;
   act(() => { row.click(); row.focus(); });
@@ -99,7 +99,8 @@ describe('editor', () => {
     key({ key: 'n', code: 'KeyN', altKey: true });
     setValue(field(strings.fieldTitle), 'Банк');
     setValue(field(strings.fieldLogin), 'user');
-    act(() => { const s = field(strings.fieldFolder); s.value = 'f2'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    act(() => field(strings.fieldFolder).click());
+    act(() => container.querySelector<HTMLElement>('[role=listbox] [data-value=f2]')!.click());
     act(() => btn(strings.save).click());
     await flush();
     expect(dialog()).toBeNull();

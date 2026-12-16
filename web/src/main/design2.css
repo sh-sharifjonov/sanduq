@@ -1,14 +1,12 @@
 /* «Sanduq 2.0» main window (docs/design/2.0/Main.dc.html, EntryDialog.dc.html). Loaded after main.css: overrides its older rules. Tokens: theme.css. */
 .vault-screen { font-family: var(--font-ui); background: var(--panel); }
 .vault-screen button, .vault-screen .btn { border-radius: var(--r-md); border-color: var(--border-strong); background: var(--card); }
-.vault-screen button:hover, .vault-screen .btn:hover { background: var(--accent-soft); }
 .secret, .row .secret, .krow .c.secret, .gen-out { font-family: var(--font-mono); }
 
 /* header row (browser only; Electron has the native menu) */
 .menurow { height: 44px; padding: 0 14px; gap: 6px; background: var(--chrome); }
 .menurow .brand { gap: 8px; font-size: 14px; font-weight: 600; margin-right: 6px; }
 .vault-screen .menubar-top { min-height: 26px; padding: 0 9px; border-radius: var(--r-sm); color: var(--text2); }
-.vault-screen .menubar-top:hover { background: var(--chip); }
 
 /* toolbar: segmented groups, emerald split button */
 .wide .toolbar { gap: 8px; padding: 8px 14px; background: var(--chrome); border-bottom: 1px solid var(--border); }
@@ -16,11 +14,9 @@
 .tbg:empty { display: none; }
 .vault-screen .toolbar .tbg .ibtn { width: 36px; height: 28px; min-height: 28px; border-radius: 0; background: transparent; color: var(--icon); }
 .vault-screen .toolbar .tbg .ibtn + .ibtn { border-left: 1px solid var(--border); }
-.vault-screen .toolbar .tbg .ibtn:hover:not(:disabled) { background: var(--accent-soft); }
 .wide .split { margin-right: 0; }
 .vault-screen .split .primary { height: 30px; min-height: 30px; padding: 0 8px 0 12px; border-radius: var(--r-md) 0 0 var(--r-md); background: var(--accent); color: var(--on-accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 .vault-screen .split .primary:last-child { padding: 0 9px; border-left: 1px solid var(--split-line); border-radius: 0 var(--r-md) var(--r-md) 0; font-size: 9px; }
-.vault-screen .split .primary:hover { background: var(--accent); }
 .vault-screen .split .primary:only-child { border-radius: var(--r-md); padding: 0 12px; } /* no templates ▼ (removed 2026-12-14) */
 .searchbox { width: 260px; height: 30px; border-radius: var(--r-md); background: var(--panel); border: 1px solid var(--border); }
 .kbd-hint { font-size: 11px; }
@@ -32,7 +28,6 @@
 .nav-h.first { margin-top: 4px; }
 .sidebar .nav-item { height: 28px; min-height: 28px; border-radius: var(--r-sm); font-size: 13px; }
 .nav-row { border-radius: var(--r-sm); }
-.nav-row:hover { background: var(--chip); }
 .nav-row:has(> .nav-item[aria-current='true']) { background: var(--accent-soft); color: var(--side-sel-text); }
 .sidebar .nav-item[aria-current='true'] { font-weight: 600; }
 .nav-row:has(> .nav-item[aria-current='true']) .icon { color: var(--side-sel-text); }
@@ -46,10 +41,8 @@
 .krow > * { min-height: 30px; }
 .krow .c { line-height: 30px; }
 .krow .c.title .av { width: 20px; height: 20px; border-radius: var(--r-sm); }
-.krow:not(.khead):hover { background: var(--chip); }
 .krow .c.url { color: var(--accent-text); }
 .krow .c.secret { letter-spacing: 0.06em; }
-.kgrid .krow[aria-selected='true']:not(.khead), .kgrid .krow[aria-selected='true']:not(.khead):hover { background: var(--sel); color: var(--sel-text); }
 .kgrid .krow[aria-selected='true']:not(.khead) > * { border-right-color: rgba(255, 255, 255, 0.18); }
 .kgrid .krow[aria-selected='true']:not(.khead) .c.notes-c, .kgrid .krow[aria-selected='true']:not(.khead) .c.url { color: var(--sel-text); }
 
@@ -61,7 +54,6 @@
 .kav { width: 40px; height: 40px; border-radius: 10px; font-size: 17px; }
 .kline { line-height: 1.8; }
 .vault-screen .chipbtn { padding: 1px 7px; border-radius: var(--r-sm); background: var(--chip); border: 0; }
-.vault-screen .chipbtn:hover { background: var(--accent-soft); }
 .kd .secret { font-size: 12px; }
 
 /* status bar */
@@ -143,10 +135,8 @@
 .titlebar button, .titlebar input, .titlebar label, .titlebar .menu, .titlebar a { -webkit-app-region: no-drag; }
 .titlebar button:focus-visible, .titlebar input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .titlebar .menubar-top { height: 26px; padding: 0 9px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text2); font: inherit; cursor: pointer; }
-.titlebar .menubar-top:hover, .titlebar .menubar-top[aria-expanded='true'] { background: var(--chip); }
 .titlebar .menu { left: 0; margin-top: 4px; }
 .titlebar .menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.titlebar .menu button:hover, .titlebar .menu button:focus-visible { background: var(--accent-soft); }
 .titlebar .menu-btn { display: none; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--icon); cursor: pointer; }
 .titlebar .searchbox .search { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
 @media (max-width: 1199px) {

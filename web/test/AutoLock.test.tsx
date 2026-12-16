@@ -164,11 +164,11 @@ describe('settings page', () => {
     expect(text()).toContain('только пока вкладка открыта');
     const dlg = container.querySelector('[role=dialog]')!;
     expect(dlg.getAttribute('aria-modal')).toBe('true');
-    const pick = (label: string, v: string) => act(() => {
-      const el = [...container.querySelectorAll<HTMLSelectElement>('select')].find((s) => s.getAttribute('aria-label') === label)!;
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set?.call(el, v);
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    // themed Select: open the list, then click the option
+    const pick = (label: string, v: string) => {
+      act(() => [...container.querySelectorAll<HTMLElement>('[role=combobox]')].find((s) => s.getAttribute('aria-label') === label)!.click());
+      act(() => container.querySelector<HTMLElement>('[role=listbox] [data-value="' + v + '"]')!.click());
+    };
     pick(strings.settingsAutoLockShort, '60');
     await settle();
     expect((await loadSettings(kv)).autoLockMin).toBe(60);
