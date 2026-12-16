@@ -1,12 +1,48 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
-  type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
+  type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AVATAR_TEXT, avatarColor, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
+import { AVATAR_TINT, avatarColor, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
+
+/**
+ * Нажимаемая область по дизайну 3.0: состояние нажатия (затемнение + лёгкое сжатие), кольцо фокуса для клавиатуры/TalkBack,
+ * неактивное состояние. Все кнопки, строки и чипы строятся на ней, а не на системных контролах.
+ */
+export function Tap({ style, disabled, onFocus, onBlur, children, ...rest }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <Pressable
+      {...rest} disabled={disabled}
+      onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+      onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+      style={({ pressed }) => [
+        style,
+        pressed && { opacity: 0.7, transform: [{ scale: 0.97 }] },
+        focused && { outlineWidth: 2, outlineColor: t.accentText, outlineOffset: 2 },
+        disabled && { opacity: 0.45 },
+      ]}>
+      {children}
+    </Pressable>
+  );
+}
+
+/** Переключатель по дизайну (дорожка 50×30, бегунок 24); вместо системного Switch. Метка/состояние — для скринридера. */
+export function Toggle({ value, onValueChange, disabled, accessibilityLabel, testID }:
+  { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; accessibilityLabel?: string; testID?: string }) {
+  const t = useTheme();
+  return (
+    <Tap accessibilityRole="switch" accessibilityState={{ checked: value, disabled: !!disabled }} accessibilityLabel={accessibilityLabel}
+      testID={testID} disabled={disabled} hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }} onPress={() => onValueChange(!value)}
+      style={[s.track, { backgroundColor: value ? t.swOn : t.swOff, justifyContent: value ? 'flex-end' : 'flex-start' }]}>
+      <View style={[s.knob, { backgroundColor: value ? t.knobOn : t.knobOff }]} />
+    </Tap>
+  );
+}
 
 export function Screen({ children }: { children: React.ReactNode }) {
   const t = useTheme();
@@ -42,8 +78,8 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 export function Avatar({ title, size = 38 }: { title: string; size?: number }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.29), alignItems: 'center', justifyContent: 'center', backgroundColor: avatarColor(title) }}>
-      <Text style={{ color: AVATAR_TEXT, fontFamily: fontFamily.bold, fontSize: Math.round(size * 0.42) }}>{initialOf(title)}</Text>
+      style={{ width: size, height: size, borderRadius: Math.round(size / 2), alignItems: 'center', justifyContent: 'center', backgroundColor: avatarColor(title) + AVATAR_TINT }}>
+      <Text style={{ color: avatarColor(title), fontFamily: fontFamily.bold, fontSize: Math.round(size * 0.42) }}>{initialOf(title)}</Text>
     </View>
   );
 }
@@ -89,10 +125,10 @@ export function MasterPasswordField(props: TextInputProps & { label: string; inp
         style={[s.masterInput, { color: t.text, fontFamily: fontFamily.regular }, style]}
         {...rest}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Скрыть мастер-пароль' : 'Показать мастер-пароль'}
+      <Tap accessibilityRole="button" accessibilityLabel={shown ? 'Скрыть мастер-пароль' : 'Показать мастер-пароль'}
         hitSlop={8} onPress={() => setShown((v) => !v)} style={s.masterEye}>
         <Icon name={shown ? 'eyeOff' : 'eye'} color={t.text} />
-      </Pressable>
+      </Tap>
     </View>
   );
 }
@@ -101,18 +137,18 @@ export function Button({ title, onPress, disabled, busy, secondary, compact, ico
   { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName }) {
   const t = useTheme();
   const off = disabled || busy;
-  const fg = secondary ? t.accentText : t.onAccent;
+  const fg = secondary ? t.text : t.onAccent;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
-      style={[s.button, compact && s.buttonCompact, { backgroundColor: secondary ? t.accentSoft : t.accent, opacity: off ? 0.5 : 1 }]}>
+      style={[s.button, compact && s.buttonCompact, { backgroundColor: secondary ? t.sunken : t.accent }]}>
       {busy ? <ActivityIndicator color={fg} /> : (
         <>
           {icon ? <Icon name={icon} color={fg} size={20} strokeWidth={2.2} /> : null}
           <Text style={[s.buttonText, { color: fg }]}>{title}</Text>
         </>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -136,6 +172,8 @@ export function StrengthMeter({ password }: { password: string }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 14 },
+  track: { width: 50, height: 30, borderRadius: 15, padding: 3, flexDirection: 'row' },
+  knob: { width: 24, height: 24, borderRadius: 12 },
   title: { letterSpacing: -0.4 },
   body: { lineHeight: 22 },
   card: { borderRadius: radius.card },
@@ -143,13 +181,13 @@ const s = StyleSheet.create({
   field: { gap: 6 },
   fieldBare: { gap: 3, paddingHorizontal: 14, paddingVertical: 11 },
   inputBare: { fontSize: 15, padding: 0 },
-  input: { borderWidth: 1, borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  input: { borderWidth: 1, minHeight: 48, borderRadius: radius.field, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
   masterWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 16, paddingRight: 6, borderRadius: radius.button, borderWidth: 1 },
   masterInput: { flex: 1, fontSize: 17, paddingVertical: 0 },
-  masterEye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  button: { borderRadius: radius.button, minHeight: 54, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
-  buttonCompact: { minHeight: 44, borderRadius: radius.field },
-  buttonText: { fontSize: 17, fontFamily: fontFamily.semibold },
+  masterEye: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  button: { borderRadius: radius.button, minHeight: 56, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
+  buttonCompact: { minHeight: 44, borderRadius: 22 },
+  buttonText: { fontSize: 16, fontFamily: fontFamily.bold },
   meter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   segments: { flex: 1, flexDirection: 'row', gap: 4 },
   segment: { flex: 1, height: 5, borderRadius: 3 },

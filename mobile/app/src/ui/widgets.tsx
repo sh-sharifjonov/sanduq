@@ -1,31 +1,31 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Modal, StyleSheet, TextInput, View } from 'react-native';
 import { fontFamily, radius, useTheme } from './theme';
-import { Button, MasterPasswordField, Txt } from './components';
+import { Button, MasterPasswordField, Tap, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 
-/** Чип канваса 2.0 (фильтр папки, набор символов): pill 32; активный — accent/onAccent, иначе panel (на карточке — accentSoft, `onCard`). */
+/** Чип канваса 2.0 (фильтр папки, набор символов): pill 38; активный — chipOn/onChipOn, иначе panel (на карточке — sunken, `onCard`). */
 export function Chip({ label, active, onPress, onLongPress, accessibilityLabel, onCard }:
   { label: string; active?: boolean; onPress?: () => void; onLongPress?: () => void; accessibilityLabel?: string; onCard?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button" accessibilityState={{ selected: !!active }} accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress} onLongPress={onLongPress}
-      style={[w.chip, { backgroundColor: active ? t.accent : onCard ? t.accentSoft : t.panel }]}>
-      <Txt weight="medium" size={14} style={{ color: active ? t.onAccent : onCard ? t.muted : t.text }}>{label}</Txt>
-    </Pressable>
+      style={[w.chip, { backgroundColor: active ? t.chipOn : onCard ? t.sunken : t.panel }]}>
+      <Txt weight="semibold" size={14} style={{ color: active ? t.onChipOn : onCard ? t.muted : t.text }}>{label}</Txt>
+    </Tap>
   );
 }
 
-/** Кнопка-иконка 44×44 (зона нажатия по макету). `soft` — с фоном accentSoft. */
+/** Кнопка-иконка 44×44 (зона нажатия по макету). `soft` — с круглой заливкой sunken. */
 export function IconButton({ icon, label, onPress, soft = true }: { icon: IconName; label: string; onPress: () => void; soft?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={onPress}
-      style={[w.icon, soft ? { backgroundColor: t.accentSoft } : null]}>
-      <Icon name={icon} color={soft ? t.accentText : t.text} />
-    </Pressable>
+    <Tap accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={onPress}
+      style={[w.icon, soft ? { backgroundColor: t.sunken } : null]}>
+      <Icon name={icon} color={t.text} />
+    </Tap>
   );
 }
 
@@ -96,14 +96,14 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
 }
 
 const w = StyleSheet.create({
-  chip: { borderRadius: radius.pill, height: 32, paddingHorizontal: 13, justifyContent: 'center', marginRight: 8 },
-  icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  chip: { borderRadius: radius.pill, height: 38, paddingHorizontal: 16, justifyContent: 'center', marginRight: 8 },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   toast: {
     position: 'absolute', left: 16, right: 16, bottom: 96, flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 14,
+    borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12,
     shadowOpacity: 0.25, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 8,
   },
   backdrop: { flex: 1, justifyContent: 'center', padding: 24 },
   dialog: { borderRadius: radius.sheet, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12 },
-  input: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 16, height: 58, fontSize: 17, fontFamily: fontFamily.regular },
+  input: { borderWidth: 1, borderRadius: radius.field, paddingHorizontal: 16, height: 56, fontSize: 17, fontFamily: fontFamily.regular },
 });

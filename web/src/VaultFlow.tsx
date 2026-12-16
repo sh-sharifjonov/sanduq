@@ -1,5 +1,5 @@
 import { Logo } from './Logo';
-import { DriveInfo, Opt, WelcomeLinks, icons } from './Welcome';
+import { DriveInfo, Opt, WelcomeFrame, WelcomeLinks, icons } from './Welcome';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Vault } from 'sanduq-core/src/sanduq';
@@ -184,8 +184,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
       const message =
         !auth ? strings.signInNotConfigured : s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : strings[`signIn:${s}`];
       return (
-        <section className="card welcome" aria-labelledby="flow-title">
-          <Logo size={104} />
+        <WelcomeFrame>
           <h1 id="flow-title">{strings.openVaultTitle}</h1>
           <p>{strings.openVaultHint}</p>
           <div className="opts">
@@ -199,7 +198,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
           )}
           {hasLocal && !driveOnly && s !== 'waiting' &&<button type="button" onClick={openLocal}>{desktopVaultFile() ? strings.openFromFile : strings.openFromBrowser}</button>}
           <p role="status">{message}</p>
-        </section>
+        </WelcomeFrame>
       );
     }
     case 'start': {
@@ -207,8 +206,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
       const message = s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : s === 'no-drive-vault' ? strings.noDriveVault : s === 'failed' ? strings.searchFailed : strings[`signIn:${s}`];
       const vaultFile = desktopVaultFile();
       return (
-        <section className="card welcome" aria-labelledby="flow-title" aria-busy={!stage.ready}>
-          <Logo size={120} />
+        <WelcomeFrame busy={!stage.ready}>
           <h1 id="flow-title">{strings.startTitle}</h1>
           <p>{strings.startHint}</p>
           {stage.ready && <>
@@ -221,7 +219,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
             {s === 'waiting' && <button type="button" onClick={() => auth?.cancel()}>{strings.cancel}</button>}
           </>}
           <p role="status">{!auth && stage.ready ? strings.signInNotConfigured : message}</p>
-        </section>
+        </WelcomeFrame>
       );
     }
     case 'drive-found':
@@ -451,7 +449,7 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
 
   return (
     <section className="card" aria-labelledby="flow-title">
-      <Logo size={104} />
+      <Logo size={88} />
       <h1 id="flow-title">{props.reason ? strings.lockedTitle : props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
       {props.reason && <p role="status">{props.reason}</p>}
       <form onSubmit={submit}>
@@ -460,10 +458,10 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
           <input id="mp" ref={input} type={shown ? 'text' : 'password'} {...noSaveProps}
             value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
           <button type="button" className="eye" aria-label={shown ? strings.hidePassword : strings.showPassword} aria-pressed={shown} onClick={() => setShown(!shown)}>{icons.eye}</button>
+          <button type="submit" className="go" disabled={busy}>{icons.arrow}<span className="vh">{busy ? strings.opening : strings.open}</span></button>
         </div>
         <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : strings.open}</button>
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
         <button type="button" className="link" disabled={busy} onClick={props.onForgot}>{strings.forgotPassword}</button>
       </form>
@@ -547,27 +545,38 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
     );
   }
   return (
-    <section className="card" aria-labelledby="flow-title">
-      <Logo size={72} />
+    <section className="card flow-page" aria-labelledby="flow-title">
       <h1 id="flow-title">{strings.createTitle}</h1>
-      <form onSubmit={submit}>
-        <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
-        <NewPasswordFields password={password} repeat={repeat} disabled={phase !== 'idle'} onPassword={setPassword} onRepeat={setRepeat} />
-        <p>{strings.noRecoveryWarning}</p>
-        <label>
-          <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
-          {strings.understood}
-        </label>
-        <label className="inline">
-          <input type="checkbox" checked={withKit} disabled={phase !== 'idle' || pending.current !== null} onChange={(e) => setWithKit(e.target.checked)} />
-          {strings.kitCreateNow}
-        </label>
-        <p className="hint">{strings.kitCreateHint}</p>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" className="primary" disabled={!(ready || canRetry)}>{strings.createVault}</button>
-        {phase !== 'idle' && (
-          <p role="status">{phase === 'saving' ? strings.saving : slow ? strings.kdfHint : strings.creating}</p>
-        )}
+      <form className="fcols" onSubmit={submit}>
+        <div className="fcol">
+          <div className="fcard">
+            <h2>{strings.masterPassword}</h2>
+            <p className="lead">{strings.flowMasterIntro}</p>
+            <NewPasswordFields password={password} repeat={repeat} disabled={phase !== 'idle'} onPassword={setPassword} onRepeat={setRepeat} />
+          </div>
+          <div className="fnote warn">
+            <p>{strings.noRecoveryWarning}</p>
+            <label className="fcheck">
+              <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+              <span>{strings.understood}</span>
+            </label>
+          </div>
+          <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
+        </div>
+        <div className="fcol">
+          <label className="fcheck inline">
+            <input type="checkbox" checked={withKit} disabled={phase !== 'idle' || pending.current !== null} onChange={(e) => setWithKit(e.target.checked)} />
+            <span>{strings.kitCreateNow}<small>{strings.kitCreateHint}</small></span>
+          </label>
+          <div className="fcard tips">
+            {strings.flowTips.map((t) => <p key={t} className="tip">{icons.check}{t}</p>)}
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" className="primary" disabled={!(ready || canRetry)}>{strings.createVault}</button>
+          {phase !== 'idle' && (
+            <p role="status">{phase === 'saving' ? strings.saving : slow ? strings.kdfHint : strings.creating}</p>
+          )}
+        </div>
       </form>
     </section>
   );

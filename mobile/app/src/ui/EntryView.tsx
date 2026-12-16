@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { useFavorites } from '../store/favoritesStore';
@@ -7,11 +7,11 @@ import { secretClipboard, CLIPBOARD_CLEAR_MS } from '../services/clipboard';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { modifiedLabel, webUrl } from '../services/entryDetail';
 import { TOTP_INVALID_TEXT, totpView } from '../services/totpView';
-import { Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
+import { Tap, Avatar, Body, Button, Card, Screen, StrengthMeter, Txt } from './components';
 import { IconButton, Toast, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { Icon } from './Icon';
-import { monoFamily, useTheme } from './theme';
+import { monoFamily, radius, useTheme } from './theme';
 
 export const HIDDEN_PASSWORD = '••••••••••••';
 export const isWebUrl = (u: string) => webUrl(u) !== null;
@@ -45,11 +45,11 @@ export function EntryView({ id }: { id: string }) {
   /** Строка группы: подпись 12 muted + значение; касание копирует, справа — действие. */
   const row = (label: string, value: React.ReactNode, onCopy: (() => void) | null, trailing: React.ReactNode, first = false) => (
     <View style={[s.row, first ? null : { borderTopWidth: 1, borderTopColor: t.line }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Копировать поле «${label}»`}
+      <Tap accessibilityRole="button" accessibilityLabel={`Копировать поле «${label}»`}
         disabled={!onCopy} onPress={onCopy ?? undefined} style={s.rowMain}>
         <Txt size={12} tone="muted">{label}</Txt>
         {value}
-      </Pressable>
+      </Tap>
       {trailing}
     </View>
   );
@@ -62,10 +62,10 @@ export function EntryView({ id }: { id: string }) {
           <Txt accessibilityRole="header" weight="bold" size={21} numberOfLines={2}>{entry.title}</Txt>
           <Txt size={13} tone="muted">{pathLabelOfEntry(vault, entry)}</Txt>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Изменить" hitSlop={8}
+        <Tap accessibilityRole="button" accessibilityLabel="Изменить" hitSlop={8}
           onPress={() => router.push({ pathname: '/vault/entry/edit', params: { id: entry.id } })}>
           <Txt size={16} weight="medium" tone="accent">Изменить</Txt>
-        </Pressable>
+        </Tap>
         <IconButton icon="star" soft={isFavorite}
           label={isFavorite ? 'Убрать из избранного' : 'В избранное'}
           onPress={() => { void useFavorites.getState().toggle(entry.id); }} />
@@ -73,11 +73,11 @@ export function EntryView({ id }: { id: string }) {
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
         <Card>
           {row('Логин', <Txt size={15}>{entry.username || '—'}</Txt>, entry.username ? () => copy(entry.username, copiedText('Логин')) : null,
-            <Pressable accessibilityRole="button" accessibilityLabel="Копировать логин" accessibilityState={{ disabled: !entry.username }}
+            <Tap accessibilityRole="button" accessibilityLabel="Копировать логин" accessibilityState={{ disabled: !entry.username }}
               disabled={!entry.username} onPress={() => copy(entry.username, copiedText('Логин'))}
               style={[s.pill, { backgroundColor: t.accentSoft, opacity: entry.username ? 1 : 0.5 }]}>
               <Txt size={14} weight="semibold" tone="accent">Копировать</Txt>
-            </Pressable>, true)}
+            </Tap>, true)}
           {row('Пароль',
             <Text testID="password-value" style={[s.password, { color: t.text }]}>
               {entry.password ? (shown ? entry.password : HIDDEN_PASSWORD) : '—'}
@@ -88,10 +88,10 @@ export function EntryView({ id }: { id: string }) {
             ) : null)}
           {row('Сайт', <Txt size={15} tone={entry.url ? 'accent' : 'text'} numberOfLines={1}>{entry.url || '—'}</Txt>,
             entry.url ? () => copy(entry.url.trim(), copiedText('Сайт')) : null,
-            <Pressable accessibilityRole="button" accessibilityLabel="Открыть сайт" accessibilityState={{ disabled: !site }}
+            <Tap accessibilityRole="button" accessibilityLabel="Открыть сайт" accessibilityState={{ disabled: !site }}
               disabled={!site} hitSlop={4} onPress={openSite} style={[s.open, { opacity: site ? 1 : 0.4 }]}>
               <Icon name="external" color={t.muted} size={18} />
-            </Pressable>)}
+            </Tap>)}
           {(() => {
             const tv = totpView(entry.totp, now);
             if (tv.state === 'none') return null;
@@ -106,12 +106,12 @@ export function EntryView({ id }: { id: string }) {
         </Card>
         {entry.password ? <StrengthMeter password={entry.password} /> : null}
         {entry.notes ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Копировать поле «Заметки»" onPress={() => copy(entry.notes, copiedText('Заметки'))}>
+          <Tap accessibilityRole="button" accessibilityLabel="Копировать поле «Заметки»" onPress={() => copy(entry.notes, copiedText('Заметки'))}>
             <Card style={s.notes}>
               <Txt size={12} tone="muted" style={{ marginBottom: 4 }}>Заметки</Txt>
               <Txt size={15} style={{ lineHeight: 22 }}>{entry.notes}</Txt>
             </Card>
-          </Pressable>
+          </Tap>
         ) : null}
         {entry.updatedAt > 0 ? <Txt size={12} tone="muted">{modifiedLabel(entry.updatedAt)}</Txt> : null}
       </ScrollView>
@@ -126,7 +126,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 62, paddingLeft: 14, paddingRight: 8 },
   rowMain: { flex: 1, gap: 3, paddingVertical: 8 },
-  pill: { height: 36, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  pill: { height: 44, paddingHorizontal: 16, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   open: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   notes: { padding: 14 },
   password: { fontFamily: monoFamily, fontSize: 15, letterSpacing: 1.5 },

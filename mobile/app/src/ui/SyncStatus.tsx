@@ -1,11 +1,11 @@
 // Индикатор синхронизации в шапке хранилища и диалоги синка («нужен пароль», «файл пропал»).
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import type { SyncIndicator } from '../sync/SyncController';
 import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, SIGN_IN_FAILED_TEXT, syncDetailText, syncStatusText } from './syncText';
 import { PromptModal } from './widgets';
-import { Txt } from './components';
+import { Tap, Txt } from './components';
 import { radius, useTheme } from './theme';
 
 /** Войти в Google; результат — текст ошибки или null. */
@@ -56,11 +56,11 @@ export function SyncStatusBadge() {
   const text = syncStatusText(indicator, lastSyncedAt, Date.now(), pending);
   const color = bad ? t.danger : indicator === 'synced' ? t.ok : t.muted;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Синхронизация: ${text}`} onPress={() => onSyncStatusPress(indicator)}
+    <Tap accessibilityRole="button" accessibilityLabel={`Синхронизация: ${text}`} onPress={() => onSyncStatusPress(indicator)}
       hitSlop={8} style={[s.pill, { backgroundColor: bad ? t.dangerSoft : indicator === 'synced' ? t.okSoft : t.accentSoft }]}>
       <View style={[s.dot, { backgroundColor: color }]} />
       <Txt numberOfLines={1} weight="semibold" size={12} style={{ color, flexShrink: 1 }}>{text}</Txt>
-    </Pressable>
+    </Tap>
   );
 }
 

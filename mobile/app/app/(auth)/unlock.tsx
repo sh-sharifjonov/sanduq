@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { Body, Screen, Txt } from '../../src/ui/components';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { Tap, Body, Screen, Txt } from '../../src/ui/components';
 import { Icon } from '../../src/ui/Icon';
 import { fontFamily, radius, useTheme } from '../../src/ui/theme';
 import { Logo } from '../../src/ui/Brand';
@@ -13,10 +13,10 @@ import { getSodium } from '../../src/services/sodium';
 
 const s = StyleSheet.create({
   bio: { width: 88, height: 88, borderRadius: radius.bio, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', height: 54, paddingLeft: 18, paddingRight: 6, borderRadius: radius.field, borderWidth: StyleSheet.hairlineWidth, marginTop: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', height: 58, paddingLeft: 20, paddingRight: 7, borderRadius: radius.pill, borderWidth: 1, marginTop: 12 },
   input: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  eye: { width: 40, height: 42, alignItems: 'center', justifyContent: 'center' },
-  go: { width: 42, height: 42, borderRadius: radius.tileSm, alignItems: 'center', justifyContent: 'center' },
+  eye: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  go: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });
 
 export default function Unlock() {
@@ -66,10 +66,10 @@ export default function Unlock() {
       <View style={{ flex: 1 }} />
       {bioReady && (
         <View style={{ alignItems: 'center', gap: 14 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={biometric.label()} disabled={busy} onPress={() => void tryBiometric()}
-            style={[s.bio, { backgroundColor: t.accentSoft }]}>
+          <Tap accessibilityRole="button" accessibilityLabel={biometric.label()} disabled={busy} onPress={() => void tryBiometric()}
+            style={[s.bio, { backgroundColor: t.panel }]}>
             <Icon name="face" color={t.accent} size={46} strokeWidth={1.6} />
-          </Pressable>
+          </Tap>
           <Txt size={14} tone="muted">{biometric.label()}</Txt>
         </View>
       )}
@@ -82,20 +82,20 @@ export default function Unlock() {
           editable={!busy} onSubmitEditing={submit} textContentType="password"
           autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false} secureTextEntry={!shown}
           style={[s.input, { color: t.text, fontFamily: fontFamily.regular }]} />
-        <Pressable accessibilityRole="button" accessibilityLabel={shown ? 'Скрыть мастер-пароль' : 'Показать мастер-пароль'}
+        <Tap accessibilityRole="button" accessibilityLabel={shown ? 'Скрыть мастер-пароль' : 'Показать мастер-пароль'}
           hitSlop={4} onPress={() => setShown((v) => !v)} style={s.eye}>
           <Icon name={shown ? 'eyeOff' : 'eye'} color={t.muted} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Открыть" accessibilityState={{ disabled: busy || password.length === 0, busy }}
+        </Tap>
+        <Tap accessibilityRole="button" accessibilityLabel="Открыть" accessibilityState={{ disabled: busy || password.length === 0, busy }}
           disabled={busy || password.length === 0} onPress={submit}
-          style={[s.go, { backgroundColor: t.accent, opacity: busy || password.length === 0 ? 0.5 : 1 }]}>
+          style={[s.go, { backgroundColor: t.accent }]}>
           <Icon name="arrow" color={t.onAccent} size={20} strokeWidth={2.4} />
-        </Pressable>
+        </Tap>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Забыли пароль?" disabled={busy} hitSlop={8}
+      <Tap accessibilityRole="button" accessibilityLabel="Забыли пароль?" disabled={busy} hitSlop={8}
         onPress={() => router.push('/recover')} style={{ alignItems: 'center', paddingVertical: 12 }}>
         <Txt size={15} tone="accent">Забыли пароль?</Txt>
-      </Pressable>
+      </Tap>
     </Screen>
   );
 }
