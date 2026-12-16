@@ -296,12 +296,12 @@ describe('details panel separator', () => {
   it('keyboard resizes within 80 px … 50% and the height is remembered', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 600, bottom: 700, top: 100 } as DOMRect);
     mount();
-    expect(sep().getAttribute('aria-valuenow')).toBe('150');
+    expect(sep().getAttribute('aria-valuenow')).toBe('210');
     expect(sep().getAttribute('aria-valuemin')).toBe('80');
     expect(sep().getAttribute('aria-valuemax')).toBe('300');
     key(sep(), { key: 'ArrowUp' });
-    expect(sep().getAttribute('aria-valuenow')).toBe('166');
-    expect(panel().style.height).toBe('166px');
+    expect(sep().getAttribute('aria-valuenow')).toBe('226');
+    expect(panel().style.height).toBe('226px');
     key(sep(), { key: 'End' });
     expect(sep().getAttribute('aria-valuenow')).toBe('300');
     key(sep(), { key: 'ArrowUp' });

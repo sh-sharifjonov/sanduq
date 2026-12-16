@@ -49,7 +49,7 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
   if (text === '') return null;
   return (
     <span className="sync-status" data-sync={s.indicator}>
-      <span aria-hidden="true">{ICON[s.indicator]}</span> {text}
+      <span aria-hidden="true" className={ICON[s.indicator] === '●' ? 'dot' : undefined}>{ICON[s.indicator] === '●' ? '' : ICON[s.indicator]}</span> {text}
       {s.indicator === 'offline' && <button type="button" onClick={sync.retry}>{strings.syncRetry}</button>}
     </span>
   );

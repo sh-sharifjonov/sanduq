@@ -153,7 +153,7 @@ function readHeight(): number {
     const n = Number(window.localStorage.getItem(HEIGHT_KEY));
     if (Number.isFinite(n) && n >= MIN_DETAIL) return Math.round(n);
   } catch { /* default */ }
-  return 150;
+  return 210; // two rows of field pills (design 3.0)
 }
 function writeHeight(n: number) {
   try { window.localStorage.setItem(HEIGHT_KEY, String(n)); } catch { /* works for this tab */ }
@@ -577,7 +577,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     if (es.some((e) => e.folderId !== fid)) moveTo(es, fid); // same group = no-op
   }
   const copyOn = (copy: () => Promise<void>) => (ev: { stopPropagation: () => void }) => (ev.stopPropagation(), void copy());
-  const date = (t: number) => new Date(t).toLocaleDateString('ru-RU');
+  const date = (t: number) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
   function optCell(e: VaultEntry, c: OptCol) {
     // The password column is always the mask: the secret never reaches the table DOM.
     if (c === 'password') return <div role="gridcell" className="c secret" onDoubleClick={copyOn(() => clip.copyPassword(e.password))}>{MASK}</div>;
@@ -661,7 +661,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             onDragEnd={() => { dragIds.current = null; setDropFid(null); }}
             onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => void clip.copyPassword(e.password)}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
-            <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ background: avatarColor(e.id) }}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span></div>
+            <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ '--av': avatarColor(e.id) } as CSSProperties}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span></div>
             <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyLogin(e.username))}>{e.username}</div>
             {shownCols.map((c) => <Fragment key={c.key}>{optCell(e, c.key)}</Fragment>)}
           </div>
@@ -693,7 +693,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       } : {})}
       {...(dropFid === target && target !== undefined ? { 'data-drop': 'true' } : {})}
       onClick={() => { pick(f); if (f.kind === 'recent') setSort({ key: 'updatedAt', dir: -1 }); }}>
-      {!narrow && <Icon name={icon ?? (fid === undefined ? 'all' : 'folder')} size={15} filled={fid !== undefined} />}
+      {!narrow && <Icon name={icon ?? (fid === undefined ? 'all' : 'folder')} size={17} />}
       <span className="lbl">{label}</span><span className="n">{count}</span>
     </button>
     </div>
@@ -701,7 +701,13 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   const sidebar = (
     <nav className="sidebar" aria-label={strings.navFolders} data-open={drawer}>
-      {!narrow && <h2 className="nav-h first">{strings.vaultHeading}</h2>}
+      {!narrow && (
+        <section className="vault-card" aria-label={strings.vaultHeading}>
+          <h2>{strings.myVault}</h2>
+          <p className="vc-count"><b>{all.length}</b> <span>{strings.entriesCount(all.length).replace(/^\d+\s*/, '')}</span></p>
+          {/* Follow-up: password health (Надёжность / Слабые / Повторы) goes here once the app has that feature. */}
+        </section>
+      )}
       <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}>
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
         {navItem(strings.recentItem, all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS).length, filter.kind === 'recent', { kind: 'recent' }, 0, undefined, 0, 'clock')}
@@ -805,7 +811,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       </a>
       {!narrow && (titleSlot ? createPortal(headerRow, titleSlot) : (
         <div className="menurow">
-          <span className="brand"><Logo size={22} />{strings.appName}</span>
+          <span className="brand"><Logo size={30} />{strings.appName}</span>
           {headerRow}
         </div>
       ))}
@@ -816,10 +822,6 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
         ) : (
           <>
-            <span className="tbg" role="group">
-            <button type="button" className="ibtn" disabled={!sync} aria-label={strings.syncNow} title={strings.syncNow} aria-keyshortcuts="Alt+R" onClick={() => sync?.retry()}><Icon name="sync" /></button>
-            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /></button>
-            </span>
             <span className="split">
               <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}><Icon name="plus" size={16} /><span>{strings.addEntry}</span></button>
             </span>
@@ -828,13 +830,18 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             <button type="button" className="ibtn" disabled={!current} aria-label={strings.deleteEntry} title={strings.deleteEntry} onClick={() => askDelete(marked)}><Icon name="trash" /></button>
             </span>
             <span className="tbg" role="group">
-            {current && <button type="button" className="ibtn" aria-label={strings.copyLogin} title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}><Icon name="user" /></button>}
-            {current && <button type="button" className="ibtn" aria-label={strings.copyPassword} title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}><Icon name="key" /></button>}
-            {current && safeUrl(current.url) && <a className="btn ibtn" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="link" /></a>}
+            {current && <button type="button" className="ibtn lbl" aria-label={strings.copyLogin} title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}><Icon name="user" size={16} /><span aria-hidden="true">{strings.fieldLogin}</span></button>}
+            {current && <button type="button" className="ibtn lbl" aria-label={strings.copyPassword} title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}><Icon name="key" size={16} /><span aria-hidden="true">{strings.fieldPassword}</span></button>}
+            {current && safeUrl(current.url) && <a className="btn ibtn lbl" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="globe" size={16} /><span aria-hidden="true">{strings.openUrl}</span></a>}
             </span>
             <span className="tbg" role="group">
-            <button type="button" className="ibtn" aria-label={strings.findEntries} title={`${strings.findEntries} (Ctrl+F)`} aria-keyshortcuts="Control+F" onClick={() => searchRef.current?.focus()}><Icon name="search" /></button>
             <button type="button" className="ibtn" aria-label={strings.generatorTitle} title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}><Icon name="dice" /></button>
+            <button type="button" className="ibtn" aria-label={strings.findEntries} title={`${strings.findEntries} (Ctrl+F)`} aria-keyshortcuts="Control+F" onClick={() => searchRef.current?.focus()}><Icon name="search" /></button>
+            </span>
+            <span className="tbg end" role="group">
+            <button type="button" className="ibtn" disabled={!sync} aria-label={strings.syncNow} title={strings.syncNow} aria-keyshortcuts="Alt+R" onClick={() => sync?.retry()}><Icon name="sync" /></button>
+            <a className="ibtn" href="#/settings" aria-label={strings.settings} title={strings.settings}><Icon name="settings" /></a>
+            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /></button>
             </span>
           </>
         )}
@@ -899,6 +906,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
           defaultFolderId={filter.kind === 'folder' ? filter.id : ''}
           onSave={(draft) => saveEntry(dialog.entry, draft)}
           onDelete={dialog.entry ? () => deleteEntry(dialog.entry!) : undefined}
+          onCopyPassword={(pw) => void clip.copyPassword(pw)}
           onDirty={(d) => { if (draftDirty) draftDirty.current = d; }}
           onClose={() => setDialog(null)} />
       )}

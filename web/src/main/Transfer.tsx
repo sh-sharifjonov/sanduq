@@ -5,6 +5,7 @@ import { strings } from '../strings';
 import { CsvError } from './csv';
 import { exportCsv, MAX_CSV_BYTES, parseImport, type ImportPlan } from './csvImport';
 import { Dialog } from './Editor';
+import { Icon } from './Icon';
 import type { VaultView } from './MainScreen';
 
 /** What the screen needs from the real Vault beyond VaultView. */
@@ -70,23 +71,35 @@ export function ImportDialog(props: { vault: VaultView; port: TransferPort; onCl
     reader.readAsText(file);
   }
   return (
-    <Dialog title={strings.importCsv} onEscape={props.onClose}>
-      <p>{strings.importPick}</p>
-      <label>{strings.importFile}
-        <input type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} />
-      </label>
-      {error && <p role="alert" className="field-error">{error}</p>}
-      {plan && (
-        <>
-          <p>{strings.importPreview(strings.importFormat[plan.format], plan.entries.length, plan.folderPaths.length)}</p>
-          <p>{strings.importDuplicates}</p>
-          {plan.nonHttpUrls > 0 && <p>{strings.importNonHttp(plan.nonHttpUrls)}</p>}
-        </>
-      )}
-      <div className="modal-acts">
-        <button type="button" onClick={props.onClose}>{strings.cancel}</button>
-        <button type="button" className="primary" disabled={!plan || plan.entries.length === 0}
-          onClick={() => { runImport(props.vault, props.port, plan!); props.onImported(); }}>{strings.importRun}</button>
+    <Dialog title={strings.importCsv} size="wide" closable onEscape={props.onClose}>
+      <div className="xfer-cols">
+        <section className="xcard">
+          <p>{strings.importPick}</p>
+          <label className="xfile"><Icon name="file" size={18} />{strings.importFile}
+            <input type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} />
+          </label>
+          {error && <p role="alert" className="field-error">{error}</p>}
+          {plan && (
+            <>
+              <div className="xstats" aria-hidden="true">
+                <span><b>{plan.entries.length}</b>{strings.importStatEntries}</span>
+                <span><b>{plan.folderPaths.length}</b>{strings.importStatFolders}</span>
+                <span><b>{plan.nonHttpUrls}</b>{strings.importStatNonHttp}</span>
+              </div>
+              <p>{strings.importPreview(strings.importFormat[plan.format], plan.entries.length, plan.folderPaths.length)}</p>
+              <p>{strings.importDuplicates}</p>
+              {plan.nonHttpUrls > 0 && <p>{strings.importNonHttp(plan.nonHttpUrls)}</p>}
+            </>
+          )}
+          <div className="modal-acts">
+            <button type="button" onClick={props.onClose}>{strings.cancel}</button>
+            <button type="button" className="primary" disabled={!plan || plan.entries.length === 0}
+              onClick={() => { runImport(props.vault, props.port, plan!); props.onImported(); }}><Icon name="download" size={16} />{strings.importRun}</button>
+          </div>
+        </section>
+        <aside className="xcard">
+          <p className="xnote warn"><Icon name="warn" size={18} /><span>{strings.importWarn}</span></p>
+        </aside>
       </div>
     </Dialog>
   );
@@ -117,9 +130,9 @@ export function ExportCsvDialog(props: { vault: VaultView; port: TransferPort; o
     }
   }
   return (
-    <Dialog title={strings.exportCsv} onEscape={props.onClose}>
-      <form onSubmit={(e) => void submit(e)} noValidate>
-        <p role="alert">{strings.exportWarn}</p>
+    <Dialog title={strings.exportCsv} size="mid" closable onEscape={props.onClose}>
+      <form className="xcard" onSubmit={(e) => void submit(e)} noValidate>
+        <p role="alert" className="xnote danger"><Icon name="warn" size={18} /><span>{strings.exportWarn}</span></p>
         <label>{strings.exportConfirm}
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" spellCheck={false}
             translate="no" data-1p-ignore data-lpignore="true" aria-label={strings.masterPassword} />
@@ -127,7 +140,7 @@ export function ExportCsvDialog(props: { vault: VaultView; port: TransferPort; o
         {error && <p role="alert" className="field-error">{error}</p>}
         <div className="modal-acts">
           <button type="button" onClick={props.onClose}>{strings.cancel}</button>
-          <button type="submit" className="primary" disabled={busy || password === ''}>{busy ? strings.exportChecking : strings.exportRun}</button>
+          <button type="submit" className="primary" disabled={busy || password === ''}>{busy ? strings.exportChecking : <><Icon name="upload" size={16} />{strings.exportRun}</>}</button>
         </div>
       </form>
     </Dialog>

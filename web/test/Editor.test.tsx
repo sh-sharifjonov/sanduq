@@ -190,10 +190,20 @@ describe('generator', () => {
     act(() => check(strings.genExcludeSimilar).click());
     setValue(container.querySelector('[role=dialog] input[type=range]')!, '30');
     for (let i = 0; i < 20; i++) {
-      act(() => btn(strings.regenerate).click());
+      act(() => btn(strings.genNew).click());
       expect(out()).toMatch(/^[a-km-z]{30}$/); // lowercase only, no «l» (similar)
     }
     expect(container.querySelector('[data-testid=entropy]')?.textContent).toBe(strings.genEntropy(30 * Math.log2(25)));
+  });
+
+  it('strength bars describe the shown password, not the generator settings', () => {
+    render(fakeVault([entry({ id: 'a', title: 'Почта', password: 'pw-mail' })]));
+    selectRow(); // existing password «pw-mail»
+    key({ key: 'e', code: 'KeyE', ctrlKey: true });
+    const on = () => dialog()!.querySelectorAll('.bars span[data-on=true]').length;
+    expect(on()).toBeLessThan(4);
+    expect(dialog()!.querySelector('[data-testid=strength]')!.textContent).toContain(strings.strength.weak);
+    expect(dialog()!.querySelector('[data-testid=entropy]')!.textContent).toContain('Новый пароль');
   });
 
   it('the last character set cannot be switched off', () => {
@@ -209,7 +219,7 @@ describe('generator', () => {
     render();
     open();
     const shown = out();
-    act(() => btn(strings.copyPassword).click());
+    act(() => btn(strings.genCopy).click());
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(shown);
     key({ key: 'Escape' });
     expect(dialog()).toBeNull();
