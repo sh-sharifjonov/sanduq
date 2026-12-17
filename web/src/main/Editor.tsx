@@ -1,5 +1,5 @@
 // Entry editor, generator block and generator dialog (UI.md §5.6). The vault itself is changed by the caller.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
   type PasswordOptions, type VaultEntry,
@@ -33,6 +33,28 @@ export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev
     const first = ref.current?.querySelector<HTMLElement>('input:not([type=range]), select, textarea') ?? ref.current?.querySelector<HTMLElement>('button');
     first?.focus();
   }, []);
+  // Drag by the title like a native window. The offset is a CSS translate set through CSSOM (CSP allows it, unlike style="").
+  // shortcut: the offset is not re-clamped on window resize; reopen the dialog if it ends up off-screen.
+  const off = useRef({ x: 0, y: 0 });
+  function onHeadDown(ev: ReactPointerEvent) {
+    const box = ref.current;
+    if (!box || ev.button !== 0 || (ev.target as HTMLElement).closest('button, input, select, textarea, a, [role=tab]')) return;
+    ev.preventDefault();
+    const r = box.getBoundingClientRect();
+    const left = r.left - off.current.x, top = r.top - off.current.y; // position without the drag offset
+    const sx = ev.clientX - off.current.x, sy = ev.clientY - off.current.y;
+    const move = (e: PointerEvent) => {
+      // at least 64 px of the dialog stay on screen; the title never goes above the top edge
+      const x = Math.min(window.innerWidth - 64 - left, Math.max(64 - r.width - left, e.clientX - sx));
+      const y = Math.min(window.innerHeight - 64 - top, Math.max(-top, e.clientY - sy));
+      off.current = { x, y };
+      box.style.translate = `${x}px ${y}px`;
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); box.classList.remove('dragging'); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    box.classList.add('dragging');
+  }
   function onKeyDown(ev: ReactKeyboardEvent) {
     ev.stopPropagation();
     if (ev.key === 'Escape') return void (ev.preventDefault(), props.onEscape());
@@ -49,12 +71,12 @@ export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev
     <div className="modal-scrim">
       <div ref={ref} className={props.size ? `modal ${props.size}` : 'modal'} role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.title} onKeyDown={onKeyDown}>
         {props.lead || props.subtitle || props.closable ? (
-          <header className="dlg-head">
+          <header className="dlg-head dlg-drag" onPointerDown={onHeadDown}>
             {props.lead}
             <div className="dlg-titles"><h2>{props.title}</h2>{props.subtitle && <span className="dlg-sub">{props.subtitle}</span>}</div>
             {props.closable && <button type="button" className="dlg-x" aria-label={strings.close} title={strings.close} onClick={props.onEscape}><Icon name="close" size={16} /></button>}
           </header>
-        ) : <h2>{props.title}</h2>}
+        ) : <h2 className="dlg-drag" onPointerDown={onHeadDown}>{props.title}</h2>}
         {props.children}
       </div>
     </div>
