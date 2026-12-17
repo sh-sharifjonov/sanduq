@@ -97,13 +97,17 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
   }
   useEffect(() => { if (offlineFirst) startOffline(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The Google window can be closed or hidden behind the browser without us noticing (GoogleAuth: COOP), so the sign-in buttons stay
+  // clickable while waiting: a new click opens a fresh window and the superseded attempt's late «cancelled» is ignored by this counter.
+  const attempt = useRef(0);
   /** «Взять из Google Drive»: sign in, then only look; the download waits for the user's confirmation. */
   function takeFromDrive() {
     if (!auth) return;
+    const n = ++attempt.current;
     setStage({ name: 'start', ready: true, status: 'waiting' });
-    const fail = (e: unknown) => setStage({ name: 'start', ready: true, status: e instanceof GoogleAuthError ? e.reason : 'failed' });
+    const fail = (e: unknown) => n === attempt.current && setStage({ name: 'start', ready: true, status: e instanceof GoogleAuthError ? e.reason : 'failed' });
     auth.signIn().then(() => remote.getInfo()).then(
-      (info) => setStage(info === null ? { name: 'start', ready: true, status: 'no-drive-vault' } : { name: 'drive-found', info, busy: false, failed: false }),
+      (info) => n === attempt.current && setStage(info === null ? { name: 'start', ready: true, status: 'no-drive-vault' } : { name: 'drive-found', info, busy: false, failed: false }),
       fail,
     );
   }
@@ -156,10 +160,11 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
   function signIn() {
     if (!auth) return;
     const retry = stage.name === 'signed-out' && stage.status === 'scope-denied' ? 'consent' : undefined;
+    const n = ++attempt.current;
     setStage({ name: 'signed-out', status: 'waiting' });
     // The popup opens synchronously inside signIn(), i.e. inside the click.
-    auth.signIn(retry).then(search, (e: unknown) =>
-      setStage({ name: 'signed-out', status: e instanceof GoogleAuthError ? e.reason : 'invalid-token' }),
+    auth.signIn(retry).then(() => n === attempt.current && search(), (e: unknown) =>
+      n === attempt.current && setStage({ name: 'signed-out', status: e instanceof GoogleAuthError ? e.reason : 'invalid-token' }),
     );
   }
 
@@ -190,7 +195,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
           <h1 id="flow-title">{strings.openVaultTitle}</h1>
           <p>{strings.openVaultHint}</p>
           <div className="opts">
-            <Opt id="o-signin" icon={icons.cloud} label={strings.signIn} hint={strings.signInHint} primary disabled={!auth || s === 'waiting'} onClick={signIn} />
+            <Opt id="o-signin" icon={icons.cloud} label={strings.signIn} hint={strings.signInHint} primary disabled={!auth} onClick={signIn} />
           </div>
           <DriveInfo /><WelcomeLinks />
           {s === 'waiting' && (
@@ -215,7 +220,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
             <div className="opts">
               <Opt id="o-create" icon={icons.desktop} label={strings.createLocal} hint={strings.createLocalHint} primary disabled={s === 'waiting'} onClick={() => setStage({ name: 'create' })} />
               {vaultFile && <Opt id="o-open" icon={icons.file} label={strings.openFileDots} hint={strings.openFileHint} disabled={s === 'waiting'} onClick={() => void vaultFile.open().then((ok) => ok && startOffline(), () => undefined)} />}
-              <Opt id="o-drive" icon={icons.cloud} label={strings.takeFromDrive} hint={strings.takeFromDriveHint} disabled={!auth || s === 'waiting'} onClick={takeFromDrive} />
+              <Opt id="o-drive" icon={icons.cloud} label={strings.takeFromDrive} hint={strings.takeFromDriveHint} disabled={!auth} onClick={takeFromDrive} />
             </div>
             <DriveInfo /><WelcomeLinks />
             {s === 'waiting' && <button type="button" onClick={() => auth?.cancel()}>{strings.cancel}</button>}

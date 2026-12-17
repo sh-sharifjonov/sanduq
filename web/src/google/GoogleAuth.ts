@@ -80,6 +80,7 @@ export class GoogleAuth implements TokenProvider {
 
     const popup = window.open(`${AUTH_ENDPOINT}?${params}`, 'sanduq-google', 'popup,width=500,height=650');
     if (!popup) return Promise.reject(new GoogleAuthError('popup-blocked', 'The browser blocked the Google sign-in window.'));
+    popup.focus?.(); // a window left from an earlier attempt is reused by name and may sit behind the browser
 
     const channel = new BroadcastChannel(OAUTH_CHANNEL);
     return new Promise<void>((resolve, reject) => {
