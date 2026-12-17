@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
@@ -9,9 +9,9 @@ import { useFavorites } from '../store/favoritesStore';
 import { buildHomeView, recordsWord, resolveRecents, type FolderChip, type ListRow } from '../services/homeModel';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { secretClipboard } from '../services/clipboard';
-import { Tap, Avatar, Body, Screen, Txt } from './components';
+import { Button, Tap, Avatar, Body, Screen, Txt } from './components';
 import { Icon } from './Icon';
-import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
+import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
 import { BottomBar } from './BottomBar';
@@ -86,22 +86,21 @@ export function HomeScreen() {
     if (r.ok) { setPrompt(null); setPromptError(null); } else setPromptError(r.message);
   };
 
-  const chipMenu = (c: FolderChip) => Alert.alert(c.name, undefined, [
+  const chipMenu = (c: FolderChip) => actionMenu(c.name, [
     { text: 'Новая подпапка', onPress: () => { setPromptError(null); setPrompt({ kind: 'new', parentId: c.id }); } },
     { text: 'Переименовать', onPress: () => { setPromptError(null); setPrompt({ kind: 'rename', id: c.id, name: c.name }); } },
-    { text: 'Удалить', style: 'destructive', onPress: () => {
+    { text: 'Удалить', destructive: true, onPress: () => {
       const parent = vault.pathOf(c.id).slice(-2, -1)[0]?.name ?? 'корень';
       confirmDialog(`Удалить папку «${c.name}»?`, `Записи и подпапки не удалятся — они переедут в «${parent}».`, 'Удалить', async () => {
         const r = await useVaultStore.getState().deleteFolder(c.id);
         if (r.ok) { if (view.selectedPath.includes(c.id)) setFolderId(''); } else showToast(r.message);
       });
     } },
-    { text: 'Отмена', style: 'cancel' },
   ]);
 
   const entryMenu = (e: VaultEntry) => {
     const isFav = favoriteIds.includes(e.id);
-    Alert.alert(e.title, undefined, [
+    actionMenu(e.title, [
       { text: 'Изменить', onPress: () => router.push({ pathname: '/vault/entry/edit', params: { id: e.id } }) },
       { text: isFav ? 'Убрать из избранного' : 'В избранное', onPress: () => { void useFavorites.getState().toggle(e.id); } },
       { text: 'Переместить', onPress: () => {
@@ -114,12 +113,13 @@ export function HomeScreen() {
         });
         router.push('/vault/pick-folder');
       } },
-      { text: 'Удалить', style: 'destructive', onPress: () => confirmDialog(
+      { text: 'Удалить', destructive: true, onPress: () => confirmDialog(
         `Удалить «${e.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
         async () => { const r = await useVaultStore.getState().deleteEntry(e.id); if (!r.ok) showToast(r.message); }) },
-      { text: 'Отмена', style: 'cancel' },
     ]);
   };
+
+  const addEntry = () => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} });
 
   const header = (
     <View style={{ gap: 14 }}>
@@ -142,10 +142,19 @@ export function HomeScreen() {
             <Txt size={14} weight="medium" style={{ color: t.heroMute }}>Моё хранилище</Txt>
             <SyncStatusBadge />
           </View>
-          <Txt weight="bold" size={46} style={{ color: t.onHero, letterSpacing: -1.5, lineHeight: 52 }}>
-            {String(view.total)}
-            <Txt size={18} weight="semibold" style={{ color: t.heroMute, letterSpacing: 0 }}> {recordsWord(view.total)}</Txt>
-          </Txt>
+          {view.total === 0 ? (
+            // Пустое хранилище по макету 21: подсказка и одно действие; импорта CSV в мобильном приложении нет.
+            <>
+              <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>Сундук пока пуст</Txt>
+              <Txt size={15} style={{ color: t.heroMute, lineHeight: 21 }}>Добавьте первую запись: пароль можно сгенерировать прямо в ней.</Txt>
+              <Button title="Запись" icon="plus" onPress={addEntry} />
+            </>
+          ) : (
+            <Txt weight="bold" size={46} style={{ color: t.onHero, letterSpacing: -1.5, lineHeight: 52 }}>
+              {String(view.total)}
+              <Txt size={18} weight="semibold" style={{ color: t.heroMute, letterSpacing: 0 }}> {recordsWord(view.total)}</Txt>
+            </Txt>
+          )}
         </View>
       ) : null}
 
@@ -207,7 +216,7 @@ export function HomeScreen() {
           refreshing={refreshing}
           onRefresh={() => void onRefresh()}
           contentContainerStyle={{ paddingBottom: 110 }}
-          ListEmptyComponent={<Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
+          ListEmptyComponent={view.total === 0 && !view.searching ? undefined : <Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
           renderItem={({ item: r, index }) => (
             <SwipeRow label="Логин" onSwipe={() => copyLogin(r.entry)}>
               <EntryRow
@@ -223,7 +232,7 @@ export function HomeScreen() {
           { key: 'records', label: 'Записи', icon: 'list', focused: true, onPress: () => {} },
           { key: 'more', label: 'Ещё', icon: 'more', focused: false, onPress: () => router.push('/vault/settings') },
         ]}
-        onAdd={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })} />
+        onAdd={addEntry} />
       <Toast text={toast} />
       <PromptModal
         visible={prompt !== null}

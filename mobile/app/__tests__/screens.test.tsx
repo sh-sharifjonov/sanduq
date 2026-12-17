@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
@@ -13,6 +13,7 @@ import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
+import { DialogHost } from '../src/ui/Dialogs';
 import { router } from 'expo-router';
 import { MemFs, testSodium } from './helpers';
 
@@ -123,25 +124,21 @@ describe('главная', () => {
   });
 
   test('долгое нажатие на запись: «Изменить / В избранное / Переместить / Удалить»', () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<HomeScreen />);
+    render(<><HomeScreen /><DialogHost /></>);
     fireEvent(screen.getByLabelText('Банк'), 'longPress');
-    expect(alert.mock.calls[0][2]!.map((b) => b.text)).toEqual(expect.arrayContaining(['Изменить', 'В избранное', 'Переместить', 'Удалить']));
-    alert.mockRestore();
+    for (const text of ['Изменить', 'В избранное', 'Переместить', 'Удалить', 'Отмена']) expect(screen.getByLabelText(text)).toBeTruthy();
   });
 
   test('избранное: долгое нажатие добавляет, чип ★ фильтрует список', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<HomeScreen />);
+    render(<><HomeScreen /><DialogHost /></>);
     fireEvent(screen.getByLabelText('Банк'), 'longPress');
-    await act(async () => { alert.mock.calls[0][2]!.find((b) => b.text === 'В избранное')!.onPress!(); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('В избранное')); });
     expect(useFavorites.getState().ids).toEqual([ids.bank]);
     fireEvent.press(screen.getByLabelText('Избранное'));
     expect(screen.getByText('Банк')).toBeTruthy();
     expect(screen.queryByText('GitHub')).toBeNull();
     fireEvent.press(screen.getByLabelText('Избранное'));
     expect(screen.getByText('GitHub')).toBeTruthy();
-    alert.mockRestore();
   });
 
   test('«＋» в ряду чипов создаёт папку', async () => {
@@ -153,42 +150,36 @@ describe('главная', () => {
   });
 
   test('меню чипа → «Новая подпапка» создаёт вложенную папку', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<HomeScreen />);
+    render(<><HomeScreen /><DialogHost /></>);
     fireEvent(screen.getByLabelText('Папка Работа, записей: 1'), 'longPress');
-    act(() => { alert.mock.calls[0][2]!.find((b) => b.text === 'Новая подпапка')!.onPress!(); });
+    act(() => { fireEvent.press(screen.getByLabelText('Новая подпапка')); });
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Серверы');
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
     await waitFor(() => expect(vault.folderTree[0].children.map((n) => n.folder.name)).toContain('Серверы'));
-    alert.mockRestore();
   });
 
   test('меню чипа → «Переименовать»', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<HomeScreen />);
+    render(<><HomeScreen /><DialogHost /></>);
     fireEvent(screen.getByLabelText('Папка Работа, записей: 1'), 'longPress');
-    act(() => { alert.mock.calls[0][2]!.find((b) => b.text === 'Переименовать')!.onPress!(); });
+    act(() => { fireEvent.press(screen.getByLabelText('Переименовать')); });
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Офис');
     await act(async () => { fireEvent.press(screen.getByText('Переименовать')); });
     await waitFor(() => expect(vault.folderTree[0].folder.name).toBe('Офис'));
-    alert.mockRestore();
   });
 
   test('удаление папки: подтверждение называет, куда переедут записи; после — записи у родителя, фильтр сброшен на «Все»', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<HomeScreen />);
+    render(<><HomeScreen /><DialogHost /></>);
     fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
     fireEvent.press(screen.getByLabelText('Папка Разработка, записей: 1'));
     expect(screen.queryByText('Банк')).toBeNull();
     fireEvent(screen.getByLabelText('Папка Разработка, записей: 1'), 'longPress');
-    alert.mock.calls[0][2]!.find((b) => b.text === 'Удалить')!.onPress!();
-    expect(alert.mock.calls[1][0]).toBe('Удалить папку «Разработка»?');
-    expect(alert.mock.calls[1][1]).toContain('«Работа»');
-    await act(async () => { await alert.mock.calls[1][2]!.find((b) => b.text === 'Удалить')!.onPress!(); });
+    act(() => { fireEvent.press(screen.getByLabelText('Удалить')); });
+    expect(screen.getByText('Удалить папку «Разработка»?')).toBeTruthy();
+    expect(screen.getByText(/«Работа»/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Удалить')); });
     expect(vault.find(ids.gh)!.folderId).toBe(ids.dev);                                   // в файле ссылка прежняя…
     expect(vault.entriesIn(ids.work, false).map((e) => e.id)).toEqual([ids.gh]);          // …эффективно — у «Работа»
     expect(screen.getByText('Банк')).toBeTruthy();
-    alert.mockRestore();
   });
 });
 
@@ -294,14 +285,12 @@ describe('редактор', () => {
   });
 
   test('удаление — только с подтверждением', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<EntryEditor id={ids.bank} />);
+    render(<><EntryEditor id={ids.bank} /><DialogHost /></>);
     fireEvent.press(screen.getByText('Удалить запись'));
-    expect(alert.mock.calls[0][0]).toBe('Удалить «Банк»?');
+    expect(screen.getByText('Удалить «Банк»?')).toBeTruthy();
     expect(vault.find(ids.bank)).toBeDefined();
-    await act(async () => { await alert.mock.calls[0][2]!.find((b) => b.text === 'Удалить')!.onPress!(); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Удалить')); });
     expect(vault.find(ids.bank)).toBeUndefined();
-    alert.mockRestore();
   });
 });
 
@@ -331,6 +320,7 @@ describe('настройки', () => {
 
   test('тема: чипы Системная/Светлая/Тёмная, выбор сохраняется', async () => {
     render(<SettingsView />);
+    fireEvent.press(screen.getByLabelText('Тема'));   // плитка открывает лист с вариантами
     expect(screen.getByLabelText('Тема: Системная').props.accessibilityState.selected).toBe(true);
     await act(async () => { fireEvent.press(screen.getByLabelText('Тема: Тёмная')); });
     expect(useSettings.getState().themeMode).toBe('dark');

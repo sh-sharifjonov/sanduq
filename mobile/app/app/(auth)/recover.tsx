@@ -1,13 +1,14 @@
 // «Забыли пароль?» (ADR 0008 §2, решение 4): код восстановления → обязательный новый пароль → ротация с НОВЫМ кодом.
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
 import { useKit } from '../../src/store/kitStore';
-import { Body, Button, Field, MasterPasswordField, Screen, StrengthMeter, Title } from '../../src/ui/components';
+import { Body, Button, Field, Group, MasterPasswordField, Screen, ScreenHeader, StrengthMeter } from '../../src/ui/components';
 import { authErrorText } from '../../src/ui/messages';
 import { PurgeSwitch } from '../../src/ui/RecoverySettings';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../src/services/passwordStrength';
+import { monoFamily } from '../../src/ui/theme';
 
 export default function Recover() {
   const busy = useVaultStore((s) => s.busy);
@@ -31,21 +32,22 @@ export default function Recover() {
 
   return (
     <Screen>
+      <ScreenHeader title="Восстановление доступа" onBack={() => { if (!busy) router.back(); }} />
       <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
-        <Title>Восстановление доступа</Title>
         <Body muted>Введите код восстановления из аварийного набора и задайте новый мастер-пароль. Прежний код перестанет работать — выпустим новый.</Body>
-        <Field label="Код восстановления" value={code} onChangeText={setCode} autoCapitalize="characters" editable={!busy}
-          placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" />
+        <Group>
+          <Field bare label="Код восстановления" value={code} onChangeText={setCode} autoCapitalize="characters" editable={!busy}
+            placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style={{ fontFamily: monoFamily }} />
+        </Group>
         <MasterPasswordField label={`Новый мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
           value={password} onChangeText={setPassword} editable={!busy} textContentType="newPassword" />
         <StrengthMeter password={password} />
         <MasterPasswordField label="Повторите новый пароль" value={confirm} onChangeText={setConfirm}
           editable={!busy} onSubmitEditing={submit} textContentType="newPassword" />
-        {drive && <PurgeSwitch value={purge} onChange={setPurge} disabled={busy} />}
+        {drive && <Group><View style={{ padding: 14 }}><PurgeSwitch value={purge} onChange={setPurge} disabled={busy} /></View></Group>}
         {error && <Body danger>{error}</Body>}
         <Button title="Восстановить" onPress={submit} busy={busy} disabled={code.trim().length === 0 || password.length === 0} />
         {busy && <Body muted>Идёт вычисление ключа, это может занять несколько секунд…</Body>}
-        <Button title="Назад" secondary onPress={() => router.back()} disabled={busy} />
       </ScrollView>
     </Screen>
   );

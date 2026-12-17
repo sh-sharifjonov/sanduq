@@ -159,11 +159,11 @@ describe('Настройки: код восстановления и смена 
     expect(screen.getByText(/Код восстановления не создан/)).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Создать код восстановления'));
     fill('Текущий мастер-пароль', 'wrong password!!');
-    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Создать')); });
     expect(await screen.findByText('Неверный мастер-пароль.')).toBeTruthy();
     expect(useKit.getState().code).toBeNull();
     fill('Текущий мастер-пароль', PW);
-    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Создать')); });
     await waitFor(() => expect(useKit.getState().code).toMatch(/^([0-9A-Z]{5}-){4}[0-9A-Z]{5}$/));
     expect(useKit.getState().then).toBe('back');
     expect(mockRouter.push).toHaveBeenCalledWith('/vault/kit');
@@ -179,12 +179,12 @@ describe('Настройки: код восстановления и смена 
     fill('Новый мастер-пароль (не короче 12 символов)', NEW_PW);
     fill('Повторите новый пароль', NEW_PW);
     fill('Код восстановления', 'ABCDE-ABCDE-ABCDE-ABCDE-ABCDE');
-    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Сменить пароль')); });
     expect(await screen.findByText('Неверный код восстановления.')).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText('У меня его нет — выпустить новый'));
+    fireEvent.press(screen.getByLabelText('Его нет — выпустить новый'));
     expect(screen.queryByLabelText('Код восстановления')).toBeNull();
-    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Сменить пароль')); });
     await waitFor(() => expect(useKit.getState().code).not.toBeNull());
     expect(useKit.getState().code).not.toBe(code);
     const sodium = await testSodium();
@@ -199,7 +199,7 @@ describe('Настройки: код восстановления и смена 
     fill('Новый мастер-пароль (не короче 12 символов)', NEW_PW);
     fill('Повторите новый пароль', NEW_PW);
     fill('Код восстановления', code.toLowerCase());
-    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Сменить пароль')); });
     const sodium = await testSodium();
     await waitFor(() => expect(Vault.open(sodium, useVaultStore.getState().vault!.save(), NEW_PW)).toBeTruthy());
     expect(useKit.getState().code).toBeNull();
@@ -219,7 +219,7 @@ describe('Настройки: код восстановления и смена 
     expect(screen.getByLabelText(PURGE_LABEL).props.accessibilityState.checked).toBe(true);
     fireEvent.press(screen.getByLabelText(PURGE_LABEL));
     fill('Текущий мастер-пароль', PW);
-    await act(async () => { fireEvent.press(screen.getByLabelText('Продолжить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Создать')); });
     await waitFor(() => expect(saveRotated).toHaveBeenCalledWith(expect.anything(), false));
   });
 

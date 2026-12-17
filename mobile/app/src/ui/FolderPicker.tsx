@@ -1,21 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import type { FolderNode } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel, ROOT_LABEL } from '../services/vaultView';
-import { Tap, Body, Button, Screen, Title, Txt } from './components';
+import { Tap, Body, Button, Group, Screen, ScreenHeader, Txt } from './components';
 import { Icon } from './Icon';
 import { PromptModal } from './widgets';
-import { radius, useTheme } from './theme';
+import { useTheme } from './theme';
 
 function flatten(nodes: FolderNode[], out: FolderNode[] = []): FolderNode[] {
   for (const n of nodes) { out.push(n); flatten(n.children, out); }
   return out;
 }
 
-/** Выбор папки деревом (модальный экран). Результат — через uiStore.folderPick.onPick. */
+/** Выбор папки деревом (модальный экран) по дизайну 3.0 (экран 11): одна группа-список, выбранная папка с галочкой. Результат — через uiStore.folderPick.onPick. */
 export function FolderPicker() {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
@@ -40,24 +40,29 @@ export function FolderPicker() {
     if (r.ok) { setSelected(r.value.id); setCreating(false); setError(null); } else setError(r.message);
   };
 
-  const row = (id: string, label: string, depth: number) => (
-    <Tap key={id || 'root'} accessibilityRole="button" accessibilityState={{ selected: current === id }}
-      accessibilityLabel={label}
-      onPress={() => setSelected(id)}
-      style={[{ paddingVertical: 12, paddingLeft: 12 + depth * 18, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.field },
-        current === id ? { backgroundColor: t.accentSoft } : null]}>
-      <Icon name="folder" color={current === id ? t.accentText : t.muted} />
-      <Txt weight={current === id ? 'bold' : 'regular'} size={16} tone={current === id ? 'accent' : 'text'} style={{ flex: 1 }}>{label}</Txt>
-      {current === id ? <Icon name="check" color={t.accentText} /> : null}
-    </Tap>
-  );
+  const row = (id: string, label: string, depth: number) => {
+    const on = current === id;
+    return (
+      <Tap key={id || 'root'} accessibilityRole="button" accessibilityState={{ selected: on }}
+        accessibilityLabel={label}
+        onPress={() => setSelected(id)}
+        style={[s.row, { paddingLeft: 14 + depth * 18 }]}>
+        <View style={[s.icon, { backgroundColor: on ? t.accentSoft : t.sunken }]}>
+          <Icon name="folder" color={on ? t.accentText : t.muted} size={20} />
+        </View>
+        <Txt weight={on ? 'bold' : 'regular'} size={16} tone={on ? 'accent' : 'text'} style={{ flex: 1 }}>{label}</Txt>
+        {on ? <Icon name="check" color={t.accentText} /> : null}
+      </Tap>
+    );
+  };
 
   return (
     <Screen>
-      <Title>Папка</Title>
+      <ScreenHeader title="Папка" />
       <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
-        {row('', ROOT_LABEL, 0)}
-        {flatten(vault.folderTree).map((n) => row(n.folder.id, n.folder.name, n.depth))}
+        <Group inset={68}>
+          {[row('', ROOT_LABEL, 0), ...flatten(vault.folderTree).map((n) => row(n.folder.id, n.folder.name, n.depth))]}
+        </Group>
       </ScrollView>
       <View style={{ gap: 10 }}>
         <Button title={`＋ Новая папка в «${pathLabel(vault, current)}»`} secondary
@@ -70,3 +75,8 @@ export function FolderPicker() {
     </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8, paddingRight: 14 },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+});

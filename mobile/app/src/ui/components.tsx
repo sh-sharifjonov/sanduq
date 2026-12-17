@@ -4,7 +4,7 @@ import {
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AVATAR_TINT, avatarColor, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
+import { AVATAR_TINT, avatarColor, dark, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
 
@@ -219,8 +219,9 @@ export function Button({ title, onPress, disabled, busy, secondary, compact, ico
   );
 }
 
-export function StrengthMeter({ password }: { password: string }) {
-  const t = useTheme();
+export function StrengthMeter({ password, onHero }: { password: string; onHero?: boolean }) {
+  const theme = useTheme();
+  const t = onHero ? dark : theme;   // карточка hero тёмная и в светлой теме: берём цвета тёмной
   const score = strengthScore(password);
   const level = strengthLevel(password);
   const color = level === 'strong' ? t.ok : level === 'medium' ? t.warn : t.danger;

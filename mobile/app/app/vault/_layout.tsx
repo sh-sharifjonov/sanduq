@@ -1,10 +1,12 @@
 import { Redirect, Stack } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
 import { SyncDialogs } from '../../src/ui/SyncStatus';
+import { DialogHost } from '../../src/ui/Dialogs';
 
 export default function VaultLayout() {
   const unlocked = useVaultStore((s) => s.vault !== null);
   if (!unlocked) return <Redirect href="/" />;
+  // Хост диалогов здесь, а не в корне: его Modal должен быть над formSheet/fullScreenModal (iOS). Блокировка размонтирует его.
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
@@ -16,6 +18,7 @@ export default function VaultLayout() {
         <Stack.Screen name="pick-folder" options={{ presentation: 'modal' }} />
       </Stack>
       <SyncDialogs />
+      <DialogHost />
     </>
   );
 }

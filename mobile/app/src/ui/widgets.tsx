@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Modal, StyleSheet, TextInput, View } from 'react-native';
+import { Modal, StyleSheet, TextInput, View } from 'react-native';
 import { fontFamily, radius, useTheme } from './theme';
 import { Button, MasterPasswordField, Tap, Txt } from './components';
 import { Icon, type IconName } from './Icon';
+import { showDialog, type DialogAction } from './Dialogs';
 
 /** Чип канваса 2.0 (фильтр папки, набор символов): pill 38; активный — chipOn/onChipOn, иначе panel (на карточке — sunken, `onCard`). */
 export function Chip({ label, active, onPress, onLongPress, accessibilityLabel, onCard }:
@@ -53,11 +54,17 @@ export function useToast(durationMs = 3000): [string | null, (text: string) => v
   return [text, show];
 }
 
+/** Подтверждение опасного действия на нижнем листе (хост — `DialogHost` в layout хранилища). */
 export function confirmDialog(title: string, message: string, confirmLabel: string, onConfirm: () => void) {
-  Alert.alert(title, message, [
-    { text: 'Отмена', style: 'cancel' },
-    { text: confirmLabel, style: 'destructive', onPress: onConfirm },
-  ]);
+  showDialog({ title, message, layout: 'buttons', actions: [
+    { text: 'Отмена' },
+    { text: confirmLabel, destructive: true, onPress: onConfirm },
+  ] });
+}
+
+/** Меню действий на нижнем листе: пункты списком и «Отмена». Пункт `destructive` — красным. */
+export function actionMenu(title: string, items: DialogAction[]) {
+  showDialog({ title, layout: 'list', actions: items });
 }
 
 /** Модальный запрос одной строки (новая папка, переименование; с `secure` — пароль). */

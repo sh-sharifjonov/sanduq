@@ -1,7 +1,7 @@
 import React from 'react';
-import { Alert } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SyncDialogs, SyncStatusBadge, onSyncStatusPress } from '../src/ui/SyncStatus';
+import { DialogHost } from '../src/ui/Dialogs';
 import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, agoText, syncStatusText } from '../src/ui/syncText';
 import { syncController, useSyncStatus } from '../src/sync/runtime';
 import { HomeScreen } from '../src/ui/HomeScreen';
@@ -72,9 +72,10 @@ describe('индикатор в шапке', () => {
   });
 
   test('тап по «не выполнен вход» предлагает войти', () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    onSyncStatusPress('signedOut');
-    expect(alert).toHaveBeenCalledWith('Google Drive', expect.any(String), expect.arrayContaining([expect.objectContaining({ text: 'Войти в Google' })]));
+    render(<DialogHost />);
+    act(() => { onSyncStatusPress('signedOut'); });
+    expect(screen.getByText('Google Drive')).toBeTruthy();
+    expect(screen.getByLabelText('Войти в Google')).toBeTruthy();
   });
 
   test('тап по «синхронизировано» запускает синк', () => {
@@ -107,11 +108,9 @@ describe('диалоги', () => {
 
   test('«файл пропал из Drive»: подтверждение → recreateRemote', () => {
     const recreate = jest.spyOn(syncController, 'recreateRemote').mockResolvedValue(null);
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<SyncDialogs />);
+    render(<><SyncDialogs /><DialogHost /></>);
     setUi({ missingPrompt: true });
-    const buttons = alert.mock.calls[0][2]!;
-    buttons.find((b) => b.text === 'Загрузить заново')!.onPress!();
+    fireEvent.press(screen.getByLabelText('Загрузить заново'));
     expect(recreate).toHaveBeenCalled();
   });
 });
@@ -119,22 +118,19 @@ describe('диалоги', () => {
 describe('differentVault и подсказка про корзину', () => {
   test('тап по «Другое хранилище» → предложение заменить → danger-подтверждение → overwriteRemote', () => {
     const overwrite = jest.spyOn(syncController, 'overwriteRemote').mockResolvedValue(null);
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    onSyncStatusPress('differentVault');
-    alert.mock.calls[0][2]!.find((b) => b.text === OVERWRITE_LABEL)!.onPress!();
+    render(<DialogHost />);
+    act(() => { onSyncStatusPress('differentVault'); });
+    fireEvent.press(screen.getByLabelText(OVERWRITE_LABEL));
     expect(overwrite).not.toHaveBeenCalled();           // сначала подтверждение
-    expect(alert.mock.calls[1][1]).toBe(OVERWRITE_CONFIRM);
-    const confirm = alert.mock.calls[1][2]!.find((b) => b.text === 'Заменить')!;
-    expect(confirm.style).toBe('destructive');
-    confirm.onPress!();
+    expect(screen.getByText(OVERWRITE_CONFIRM)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Заменить'));
     expect(overwrite).toHaveBeenCalledTimes(1);
   });
 
   test('«файл пропал» показывает подсказку про корзину Drive', () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<SyncDialogs />);
+    render(<><SyncDialogs /><DialogHost /></>);
     setUi({ missingPrompt: true });
-    expect(alert.mock.calls[0][1]).toContain(MISSING_TRASH_HINT);
+    expect(screen.getByText(new RegExp(MISSING_TRASH_HINT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
   });
 });
 
