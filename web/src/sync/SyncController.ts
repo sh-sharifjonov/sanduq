@@ -173,10 +173,10 @@ export class SyncController {
    * «Переподключить Google»: call it directly from the click handler — the popup must open
    * before the first await or the browser blocks it.
    */
-  reconnect(): void {
-    if (!this.auth) return;
+  reconnect(): Promise<void> {
+    if (!this.auth) return Promise.resolve();
     this.set({ popupBlocked: false });
-    this.auth.signIn().then(
+    return this.auth.signIn().then(
       () => void this.run(),
       (e: unknown) => { if (e instanceof GoogleAuthError && e.reason === 'popup-blocked') this.set({ popupBlocked: true }); },
     );

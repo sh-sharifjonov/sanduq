@@ -118,3 +118,48 @@ describe('favorites', () => {
     expect(node().querySelector('.n')!.textContent).toBe('0');
   });
 });
+
+describe('selection', () => {
+  it('a click on the empty area below the rows clears it; a click on a header does not', () => {
+    mount();
+    click(container.querySelector('[data-id="b"]')!);
+    expect(container.querySelector('.kp-detail h2')!.textContent).toBe('Git');
+    click(container.querySelector('.khead')!);
+    expect(container.querySelector('.kp-detail h2')!.textContent).toBe('Git');
+    click(container.querySelector('main.list')!);
+    expect(container.querySelector('.kp-detail')!.textContent).toBe(strings.selectEntry);
+  });
+});
+
+describe('detail pills', () => {
+  const pw = 'Zq7!kR2#mWv9$Lp4xT';
+  it('a click anywhere on the pill copies; the eye toggles without copying; the value is never in an attribute', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    act(() => root.render(<MainScreen vault={fakeVault([entry({ id: 'p', title: 'Сайт', username: 'amy', password: pw, url: 'https://a.example' })], [])} onLock={() => {}} generate={() => 'x'} />));
+    click(container.querySelector('[data-id="p"]')!);
+    const d = container.querySelector('.kp-detail')!;
+    const pill = d.querySelector<HTMLButtonElement>(`button.pillbtn[aria-label="${strings.copyPassword}"]`)!;
+    expect(pill.querySelector('button, a')).toBeNull(); // no control nested in the pill button
+    const eye = d.querySelector<HTMLButtonElement>(`button[aria-label="${strings.showPassword}"]`)!;
+    expect(eye.closest('.pillbtn')).toBeNull();
+    await act(async () => void eye.click());
+    expect(writeText).not.toHaveBeenCalled();
+    expect(d.querySelector('[data-testid=password]')!.textContent).toBe(pw);
+    expect(container.innerHTML.split(pw).length - 1).toBe(1); // only the revealed text, no attribute
+    await act(async () => void pill.click());
+    expect(writeText).toHaveBeenCalled();
+    writeText.mockClear();
+    await act(async () => void d.querySelector<HTMLButtonElement>(`button.pillbtn[aria-label="${strings.copyLogin}"]`)!.click());
+    expect(writeText).toHaveBeenCalledWith('amy');
+    writeText.mockClear();
+    // the site pill OPENS the url (a link); the plain copy button next to the arrow copies and sits outside the link
+    const open = d.querySelector<HTMLAnchorElement>(`a.pillbtn[aria-label="${strings.openSite}"]`)!;
+    expect(open.getAttribute('href')).toBe('https://a.example/');
+    expect(open.getAttribute('rel')).toContain('noopener');
+    const copy = d.querySelector<HTMLButtonElement>(`button[aria-label="${strings.copySite}"]`)!;
+    expect(copy.closest('a')).toBeNull();
+    await act(async () => void copy.click());
+    expect(writeText).toHaveBeenCalledWith('https://a.example');
+  });
+});

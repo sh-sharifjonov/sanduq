@@ -35,6 +35,8 @@ export interface AuthPort {
   persistent?: boolean | null;
   /** Electron only: forget the Google session (Settings). */
   signOut?(): Promise<void>;
+  /** Token for the account lookup in Settings; rejects when Google is not connected. */
+  getAccessToken?(): Promise<string>;
 }
 
 export interface FlowDeps {
@@ -353,6 +355,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
     onSession?.({
       hasRecoveryCode: vault.hasRecoveryCode === true,
       drive: !localOnly,
+      reconnect: () => controller.reconnect(),
       newCode: () => vaults.newCode(),
       rotate: async (req) => (await vaults.rotate(vault.save(), req)).vault,
       commit: async (next, purge) => {

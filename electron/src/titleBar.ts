@@ -27,6 +27,9 @@ export function initialOverlay(dark: boolean): Overlay {
     : { color: '#f6f6f7', symbolColor: '#1d1d1f', height: DEFAULT_TITLE_HEIGHT };
 }
 
+/** The desktop never reaches the phone layout: the web UI keeps its sidebar from 960 px (web/src/main/design2.css). */
+export const WINDOW_MIN = { minWidth: 960, minHeight: 640 } as const;
+
 export function titleBarOptions(platform: NodeJS.Platform, dark: boolean): BrowserWindowConstructorOptions {
   if (platform === 'darwin') return { titleBarStyle: 'hiddenInset', backgroundColor: initialOverlay(dark).color };
   const o = initialOverlay(dark);

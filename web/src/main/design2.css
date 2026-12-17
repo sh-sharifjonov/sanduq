@@ -139,7 +139,8 @@
 .titlebar .menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .titlebar .menu-btn { display: none; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--icon); cursor: pointer; }
 .titlebar .searchbox .search { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-@media (max-width: 1199px) {
+/* One layout breakpoint: the sidebar is inline from 960 px (the Electron minimum window width); below it a drawer. */
+@media (max-width: 959px) {
   .titlebar .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
   body:has(.titlebar) .sidebar { top: 40px; } /* the drawer opens below the Electron title row, which stays on top */
 }
@@ -181,13 +182,20 @@
   & .vault-screen .banner { margin: 0 18px 14px; padding: 10px 16px; border-radius: 20px; }
 }
 
-@media (min-width: 1200px) {
+:root:root:root:root {
+  /* page padding, gaps and card radii are the same at every width; only the columns change */
+  & .wide .vault-body.kp { gap: 14px; padding: 0 18px; }
+  & .wide .kp-main > .list { padding: 6px 10px; border-radius: var(--r-card); background: var(--card); }
+}
+@media (min-width: 960px) {
   :root:root:root:root {
-    & .wide .vault-body.kp { grid-template-columns: 260px minmax(0, 1fr); gap: 14px; padding: 0 18px; }
+    & .wide .vault-body.kp { grid-template-columns: 240px minmax(0, 1fr); }
     & .wide .sidebar { display: flex; flex-direction: column; gap: 14px; padding: 0; border: 0; background: transparent; overflow: visible; }
     & .wide .sidebar > [role='tree'] { min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-card); background: var(--card); overflow: auto; }
-    & .wide .kp-main > .list { padding: 6px 10px; border-radius: var(--r-card); background: var(--card); }
   }
+}
+@media (min-width: 1100px) {
+  :root:root:root:root { & .wide .vault-body.kp { grid-template-columns: 260px minmax(0, 1fr); } }
 }
 
 :root:root:root:root {
@@ -238,18 +246,31 @@
   & .kv { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   & .kv > b { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
   & .kv > span:not(.pillv) { overflow-wrap: anywhere; }
-  & .pillv { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border-radius: 18px; background: var(--field); font-weight: 600; }
+  & .pillv { position: relative; display: flex; align-items: center; height: 36px; border-radius: 18px; background: var(--field); font-weight: 600; }
+  & .pillv:not(:has(.pillbtn)) { padding: 0 14px; }
+  /* the whole pill is one button; the copy icon is a plain hint, hover / press colour the whole pill */
+  & .pillbtn { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  & .pillbtn .icon { flex: none; color: var(--muted); }
+  & .pillv.has-tool .pillbtn { padding-right: 44px; }
+  & a.pillbtn { text-decoration: none; }
+  & .pillv.site .pillbtn { padding-right: 14px; }
+  & .pill-gap { flex: none; width: 28px; }
+  & .pillv.site .pill-tool { right: 36px; }
+  & .pill-tool { position: absolute; top: 0; right: 6px; bottom: 0; display: flex; align-items: center; }
   & .pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .kd .pv.secret { font-size: var(--fs-md); letter-spacing: 1px; }
   & .kd .pv.totp { font-size: var(--fs-lg); }
   & .kd .notes { margin: 0; line-height: 20px; white-space: pre-wrap; }
-  & .vault-screen .kd .mini { flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: var(--card); color: var(--text); text-decoration: none; }
-  & .vault-screen .kd .mini.accent { background: var(--mint); color: #0e0f0c; }
+  /* icons inside the pill (eye, open-URL arrow) are plain: no circle, only the colour reacts */
+  & .vault-screen .kd .mini { flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); text-decoration: none; cursor: pointer; }
+  & .vault-screen .kd .mini:hover, & .vault-screen .kd .mini:active { background: transparent; }
+  & .vault-screen .kd .mini:active { color: var(--text); }
+  & .vault-screen .kd .mini[aria-pressed='true'] { color: var(--text); }
   @media (hover: hover) {
-    & .vault-screen .kd .mini:hover { background: var(--chip-hover); color: var(--text); }
-    & .vault-screen .kd .mini.accent:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); color: #0e0f0c; }
+    & .vault-screen .kd .pillv:hover > .pillbtn { background: var(--lift); }
+    & .vault-screen .kd .mini:hover { color: var(--text); }
   }
-  & .vault-screen .kd .mini[aria-pressed='true'] { background: var(--sel); color: var(--sel-text); }
+  & .vault-screen .kd .pillbtn:active { background: var(--chip-press); }
 
   /* status bar */
   & .statusbar { height: 44px; padding: 0 22px; gap: 16px; border-top: 0; background: transparent; font-size: var(--fs-md); color: var(--muted); }
@@ -262,6 +283,9 @@
 :root:root:root:root {
   & .modal-scrim .modal { position: relative; }
   & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { padding: 24px; background: var(--bg); max-height: calc(100vh - 32px); }
+  /* tall dialogs: the header (title, «Отмена / Сохранить», ×) stays put, only the body scrolls */
+  & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { display: flex; flex-direction: column; overflow: hidden; }
+  & .modal.wide > :not(.dlg-head), & .modal.mid > :not(.dlg-head) { flex: 1 1 auto; min-height: 0; overflow: auto; }
   & .modal-scrim .modal.wide { width: min(980px, 100vw); }
   & .modal-scrim .modal.mid { width: min(640px, 100vw); }
   & .modal.wide .dlg-head, & .modal.mid .dlg-head { gap: 14px; padding: 0 0 16px; min-height: 64px; }
@@ -377,14 +401,13 @@
 .gen-strength[data-level='medium'] p { color: var(--warn-text); }
 .bars[data-level='weak'] span[data-on='true'] { background: var(--danger); }
 .bars[data-level='medium'] span[data-on='true'] { background: var(--warn-text); }
-@media (min-width: 1200px) {
+/* the password card is dark at every width */
 :root:root:root:root {
   & .gen-strength[data-level='weak'] p { color: var(--hero-danger); }
   & .gen-strength[data-level='medium'] p { color: var(--hero-warn); }
   & .gen-strength[data-level='strong'] p { color: var(--mint); }
   & .bars[data-level='weak'] span[data-on='true'] { background: var(--hero-danger); }
   & .bars[data-level='medium'] span[data-on='true'] { background: var(--hero-warn); }
-}
 }
 
 /* password health in the vault card, favourite marks (docs/design/3.0 screens 12 / 13); control states: ../controls.css */

@@ -47,6 +47,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   act(() => root.unmount());
   container.remove();
   delete (window as unknown as { sanduqDesktop?: unknown }).sanduqDesktop;
@@ -205,9 +206,50 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(text()).toContain('45');
   });
 
+  const mockAbout = (res: Response | Error) => vi.stubGlobal('fetch', vi.fn(async () => { if (res instanceof Error) throw res; return res; }));
+
+  it('Settings, not signed in (Electron, local file): «Google Drive не подключён» and «Подключить Google Drive», no sign-out, no persistence line', async () => {
+    (window as unknown as { sanduqDesktop: { platform?: string } }).sanduqDesktop.platform = 'win32';
+    const signIn = vi.fn(() => Promise.resolve());
+    const d = { ...deps(), auth: { signIn, cancel: () => {}, signOut: vi.fn(), getAccessToken: () => Promise.reject(new Error('sanduq-auth:needs-user-gesture')) } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.googleNotConnected);
+    expect(button(strings.settingsSignOutGoogle)).toBeUndefined();
+    expect(text()).not.toContain(strings.persistUnknown);
+    await act(async () => { button(strings.connectGoogle).click(); });
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('Settings, signed in: the e-mail from Drive about (Bearer token, emailAddress only) and «Выйти из Google»', async () => {
+    mockAbout(new Response(JSON.stringify({ user: { emailAddress: 'me@example.com' } })));
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), getAccessToken: () => Promise.resolve('tok') } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain('me@example.com');
+    expect(button(strings.settingsSignOutGoogle)).toBeDefined();
+    const [url, init] = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]!;
+    expect(url).toBe('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+    expect(JSON.stringify([...Object.entries(window.localStorage)])).not.toContain('me@example.com');
+  });
+
+  it('Settings, signed in but about is refused: «Google Drive подключён» without an e-mail', async () => {
+    mockAbout(new Response('{}', { status: 403 }));
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn(), getAccessToken: () => Promise.resolve('tok') } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.googleConnected);
+    expect(button(strings.settingsSignOutGoogle)).toBeDefined();
+  });
+
   it('Settings: sign-out calls auth.signOut; the warning shows only when persistent === false', async () => {
+    mockAbout(new Error('offline'));
     const signOut = vi.fn().mockResolvedValue(undefined);
-    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut, persistent: false } };
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut, persistent: false, getAccessToken: () => Promise.resolve('t') } };
     window.location.hash = '#/settings';
     act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
     await settle();
@@ -239,7 +281,8 @@ describe('Electron: clipboard delay and Google session', () => {
   });
 
   it('an open vault shows the not-saved notice; signing out in Settings returns sync to the reconnect state', async () => {
-    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), persistent: false } };
+    mockAbout(new Error('offline'));
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), persistent: false, getAccessToken: () => Promise.resolve('t') } };
     act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
     await settle();
     act(() => button(strings.signIn).click());

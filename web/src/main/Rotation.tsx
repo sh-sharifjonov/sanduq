@@ -14,6 +14,8 @@ export interface VaultSession {
   hasRecoveryCode: boolean;
   /** Google Drive is connected (false: Electron vault kept only on this computer); hides the revisions checkbox. */
   drive: boolean;
+  /** Settings → «Подключить Google Drive»: the same flow as the banner (sign in, then sync). Call from the click. */
+  reconnect?(): Promise<void>;
   /** Worker: opens the current file with `req.password`, rotates, returns the new vault. Nothing is persisted yet. */
   rotate(req: RotateRequest): Promise<Vault>;
   /** Persists the rotated vault (browser copy + marker) and swaps it for the open one; rejects if the copy could not be written. */

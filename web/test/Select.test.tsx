@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Select } from '../src/Select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,7 +29,7 @@ describe('Select', () => {
   it('is closed at rest and shows the selected label', () => {
     expect(btn().getAttribute('aria-expanded')).toBe('false');
     expect(btn().textContent).toBe('Один');
-    expect(container.querySelector('[role=listbox]')).toBeNull();
+    expect(document.querySelector('[role=listbox]')).toBeNull();
   });
   it('ArrowDown opens, arrows move, Enter picks', () => {
     key('ArrowDown');
@@ -37,21 +37,56 @@ describe('Select', () => {
     key('ArrowDown'); key('ArrowDown'); key('ArrowDown'); // clamps at the last option
     key('Enter');
     expect(btn().textContent).toBe('Три');
-    expect(container.querySelector('[role=listbox]')).toBeNull();
+    expect(document.querySelector('[role=listbox]')).toBeNull();
   });
   it('Home/End jump; Escape closes without picking and does not reach the dialog', () => {
     key(' '); key('End'); key('Home'); key('End');
     key('Escape');
     expect(btn().textContent).toBe('Один');
-    expect(container.querySelector('[role=listbox]')).toBeNull();
+    expect(document.querySelector('[role=listbox]')).toBeNull();
     expect(escaped).toBe(false);
   });
   it('a click on an option picks it; the outside click closes', () => {
     act(() => btn().click());
-    act(() => container.querySelector<HTMLElement>('[data-value=b]')!.click());
+    act(() => document.querySelector<HTMLElement>('[data-value=b]')!.click());
     expect(btn().textContent).toBe('Два');
     act(() => btn().click());
     act(() => void document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
-    expect(container.querySelector('[role=listbox]')).toBeNull();
+    expect(document.querySelector('[role=listbox]')).toBeNull();
+  });
+
+  describe('overlay', () => {
+    const rect = (top: number, height = 40) => vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { top, bottom: top + height, left: 50, right: 250, width: 200, height, x: 50, y: top, toJSON: () => ({}) });
+    const list = () => document.querySelector<HTMLElement>('[role=listbox]')!;
+    afterEach(() => vi.restoreAllMocks());
+
+    it('is rendered on <body>, outside the card that holds the trigger, and positioned fixed below it', () => {
+      rect(100);
+      act(() => btn().click());
+      expect(container.contains(list())).toBe(false);
+      expect(list().parentElement).toBe(document.body);
+      expect(list().style.top).toBe('146px'); // bottom 140 + gap 6
+      expect(list().style.bottom).toBe('');
+      expect(list().style.minWidth).toBe('200px');
+    });
+    it('flips upwards when there is no room below and caps its height', () => {
+      rect(window.innerHeight - 60);
+      act(() => btn().click());
+      expect(list().style.top).toBe('');
+      expect(list().style.bottom).toBe('66px'); // innerHeight - top + gap
+      expect(parseInt(list().style.maxHeight, 10)).toBeLessThanOrEqual(260);
+    });
+    it('closes on resize and follows page scroll but not its own scroll', () => {
+      const r = rect(100);
+      act(() => btn().click());
+      r.mockReturnValue({ top: 200, bottom: 240, left: 50, right: 250, width: 200, height: 40, x: 50, y: 200, toJSON: () => ({}) });
+      act(() => void list().dispatchEvent(new Event('scroll')));
+      expect(list().style.top).toBe('146px'); // own scroll does not move it
+      act(() => void document.dispatchEvent(new Event('scroll')));
+      expect(list().style.top).toBe('246px');
+      act(() => void window.dispatchEvent(new Event('resize')));
+      expect(document.querySelector('[role=listbox]')).toBeNull();
+    });
   });
 });

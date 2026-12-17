@@ -901,7 +901,9 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             </>
           ) : (
             <div className="kp-main" ref={kpMain}>
-              <main id="entries" className="list" aria-label={strings.entriesLabel}>{body}</main>
+              {/* a click on the empty area below the rows clears the selection (the details panel asks to pick an entry) */}
+              <main id="entries" className="list" aria-label={strings.entriesLabel}
+                onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=row]')) { setSelectedId(null); setSel(new Set()); } }}>{body}</main>
               {details && (
                 <div role="separator" aria-orientation="horizontal" className="kp-sep" tabIndex={0} aria-label={strings.resizeDetails}
                   aria-valuenow={detailH} aria-valuemin={MIN_DETAIL} aria-valuemax={maxH}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { VaultEntry } from 'sanduq-core/src/sanduq';
 import { parseTotp, totpCodeFor } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
@@ -8,6 +8,22 @@ import { safeUrl, type useClipboard } from './useClipboard';
 
 export const MASK = '••••••••'; // fixed: the real password length is not leaked
 
+/**
+ * A field pill: the whole pill is one real button that copies the value (the label never contains the value); the copy icon is a plain hint.
+ * `tool` (eye, open-URL arrow) is a sibling laid over the pill's right end, so there is no button inside a button and a click on it never copies.
+ */
+function Pill({ label, onCopy, tool, children }: { label: string; onCopy: () => void; tool?: ReactNode; children: ReactNode }) {
+  return (
+    <span className={tool ? 'pillv has-tool' : 'pillv'}>
+      <button type="button" className="pillbtn" aria-label={label} onClick={onCopy}>
+        {children}
+        <Icon name="copy" size={14} />
+      </button>
+      {tool && <span className="pill-tool">{tool}</span>}
+    </span>
+  );
+}
+
 /** Live one-time code with the seconds left; a stored value that cannot be read says so instead of vanishing. Nothing here is logged or kept. */
 function TotpField({ stored, clip }: { stored: string; clip: ReturnType<typeof useClipboard> }) {
   const [now, setNow] = useState(() => Date.now());
@@ -16,15 +32,14 @@ function TotpField({ stored, clip }: { stored: string; clip: ReturnType<typeof u
     return () => clearInterval(t);
   }, []);
   const parsed = parseTotp(stored);
-  if (!parsed.ok) return <span className="muted" role="status">{strings.totpUnrecognized}</span>;
+  if (!parsed.ok) return <span className="pillv"><span className="pv muted" role="status">{strings.totpUnrecognized}</span></span>;
   const c = totpCodeFor(parsed.params, now);
   const half = Math.ceil(c.code.length / 2);
   return (
-    <>
+    <Pill label={strings.copyTotp} onCopy={() => void clip.copyTotp(c.code)}>
       <span className="pv secret totp" translate="no" spellCheck={false} data-testid="totp-code">{c.code.slice(0, half)} {c.code.slice(half)}</span>
       <span className="muted num" data-testid="totp-left" title={strings.totpSecondsLeft(c.secondsRemaining)}>{strings.totpSecondsLeft(c.secondsRemaining)}</span>
-      <button type="button" className="chipbtn mini" aria-label={strings.copyTotp} onClick={() => void clip.copyTotp(c.code)}><Icon name="copy" size={14} /></button>
-    </>
+    </Pill>
   );
 }
 
@@ -45,34 +60,37 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: 
         </div>
         <div className="kd-grid">
           <div className="kv"><b>{strings.fieldLogin}</b>
-            <span className="pillv">
-              {e.username === '' ? none : <span className="pv" translate="no" spellCheck={false}>{e.username}</span>}
-              {e.username !== '' && (
-                <button type="button" className="chipbtn mini" aria-label={strings.copyField(strings.fieldLogin)} onClick={() => void clip.copyLogin(e.username)}><Icon name="copy" size={14} /></button>
-              )}
-            </span>
+            {e.username === '' ? <span className="pillv"><span className="pv">{none}</span></span> : (
+              <Pill label={strings.copyLogin} onCopy={() => void clip.copyLogin(e.username)}><span className="pv" translate="no" spellCheck={false}>{e.username}</span></Pill>
+            )}
           </div>
           <div className="kv"><b>{strings.fieldPassword}</b>
-            <span className="pillv">
-              {e.password === '' ? none : <span className="pv secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : MASK}</span>}
-              {e.password !== '' && (
-                <>
-                  <button type="button" className="eyebtn mini" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} title={shown ? strings.hide : strings.show} onClick={() => setShown(!shown)}>
-                    <Icon name="eye" size={14} /></button>
-                  <button type="button" className="chipbtn mini accent" aria-label={strings.copyField(strings.fieldPassword)} onClick={() => void clip.copyPassword(e.password)}><Icon name="copy" size={14} /></button>
-                </>
-              )}
-            </span>
+            {e.password === '' ? <span className="pillv"><span className="pv">{none}</span></span> : (
+              <Pill label={strings.copyPassword} onCopy={() => void clip.copyPassword(e.password)}
+                tool={<button type="button" className="eyebtn mini" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} title={shown ? strings.hide : strings.show} onClick={() => setShown(!shown)}>
+                  <Icon name="eye" size={14} /></button>}>
+                <span className="pv secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : MASK}</span>
+              </Pill>
+            )}
           </div>
           {e.url !== '' && (
             <div className="kv"><b>{strings.fieldSite}</b>
-              <span className="pillv">
-                <span className="pv" translate="no">{e.url}</span>
-                {href && <a className="mini" href={href} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="arrow" size={14} /></a>}
-              </span>
+              {href ? (
+                // The pill opens the site (http/https only, same link as the toolbar); copying is the plain icon button before the arrow.
+                <span className="pillv has-tool site">
+                  <a className="pillbtn" href={href} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}>
+                    <span className="pv" translate="no">{e.url}</span>
+                    <span className="pill-gap" aria-hidden="true" />
+                    <Icon name="arrow" size={14} />
+                  </a>
+                  <span className="pill-tool"><button type="button" className="eyebtn mini" aria-label={strings.copySite} title={strings.copyUrl} onClick={() => void clip.copyUrl(e.url)}><Icon name="copy" size={14} /></button></span>
+                </span>
+              ) : (
+                <Pill label={strings.copySite} onCopy={() => void clip.copyUrl(e.url)}><span className="pv" translate="no">{e.url}</span></Pill>
+              )}
             </div>
           )}
-          {e.totp !== '' && <div className="kv"><b>{strings.fieldTotp}</b><span className="pillv"><TotpField stored={e.totp} clip={clip} /></span></div>}
+          {e.totp !== '' && <div className="kv"><b>{strings.fieldTotp}</b><TotpField stored={e.totp} clip={clip} /></div>}
           {e.notes !== '' && <div className="kv"><b>{strings.fieldNotes}</b><span className="notes">{e.notes}</span></div>}
           <div className="kv"><b>{strings.colChanged}</b><span>{when(e.updatedAt)}</span></div>
           <div className="kv"><b>{strings.colCreated}</b><span>{when(e.createdAt)}</span></div>

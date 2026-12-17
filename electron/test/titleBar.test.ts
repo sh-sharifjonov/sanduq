@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ BrowserWindow: {}, ipcMain: { on: () => {} }, nativeTheme: { shouldUseDarkColors: false } }));
-const { initialOverlay, parseOverlay, titleBarOptions } = await import('../src/titleBar.js');
+const { WINDOW_MIN, initialOverlay, parseOverlay, titleBarOptions } = await import('../src/titleBar.js');
 
 describe('title bar overlay', () => {
   const ok = { color: '#2a2a2d', symbolColor: '#F5F5F7', height: 52 };
@@ -16,5 +16,9 @@ describe('title bar overlay', () => {
     expect(titleBarOptions('linux', true)).toMatchObject({ titleBarStyle: 'hidden', titleBarOverlay: { color: '#2a2a2d' } });
     expect(titleBarOptions('darwin', false)).toMatchObject({ titleBarStyle: 'hiddenInset' });
     expect(titleBarOptions('darwin', false)).not.toHaveProperty('titleBarOverlay');
+  });
+
+  it('the window cannot be narrower than the web layout breakpoint (960 px)', () => {
+    expect(WINDOW_MIN).toEqual({ minWidth: 960, minHeight: 640 });
   });
 });
