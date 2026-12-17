@@ -48,7 +48,6 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
             </label>
             {error && <p role="alert">{error}</p>}
             <div className="modal-acts">
-              <button type="button" onClick={props.onClose} disabled={busy}>{strings.cancel}</button>
               <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : props.submitLabel}</button>
             </div>
           </div>
@@ -71,7 +70,7 @@ export function SyncDialog({ kind, actions, sameVault = false, onClose }: { kind
   }
   if (kind === 'remoteMissing') {
     return (
-      <Confirm title={strings.syncMissingTitle} text={strings.syncMissingText} yes={strings.syncMissingYes} no={strings.cancel}
+      <Confirm title={strings.syncMissingTitle} text={strings.syncMissingText} yes={strings.syncMissingYes}
         onNo={onClose} onYes={() => { void actions.recreateRemote(); onClose(); }} />
     );
   }
@@ -80,7 +79,6 @@ export function SyncDialog({ kind, actions, sameVault = false, onClose }: { kind
       <Dialog title={strings.syncDifferentTitle} onEscape={onClose}>
         <p>{strings.syncDifferentText}</p>
         <div className="modal-acts">
-          <button type="button" onClick={onClose}>{strings.cancel}</button>
           <button type="button" onClick={() => setStep('overwrite')}>{strings.syncOverwriteDrive}</button>
           <button type="button" className="primary" onClick={() => setStep('confirm')}>{strings.syncOpenFromDrive}</button>
         </div>
@@ -88,11 +86,11 @@ export function SyncDialog({ kind, actions, sameVault = false, onClose }: { kind
     );
   }
   if (step === 'overwrite') {
-    return <Confirm title={strings.syncOverwriteDrive} text={strings.syncOverwriteWarning} yes={strings.syncOverwriteYes} no={strings.cancel} danger
+    return <Confirm title={strings.syncOverwriteDrive} text={strings.syncOverwriteWarning} yes={strings.syncOverwriteYes} danger
       onNo={onClose} onYes={() => { void actions.overwriteRemote(); onClose(); }} />;
   }
   if (step === 'confirm') {
-    return <Confirm title={strings.syncOpenFromDrive} text={strings.syncReplaceLocalWarning} yes={strings.syncReplaceLocalYes} no={strings.cancel} danger
+    return <Confirm title={strings.syncOpenFromDrive} text={strings.syncReplaceLocalWarning} yes={strings.syncReplaceLocalYes} danger
       onNo={onClose} onYes={() => setStep('password')} />;
   }
   return (

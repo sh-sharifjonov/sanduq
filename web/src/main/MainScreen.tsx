@@ -970,11 +970,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       )}
       {dialog?.kind === 'delete' && (
         <Confirm danger title={strings.deleteTitle(dialog.entry.title || strings.untitled)} text={strings.deleteText}
-          yes={strings.delete} no={strings.cancel} onYes={() => deleteEntry(dialog.entry)} onNo={() => setDialog(null)} />
+          yes={strings.delete} onYes={() => deleteEntry(dialog.entry)} onNo={() => setDialog(null)} />
       )}
       {dialog?.kind === 'deleteMany' && (
         <Confirm danger title={strings.deleteManyTitle(dialog.entries.length)} text={strings.deleteText}
-          yes={strings.delete} no={strings.cancel} onYes={() => deleteMany(dialog.entries)} onNo={() => setDialog(null)} />
+          yes={strings.delete} onYes={() => deleteMany(dialog.entries)} onNo={() => setDialog(null)} />
       )}
       {dialog?.kind === 'move' && (
         <PickDialog title={strings.moveTitle(dialog.entries.length)} onClose={() => setDialog(null)} onPick={(id) => moveTo(dialog.entries, id)}
@@ -995,7 +995,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       {dialog?.kind === 'groupDelete' && (
         <Confirm danger title={strings.deleteGroupTitle(dialog.node.folder.name)}
           text={strings.deleteGroupText(dialog.node.totalEntryCount, vault.pathOf(dialog.node.folder.id).slice(-2, -1)[0]?.name ?? null)}
-          yes={strings.delete} no={strings.cancel} onYes={() => deleteGroup(dialog.node)} onNo={() => setDialog(null)} />
+          yes={strings.delete} onYes={() => deleteGroup(dialog.node)} onNo={() => setDialog(null)} />
       )}
       {dialog?.kind === 'help' && <HelpDialog kind={dialog.tab} onClose={() => setDialog(null)} />}
       {popup && <PopupMenu {...popup} onClose={() => setPopup(null)} />}

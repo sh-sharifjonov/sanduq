@@ -71,7 +71,7 @@ export function ImportDialog(props: { vault: VaultView; port: TransferPort; onCl
     reader.readAsText(file);
   }
   return (
-    <Dialog title={strings.importCsv} size="wide" closable onEscape={props.onClose}>
+    <Dialog title={strings.importCsv} size="wide" onEscape={props.onClose}>
       <div className="xfer-cols">
         <section className="xcard">
           <p>{strings.importPick}</p>
@@ -92,7 +92,6 @@ export function ImportDialog(props: { vault: VaultView; port: TransferPort; onCl
             </>
           )}
           <div className="modal-acts">
-            <button type="button" onClick={props.onClose}>{strings.cancel}</button>
             <button type="button" className="primary" disabled={!plan || plan.entries.length === 0}
               onClick={() => { runImport(props.vault, props.port, plan!); props.onImported(); }}><Icon name="download" size={16} />{strings.importRun}</button>
           </div>
@@ -130,7 +129,7 @@ export function ExportCsvDialog(props: { vault: VaultView; port: TransferPort; o
     }
   }
   return (
-    <Dialog title={strings.exportCsv} size="mid" closable onEscape={props.onClose}>
+    <Dialog title={strings.exportCsv} size="mid" onEscape={props.onClose}>
       <form className="xcard" onSubmit={(e) => void submit(e)} noValidate>
         <p role="alert" className="xnote danger"><Icon name="warn" size={18} /><span>{strings.exportWarn}</span></p>
         <label>{strings.exportConfirm}
@@ -139,7 +138,6 @@ export function ExportCsvDialog(props: { vault: VaultView; port: TransferPort; o
         </label>
         {error && <p role="alert" className="field-error">{error}</p>}
         <div className="modal-acts">
-          <button type="button" onClick={props.onClose}>{strings.cancel}</button>
           <button type="submit" className="primary" disabled={busy || password === ''}>{busy ? strings.exportChecking : <><Icon name="upload" size={16} />{strings.exportRun}</>}</button>
         </div>
       </form>

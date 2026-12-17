@@ -170,7 +170,7 @@ describe('sync dialogs', () => {
     expect(a.submitPassword).toHaveBeenCalledWith('secret-one');
     expect(container.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(strings.wrongPassword);
     expect((container.querySelector('[role=dialog] input') as HTMLInputElement).value).toBe('');
-    act(() => btn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(container.querySelector('[role=dialog]')).toBeNull();
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
   });
@@ -180,7 +180,7 @@ describe('sync dialogs', () => {
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
     act(() => btn(strings.syncEnterPassword).click());
     expect(container.querySelector('[role=dialog]')?.textContent).toContain(strings.syncPwSame);
-    act(() => btn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     show({ indicator: 'needsPassword', sameVault: false }, actions());
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerOtherVaultPassword);
     act(() => btn(strings.syncEnterPassword).click());
@@ -203,7 +203,7 @@ describe('sync dialogs', () => {
     const a = actions();
     show({ indicator: 'problem', problem: 'remoteMissing' }, a);
     act(() => btn(strings.syncUploadToDrive).click());
-    act(() => btn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(a.recreateRemote).not.toHaveBeenCalled();
     act(() => btn(strings.syncUploadToDrive).click());
     act(() => btn(strings.syncMissingYes).click());
@@ -231,7 +231,7 @@ describe('sync dialogs', () => {
     act(() => btn(strings.syncChoose).click());
     act(() => btn(strings.syncOverwriteDrive).click());
     expect(container.querySelector('[role=alertdialog]')?.textContent).toContain(strings.syncOverwriteWarning);
-    act(() => btn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(a.overwriteRemote).not.toHaveBeenCalled();
     act(() => btn(strings.syncChoose).click());
     act(() => btn(strings.syncOverwriteDrive).click());
@@ -244,7 +244,7 @@ describe('sync dialogs', () => {
     show({ indicator: 'problem', problem: 'differentVault' }, a);
     act(() => btn(strings.syncChoose).click());
     act(() => btn(strings.syncOpenFromDrive).click());
-    act(() => btn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(a.openFromDrive).not.toHaveBeenCalled();
     expect(container.querySelector('[role=alertdialog]')).toBeNull();
   });

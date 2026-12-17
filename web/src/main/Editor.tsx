@@ -1,5 +1,6 @@
 // Entry editor, generator block and generator dialog (UI.md §5.6). The vault itself is changed by the caller.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useDialogDrag } from '../dialogDrag';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
   DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
   type PasswordOptions, type VaultEntry,
@@ -25,36 +26,15 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, textar
 
 /** Modal: focus moves in, Tab stays inside, Esc → onEscape. All keys stop here so the main screen's shortcuts stay quiet. */
 export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev: ReactKeyboardEvent) => void; children: ReactNode; role?: 'dialog' | 'alertdialog'; lead?: ReactNode; subtitle?: string;
-  /** 3.0 dialog: modal width (wide = two cards, mid = one card) and the round close button in the header (same as Esc). */
-  size?: 'wide' | 'mid'; closable?: boolean }) {
+  /** 3.0 dialog: modal width (wide = two cards, mid = one card). Every dialog has the round × in the header (same as Esc) and drags by its title; there is no «Отмена» button. */
+  size?: 'wide' | 'mid' }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // A field first (tabs and buttons come before it in the DOM), otherwise the first button.
     const first = ref.current?.querySelector<HTMLElement>('input:not([type=range]), select, textarea') ?? ref.current?.querySelector<HTMLElement>('button');
     first?.focus();
   }, []);
-  // Drag by the title like a native window. The offset is a CSS translate set through CSSOM (CSP allows it, unlike style="").
-  // shortcut: the offset is not re-clamped on window resize; reopen the dialog if it ends up off-screen.
-  const off = useRef({ x: 0, y: 0 });
-  function onHeadDown(ev: ReactPointerEvent) {
-    const box = ref.current;
-    if (!box || ev.button !== 0 || (ev.target as HTMLElement).closest('button, input, select, textarea, a, [role=tab]')) return;
-    ev.preventDefault();
-    const r = box.getBoundingClientRect();
-    const left = r.left - off.current.x, top = r.top - off.current.y; // position without the drag offset
-    const sx = ev.clientX - off.current.x, sy = ev.clientY - off.current.y;
-    const move = (e: PointerEvent) => {
-      // at least 64 px of the dialog stay on screen; the title never goes above the top edge
-      const x = Math.min(window.innerWidth - 64 - left, Math.max(64 - r.width - left, e.clientX - sx));
-      const y = Math.min(window.innerHeight - 64 - top, Math.max(-top, e.clientY - sy));
-      off.current = { x, y };
-      box.style.translate = `${x}px ${y}px`;
-    };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); box.classList.remove('dragging'); };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    box.classList.add('dragging');
-  }
+  const onHeadDown = useDialogDrag(ref);
   function onKeyDown(ev: ReactKeyboardEvent) {
     ev.stopPropagation();
     if (ev.key === 'Escape') return void (ev.preventDefault(), props.onEscape());
@@ -70,25 +50,22 @@ export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev
   return (
     <div className="modal-scrim">
       <div ref={ref} className={props.size ? `modal ${props.size}` : 'modal'} role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.title} onKeyDown={onKeyDown}>
-        {props.lead || props.subtitle || props.closable ? (
-          <header className="dlg-head dlg-drag" onPointerDown={onHeadDown}>
-            {props.lead}
-            <div className="dlg-titles"><h2>{props.title}</h2>{props.subtitle && <span className="dlg-sub">{props.subtitle}</span>}</div>
-            {props.closable && <button type="button" className="dlg-x" aria-label={strings.close} title={strings.close} onClick={props.onEscape}><Icon name="close" size={16} /></button>}
-          </header>
-        ) : <h2 className="dlg-drag" onPointerDown={onHeadDown}>{props.title}</h2>}
+        <header className="dlg-head dlg-drag" onPointerDown={onHeadDown}>
+          {props.lead}
+          <div className="dlg-titles"><h2>{props.title}</h2>{props.subtitle && <span className="dlg-sub">{props.subtitle}</span>}</div>
+          <button type="button" className="dlg-x" aria-label={strings.close} title={strings.close} onClick={props.onEscape}><Icon name="close" size={16} /></button>
+        </header>
         {props.children}
       </div>
     </div>
   );
 }
 
-export function Confirm(props: { title: string; text: string; yes: string; no: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
+export function Confirm(props: { title: string; text: string; yes: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
   return (
     <Dialog title={props.title} role="alertdialog" onEscape={props.onNo}>
       <p>{props.text}</p>
       <div className="modal-acts">
-        <button type="button" onClick={props.onNo}>{props.no}</button>
         <button type="button" className={props.danger ? 'danger' : 'primary'} onClick={props.onYes}>{props.yes}</button>
       </div>
     </Dialog>
@@ -148,7 +125,7 @@ export function GeneratorDialog(props: { generate: Generate; onCopy: (password: 
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
   const [password, setPassword] = useState(() => props.generate(DEFAULT_PASSWORD_OPTIONS));
   return (
-    <Dialog title={strings.generatorTitle} subtitle="Ctrl G" size="mid" closable onEscape={props.onClose}
+    <Dialog title={strings.generatorTitle} subtitle="Ctrl G" size="mid" onEscape={props.onClose}
       onKey={(ev) => { if (ev.ctrlKey && ev.code === 'KeyG') { ev.preventDefault(); setPassword(props.generate(options)); } }}>
       <div className="pw-card">
         <span className="pw-cap">{strings.genNewPassword}</span>
@@ -254,7 +231,7 @@ export function EntryEditor(props: {
   const title = entry ? strings.editEntry : strings.newEntry;
   return (
     <>
-      <Dialog title={title} onEscape={escape} lead={<span className="av-lg" aria-hidden="true" style={{ background: avatarColor(entry?.id ?? 'new') }}>{(f.title || '?').slice(0, 1).toUpperCase()}</span>} subtitle={pathOf(props.folders, f.folderId)} size="wide" closable
+      <Dialog title={title} onEscape={escape} lead={<span className="av-lg" aria-hidden="true" style={{ background: avatarColor(entry?.id ?? 'new') }}>{(f.title || '?').slice(0, 1).toUpperCase()}</span>} subtitle={pathOf(props.folders, f.folderId)} size="wide"
         onKey={(ev) => {
           const mod = ev.ctrlKey || ev.metaKey;
           if (mod && ev.code === 'KeyS') return void (ev.preventDefault(), submit());
@@ -262,7 +239,6 @@ export function EntryEditor(props: {
         }}>
         <form ref={formRef} onSubmit={submit} className="editor" noValidate>
           <div className="dlg-acts">
-            <button type="button" onClick={escape}>{strings.cancel}</button>
             <button type="submit" className="primary" title="Ctrl+S">{strings.save}</button>
           </div>
           <div className="editor-cols">
@@ -325,12 +301,12 @@ export function EntryEditor(props: {
         </form>
       </Dialog>
       {confirm === 'discard' && (
-        <Confirm title={strings.discardTitle} text={strings.discardText} yes={strings.discard} no={strings.keepEditing}
+        <Confirm title={strings.discardTitle} text={strings.discardText} yes={strings.discard}
           onYes={props.onClose} onNo={() => setConfirm(null)} />
       )}
       {confirm === 'delete' && entry && (
         <Confirm danger title={strings.deleteTitle(entry.title || strings.untitled)} text={strings.deleteText}
-          yes={strings.delete} no={strings.cancel} onYes={() => props.onDelete?.()} onNo={() => setConfirm(null)} />
+          yes={strings.delete} onYes={() => props.onDelete?.()} onNo={() => setConfirm(null)} />
       )}
     </>
   );

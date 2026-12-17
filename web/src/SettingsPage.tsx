@@ -7,6 +7,8 @@ import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { normalize, type Settings, type Theme } from './settings';
 import { RotationDialog, type RotationMode, type VaultSession } from './main/Rotation';
 import { Select } from './Select';
+import { Icon } from './main/Icon';
+import { useDialogDrag } from './dialogDrag';
 
 const themes: { value: Theme; label: string }[] = [
   { value: 'system', label: strings.themeSystem },
@@ -96,7 +98,10 @@ const sec = (n: number): [number, string] => [n, `${n} ${plural(n, 'секунд
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Settings as a modal dialog over the main window (docs/design/2.0/Settings.dc.html). Opened by #/settings (Сервис → Настройки, Ctrl+,). */
-export function SettingsDialog({ settings, onChange, auth = null, local, session = null, onClose }: { settings: Settings; onChange: (s: Settings) => void; auth?: AuthPort | null; local?: LocalVaultStorage; /** The open vault (null while locked: the vault-bound rows are hidden). */ session?: VaultSession | null; onClose: () => void }) {
+export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth = null, local, session = null, onClose }: { settings: Settings; /** «Сохранить»: applies the draft. */ onChange: (s: Settings) => void; /** Live theme preview while the dialog is open; null when it goes away (× / Esc / after saving). */ onPreviewTheme?: (t: Theme | null) => void; auth?: AuthPort | null; local?: LocalVaultStorage; /** The open vault (null while locked: the vault-bound rows are hidden). */ session?: VaultSession | null; onClose: () => void }) {
+  // Value settings are a draft: «Сохранить» applies it, × / Esc drops it. Action buttons (sign out, rotation, …) stay immediate.
+  const [settings, setDraft] = useState(saved);
+  useEffect(() => () => onPreviewTheme?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on close
   const [rotation, setRotation] = useState<RotationMode | null>(null);
   const persist = usePersist();
   const kdf = useKdf(local);
@@ -118,6 +123,7 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
   function onKeyDown(ev: ReactKeyboardEvent) {
     ev.stopPropagation(); // the main screen's shortcuts stay quiet while the dialog is open
     if (ev.key === 'Escape') return void (ev.preventDefault(), onClose());
+    if ((ev.ctrlKey || ev.metaKey) && ev.code === 'KeyS') return void (ev.preventDefault(), save());
     if (ev.key === 'Tab' && ref.current) {
       const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => e.offsetParent !== null || e === document.activeElement);
       const [first, last] = [items[0], items[items.length - 1]];
@@ -145,7 +151,9 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
     const done = session?.reconnect ? session.reconnect() : (auth?.signIn() ?? Promise.resolve());
     void done.then(() => auth && lookupAccount(auth)).then((a) => a && setAccount(a), () => undefined);
   };
-  const set = (patch: Partial<Settings>) => onChange(normalize({ ...settings, ...patch }));
+  const set = (patch: Partial<Settings>) => setDraft(normalize({ ...settings, ...patch }));
+  const onDrag = useDialogDrag(ref);
+  const save = () => { onChange(settings); onClose(); };
   const sdesk = (window as unknown as { sanduqDesktop?: { version?: string; vaultFile?: { path(): Promise<string | null> } } }).sanduqDesktop;
   const shell = desktopSecure() !== undefined;
   const pane = (id: SectionId, children: ReactNode) => (
@@ -154,11 +162,12 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
   return (
     <div className="modal-scrim sdlg-scrim">
       <div ref={ref} className="sdlg" role="dialog" aria-modal="true" aria-label={strings.settings} onKeyDown={onKeyDown}>
-        <header className="sdlg-head">
+        <header className="sdlg-head dlg-drag" onPointerDown={onDrag}>
           <span className="sdlg-title">{strings.settings}</span>
           <div className="sdlg-sec">
             <span>{current.label}</span>
-            <button type="button" className="primary" title={strings.settingsCloseHint} onClick={onClose}>{strings.settingsDone}</button>
+            <button type="button" className="primary" title="Ctrl+S" onClick={save}>{strings.save}</button>
+            <button type="button" className="dlg-x" aria-label={strings.close} title={`${strings.close} (Esc)`} onClick={onClose}><Icon name="close" size={16} /></button>
           </div>
         </header>
         <div className="sdlg-body">
@@ -241,7 +250,7 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
               </>)}
               {pane('look', <Group title={strings.themeLabel}>
                 <Row label={strings.settingsAppearance}>
-                  <Select className="pill-select" ariaLabel={strings.themeLabel} value={settings.theme} onChange={(v) => onChange({ ...settings, theme: v as Theme })} options={themes.map((t) => ({ value: t.value, label: t.label }))} />
+                  <Select className="pill-select" ariaLabel={strings.themeLabel} value={settings.theme} onChange={(v) => { set({ theme: v as Theme }); onPreviewTheme?.(v as Theme); }} options={themes.map((t) => ({ value: t.value, label: t.label }))} />
                 </Row>
               </Group>)}
               {pane('gen2', <Group><p className="srow muted">{strings.settingsGeneratorNote}</p></Group>)}
