@@ -35,6 +35,8 @@ export interface AuthPort {
   persistent?: boolean | null;
   /** Electron only: forget the Google session (Settings). */
   signOut?(): Promise<void>;
+  /** Browser: forget the current Google account so the next sign-in offers the account picker (lock screen «Сменить»). */
+  forget?(): void;
   /** Token for the account lookup in Settings; rejects when Google is not connected. */
   getAccessToken?(): Promise<string>;
 }
@@ -100,6 +102,18 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
   // The Google window can be closed or hidden behind the browser without us noticing (GoogleAuth: COOP), so the sign-in buttons stay
   // clickable while waiting: a new click opens a fresh window and the superseded attempt's late «cancelled» is ignored by this counter.
   const attempt = useRef(0);
+  /** After «Сменить» on the browser lock screen the next sign-in shows Google's account picker. */
+  const pickAccount = useRef(false);
+  /** Browser lock screen «Сменить»: another Google account (another Drive). Unsent edits in the browser copy belong to the
+   *  current vault — switching would strand them, so it is refused until they are uploaded (open the vault, let it sync). */
+  async function switchAccount(): Promise<string | null> {
+    if ((await local.read().catch(() => null)) !== null) return strings.switchUnsent;
+    auth?.forget?.();
+    pickAccount.current = true;
+    setLockedReason(null);
+    setStage({ name: 'signed-out', status: 'idle' });
+    return null;
+  }
   /** «Взять из Google Drive»: sign in, then only look; the download waits for the user's confirmation. */
   function takeFromDrive() {
     if (!auth) return;
@@ -159,7 +173,8 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
 
   function signIn() {
     if (!auth) return;
-    const retry = stage.name === 'signed-out' && stage.status === 'scope-denied' ? 'consent' : undefined;
+    const retry = stage.name === 'signed-out' && stage.status === 'scope-denied' ? 'consent' : pickAccount.current ? 'select_account' : undefined;
+    pickAccount.current = false;
     const n = ++attempt.current;
     setStage({ name: 'signed-out', status: 'waiting' });
     // The popup opens synchronously inside signIn(), i.e. inside the click.
@@ -259,7 +274,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
         <UnlockScreen
           info={stage.info}
           reason={lockedReason}
-          onSwitch={!offlineFirst ? undefined : desktopVaultFile() && stage.info === null
+          onSwitch={!offlineFirst ? (auth?.forget && stage.info ? switchAccount : undefined) : desktopVaultFile() && stage.info === null
             ? () => void desktopVaultFile()?.open().then((ok) => ok && startOffline(), () => undefined)
             : () => setStage({ name: 'start', ready: true, status: 'idle' })}
           open={async (password) => {
@@ -436,7 +451,7 @@ function useSlowHint(busy: boolean): boolean {
   return slow;
 }
 
-function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: the existing choose-vault flow; absent when the browser has none. */ onSwitch?: () => void; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
+function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: choose another vault (Electron) or another Google account (browser); a returned string is shown as the reason it was refused. */ onSwitch?: () => unknown; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
@@ -473,7 +488,7 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
       <div className="plate">
         <span className="plate-ic" aria-hidden="true">{props.info ? icons.cloud : icons.file}</span>
         <span className="plate-txt"><b>{plate.name}</b>{plate.detail !== '' && <small title={plate.detail}>{plate.detail}</small>}</span>
-        {props.onSwitch && <button type="button" className="plate-switch" disabled={busy} title={strings.plateSwitchHint} onClick={props.onSwitch}>{strings.plateSwitch}</button>}
+        {props.onSwitch && <button type="button" className="plate-switch" disabled={busy} title={strings.plateSwitchHint} onClick={() => void Promise.resolve(props.onSwitch?.()).then((m) => { if (typeof m === 'string') setError(m); })}>{strings.plateSwitch}</button>}
       </div>
       <form onSubmit={submit}>
         <label htmlFor="mp">{strings.masterPassword}</label>

@@ -55,6 +55,15 @@ export class GoogleAuth implements TokenProvider {
 
   constructor(private readonly clientId: string, private readonly redirectUri: string) {}
 
+  /** Switch account (browser lock screen): drop the in-memory token and hint; the next signIn() asks which account. No revoke —
+   *  the grant stays for that account, so coming back to it needs no new consent. */
+  forget(): void {
+    this.cancel();
+    this.token = null;
+    this.expiresAt = 0;
+    this.loginHint = undefined;
+  }
+
   /** True while a non-expired token is held: the unlock click opens the popup only when this is false (UI.md §5.4). */
   hasToken(): boolean {
     return this.token !== null && Date.now() < this.expiresAt;

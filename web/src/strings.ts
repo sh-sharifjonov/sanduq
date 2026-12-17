@@ -179,6 +179,7 @@ export const strings = {
   plateBrowser: 'Копия в этом браузере',
   plateSwitch: 'Сменить',
   plateSwitchHint: 'Выбрать другое хранилище',
+  switchUnsent: 'В этом браузере есть неотправленные изменения. Откройте хранилище и дождитесь синхронизации — потом можно сменить аккаунт.',
   noSavePasswordHintDesktop: 'Enter — открыть · пароль никогда не покидает устройство',
   openFromBrowser: 'Открыть копию из этого браузера',
   // Sync (UI.md §5.7)
