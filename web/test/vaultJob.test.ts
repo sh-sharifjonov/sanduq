@@ -11,7 +11,10 @@ beforeAll(async () => {
 
 const PASSWORD = 'correct horse battery';
 
-describe('runVaultJob', () => {
+// Real Argon2id at the default 64 MiB, several times per test: 5 s (vitest default) is too tight on a loaded machine.
+const KDF_TIMEOUT = { timeout: 60_000 };
+
+describe('runVaultJob', KDF_TIMEOUT, () => {
   it('create -> open round trip returns the file and a key that opens it', () => {
     const created = runVaultJob(sodium, { op: 'create', password: PASSWORD });
     if (!created.ok) throw new Error('create failed');
@@ -58,7 +61,7 @@ describe('runVaultJob', () => {
   });
 });
 
-describe('runVaultJob: rotation and recovery (ADR 0008)', () => {
+describe('runVaultJob: rotation and recovery (ADR 0008)', KDF_TIMEOUT, () => {
   const NEW = 'brand new password!';
   const make = (code: string | null) => {
     const c = runVaultJob(sodium, { op: 'create', password: PASSWORD, recoveryCode: code });
