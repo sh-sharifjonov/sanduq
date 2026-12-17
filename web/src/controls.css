@@ -69,7 +69,10 @@
     & .vault-screen .chipbtn:hover, & .vault-screen .linkbtn:hover { background: var(--chip-hover); }
     & .vault-screen .linkbtn:hover { background: none; text-decoration-thickness: 2px; }
   }
-  & :where(button, .btn):active:not(:disabled) { transform: scale(0.97); }
+  /* not the option-card button: a transform makes it the containing block of its card-wide ::after, the hit area shrinks to the
+     label mid-press and the click is lost (owner report: «Войти через Google» needed many clicks). The card presses instead. */
+  & :where(button, .btn):not(.opt-btn):active:not(:disabled) { transform: scale(0.97); }
+  & .opt:has(.opt-btn:active:not(:disabled)) { transform: scale(0.99); }
   & :where(.vault-screen, .modal, .card, .sdlg, .topbar, .menurow) :is(button, a.btn):where(:not(.primary, .danger, .ibtn, .sq, .nav-item, .twisty, .chip, .chipbtn, .linkbtn, .eyebtn, .eye, .menubar-top, .menu-btn, .opt-btn, .select-btn, .cols *, .khead *, .tabs *, .theme-switch *, .snav *, .menu *, .tbg *, .split *, .pw-row *, .pw-field *)):active:not(:disabled),
   & .btn:active, & .sbtn:active:not(:disabled) { background: var(--chip-press); }
   & .primary:active:not(:disabled), & .vault-screen .split .primary:active:not(:disabled) { background: var(--accent-press); }
