@@ -755,7 +755,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
                     {k === 'weak' ? strings.healthWeak : strings.healthReused} · {health[k].length}
                   </button>
                 ))}
-                {(filter.kind === 'weak' || filter.kind === 'reused') && <button type="button" className="hchip hclear" onClick={() => pick({ kind: 'all' })}>{strings.healthClear}</button>}
+                {(filter.kind === 'weak' || filter.kind === 'reused') && <button type="button" className="hchip hclear" aria-label={strings.healthClear} title={strings.healthClear} onClick={() => pick({ kind: 'all' })}><Icon name="close" size={12} /></button>}
               </div>
             </div>
           )}

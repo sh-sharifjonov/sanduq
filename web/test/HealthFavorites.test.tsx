@@ -60,7 +60,7 @@ afterEach(() => {
 });
 const mount = () => act(() => root.render(<MainScreen vault={fakeVault(entries(), [])} onLock={() => {}} generate={() => 'x'} />));
 const ids = () => [...container.querySelectorAll<HTMLElement>('.kgrid [data-id]')].map((r) => r.dataset.id);
-const chip = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.vc-chips button')].find((b) => b.textContent?.startsWith(label))!;
+const chip = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.vc-chips button')].find((b) => (b.textContent || b.getAttribute('aria-label'))?.startsWith(label))!; // the reset is an icon button with an aria-label
 const click = (el: Element) => act(() => void (el as HTMLElement).click());
 
 describe('password health card', () => {
