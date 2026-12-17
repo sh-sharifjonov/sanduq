@@ -28,6 +28,17 @@ const PATHS = {
   // Дизайн 3.0: вкладка «Записи» и биометрия (docs/design/3.0/src, экраны 01 и 06).
   list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   fingerprint: 'M6.5 6.5A8 8 0 0 1 20 12v2M4 12a8 8 0 0 1 .7-3.3M8 19.5A12 12 0 0 1 8 12a4 4 0 0 1 8 0v1.5M12 12v3a10 10 0 0 0 1.5 5.5M16 17a14 14 0 0 1-.5 3.5',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M10 2h4',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  cloud: 'M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 8a4.5 4.5 0 0 1 .5 9H7z',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  sync: 'M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4',
+  repeat: 'M4 12V9a3 3 0 0 1 3-3h12l-3-3M20 12v3a3 3 0 0 1-3 3H5l3 3',
+  shield: 'M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z',
+  clipboard: 'M9 4h6v3H9zM7 5H5v16h14V5h-2',
 } as const;
 export type IconName = keyof typeof PATHS;
 

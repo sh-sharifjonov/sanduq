@@ -14,6 +14,7 @@ import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
+import { BottomBar } from './BottomBar';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
@@ -217,21 +218,12 @@ export function HomeScreen() {
           )}
         />
       </KeyboardAvoidingView>
-      <View style={[s.nav, { backgroundColor: t.nav, shadowColor: t.shadow }]}>
-        <Tap accessibilityRole="tab" accessibilityLabel="Записи" accessibilityState={{ selected: true }} style={s.navItem}>
-          <Icon name="list" color={t.accent} size={22} strokeWidth={2} />
-          <Txt size={10} weight="semibold" style={{ color: t.accent }}>Записи</Txt>
-        </Tap>
-        <Tap accessibilityRole="button" accessibilityLabel="Новая запись"
-          onPress={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })}
-          style={[s.add, { backgroundColor: t.accent, shadowColor: t.accentShadow }]}>
-          <Icon name="plus" color={t.onAccent} size={26} strokeWidth={2.5} />
-        </Tap>
-        <Tap accessibilityRole="tab" accessibilityLabel="Ещё" onPress={() => router.push('/vault/settings')} style={s.navItem}>
-          <Icon name="more" color={t.navIcon} size={22} strokeWidth={2.2} />
-          <Txt size={10} weight="semibold" style={{ color: t.navIcon }}>Ещё</Txt>
-        </Tap>
-      </View>
+      <BottomBar
+        items={[
+          { key: 'records', label: 'Записи', icon: 'list', focused: true, onPress: () => {} },
+          { key: 'more', label: 'Ещё', icon: 'more', focused: false, onPress: () => router.push('/vault/settings') },
+        ]}
+        onAdd={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })} />
       <Toast text={toast} />
       <PromptModal
         visible={prompt !== null}
@@ -276,13 +268,6 @@ const s = StyleSheet.create({
   sectionTitle: { paddingHorizontal: 6 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6 },
   card: { borderRadius: radius.card, overflow: 'hidden' },
-  nav: {
-    position: 'absolute', left: 16, right: 16, bottom: 12, height: 68, borderRadius: 34,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6,
-    shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.25, shadowRadius: 30, elevation: 8,
-  },
-  navItem: { flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  add: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 6 },
   entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 14, paddingRight: 8 },
   entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },

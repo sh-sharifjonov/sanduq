@@ -86,7 +86,71 @@ export function Avatar({ title, size = 38 }: { title: string; size?: number }) {
 
 /** Подпись-«группа» (буква списка, секция). */
 export function SectionLabel({ children }: { children: string }) {
-  return <Txt weight="semibold" size={13} tone="muted" style={s.sectionLabel}>{children}</Txt>;
+  return <Txt weight="bold" size={13} tone="muted" style={s.sectionLabel}>{children}</Txt>;
+}
+
+/** Круглая кнопка 44×44 шапки (назад, закрыть, замок) на карточном фоне. */
+export function RoundButton({ icon, label, onPress, disabled }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean }) {
+  const t = useTheme();
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={label} hitSlop={4} disabled={disabled} onPress={onPress}
+      style={[s.round, { backgroundColor: t.panel }]}>
+      <Icon name={icon} color={t.text} size={20} strokeWidth={2.2} />
+    </Tap>
+  );
+}
+
+/** Шапка экрана 3.0: кнопка назад/закрыть слева, заголовок, действие справа. Без `onBack` — крупный заголовок («Ещё»). */
+export function ScreenHeader({ title, onBack, backIcon = 'back', backLabel = 'Назад', right }:
+  { title: string; onBack?: () => void; backIcon?: 'back' | 'close'; backLabel?: string; right?: React.ReactNode }) {
+  return (
+    <View style={s.header}>
+      {onBack ? <RoundButton icon={backIcon} label={backLabel} onPress={onBack} /> : null}
+      <Txt accessibilityRole="header" weight="bold" size={onBack ? 22 : 30} numberOfLines={1} style={s.headerTitle}>{title}</Txt>
+      {right}
+    </View>
+  );
+}
+
+/** Карточка-список 3.0: panel, радиус 24, разделители между строками (`inset`: 68 под иконку, 16 без неё). */
+export function Group({ children, inset = 16 }: { children: React.ReactNode; inset?: number }) {
+  const t = useTheme();
+  return (
+    <View style={[s.group, { backgroundColor: t.panel }]}>
+      {React.Children.toArray(children).map((child, i) => (
+        <View key={i}>
+          {i > 0 ? <View style={{ height: 1, marginLeft: inset, marginRight: 16, backgroundColor: t.line }} /> : null}
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Строка списка 3.0: круглая иконка 40, заголовок 16, подпись 13, справа — что угодно; с `onPress` — нажимаемая. */
+export function Row({ icon, title, subtitle, right, onPress, onLongPress, disabled, accessibilityLabel, testID }:
+  { icon?: IconName; title: string; subtitle?: string | null; right?: React.ReactNode; onPress?: () => void; onLongPress?: () => void;
+    disabled?: boolean; accessibilityLabel?: string; testID?: string }) {
+  const t = useTheme();
+  const body = (
+    <>
+      {icon ? <View style={[s.rowIcon, { backgroundColor: t.sunken }]}><Icon name={icon} color={t.text} size={20} /></View> : null}
+      <View style={s.rowText}>
+        <Txt weight="semibold" size={16}>{title}</Txt>
+        {subtitle ? <Txt size={13} tone="muted">{subtitle}</Txt> : null}
+      </View>
+    </>
+  );
+  // `right` лежит вне нажимаемой области: переключатель или кнопка внутри кнопки недоступны скринридеру.
+  return (
+    <View style={s.row}>
+      {onPress || onLongPress ? (
+        <Tap accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} testID={testID} disabled={disabled}
+          onPress={onPress} onLongPress={onLongPress} style={s.rowMain}>{body}</Tap>
+      ) : <View style={s.rowMain} testID={testID}>{body}</View>}
+      {right}
+    </View>
+  );
 }
 
 /** Поле формы. `bare` — без рамки и фона, для строк внутри Card (канвас 2.0: подпись 12 muted над значением). */
@@ -133,15 +197,18 @@ export function MasterPasswordField(props: TextInputProps & { label: string; inp
   );
 }
 
-export function Button({ title, onPress, disabled, busy, secondary, compact, icon }:
-  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName }) {
+export function Button({ title, onPress, disabled, busy, secondary, compact, icon, danger }:
+  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName;
+    /** `soft` — «Удалить» на карточке записи, `solid` — подтверждение удаления в листе. */
+    danger?: 'soft' | 'solid' }) {
   const t = useTheme();
   const off = disabled || busy;
-  const fg = secondary ? t.text : t.onAccent;
+  const fg = danger === 'soft' ? t.danger : danger === 'solid' ? t.panel : secondary ? t.text : t.onAccent;
+  const bg = danger === 'soft' ? t.dangerSoft : danger === 'solid' ? t.danger : secondary ? t.sunken : t.accent;
   return (
     <Tap
       accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
-      style={[s.button, compact && s.buttonCompact, { backgroundColor: secondary ? t.sunken : t.accent }]}>
+      style={[s.button, compact && s.buttonCompact, { backgroundColor: bg }]}>
       {busy ? <ActivityIndicator color={fg} /> : (
         <>
           {icon ? <Icon name={icon} color={fg} size={20} strokeWidth={2.2} /> : null}
@@ -177,7 +244,15 @@ const s = StyleSheet.create({
   title: { letterSpacing: -0.4 },
   body: { lineHeight: 22 },
   card: { borderRadius: radius.card },
-  sectionLabel: { paddingTop: 12, paddingHorizontal: 6 },
+  sectionLabel: { paddingTop: 12, paddingHorizontal: 6, textTransform: 'uppercase', letterSpacing: 0.6 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  headerTitle: { flex: 1, letterSpacing: -0.4 },
+  group: { borderRadius: radius.card, paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 14 },
+  rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  rowIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
   field: { gap: 6 },
   fieldBare: { gap: 3, paddingHorizontal: 14, paddingVertical: 11 },
   inputBare: { fontSize: 15, padding: 0 },
