@@ -28,6 +28,7 @@
   & .fhero p { margin: 0; font-size: var(--fs-lg); line-height: 1.55; }
 
   /* two-column body of a flow (stacks on narrow windows) */
+  & .create-where { margin: -4px 0 16px; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
   & .fcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; align-items: start; }
   & .fcols.one { grid-template-columns: minmax(0, 1fr); }
   & .fcol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

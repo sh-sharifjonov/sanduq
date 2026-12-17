@@ -179,3 +179,30 @@ describe('Electron offline-first start', () => {
     expect(text()).toContain(strings.bannerConnect);
   });
 });
+
+describe('Electron: where a new vault goes', () => {
+  const opt = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.opt-btn')].find((b) => b.textContent === label)!;
+  it('«Создать хранилище» asks for the place first, then the create screen names the file', async () => {
+    const chooseNew = vi.fn(async () => true as const);
+    const path = vi.fn(async () => 'D:\\Vaults\\family.sanduq');
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { open: vi.fn(), chooseNew, path } };
+    await start({ remote: remoteWith(null) });
+    act(() => opt(strings.createLocal).click());
+    await flush();
+    expect(chooseNew).toHaveBeenCalledTimes(1);
+    expect(text()).toContain(strings.createWhere('D:\\Vaults\\family.sanduq'));
+  });
+  it('cancelled dialog: stays on the start screen; an existing file is never replaced — the user is told to open it', async () => {
+    const chooseNew = vi.fn<() => Promise<boolean | 'exists'>>(async () => false);
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { open: vi.fn(), chooseNew, path: vi.fn(async () => null) } };
+    await start({ remote: remoteWith(null) });
+    act(() => opt(strings.createLocal).click());
+    await flush();
+    expect(text()).not.toContain(strings.createTitle);
+    chooseNew.mockResolvedValueOnce('exists');
+    act(() => opt(strings.createLocal).click());
+    await flush();
+    expect(text()).toContain(strings.createFileExists);
+    expect(text()).not.toContain(strings.createTitle);
+  });
+});

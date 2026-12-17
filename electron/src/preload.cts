@@ -39,6 +39,8 @@ const vaultFile = Object.freeze({
   writeState: (json: string): Promise<void> => call('write-state', json),
   open: (): Promise<boolean> => call('open'),
   saveAs: (): Promise<boolean> => call('save-as'),
+  chooseNew: (): Promise<boolean | 'exists'> => call('choose-new'),
+  reveal: (): Promise<void> => call('reveal'),
   path: (): Promise<string | null> => call('path'),
 });
 // Title-bar overlay colours (hidden title bar): main validates and applies them.
