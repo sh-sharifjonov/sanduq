@@ -47,5 +47,6 @@
     "libsodium-wrappers-sumo": "^0.8.4",
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
-  }
+  },
+  "license": "GPL-3.0-or-later"
 }
