@@ -99,11 +99,11 @@ describe('главная', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 
-  test('«+» открывает создание записи (в выбранной папке), аватар — настройки', () => {
+  test('«+» открывает создание записи (в выбранной папке), «Ещё» — настройки', () => {
     render(<HomeScreen />);
     fireEvent.press(screen.getByLabelText('Новая запись'));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/edit', params: {} });
-    fireEvent.press(screen.getByLabelText('Настройки'));
+    fireEvent.press(screen.getByLabelText('Ещё'));
     expect(mockRouter.push).toHaveBeenCalledWith('/vault/settings');
     fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
     fireEvent.press(screen.getByLabelText('Новая запись'));
@@ -119,7 +119,7 @@ describe('главная', () => {
     await act(async () => { fireEvent.press(screen.getByLabelText('Копировать пароль: GitHub')); });
     expect(useRecents.getState().ids).toEqual([ids.gh, ids.bank]);
     expect(screen.getByText('Недавние')).toBeTruthy();
-    expect(screen.getByLabelText('Недавняя запись GitHub')).toBeTruthy();
+    expect(screen.getAllByLabelText('GitHub')).toHaveLength(2);   // строка в «Недавних» и в общем списке
   });
 
   test('долгое нажатие на запись: «Изменить / В избранное / Переместить / Удалить»', () => {

@@ -1,7 +1,7 @@
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { MAX_RECENTS, RECENTS_FILE_NAME, createRecentsStore, parseRecents, pushRecent } from '../src/store/recentsStore';
 import { FAVORITES_FILE_NAME, createFavoritesStore, parseFavorites, toggleFavorite } from '../src/store/favoritesStore';
-import { buildHomeView, isLeftSwipeStart, isSwipeCommit, listRows, resolveRecents, sectionLetterOf } from '../src/services/homeModel';
+import { buildHomeView, isLeftSwipeStart, isSwipeCommit, listRows, recordsWord, resolveRecents, sectionLetterOf } from '../src/services/homeModel';
 import { MemFs, testSodium } from './helpers';
 
 describe('недавние: чистые функции', () => {
@@ -134,5 +134,12 @@ describe('модель главной', () => {
     expect(isLeftSwipeStart(30, 0)).toBe(false);
     expect(isSwipeCommit(-80)).toBe(true);
     expect(isSwipeCommit(-20)).toBe(false);
+  });
+});
+
+describe('склонение «запись» в сводке главной', () => {
+  test('1 запись, 2–4 записи, 5+ и 11–14 записей, 21 запись', () => {
+    const word = [1, 2, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111, 121, 0].map(recordsWord);
+    expect(word).toEqual(['запись', 'записи', 'записи', 'записей', 'записей', 'записей', 'записей', 'запись', 'записи', 'записей', 'запись', 'записей', 'запись', 'записей']);
   });
 });

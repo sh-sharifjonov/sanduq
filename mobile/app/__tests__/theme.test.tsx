@@ -108,11 +108,12 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
   const t = scheme === 'dark' ? dark : light;
   beforeEach(() => { setScheme(scheme); });
 
-  test('список: логотип, группы с буквой, плитки-аватары, фон темы', () => {
+  test('список 3.0: сводка, раздел «Все по алфавиту», плитки-аватары, фон темы', () => {
     const { toJSON } = render(<HomeScreen />);
-    expect(screen.getByText('Записи')).toBeTruthy();
-    expect(screen.getByText('Б')).toBeTruthy();          // буква группы
-    expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(2);   // буква группы + плитка (скрыта от скринридера)
+    expect(screen.getByText('Записи')).toBeTruthy();   // подпись вкладки в нижней панели
+    expect(screen.getByText('Все по алфавиту')).toBeTruthy();
+    expect(screen.getByText(/^\d+ (запись|записи|записей)$/)).toBeTruthy();   // сводка «N записей», чипы не подходят
+    expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(1);   // плитка-аватар (скрыта от скринридера)
     expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();   // чип папки
     expect(screen.getByLabelText('Копировать пароль: Банк')).toBeTruthy();
     expect(bgOf((toJSON() as { props: { style?: unknown } }))).toBe(t.bg);
@@ -134,7 +135,7 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
 
   test('разблокировка: поле мастер-пароля — основное действие; биометрии нет', () => {
     const { toJSON } = render(<Unlock />);
-    expect(screen.getByText('Sanduq')).toBeTruthy();
+    expect(screen.getByText('Хранилище заблокировано')).toBeTruthy();
     expect(screen.getByLabelText('Мастер-пароль').props.secureTextEntry).toBe(true);
     expect(screen.getByLabelText('Открыть')).toBeTruthy();
     expect(screen.queryByText(/Face ID|Отпечаток/)).toBeNull();

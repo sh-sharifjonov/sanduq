@@ -12,6 +12,7 @@ export const light = {
   scrim: 'rgba(14,15,12,0.5)', handle: '#D5D8D1', sheet: '#FFFFFF',
   toast: '#0E0F0C', toastText: '#F3F4F1', toastIcon: '#6BE3A4', shadow: '#000000',
   nav: '#0E0F0C', navIcon: '#8A8F86', chipOn: '#0E0F0C', onChipOn: '#FFFFFF', swOff: '#D5D8D1', swOn: '#0E0F0C', knobOn: '#6BE3A4', knobOff: '#FFFFFF',
+  hero: '#0E0F0C', onHero: '#FFFFFF', heroMute: '#A5AAA0',
 };
 export type Theme = typeof light;
 export const dark: Theme = {
@@ -22,6 +23,7 @@ export const dark: Theme = {
   scrim: 'rgba(0,0,0,0.6)', handle: '#33372F', sheet: '#161814',
   toast: '#F2F4EE', toastText: '#0B0C0A', toastIcon: '#0B7A4D', shadow: '#000000',
   nav: '#1C1F19', navIcon: '#8A8F86', chipOn: '#6BE3A4', onChipOn: '#0E0F0C', swOff: '#33372F', swOn: '#6BE3A4', knobOn: '#0E0F0C', knobOff: '#FFFFFF',
+  hero: '#1C1F19', onHero: '#F2F4EE', heroMute: '#9EA39A',
 };
 
 /** Тема по настройке (светлая/тёмная/системная) и системной схеме; переключение мгновенное (UI.md §1). */
