@@ -161,7 +161,7 @@ describe('groups (Группа menu)', () => {
     mount();
     const tree = container.querySelector('[role=tree]')!;
     const items = [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')];
-    expect(items.map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1', '1']);
+    expect(items.map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1', '1', '1']);
     act(() => items[0]!.focus());
     key(items[0]!, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[1]);
@@ -211,14 +211,14 @@ describe('columns (Вид → Колонки)', () => {
 
   it('default set, toggling adds/removes a column and is remembered; the password column stays masked', () => {
     mount();
-    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colUrl, strings.colNotes]);
+    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colUrl, strings.colNotes, strings.colChanged]);
     act(() => top(strings.menuView).click());
     expect(menuItem(strings.columnItem(strings.colCreated)).getAttribute('aria-checked')).toBe('false');
     act(() => menuItem(strings.columnItem(strings.colCreated)).click());
     act(() => top(strings.menuView).click());
     act(() => menuItem(strings.columnItem(strings.colUrl)).click());
-    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colNotes, strings.colCreated]);
-    expect(JSON.parse(window.localStorage.getItem('sanduq.columns')!)).toEqual(['password', 'notes', 'createdAt']);
+    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colNotes, strings.colCreated, strings.colChanged]);
+    expect(JSON.parse(window.localStorage.getItem('sanduq.columns')!)).toEqual(['password', 'notes', 'createdAt', 'updatedAt']);
     expect(container.querySelector('.kgrid')!.textContent).not.toContain('pw-');
     act(() => root.render(<div />));
     mount();

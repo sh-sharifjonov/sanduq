@@ -35,6 +35,8 @@ export interface AuthPort {
   persistent?: boolean | null;
   /** Electron only: forget the Google session (Settings). */
   signOut?(): Promise<void>;
+  /** Token for the account lookup in Settings; rejects when Google is not connected. */
+  getAccessToken?(): Promise<string>;
 }
 
 export interface FlowDeps {
@@ -252,6 +254,9 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
         <UnlockScreen
           info={stage.info}
           reason={lockedReason}
+          onSwitch={!offlineFirst ? undefined : desktopVaultFile() && stage.info === null
+            ? () => void desktopVaultFile()?.open().then((ok) => ok && startOffline(), () => undefined)
+            : () => setStage({ name: 'start', ready: true, status: 'idle' })}
           open={async (password) => {
             const vault = await vaults.open(stage.json, password);
             // First visit in this browser: the file from Drive becomes the local copy (nothing to upload).
@@ -350,6 +355,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
     onSession?.({
       hasRecoveryCode: vault.hasRecoveryCode === true,
       drive: !localOnly,
+      reconnect: () => controller.reconnect(),
       newCode: () => vaults.newCode(),
       rotate: async (req) => (await vaults.rotate(vault.save(), req)).vault,
       commit: async (next, purge) => {
@@ -425,13 +431,20 @@ function useSlowHint(busy: boolean): boolean {
   return slow;
 }
 
-function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
+function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: the existing choose-vault flow; absent when the browser has none. */ onSwitch?: () => void; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const slow = useSlowHint(busy);
+  // What is known locally about this vault (no network, no account e-mail: the app does not keep one).
+  const [path, setPath] = useState<string | null>(null);
+  const vf = desktopVaultFile();
+  useEffect(() => { if (vf && !props.info) void Promise.resolve().then(() => vf.path()).then(setPath, () => undefined); }, [vf, props.info]);
+  const plate = props.info ? { name: strings.plateDrive, detail: strings.plateDriveFile }
+    : vf ? { name: path ? (path.split(/[\\/]/).pop() ?? path) : strings.unlockFileTitle, detail: path ?? '' }
+    : { name: strings.plateBrowser, detail: '' };
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -452,6 +465,11 @@ function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | nul
       <Logo size={88} />
       <h1 id="flow-title">{props.reason ? strings.lockedTitle : props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
       {props.reason && <p role="status">{props.reason}</p>}
+      <div className="plate">
+        <span className="plate-ic" aria-hidden="true">{props.info ? icons.cloud : icons.file}</span>
+        <span className="plate-txt"><b>{plate.name}</b>{plate.detail !== '' && <small title={plate.detail}>{plate.detail}</small>}</span>
+        {props.onSwitch && <button type="button" className="plate-switch" disabled={busy} title={strings.plateSwitchHint} onClick={props.onSwitch}>{strings.plateSwitch}</button>}
+      </div>
       <form onSubmit={submit}>
         <label htmlFor="mp">{strings.masterPassword}</label>
         <div className="pw-field">

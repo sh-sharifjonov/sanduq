@@ -201,3 +201,12 @@
   :root:root:root .kit .kit-sheet { background: #fff !important; color: #000 !important; padding: 0 !important; border-radius: 0 !important; }
   :root:root:root .kit .kit-sheet * { color: #000 !important; }
 }
+
+/* unlock: what is known about the vault locally (screen 15). No account e-mail: the app does not keep it. */
+:root:root:root {
+  & .plate { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: var(--r-card); background: var(--card); text-align: left; }
+  & .plate-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
+  & .plate-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  & .plate-txt b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .plate-txt small { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

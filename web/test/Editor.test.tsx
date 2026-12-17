@@ -100,7 +100,7 @@ describe('editor', () => {
     setValue(field(strings.fieldTitle), 'Банк');
     setValue(field(strings.fieldLogin), 'user');
     act(() => field(strings.fieldFolder).click());
-    act(() => container.querySelector<HTMLElement>('[role=listbox] [data-value=f2]')!.click());
+    act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value=f2]')!.click());
     act(() => btn(strings.save).click());
     await flush();
     expect(dialog()).toBeNull();

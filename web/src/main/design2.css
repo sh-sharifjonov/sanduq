@@ -126,8 +126,8 @@
 
 /* Title row (Electron, App's Titlebar): the OS draws minimize/maximize/close on the right over it (titleBarOverlay), the page draws the rest.
    Plain screens (welcome, unlock): 40 px on the window background; main window and settings: 52 px on chrome (Main/Settings .dc.html). */
-.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw))); background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
-.titlebar:has(.tb-slot:not(:empty)) { height: 52px; background: var(--chrome); border-bottom: 1px solid var(--border); }
+.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw) + 20px)); /* gap before the window buttons */ background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
+.titlebar:has(.tb-slot:not(:empty)) { height: 52px; background: var(--chrome); }
 [data-platform='darwin'] .titlebar { padding-left: 80px; }
 .titlebar:not(:has(.tb-slot:not(:empty))) .tb-brand { display: none; }
 .tb-brand { display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 600; }
@@ -139,7 +139,8 @@
 .titlebar .menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .titlebar .menu-btn { display: none; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--icon); cursor: pointer; }
 .titlebar .searchbox .search { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-@media (max-width: 1199px) {
+/* One layout breakpoint: the sidebar is inline from 960 px (the Electron minimum window width); below it a drawer. */
+@media (max-width: 959px) {
   .titlebar .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
   body:has(.titlebar) .sidebar { top: 40px; } /* the drawer opens below the Electron title row, which stays on top */
 }
@@ -181,13 +182,20 @@
   & .vault-screen .banner { margin: 0 18px 14px; padding: 10px 16px; border-radius: 20px; }
 }
 
-@media (min-width: 1200px) {
+:root:root:root:root {
+  /* page padding, gaps and card radii are the same at every width; only the columns change */
+  & .wide .vault-body.kp { gap: 14px; padding: 0 18px; }
+  & .wide .kp-main > .list { padding: 6px 10px; border-radius: var(--r-card); background: var(--card); }
+}
+@media (min-width: 960px) {
   :root:root:root:root {
-    & .wide .vault-body.kp { grid-template-columns: 260px minmax(0, 1fr); gap: 14px; padding: 0 18px; }
+    & .wide .vault-body.kp { grid-template-columns: 240px minmax(0, 1fr); }
     & .wide .sidebar { display: flex; flex-direction: column; gap: 14px; padding: 0; border: 0; background: transparent; overflow: visible; }
     & .wide .sidebar > [role='tree'] { min-height: 0; padding: 8px; display: flex; flex-direction: column; gap: 2px; border-radius: var(--r-card); background: var(--card); overflow: auto; }
-    & .wide .kp-main > .list { padding: 6px 10px; border-radius: var(--r-card); background: var(--card); }
   }
+}
+@media (min-width: 1100px) {
+  :root:root:root:root { & .wide .vault-body.kp { grid-template-columns: 260px minmax(0, 1fr); } }
 }
 
 :root:root:root:root {
@@ -238,18 +246,40 @@
   & .kv { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   & .kv > b { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
   & .kv > span:not(.pillv) { overflow-wrap: anywhere; }
-  & .pillv { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border-radius: 18px; background: var(--field); font-weight: 600; }
+  & .pillv { position: relative; display: flex; align-items: center; height: 36px; border-radius: 18px; background: var(--field); font-weight: 600; }
+  & .pillv:not(:has(.pillbtn)) { padding: 0 14px; }
+  /* the whole pill is one button; the copy icon is a plain hint, hover / press colour the whole pill */
+  & .pillbtn { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  & .pillbtn .icon { flex: none; color: var(--muted); }
+  & .pillv.has-tool .pillbtn { padding-right: 44px; }
+  & a.pillbtn { text-decoration: none; }
+  & .pillv.site .pillbtn { padding-right: 14px; }
+  & .pill-gap { flex: none; width: 28px; }
+  & .pillv.site .pill-tool { right: 36px; }
+  & .pill-tool { position: absolute; top: 0; right: 6px; bottom: 0; display: flex; align-items: center; }
   & .pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .kd .pv.secret { font-size: var(--fs-md); letter-spacing: 1px; }
   & .kd .pv.totp { font-size: var(--fs-lg); }
   & .kd .notes { margin: 0; line-height: 20px; white-space: pre-wrap; }
-  & .vault-screen .kd .mini { flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: var(--card); color: var(--text); text-decoration: none; }
-  & .vault-screen .kd .mini.accent { background: var(--mint); color: #0e0f0c; }
+  /* icons inside the pill (eye, open-URL arrow) are plain: no circle, only the colour reacts */
+  & .vault-screen .kd .mini { flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); text-decoration: none; cursor: pointer; }
+  & .vault-screen .kd .mini:hover, & .vault-screen .kd .mini:active { background: transparent; }
+  & .vault-screen .kd .mini:active { color: var(--text); }
+  & .vault-screen .kd .mini[aria-pressed='true'] { color: var(--text); }
+  /* field pills copy on click but have no hover/press highlight (owner, 2026-12-17); the generic button hover is switched off here */
+  & .vault-screen .kd .pillbtn:hover, & .vault-screen .kd .pillbtn:active { background: transparent; }
+  /* the password eye is the one round button: mint circle (owner, 2026-12-17) */
+  /* round mint buttons in the pills: the password eye and the site arrow; only they react to hover/press, the pill does not */
+  & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover { background: var(--mint); color: #0e0f0c; }
+  & .kd .go { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
+  & .kd .pillv.site .pillbtn { padding-right: 6px; }
   @media (hover: hover) {
-    & .vault-screen .kd .mini:hover { background: var(--chip-hover); color: var(--text); }
-    & .vault-screen .kd .mini.accent:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); color: #0e0f0c; }
+    & .vault-screen .kd .mini[aria-pressed]:hover, & .kd .go:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); }
   }
-  & .vault-screen .kd .mini[aria-pressed='true'] { background: var(--sel); color: var(--sel-text); }
+  & .vault-screen .kd .mini[aria-pressed]:active, & .kd .go:active { background: color-mix(in srgb, var(--mint) 82%, #000); }
+  @media (hover: hover) {
+    & .vault-screen .kd .mini:hover { color: var(--text); }
+  }
 
   /* status bar */
   & .statusbar { height: 44px; padding: 0 22px; gap: 16px; border-top: 0; background: transparent; font-size: var(--fs-md); color: var(--muted); }
@@ -261,7 +291,22 @@
 /* ---------- dialogs: grey sheet, white cards, dark password card ---------- */
 :root:root:root:root {
   & .modal-scrim .modal { position: relative; }
+  /* small dialogs (group name, move, confirm, help) in the 3.0 look: grey sheet, big title, filled pill field, pill buttons */
+  & .modal-scrim .modal:not(.wide, .mid) { width: min(460px, calc(100vw - 32px)); padding: 24px; border-radius: var(--r-hero); background: var(--bg); }
+  & .modal:not(.wide, .mid) > h2 { margin: 0 0 10px; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.3px; }
+  & .modal:not(.wide, .mid) p { margin: 0 0 14px; color: var(--text2); }
+  & .modal:not(.wide, .mid) .g-field { gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+  & .modal:not(.wide, .mid) :is(input:not([type]), input[type='text']) { min-height: 48px; padding: 0 18px; border: 1px solid transparent; border-radius: var(--r-card); background: var(--card); box-shadow: none; color: var(--text); font-size: var(--fs-lg); font-weight: 600; }
+  & .modal:not(.wide, .mid) :is(input:not([type]), input[type='text']):focus { border-color: var(--focus-ring); }
+  & .modal:not(.wide, .mid) .modal-acts { margin-top: 20px; }
+  & .modal:not(.wide, .mid) .modal-acts button { min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-pill); font-weight: 700; }
+  & .modal:not(.wide, .mid) .modal-acts button:not(.primary, .danger) { background: var(--card); color: var(--text); }
+  & .modal:not(.wide, .mid) .pick-list { padding: 6px; border-radius: var(--r-card); background: var(--card); }
+  & .modal:not(.wide, .mid) .pick-list button { min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; text-align: left; font-weight: 600; }
   & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { padding: 24px; background: var(--bg); max-height: calc(100vh - 32px); }
+  /* tall dialogs: the header (title, «Отмена / Сохранить», ×) stays put, only the body scrolls */
+  & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { display: flex; flex-direction: column; overflow: hidden; }
+  & .modal.wide > :not(.dlg-head), & .modal.mid > :not(.dlg-head) { flex: 1 1 auto; min-height: 0; overflow: auto; }
   & .modal-scrim .modal.wide { width: min(980px, 100vw); }
   & .modal-scrim .modal.mid { width: min(640px, 100vw); }
   & .modal.wide .dlg-head, & .modal.mid .dlg-head { gap: 14px; padding: 0 0 16px; min-height: 64px; }
@@ -369,3 +414,42 @@
   }
 }
 :root:root:root:root { & .gen-bits { display: block; font-size: var(--fs-xs); color: var(--hero-mute); } }
+
+/* Strength label and bars by level (editor / generator). Base (light card): danger / warn-text / ok. On the dark hero card the
+   dark-theme tones are used in both themes: #ff7a66 and #f5b94a keep >= 7:1 on #0e0f0c / #1c1f19 (AA text), mint for «Надёжный». */
+.vault-screen, .modal-scrim { --hero-danger: #ff7a66; --hero-warn: #f5b94a; }
+.gen-strength[data-level='weak'] p { color: var(--danger); }
+.gen-strength[data-level='medium'] p { color: var(--warn-text); }
+.bars[data-level='weak'] span[data-on='true'] { background: var(--danger); }
+.bars[data-level='medium'] span[data-on='true'] { background: var(--warn-text); }
+/* the password card is dark at every width */
+:root:root:root:root {
+  & .gen-strength[data-level='weak'] p { color: var(--hero-danger); }
+  & .gen-strength[data-level='medium'] p { color: var(--hero-warn); }
+  & .gen-strength[data-level='strong'] p { color: var(--mint); }
+  & .bars[data-level='weak'] span[data-on='true'] { background: var(--hero-danger); }
+  & .bars[data-level='medium'] span[data-on='true'] { background: var(--hero-warn); }
+}
+
+/* password health in the vault card, favourite marks (docs/design/3.0 screens 12 / 13); control states: ../controls.css */
+:root:root:root:root {
+  & .vc-health { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  & .vc-row { display: flex; justify-content: space-between; margin: 0; font-size: var(--fs-sm); color: var(--hero-mute); font-variant-numeric: tabular-nums; }
+  & .vc-meter { height: 6px; border-radius: 3px; background: var(--hero-line); overflow: hidden; }
+  & .vc-meter > i { display: block; height: 100%; border-radius: 3px; background: var(--mint); }
+  & .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  /* both counters share one row even in the 240 px column; the reset is a small round × at the end of the same row */
+  & .vc-chips { flex-wrap: nowrap; }
+  & .vc-chips .hclear { flex: none; align-self: stretch; width: auto; min-width: 0; aspect-ratio: 1; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; }
+  & .vc-chips .hchip:not(.hclear) { flex: 1 1 0; min-width: 0; padding: 0 8px; white-space: nowrap; }
+  /* the left column never runs under the status bar: the tree scrolls inside it */
+  & .wide .sidebar { min-height: 0; overflow: hidden; }
+  & .wide .sidebar > [role='tree'] { flex: 0 1 auto; }
+  /* header labels stay on one line */
+  & .khead > [role='columnheader'] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the title-row search gives way before it runs under the window buttons */
+  & .titlebar .searchbox { width: auto; flex: 0 1 300px; min-width: 150px; }
+  & .fav-mark { flex: none; display: inline-grid; place-items: center; margin-left: 6px; color: var(--muted); }
+  & .krow[aria-selected='true'] .fav-mark { color: inherit; }
+  & .kd-head .starbtn { margin-left: auto; align-self: center; }
+}

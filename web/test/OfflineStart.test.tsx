@@ -92,6 +92,25 @@ describe('Electron offline-first start', () => {
     expect(text()).toContain(strings.unlockFileTitle);
   });
 
+  it('unlock plate: shows the local file and «Сменить» goes through the existing open-file dialog (no network, no e-mail)', async () => {
+    const local = memoryLocal();
+    await local.write('FILE');
+    const open = vi.fn(async () => { await local.write('OTHER'); return true; });
+    const path = vi.fn(async () => 'C:\\Users\\me\\Documents\\Sanduq\\my.sanduq');
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { open, path } };
+    const remote = remoteWith(null);
+    await start({ remote }, local);
+    const plate = container.querySelector('.plate')!;
+    expect(plate.querySelector('b')!.textContent).toBe('my.sanduq');
+    expect(plate.textContent).toContain('C:\\Users\\me\\Documents\\Sanduq\\my.sanduq');
+    expect(plate.textContent).not.toContain('@');
+    act(() => button(strings.plateSwitch)?.click());
+    await flush();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(remote.getInfo).not.toHaveBeenCalled();
+    expect(container.querySelector('.plate')).not.toBeNull(); // the other file is now at the unlock screen
+  });
+
   it('take from Drive: shows what was found and downloads only after confirmation', async () => {
     const remote = remoteWith('DRIVE');
     const { signIn, local } = await start({ remote });

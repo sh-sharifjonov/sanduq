@@ -25,6 +25,22 @@ function usePersist(): string {
   return text;
 }
 
+/** Where Google stands: not connected, or connected (e-mail from Drive `about`, in memory only; null when Google does not give it). */
+type Account = 'checking' | 'out' | { email: string | null };
+
+async function lookupAccount(auth: AuthPort): Promise<Account> {
+  let token: string;
+  try { token = await (auth.getAccessToken?.() ?? Promise.reject(new Error('no token'))); } catch { return 'out'; }
+  try {
+    const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { Authorization: `Bearer ${token}` } });
+    const body = res.ok ? (await res.json().catch(() => null)) as { user?: { emailAddress?: unknown } } | null : null;
+    const mail = body?.user?.emailAddress;
+    return { email: typeof mail === 'string' && mail !== '' ? mail : null }; // refused or unreachable: connected, no e-mail
+  } catch {
+    return { email: null };
+  }
+}
+
 /** Argon2id parameters of the local vault file: the header is not secret. Null if there is no file or it is unreadable. */
 function useKdf(local: LocalVaultStorage | undefined): { ops: number; mem: number } | null {
   const [kdf, setKdf] = useState<{ ops: number; mem: number } | null>(null);
@@ -84,7 +100,13 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
   const [rotation, setRotation] = useState<RotationMode | null>(null);
   const persist = usePersist();
   const kdf = useKdf(local);
-  const [signedOut, setSignedOut] = useState(false);
+  const [account, setAccount] = useState<Account>('checking');
+  useEffect(() => {
+    let live = true;
+    if (!auth) return;
+    void lookupAccount(auth).then((a) => { if (live) setAccount(a); });
+    return () => { live = false; };
+  }, [auth]);
   const [section, setSection] = useState<SectionId>('sec');
   const ref = useRef<HTMLDivElement>(null);
   const current = SECTIONS.find((s) => s.id === section)!;
@@ -114,9 +136,14 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
   }
   const signOut = () => {
     void auth?.signOut?.().then(() => {
-      setSignedOut(true);
+      setAccount('out');
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }, () => undefined); // failed: the button stays, nothing changed
+  };
+  /** Same flow as the banner when the vault is open (sign in, then sync); locked: just the sign-in. Called from the click. */
+  const connect = () => {
+    const done = session?.reconnect ? session.reconnect() : (auth?.signIn() ?? Promise.resolve());
+    void done.then(() => auth && lookupAccount(auth)).then((a) => a && setAccount(a), () => undefined);
   };
   const set = (patch: Partial<Settings>) => onChange(normalize({ ...settings, ...patch }));
   const sdesk = (window as unknown as { sanduqDesktop?: { version?: string; vaultFile?: { path(): Promise<string | null> } } }).sanduqDesktop;
@@ -195,13 +222,19 @@ export function SettingsDialog({ settings, onChange, auth = null, local, session
               </>)}
               {pane('sync', <>
                 <Group title={strings.settingsGoogle}>
-                  {auth?.signOut && (<>
-                    {auth.persistent === false && <p className="srow" role="status">{strings.googleNotPersistent}</p>}
-                    <Row label={strings.settingsDrive} hint={strings.settingsDriveHint}>
-                      <button type="button" className="sbtn danger" disabled={signedOut} onClick={signOut}>{strings.settingsSignOutGoogle}</button>
-                    </Row>
+                  {auth && account !== 'checking' && (<>
+                    {auth.persistent === false && account !== 'out' && <p className="srow" role="status">{strings.googleNotPersistent}</p>}
+                    {account === 'out' ? (
+                      <Row label={strings.googleNotConnected} hint={strings.settingsDriveHint}>
+                        <button type="button" className="sbtn" onClick={connect}>{strings.connectGoogle}</button>
+                      </Row>
+                    ) : (
+                      <Row label={account.email ?? strings.googleConnected} hint={account.email ? strings.googleAccount : strings.settingsDriveHint}>
+                        {auth.signOut && <button type="button" className="sbtn danger" onClick={signOut}>{strings.settingsSignOutGoogle}</button>}
+                      </Row>
+                    )}
                   </>)}
-                  <p className="srow muted" role="status">{persist}</p>
+                  {desktopPlatform() === '' && <p className="srow muted" role="status">{persist}</p>}
                 </Group>
                 {session && <OldRevisionsGroup session={session} />}
                 {sdesk?.vaultFile && <LocalCopy path={sdesk.vaultFile.path} />}

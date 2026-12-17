@@ -167,7 +167,7 @@ describe('settings page', () => {
     // themed Select: open the list, then click the option
     const pick = (label: string, v: string) => {
       act(() => [...container.querySelectorAll<HTMLElement>('[role=combobox]')].find((s) => s.getAttribute('aria-label') === label)!.click());
-      act(() => container.querySelector<HTMLElement>('[role=listbox] [data-value="' + v + '"]')!.click());
+      act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value="' + v + '"]')!.click());
     };
     pick(strings.settingsAutoLockShort, '60');
     await settle();

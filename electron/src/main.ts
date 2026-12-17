@@ -6,7 +6,7 @@ import { registerGoogleSignIn } from './googleSignIn.js';
 import { registerVaultFile } from './vaultFileIpc.js';
 import { VaultFileStore } from './vaultFile.js';
 import { installAppMenu } from './appMenu.js';
-import { isDark, registerTitleBar, titleBarOptions } from './titleBar.js';
+import { WINDOW_MIN, isDark, registerTitleBar, titleBarOptions } from './titleBar.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
 // Built web/ (`npm run build -w web`); packaged: electron-builder copies it into the ASAR as web/dist.
@@ -33,6 +33,7 @@ function createWindow(): void {
   const win = new BrowserWindow({
     width: 1100,
     height: 720,
+    ...WINDOW_MIN,
     icon: windowIcon,
     ...titleBarOptions(process.platform, isDark()),
     webPreferences: {

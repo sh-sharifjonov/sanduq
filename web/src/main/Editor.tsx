@@ -94,8 +94,8 @@ export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o:
   );
   return (
     <div className="gen">
-      <div className="gen-strength">
-        <span className="bars" aria-hidden="true">{[1, 2, 3, 4].map((n) => <span key={n} data-on={n <= level} />)}</span>
+      <div className="gen-strength" data-level={strengthLevel(props.password)}>
+        <span className="bars" aria-hidden="true" data-level={strengthLevel(props.password)}>{[1, 2, 3, 4].map((n) => <span key={n} data-on={n <= level} />)}</span>
         <p className="muted" data-testid="strength">{props.password === '' ? strings.strength.none : strings.strength[strengthLevel(props.password)]}{props.password !== '' && ` · ${[...props.password].length} симв.`}</p>
       </div>
       <div className="gen-len">
