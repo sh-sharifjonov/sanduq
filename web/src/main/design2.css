@@ -266,11 +266,13 @@
   & .vault-screen .kd .mini:hover, & .vault-screen .kd .mini:active { background: transparent; }
   & .vault-screen .kd .mini:active { color: var(--text); }
   & .vault-screen .kd .mini[aria-pressed='true'] { color: var(--text); }
+  /* field pills copy on click but have no hover/press highlight (owner, 2026-12-17); the generic button hover is switched off here */
+  & .vault-screen .kd .pillbtn:hover, & .vault-screen .kd .pillbtn:active { background: transparent; }
+  /* the password eye is the one round button: mint circle (owner, 2026-12-17) */
+  & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover, & .vault-screen .kd .mini[aria-pressed]:active { background: var(--mint); color: #0e0f0c; }
   @media (hover: hover) {
-    & .vault-screen .kd .pillv:hover > .pillbtn { background: var(--lift); }
     & .vault-screen .kd .mini:hover { color: var(--text); }
   }
-  & .vault-screen .kd .pillbtn:active { background: var(--chip-press); }
 
   /* status bar */
   & .statusbar { height: 44px; padding: 0 22px; gap: 16px; border-top: 0; background: transparent; font-size: var(--fs-md); color: var(--muted); }
