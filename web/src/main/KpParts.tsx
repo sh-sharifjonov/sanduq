@@ -66,7 +66,6 @@ export function GroupNameDialog(props: { title: string; hint?: string; initial: 
         </label>
         {error && <p id="group-err" role="alert" className="field-error">{error}</p>}
         <div className="modal-acts">
-          <button type="button" onClick={props.onClose}>{strings.cancel}</button>
           <button type="submit" className="primary">{strings.save}</button>
         </div>
       </form>
@@ -83,7 +82,6 @@ export function PickDialog(props: { title: string; options: { key: string; label
           <button key={o.key} type="button" style={{ paddingLeft: 8 + (o.depth ?? 0) * 16 }} onClick={() => props.onPick(o.key)}>{o.label}</button>
         ))}
       </div>
-      <div className="modal-acts"><button type="button" onClick={props.onClose}>{strings.cancel}</button></div>
     </Dialog>
   );
 }

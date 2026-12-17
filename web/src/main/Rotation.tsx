@@ -129,7 +129,6 @@ export function RotationDialog({ mode, session, onClose }: { mode: RotationMode;
           {error && <p role="alert">{error}</p>}
           {busy && <p role="status">{strings.kdfHint}</p>}
           <div className="modal-acts">
-            <button type="button" onClick={onClose} disabled={busy}>{strings.cancel}</button>
             <button type="submit" className={mode === 'remove' ? 'danger' : 'primary'} disabled={busy || !ready}>{strings.rotSubmit}</button>
           </div>
         </div>

@@ -430,3 +430,10 @@ input[role='switch']:focus-visible { outline: 2px solid var(--focus-ring); outli
 .logo .lg-tile { fill: var(--accent); }
 .logo .lg-mark { fill: var(--knob-on); }
 .logo .lg-glyph { fill: currentColor; }
+
+/* Native-app feel: nothing is selectable except where typing needs it (copying goes through the pills / menus).
+   Ctrl+A in the table is the app's «select all entries». Rows, groups and columns keep working drag&drop (draggable elements). */
+html, body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable]:not([contenteditable='false']) { -webkit-user-select: text; user-select: text; }
+img, svg, a { -webkit-user-drag: none; }
+a[draggable='true'], [draggable='true'] { -webkit-user-drag: element; }

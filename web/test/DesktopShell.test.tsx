@@ -167,7 +167,7 @@ describe('Electron: close with an unsaved draft', () => {
     expect(text()).toContain(strings.closeDraftTitle);
     expect(secure.closePending).toHaveBeenCalled();
     expect(vault.lock).not.toHaveBeenCalled();
-    act(() => button(strings.closeStay).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     await settle();
     expect(secure.closeCancel).toHaveBeenCalled();
     expect(text()).not.toContain(strings.closeDraftTitle);
