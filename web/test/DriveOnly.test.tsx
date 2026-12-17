@@ -213,3 +213,34 @@ describe('Google sign-in while waiting (owner report: the button did not react)'
     expect(field(0)).not.toBeNull(); // the new attempt went on to the unlock screen
   });
 });
+
+describe('lock screen «Сменить» in the browser: another Google account', () => {
+  const setup = async (local = memoryLocal()) => {
+    const signIn = vi.fn(() => Promise.resolve());
+    const forget = vi.fn();
+    const engine = fakeEngine();
+    engine.downloadRemote.mockResolvedValue(FILE);
+    act(() => root.render(<App deps={{ auth: { signIn, cancel: () => {}, forget }, remote: remoteWith(FILE), vaults: vaults(), local, engine, generate: () => 'x', driveOnly: true }} />));
+    act(() => button(strings.signIn).click());
+    await flush();
+    return { signIn, forget };
+  };
+  it('forgets the account and the next sign-in shows the account picker', async () => {
+    const { signIn, forget } = await setup();
+    act(() => button(strings.plateSwitch).click());
+    await flush();
+    expect(forget).toHaveBeenCalledTimes(1);
+    act(() => button(strings.signIn).click());
+    expect(signIn).toHaveBeenLastCalledWith('select_account');
+  });
+  it('refuses while the browser copy holds unsent edits and says why', async () => {
+    const local = memoryLocal();
+    const { forget } = await setup(local);
+    await act(async () => { await local.write('unsent-encrypted-copy'); });
+    act(() => button(strings.plateSwitch).click());
+    await flush();
+    expect(forget).not.toHaveBeenCalled();
+    expect(text()).toContain(strings.switchUnsent);
+    expect(field(0)).not.toBeNull(); // still on the lock screen
+  });
+});

@@ -218,16 +218,17 @@
   & .khead > * { min-height: 40px; border-right: 0; }
   & .khead > [role='columnheader'] { padding: 0; color: var(--text2); font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.5px; }
   & .vault-screen .khead button { height: 40px; padding: 0 12px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
-  & .krow:not(.khead) { min-height: 52px; border: 0; border-radius: 26px; font-size: var(--fs-base); }
-  & .krow:not(.khead) > * { min-height: 52px; border-right: 0; }
+  /* rows match the group tree (owner, 2026-12-17): 40 px like the 38 px tree items, same 14 px text, 600 weight */
+  & .krow:not(.khead) { min-height: 40px; border: 0; border-radius: 20px; font-size: var(--fs-base); }
+  & .krow:not(.khead) > * { min-height: 40px; border-right: 0; }
   & .krow:not(.khead)::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--grid); pointer-events: none; }
   & .krow[aria-selected='true']::before, & .krow[aria-selected='true'] + .krow::before { opacity: 0; }
-  & .krow .c { padding: 0 12px; line-height: 52px; }
-  & .krow .c.title { gap: 10px; font-weight: 700; }
+  & .krow .c { padding: 0 12px; line-height: 40px; }
+  & .krow .c.title { gap: 10px; font-weight: 600; }
   & .krow .c.secret { letter-spacing: 1px; }
   & .krow .c.url, & .kgrid .krow[aria-selected='true']:not(.khead) .c.url { color: inherit; }
   & .krow .c.notes-c, & .kgrid .krow[aria-selected='true']:not(.khead) .c.notes-c { color: inherit; opacity: 0.7; }
-  & .av { width: 32px; height: 32px; border-radius: 50%; font-size: var(--fs-base); font-weight: 800; color: color-mix(in srgb, var(--av) 60%, var(--text)); background: color-mix(in srgb, var(--av) 18%, transparent); }
+  & .av { width: 26px; height: 26px; border-radius: 50%; font-size: var(--fs-sm); font-weight: 800; color: color-mix(in srgb, var(--av) 60%, var(--text)); background: color-mix(in srgb, var(--av) 18%, transparent); }
   & .krow[aria-selected='true'] .av { color: var(--sel-text); background: color-mix(in srgb, var(--sel-text) 16%, transparent); }
 
   /* details card under the table */
