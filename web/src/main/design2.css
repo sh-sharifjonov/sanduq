@@ -126,8 +126,8 @@
 
 /* Title row (Electron, App's Titlebar): the OS draws minimize/maximize/close on the right over it (titleBarOverlay), the page draws the rest.
    Plain screens (welcome, unlock): 40 px on the window background; main window and settings: 52 px on chrome (Main/Settings .dc.html). */
-.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw))); background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
-.titlebar:has(.tb-slot:not(:empty)) { height: 52px; background: var(--chrome); border-bottom: 1px solid var(--border); }
+.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw) + 20px)); /* gap before the window buttons */ background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
+.titlebar:has(.tb-slot:not(:empty)) { height: 52px; background: var(--chrome); }
 [data-platform='darwin'] .titlebar { padding-left: 80px; }
 .titlebar:not(:has(.tb-slot:not(:empty))) .tb-brand { display: none; }
 .tb-brand { display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 600; }
