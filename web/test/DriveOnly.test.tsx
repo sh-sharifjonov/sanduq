@@ -193,3 +193,23 @@ describe('storage choice', () => {
     expect((await local.readState()).remoteFileId).toBe('f');
   });
 });
+
+describe('Google sign-in while waiting (owner report: the button did not react)', () => {
+  it('stays clickable; a second click starts a fresh attempt and the first one\'s late rejection is ignored', async () => {
+    const attempts: { reject: (e: unknown) => void; resolve: () => void }[] = [];
+    const signIn = vi.fn(() => new Promise<void>((resolve, reject) => { attempts.push({ resolve, reject }); }));
+    const v = vaults();
+    act(() => root.render(<App deps={{ auth: { signIn, cancel: () => {} }, remote: remoteWith(FILE), vaults: v, local: memoryLocal(), engine: fakeEngine(), generate: () => 'x', driveOnly: true }} />));
+    act(() => button(strings.signIn).click());
+    expect(text()).toContain(strings.signInWaiting);
+    expect(button(strings.signIn).disabled).toBe(false);
+    act(() => button(strings.signIn).click());
+    expect(signIn).toHaveBeenCalledTimes(2);
+    await act(async () => { attempts[0]!.reject(new Error('superseded')); });
+    expect(text()).toContain(strings.signInWaiting); // the old attempt does not overwrite the new one
+    await act(async () => { attempts[1]!.resolve(); });
+    await flush();
+    await flush();
+    expect(field(0)).not.toBeNull(); // the new attempt went on to the unlock screen
+  });
+});
