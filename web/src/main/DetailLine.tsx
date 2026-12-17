@@ -81,7 +81,7 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: 
                   <a className="pillbtn" href={href} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}>
                     <span className="pv" translate="no">{e.url}</span>
                     <span className="pill-gap" aria-hidden="true" />
-                    <Icon name="arrow" size={14} />
+                    <span className="go" aria-hidden="true"><Icon name="arrow" size={14} /></span>
                   </a>
                   <span className="pill-tool"><button type="button" className="eyebtn mini" aria-label={strings.copySite} title={strings.copyUrl} onClick={() => void clip.copyUrl(e.url)}><Icon name="copy" size={14} /></button></span>
                 </span>

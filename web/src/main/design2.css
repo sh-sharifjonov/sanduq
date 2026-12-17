@@ -269,7 +269,14 @@
   /* field pills copy on click but have no hover/press highlight (owner, 2026-12-17); the generic button hover is switched off here */
   & .vault-screen .kd .pillbtn:hover, & .vault-screen .kd .pillbtn:active { background: transparent; }
   /* the password eye is the one round button: mint circle (owner, 2026-12-17) */
-  & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover, & .vault-screen .kd .mini[aria-pressed]:active { background: var(--mint); color: #0e0f0c; }
+  /* round mint buttons in the pills: the password eye and the site arrow; only they react to hover/press, the pill does not */
+  & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover { background: var(--mint); color: #0e0f0c; }
+  & .kd .go { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
+  & .kd .pillv.site .pillbtn { padding-right: 6px; }
+  @media (hover: hover) {
+    & .vault-screen .kd .mini[aria-pressed]:hover, & .kd .go:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); }
+  }
+  & .vault-screen .kd .mini[aria-pressed]:active, & .kd .go:active { background: color-mix(in srgb, var(--mint) 82%, #000); }
   @media (hover: hover) {
     & .vault-screen .kd .mini:hover { color: var(--text); }
   }
