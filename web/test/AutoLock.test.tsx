@@ -67,6 +67,26 @@ async function openVault(settingsKv = memoryKv()) {
 }
 const locked = () => text().includes(strings.masterPassword) && !text().includes(strings.emptyVaultTitle);
 
+describe('one header row (browser)', () => {
+  it('the outer topbar is on the sign-in screen only; the open vault has just its own header row', async () => {
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    expect(container.querySelector('header.topbar')).not.toBeNull();
+    act(() => button(strings.signIn).click());
+    await settle();
+    expect(container.querySelector('header.topbar')).not.toBeNull(); // unlock screen has no header of its own
+    const input = container.querySelector('input[type=password]') as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'correct horse battery');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => button(strings.open).click());
+    await settle();
+    expect(container.querySelector('header.topbar')).toBeNull();
+    expect(container.querySelector('.menurow')).not.toBeNull();
+  });
+});
+
 describe('auto-lock', () => {
   it('locks after 5 min of inactivity, shows the reason, wipes the key; activity postpones it', async () => {
     await openVault();
@@ -170,14 +190,31 @@ describe('settings page', () => {
       act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value="' + v + '"]')!.click());
     };
     pick(strings.settingsAutoLockShort, '60');
-    await settle();
-    expect((await loadSettings(kv)).autoLockMin).toBe(60);
     pick(strings.themeLabel, 'light');
+    await settle();
+    expect((await loadSettings(kv)).autoLockMin).toBe(5); // a draft until «Сохранить»
+    expect(document.documentElement.dataset.theme).toBe('light'); // live preview
+    act(() => button(strings.save).click());
     await settle();
     expect(await loadSettings(kv)).toMatchObject({ autoLockMin: 60, theme: 'light' });
   });
 
-  it('Esc and «Готово» close the dialog (the route goes back to the vault)', async () => {
+  it('× discards the draft and reverts the theme preview', async () => {
+    const kv = memoryKv();
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={kv} />));
+    await settle();
+    act(() => [...container.querySelectorAll<HTMLElement>('[role=combobox]')].find((s) => s.getAttribute('aria-label') === strings.themeLabel)!.click());
+    act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value="dark"]')!.click());
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    act(() => container.querySelector<HTMLElement>('.sdlg .dlg-x')!.click());
+    await settle();
+    expect(container.querySelector('[role=dialog]')).toBeNull();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect((await loadSettings(kv)).theme).toBe('system');
+  });
+
+  it('Esc and «Сохранить» close the dialog (the route goes back to the vault)', async () => {
     window.location.hash = '#/settings';
     act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
     await settle();
@@ -187,7 +224,7 @@ describe('settings page', () => {
     expect(window.location.hash).toBe('#/');
     window.location.hash = '#/settings';
     await settle();
-    act(() => button(strings.settingsDone).click());
+    act(() => button(strings.save).click());
     await settle();
     expect(container.querySelector('[role=dialog]')).toBeNull();
   });

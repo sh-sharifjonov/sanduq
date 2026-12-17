@@ -134,7 +134,7 @@ describe('editor', () => {
     setValue(field(strings.fieldTitle), 'другое');
     key({ key: 'Escape' });
     expect(alertDialog()?.textContent).toContain(strings.discardText);
-    act(() => btn(strings.keepEditing).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(alertDialog()).toBeNull();
     expect(field(strings.fieldTitle).value).toBe('другое');
     key({ key: 'Escape' });
@@ -160,7 +160,7 @@ describe('editor', () => {
     key({ key: 'e', code: 'KeyE', ctrlKey: true });
     act(() => btn(strings.delete).click());
     expect(alertDialog()?.getAttribute('aria-label')).toBe(strings.deleteTitle('Почта'));
-    act(() => abtn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(alertDialog()).toBeNull();
     expect(vault.find('a')).toBeDefined();
     expect(onSaved).not.toHaveBeenCalled();

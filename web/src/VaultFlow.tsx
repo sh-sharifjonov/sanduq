@@ -416,7 +416,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
           },
         } }} />
     {closeAsk && (
-      <Confirm danger title={strings.closeDraftTitle} text={strings.closeDraftText} yes={strings.discard} no={strings.closeStay}
+      <Confirm danger title={strings.closeDraftTitle} text={strings.closeDraftText} yes={strings.discard}
         onYes={() => { asking.current = false; setCloseAsk(false); lockRef.current('close'); }}
         onNo={() => { asking.current = false; setCloseAsk(false); void desktopSecure()?.closeCancel(); }} />
     )}

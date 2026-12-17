@@ -88,7 +88,7 @@ describe('groups (Группа menu)', () => {
     choose(strings.menuGroup, strings.deleteGroup);
     expect(dialog()!.getAttribute('aria-label')).toBe(strings.deleteGroupTitle('Работа'));
     expect(dialog()!.textContent).toContain(strings.deleteGroupText(1, null));
-    act(() => btn(dialog()!, strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(vault.folderTree).toHaveLength(1);
     choose(strings.menuGroup, strings.deleteGroup);
     act(() => btn(dialog()!, strings.delete).click());

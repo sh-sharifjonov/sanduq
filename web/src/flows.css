@@ -210,3 +210,11 @@
   & .plate-txt b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .plate-txt small { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Settings dialog: the round × next to «Сохранить»; the header is the drag handle (useDialogDrag), like Dialog */
+:root:root:root {
+  & .sdlg-sec .dlg-x { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: var(--card); color: var(--text); cursor: pointer; }
+  & .sdlg-sec .dlg-x:active:not(:disabled) { background: var(--chip-press); }
+  @media (hover: hover) { & .sdlg-sec .dlg-x:hover:not(:disabled) { background: var(--chip-hover); } }
+  & .sdlg.dragging, & .sdlg.dragging * { cursor: grabbing; user-select: none; }
+}

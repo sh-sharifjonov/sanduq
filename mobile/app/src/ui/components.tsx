@@ -53,7 +53,7 @@ type Tone = 'text' | 'muted' | 'accent' | 'danger' | 'ok' | 'warn';
 const toneColor = (t: Theme, tone: Tone): string =>
   ({ text: t.text, muted: t.muted, accent: t.accentText, danger: t.danger, ok: t.ok, warn: t.warn })[tone];
 
-/** Текст темы: семейство Inter по весу, цвет по тону. */
+/** Текст темы: семейство Onest по весу, цвет по тону. */
 export function Txt({ weight = 'regular', size = 15, tone = 'text', style, ...rest }:
   TextProps & { weight?: FontWeight; size?: number; tone?: Tone }) {
   const t = useTheme();

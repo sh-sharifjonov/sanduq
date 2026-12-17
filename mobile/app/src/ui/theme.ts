@@ -36,17 +36,17 @@ export const useTheme = (): Theme => {
 
 /** Файлы шрифтов (assets/fonts) → имена семейств. На Android вес задаётся семейством, а не fontWeight. */
 export const fontFiles = {
-  Inter: require('../../assets/fonts/Inter-Regular.ttf'),
-  'Inter-Medium': require('../../assets/fonts/Inter-Medium.ttf'),
-  'Inter-SemiBold': require('../../assets/fonts/Inter-SemiBold.ttf'),
-  'Inter-Bold': require('../../assets/fonts/Inter-Bold.ttf'),
+  Onest: require('../../assets/fonts/Onest-Regular.ttf'),
+  'Onest-Medium': require('../../assets/fonts/Onest-Medium.ttf'),
+  'Onest-SemiBold': require('../../assets/fonts/Onest-SemiBold.ttf'),
+  'Onest-Bold': require('../../assets/fonts/Onest-Bold.ttf'),
   'JetBrainsMono-Medium': require('../../assets/fonts/JetBrainsMono-Medium.ttf'),
   'Unbounded-SemiBold': require('../../assets/fonts/Unbounded-SemiBold.ttf'),
 } as const;
 
 export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 export const fontFamily: Record<FontWeight, string> = {
-  regular: 'Inter', medium: 'Inter-Medium', semibold: 'Inter-SemiBold', bold: 'Inter-Bold',
+  regular: 'Onest', medium: 'Onest-Medium', semibold: 'Onest-SemiBold', bold: 'Onest-Bold',
 };
 export const monoFamily = 'JetBrainsMono-Medium';
 export const logoFamily = 'Unbounded-SemiBold';

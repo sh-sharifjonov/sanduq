@@ -58,7 +58,8 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [session, setSession] = useState<VaultSession | null>(null);
   const onSettings = useRoute() === '#/settings';
-  const theme = settings.theme;
+  const [preview, setPreview] = useState<Theme | null>(null); // theme shown while Settings is open, before «Сохранить»
+  const theme = preview ?? settings.theme;
 
   useEffect(() => {
     void loadSettings(settingsKv).then(setSettings);
@@ -89,7 +90,8 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
     <div className="shell">
       <Tooltips />
       {isDesktopShell() && <Titlebar theme={theme} />}
-      {!isDesktopShell() && <header className="topbar">
+      {/* The open vault's main screen has its own header row (brand, menu, search, settings); the outer bar stays on welcome / unlock / create only. */}
+      {!isDesktopShell() && session === null && <header className="topbar">
         <Logo size={28} />
         <span className="brand">{strings.appName}</span>
         <a className="btn" href="#/settings">{strings.settings}</a>
@@ -111,7 +113,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         <div className="flow-host">
           <VaultFlow deps={deps} settings={settings} onSession={setSession} />
         </div>
-        {onSettings && <SettingsDialog settings={settings} onChange={change} auth={deps.auth} local={deps.local} session={session} onClose={() => { window.location.hash = '#/'; }} />}
+        {onSettings && <SettingsDialog settings={settings} onChange={change} onPreviewTheme={setPreview} auth={deps.auth} local={deps.local} session={session} onClose={() => { window.location.hash = '#/'; }} />}
       </main>
     </div>
     </ThemeContext.Provider>
