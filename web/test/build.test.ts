@@ -10,7 +10,7 @@ const outDir = mkdtempSync(join(tmpdir(), 'sanduq-web-'));
 
 // Origins that may appear as plain strings in the bundle without being loaded:
 // CSP-allowed API hosts, XML namespaces, React's error-decoder link, and the project's own GitHub link (Help → About; a link, never fetched).
-const allowedHosts = new Set(['www.googleapis.com', 'oauth2.googleapis.com', 'accounts.google.com', 'www.w3.org', 'react.dev', 'github.com']);
+const allowedHosts = new Set(['www.googleapis.com', 'oauth2.googleapis.com', 'accounts.google.com', 'www.w3.org', 'react.dev', 'github.com', 'sanduq.pages.dev']);
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -55,7 +55,8 @@ describe('vite build output', () => {
 
   it('assets reference no external origins', () => {
     const offenders: string[] = [];
-    for (const file of files(outDir).filter((f) => /\.(html|js|css|svg)$/.test(f))) {
+    // privacy.html is a document with plain outbound links (Google policy, Cloudflare); privacy.test.ts checks it loads nothing third-party.
+    for (const file of files(outDir).filter((f) => /\.(html|js|css|svg)$/.test(f) && !f.endsWith('privacy.html'))) {
       const text = readFileSync(file, 'utf8');
       for (const [, host] of text.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
         if (host && !allowedHosts.has(host.toLowerCase())) offenders.push(`${file}: ${host}`);

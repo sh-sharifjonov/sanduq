@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Sanduq — политика конфиденциальности / Privacy Policy</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/privacy.css" />
+</head>
+<body>
+<main>
+  <p class="back"><a href="/">← Sanduq</a> · <a href="#en">English</a></p>
+
+  <h1>Политика конфиденциальности Sanduq</h1>
+  <p class="date">Действует с 17 декабря 2026 г.</p>
+
+  <p>Sanduq — бесплатный менеджер паролей с открытым кодом (GPL-3.0-or-later). У Sanduq нет своего сервера: приложение
+  работает на вашем устройстве, а зашифрованный файл хранилища лежит в вашем Google Drive.</p>
+
+  <h2>Какие данные Google использует Sanduq</h2>
+  <ul>
+    <li>Sanduq запрашивает только доступ <code>https://www.googleapis.com/auth/drive.file</code> — к файлам, которые
+      создал или открыл сам Sanduq. Остальные файлы вашего Google Drive приложению недоступны.</li>
+    <li>С этим доступом Sanduq создаёт, читает и обновляет один файл — <code>Sanduq/vault.sanduq</code> в «Моём диске»,
+      а также получает список прошлых версий этого файла и удаляет старые версии после смены мастер-пароля
+      (они зашифрованы старым паролем). Восстановить прошлую версию можно в самом Google Drive.</li>
+    <li>Чтобы показать, к какому аккаунту подключено хранилище, Sanduq может запросить адрес электронной почты аккаунта
+      (<code>about.user</code> в Drive API). Адрес хранится только в памяти приложения и никуда не передаётся.</li>
+  </ul>
+
+  <h2>Как защищены ваши данные</h2>
+  <ul>
+    <li>Пароли и заметки шифруются на вашем устройстве (XChaCha20-Poly1305, ключ из мастер-пароля через Argon2id) до
+      отправки в Google Drive. В Drive лежит только шифротекст: ни Google, ни автор Sanduq не могут его прочитать без
+      мастер-пароля.</li>
+    <li>Мастер-пароль никуда не отправляется и не сохраняется.</li>
+    <li>Токен доступа Google хранится в памяти приложения; в настольном приложении токен обновления — в защищённом
+      хранилище операционной системы. Токены отправляются только в Google.</li>
+  </ul>
+
+  <h2>Чего Sanduq не делает</h2>
+  <ul>
+    <li>Не передаёт ваши данные, в том числе полученные от Google, автору приложения или третьим лицам: у Sanduq нет
+      сервера, куда их можно было бы отправить. Приложение обращается только к серверам Google
+      (<code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, <code>www.googleapis.com</code>).</li>
+    <li>Не использует аналитику, рекламу, трекеры и сторонние сервисы отчётов об ошибках.</li>
+    <li>Не использует данные Google для рекламы, продажи, обучения моделей ИИ или любых целей, кроме работы
+      самого хранилища.</li>
+  </ul>
+  <p>Использование и передача Sanduq информации, полученной от API Google, соответствует
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+    включая требования Limited Use.</p>
+
+  <h2>Как удалить данные</h2>
+  <ul>
+    <li>Удалите папку <code>Sanduq</code> в Google Drive — хранилище и его версии исчезнут.</li>
+    <li>Отзовите доступ приложения на странице <a href="https://myaccount.google.com/permissions">Сторонние приложения
+      и сервисы</a> аккаунта Google или кнопкой «Выйти из Google» в настройках Sanduq.</li>
+    <li>В браузере: Настройки → «Удалить хранилище из этого браузера» или очистка данных сайта.</li>
+  </ul>
+
+  <h2>Сайт</h2>
+  <p>Сайт sanduq.pages.dev размещён на Cloudflare Pages. Cloudflare как хостинг может обрабатывать технические
+    данные запросов (IP-адрес, сведения о сетевых ошибках) по своей
+    <a href="https://www.cloudflare.com/privacypolicy/">политике</a>. Sanduq не добавляет на сайт счётчики и cookie.</p>
+
+  <h2>Контакты</h2>
+  <p>Вопросы и сообщения о проблемах — через
+    <a href="https://github.com/sh-sharifjonov/sanduq/issues">GitHub Issues</a>. Исходный код:
+    <a href="https://github.com/sh-sharifjonov/sanduq">github.com/sh-sharifjonov/sanduq</a>.</p>
+  <p>Об изменениях политики сообщим на этой странице и в репозитории.</p>
+
+  <hr />
+
+  <h1 id="en">Sanduq Privacy Policy</h1>
+  <p class="date">Effective December 17, 2026.</p>
+
+  <p>Sanduq is a free, open-source password manager (GPL-3.0-or-later). Sanduq has no server of its own: the app runs on
+  your device and the encrypted vault file is stored in your Google Drive.</p>
+
+  <h2>Google user data Sanduq uses</h2>
+  <ul>
+    <li>Sanduq requests only the <code>https://www.googleapis.com/auth/drive.file</code> scope — access to files that
+      Sanduq itself created or opened. The rest of your Google Drive is not accessible to the app.</li>
+    <li>With it, Sanduq creates, reads and updates one file, <code>Sanduq/vault.sanduq</code> in My Drive, lists the file's
+      previous revisions and deletes old ones after a master-password change (they are encrypted with the old password).
+      You can restore a previous version in Google Drive itself.</li>
+    <li>To show which account the vault is connected to, Sanduq may request the account's email address
+      (<code>about.user</code> in the Drive API). It is kept only in the app's memory and is never sent anywhere.</li>
+  </ul>
+
+  <h2>How your data is protected</h2>
+  <ul>
+    <li>Passwords and notes are encrypted on your device (XChaCha20-Poly1305 with a key derived from your master password
+      by Argon2id) before they are uploaded to Google Drive. Drive holds only ciphertext: neither Google nor the author of
+      Sanduq can read it without the master password.</li>
+    <li>The master password is never sent or stored.</li>
+    <li>The Google access token is kept in the app's memory; in the desktop app the refresh token is kept in the operating
+      system's secure storage. Tokens are sent only to Google.</li>
+  </ul>
+
+  <h2>What Sanduq does not do</h2>
+  <ul>
+    <li>It does not share your data, including data obtained from Google, with the author or any third party: Sanduq has
+      no server to send it to. The app talks only to Google (<code>accounts.google.com</code>,
+      <code>oauth2.googleapis.com</code>, <code>www.googleapis.com</code>).</li>
+    <li>No analytics, advertising, trackers or third-party crash reporting.</li>
+    <li>Google user data is not used for advertising, sold, used to train AI/ML models, or used for any purpose other than
+      operating your vault.</li>
+  </ul>
+  <p>Sanduq's use and transfer of information received from Google APIs adheres to the
+    <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+    including the Limited Use requirements.</p>
+
+  <h2>Deleting your data</h2>
+  <ul>
+    <li>Delete the <code>Sanduq</code> folder in Google Drive — the vault and its revisions are gone.</li>
+    <li>Revoke the app's access at <a href="https://myaccount.google.com/permissions">Third-party apps &amp; services</a>
+      in your Google Account, or with «Sign out of Google» in Sanduq's settings.</li>
+    <li>In the browser: Settings → «Delete the vault from this browser», or clear the site's data.</li>
+  </ul>
+
+  <h2>Website</h2>
+  <p>sanduq.pages.dev is hosted on Cloudflare Pages. As the host, Cloudflare may process technical request data (IP
+    address, network error reports) under its <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>.
+    Sanduq adds no counters or cookies to the site.</p>
+
+  <h2>Contact</h2>
+  <p>Questions and issue reports: <a href="https://github.com/sh-sharifjonov/sanduq/issues">GitHub Issues</a>. Source
+    code: <a href="https://github.com/sh-sharifjonov/sanduq">github.com/sh-sharifjonov/sanduq</a>.</p>
+  <p>Changes to this policy will be announced on this page and in the repository.</p>
+</main>
+</body>
+</html>

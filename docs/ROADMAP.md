@@ -216,6 +216,8 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## R1 — v2.0, публичный выпуск (номер версии — решение владельца 2026-12-17; v1.4.0 остался тегом без релиза)
 - [x] Лицензия открытого кода — **GPL-3.0-or-later** (`LICENSE`, 2026-12-17; выбор поручен владельцем): копилефт, как у клиентов Bitwarden; AGPL не нужна — сервера нет. Шрифты — OFL (`assets/fonts/licenses`, `docs/design/3.0/fonts`). Репозиторий уже публичный
 - [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
+  - [x] политика конфиденциальности `/privacy.html` (RU + EN, Limited Use), ссылка на главной, шаги владельца — `GOOGLE_SETUP.md` §2a (2026-12-17)
+  - [ ] владелец: Search Console (HTML-файл → PR), Branding, Publish, проверка бренда
   политика конфиденциальности, сайт, домен (проверить, примет ли Google `*.pages.dev` в Search Console; иначе — свой домен);
   scope — только `drive.file`
 - [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных
