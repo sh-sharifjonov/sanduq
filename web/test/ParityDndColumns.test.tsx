@@ -90,15 +90,15 @@ describe('drag and drop entries onto a group', () => {
 describe('table columns: order, width, reset', () => {
   it('reorders by dragging a header and remembers it', () => {
     const { render } = mount();
-    expect(headOrder().slice(-3)).toEqual(['password', 'url', 'notes']);
+    expect(headOrder().slice(-4)).toEqual(['password', 'url', 'notes', 'updatedAt']);
     fire(head('notes'), 'dragstart');
     fire(head('password'), 'drop');
-    expect(headOrder().slice(-3)).toEqual(['notes', 'password', 'url']);
+    expect(headOrder().slice(-4)).toEqual(['notes', 'password', 'url', 'updatedAt']);
     expect(JSON.parse(window.localStorage.getItem('sanduq.colorder')!).slice(0, 3)).toEqual(['notes', 'password', 'url']);
     act(() => root.unmount());
     root = createRoot(container);
     render();
-    expect(headOrder().slice(-3)).toEqual(['notes', 'password', 'url']);
+    expect(headOrder().slice(-4)).toEqual(['notes', 'password', 'url', 'updatedAt']);
   });
 
   it('resizes by the handle (min width kept) and remembers it', () => {
@@ -122,7 +122,7 @@ describe('table columns: order, width, reset', () => {
     choose(strings.menuView, strings.columnItem(strings.colCreated));
     expect(headOrder()).toContain('createdAt');
     choose(strings.menuView, strings.colsReset);
-    expect(headOrder().slice(-3)).toEqual(['password', 'url', 'notes']);
+    expect(headOrder().slice(-4)).toEqual(['password', 'url', 'notes', 'updatedAt']);
     expect(headOrder()).not.toContain('createdAt');
     expect(kcols()).not.toContain('300px');
     expect(JSON.parse(window.localStorage.getItem('sanduq.colwidths')!)).toEqual({});

@@ -29,7 +29,7 @@ function TotpField({ stored, clip }: { stored: string; clip: ReturnType<typeof u
 }
 
 /** Details under the table (UI.md §5.5, design 3.0): avatar, title + group path, field pills with round copy / eye / open buttons; the secret stays masked until the eye. Empty fields have no copy button. */
-export function DetailLine({ entry: e, path, clip }: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard> }) {
+export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard>; fav?: boolean; /** Without it there is no star. */ onToggleFav?: () => void }) {
   const [shown, setShown] = useState(false);
   const none = <span className="muted" aria-label={strings.emptyField}>—</span>;
   const href = safeUrl(e.url);
@@ -41,6 +41,7 @@ export function DetailLine({ entry: e, path, clip }: { entry: VaultEntry; path: 
         <div className="kd-head">
           <h2>{e.title || strings.untitled}</h2>
           {path && <span className="kd-path" title={strings.fieldGroup}>· {path}</span>}
+          {onToggleFav && <button type="button" className="starbtn" aria-pressed={fav === true} aria-label={fav ? strings.favRemove : strings.favAdd} title={fav ? strings.favRemove : strings.favAdd} onClick={onToggleFav}><Icon name="star" size={18} filled={fav === true} /></button>}
         </div>
         <div className="kd-grid">
           <div className="kv"><b>{strings.fieldLogin}</b>

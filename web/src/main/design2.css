@@ -369,3 +369,32 @@
   }
 }
 :root:root:root:root { & .gen-bits { display: block; font-size: var(--fs-xs); color: var(--hero-mute); } }
+
+/* Strength label and bars by level (editor / generator). Base (light card): danger / warn-text / ok. On the dark hero card the
+   dark-theme tones are used in both themes: #ff7a66 and #f5b94a keep >= 7:1 on #0e0f0c / #1c1f19 (AA text), mint for «Надёжный». */
+.vault-screen, .modal-scrim { --hero-danger: #ff7a66; --hero-warn: #f5b94a; }
+.gen-strength[data-level='weak'] p { color: var(--danger); }
+.gen-strength[data-level='medium'] p { color: var(--warn-text); }
+.bars[data-level='weak'] span[data-on='true'] { background: var(--danger); }
+.bars[data-level='medium'] span[data-on='true'] { background: var(--warn-text); }
+@media (min-width: 1200px) {
+:root:root:root:root {
+  & .gen-strength[data-level='weak'] p { color: var(--hero-danger); }
+  & .gen-strength[data-level='medium'] p { color: var(--hero-warn); }
+  & .gen-strength[data-level='strong'] p { color: var(--mint); }
+  & .bars[data-level='weak'] span[data-on='true'] { background: var(--hero-danger); }
+  & .bars[data-level='medium'] span[data-on='true'] { background: var(--hero-warn); }
+}
+}
+
+/* password health in the vault card, favourite marks (docs/design/3.0 screens 12 / 13); control states: ../controls.css */
+:root:root:root:root {
+  & .vc-health { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  & .vc-row { display: flex; justify-content: space-between; margin: 0; font-size: var(--fs-sm); color: var(--hero-mute); font-variant-numeric: tabular-nums; }
+  & .vc-meter { height: 6px; border-radius: 3px; background: var(--hero-line); overflow: hidden; }
+  & .vc-meter > i { display: block; height: 100%; border-radius: 3px; background: var(--mint); }
+  & .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  & .fav-mark { flex: none; display: inline-grid; place-items: center; margin-left: 6px; color: var(--muted); }
+  & .krow[aria-selected='true'] .fav-mark { color: inherit; }
+  & .kd-head .starbtn { margin-left: auto; align-self: center; }
+}

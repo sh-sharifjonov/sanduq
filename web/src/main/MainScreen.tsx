@@ -12,6 +12,8 @@ import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
 import { Icon, type IconName } from './Icon';
 import { avatarColor } from './avatar';
+import { passwordHealth } from './health';
+import { readFavorites, toggleFavorite, writeFavorites } from '../favorites';
 import { Logo } from '../Logo';
 import { createPortal } from 'react-dom';
 import { isDesktopShell, findKeyHint } from '../desktopSecure';
@@ -21,7 +23,7 @@ import './design2.css';
 
 export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'moveFolder' | 'deleteFolder'>;
 
-type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' };
+type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' } | { kind: 'fav' } | { kind: 'weak' } | { kind: 'reused' };
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 
 const RECENT_MS = 30 * 24 * 3600 * 1000;
@@ -108,7 +110,7 @@ const OPT_COLS: { key: OptCol; label: string; width: string; sort?: SortKey }[] 
   { key: 'updatedAt', label: strings.colChanged, width: '100px', sort: 'updatedAt' },
 ];
 const COLS_KEY = 'sanduq.columns';
-const DEFAULT_COLS: OptCol[] = ['password', 'url', 'notes'];
+const DEFAULT_COLS: OptCol[] = ['password', 'url', 'notes', 'updatedAt'];
 function readCols(): OptCol[] {
   try {
     const v: unknown = JSON.parse(window.localStorage.getItem(COLS_KEY) ?? 'null');
@@ -195,6 +197,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   const [detailH, setDetailH] = useState(readHeight);
   const [sel, setSel] = useState<Set<string>>(() => new Set()); // multi-select (≥ 768 px); empty = only the focused row
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [favs, setFavs] = useState(readFavorites); // entry ids only, localStorage (favorites.ts)
   const anchor = useRef<string | null>(null);
   const modDown = useRef(false); // a Ctrl/Shift mouse press must not move the single selection via focus
   const pendingFocus = useRef<string | null>(null);
@@ -210,6 +213,13 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   const all = useMemo(() => vault.entriesList, [vault, rev, revision]);
   const folders = useMemo(() => flatten(vault.folderTree), [vault, rev, revision]);
+  const health = useMemo(() => passwordHealth(all), [all]);
+  const favCount = all.filter((e) => favs.has(e.id)).length;
+  function toggleFav(id: string) {
+    const next = toggleFavorite(favs, id);
+    setFavs(next);
+    writeFavorites(next);
+  }
 
   const rows = useMemo(() => {
     // Search always covers the whole vault (UI.md §5.8), the folder filter applies without a query.
@@ -217,10 +227,12 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     if (query.trim() !== '') list = vault.search(query);
     else if (filter.kind === 'folder') list = vault.entriesIn(filter.id, true);
     else if (filter.kind === 'recent') list = all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS);
+    else if (filter.kind === 'fav') list = all.filter((e) => favs.has(e.id));
+    else if (filter.kind === 'weak' || filter.kind === 'reused') { const ids = new Set(health[filter.kind]); list = all.filter((e) => ids.has(e.id)); }
     else list = all;
     const key = narrow ? 'title' : sort.key;
     const dir = narrow ? 1 : sort.dir;
-    return [...list].sort((a, b) => dir * (key === 'updatedAt' || key === 'createdAt' ? a[key] - b[key] : collator.compare(a[key], b[key])));  }, [vault, all, query, filter, sort, narrow]);
+    return [...list].sort((a, b) => dir * (key === 'updatedAt' || key === 'createdAt' ? a[key] - b[key] : collator.compare(a[key], b[key])));  }, [vault, all, query, filter, sort, narrow, favs, health]);
 
   const selected = rows.find((e) => e.id === selectedId) ?? null;
   const pageEntry = narrow && pageId ? (vault.find(pageId) ?? null) : null;
@@ -435,6 +447,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     { id: 'editEntry', sep: true, accelLabel: 'Ctrl+E', label: `${strings.editEntry}…`, onSelect: () => e && openDialog({ kind: 'editor', entry: e }), disabled: !e, keys: 'Ctrl+E' },
     { id: 'deleteEntry', accelLabel: 'Delete', label: strings.deleteEntry, onSelect: () => askDelete(many), disabled: many.length === 0, keys: 'Del' },
     { id: 'duplicateEntry', accel: 'Ctrl+K', label: strings.duplicateEntry, onSelect: () => e && duplicate(e), disabled: !e, keys: 'Alt+K' },
+    { id: 'toggleFav', label: e && favs.has(e.id) ? strings.favRemove : strings.favAdd, onSelect: () => e && toggleFav(e.id), disabled: !e },
     { id: 'moveEntry', label: strings.moveTo, onSelect: () => many.length > 0 && openDialog({ kind: 'move', entries: many }), disabled: many.length === 0 },
     { id: 'copyLogin', sep: true, accel: 'Ctrl+B', label: strings.copyLogin, onSelect: () => e && void clip.copyLogin(e.username), disabled: !e, keys: 'Ctrl+B' },
     { id: 'copyPassword', accelLabel: 'Ctrl+C', label: strings.copyPassword, onSelect: () => e && void clip.copyPassword(e.password), disabled: !e, keys: 'Ctrl+C' },
@@ -525,7 +538,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ' && ev.key !== '/') searchRef.current?.focus();
   }
 
-  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'recent' ? strings.recentTitle : strings.allEntries;
+  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'recent' ? strings.recentTitle : filter.kind === 'fav' ? strings.favoritesTitle : filter.kind === 'weak' ? strings.healthWeakTitle : filter.kind === 'reused' ? strings.healthReusedTitle : strings.allEntries;
   const sortBtn = (key: SortKey, label: string, cls?: string, colKey?: OptCol) => (
     <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} data-col={colKey ?? key}
       {...(colKey && !narrow ? { draggable: true, onDragStart: () => { dragCol.current = colKey; }, onDragOver: (ev: ReactDragEvent) => dragCol.current && ev.preventDefault(), onDrop: () => dropCol(colKey) } : {})}>
@@ -614,11 +627,11 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         <h2>
           {searching ? strings.noResultsTitle(query.trim()) : all.length === 0 ? strings.emptyVaultTitle
             : filter.kind === 'folder' ? strings.emptyFolderTitle(filter.name)
-            : filter.kind === 'recent' ? strings.emptyRecent : strings.emptyVaultTitle}
+            : filter.kind === 'recent' ? strings.emptyRecent : filter.kind === 'fav' ? strings.emptyFavorites : filter.kind === 'weak' ? strings.emptyWeak : filter.kind === 'reused' ? strings.emptyReused : strings.emptyVaultTitle}
         </h2>
         <p>{searching ? strings.noResultsText : all.length === 0 ? strings.emptyVaultText : ''}</p>
         {searching && <button type="button" onClick={() => setQuery('')}>{strings.clearSearch}</button>}
-        {!searching && (
+        {!searching && (filter.kind === 'all' || filter.kind === 'folder') && (
           <button type="button" className="primary" onClick={() => openDialog({ kind: 'editor', entry: null })}>
             {filter.kind === 'folder' && all.length > 0 ? strings.newEntryInFolder : strings.newEntry}
           </button>
@@ -661,7 +674,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             onDragEnd={() => { dragIds.current = null; setDropFid(null); }}
             onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => void clip.copyPassword(e.password)}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
-            <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ '--av': avatarColor(e.id) } as CSSProperties}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span></div>
+            <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ '--av': avatarColor(e.id) } as CSSProperties}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span>{favs.has(e.id) && <span className="fav-mark" aria-label={strings.favoritesItem}><Icon name="star" size={13} filled /></span>}</div>
             <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyLogin(e.username))}>{e.username}</div>
             {shownCols.map((c) => <Fragment key={c.key}>{optCell(e, c.key)}</Fragment>)}
           </div>
@@ -705,12 +718,27 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         <section className="vault-card" aria-label={strings.vaultHeading}>
           <h2>{strings.myVault}</h2>
           <p className="vc-count"><b>{all.length}</b> <span>{strings.entriesCount(all.length).replace(/^\d+\s*/, '')}</span></p>
-          {/* Follow-up: password health (Надёжность / Слабые / Повторы) goes here once the app has that feature. */}
+          {all.length > 0 && (
+            <div className="vc-health">
+              <p className="vc-row"><span>{strings.healthLabel}</span><span className="num">{health.score}%</span></p>
+              <div className="vc-meter" role="meter" aria-label={strings.healthLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={health.score}><i style={{ width: `${health.score}%` }} /></div>
+              <div className="vc-chips">
+                {(['weak', 'reused'] as const).map((k) => (
+                  <button key={k} type="button" className="hchip" aria-pressed={filter.kind === k} disabled={health[k].length === 0 && filter.kind !== k}
+                    onClick={() => pick(filter.kind === k ? { kind: 'all' } : { kind: k })}>
+                    {k === 'weak' ? strings.healthWeak : strings.healthReused} · {health[k].length}
+                  </button>
+                ))}
+                {(filter.kind === 'weak' || filter.kind === 'reused') && <button type="button" className="hchip hclear" onClick={() => pick({ kind: 'all' })}>{strings.healthClear}</button>}
+              </div>
+            </div>
+          )}
         </section>
       )}
       <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}>
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
         {navItem(strings.recentItem, all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS).length, filter.kind === 'recent', { kind: 'recent' }, 0, undefined, 0, 'clock')}
+        {navItem(strings.favoritesItem, favCount, filter.kind === 'fav', { kind: 'fav' }, 0, undefined, 0, 'star')}
         {shownFolders.map((n) =>
           <Fragment key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
             { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id, n.children.length)}</Fragment>)}
@@ -727,7 +755,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   const detail = current && (
     <Detail key={current.id} entry={current} path={current.folderId ? vault.pathOf(current.folderId).map((f) => f.name).join(' › ') : ''}
-      clip={clip} onOpenSite={() => openSite(current)} onEdit={() => openDialog({ kind: 'editor', entry: current })} onBack={pageEntry ? () => history.back() : undefined} />
+      clip={clip} fav={favs.has(current.id)} onToggleFav={() => toggleFav(current.id)} onOpenSite={() => openSite(current)} onEdit={() => openDialog({ kind: 'editor', entry: current })} onBack={pageEntry ? () => history.back() : undefined} />
   );
 
   const shell = isDesktopShell();
@@ -882,7 +910,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
               {details && (
                 <aside className="kp-detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1} style={{ height: detailH }}>
                   {current ? (
-                    <DetailLine key={current.id} entry={current} clip={clip}
+                    <DetailLine key={current.id} entry={current} clip={clip} fav={favs.has(current.id)} onToggleFav={() => toggleFav(current.id)}
                       path={current.folderId ? vault.pathOf(current.folderId).map((f) => f.name).join(' › ') : ''} />
                   ) : <p className="d-empty">{strings.selectEntry}</p>}
                 </aside>
@@ -953,7 +981,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   );
 }
 
-function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard>; onOpenSite: () => void; onEdit: () => void; onBack?: () => void }) {
+function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeof useClipboard>; fav: boolean; onToggleFav: () => void; onOpenSite: () => void; onEdit: () => void; onBack?: () => void }) {
   const { entry: e, clip } = props;
   const [shown, setShown] = useState(false);
   const href = safeUrl(e.url);
@@ -961,6 +989,7 @@ function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeo
     <div className="d">
       {props.onBack && <button type="button" onClick={props.onBack}>‹ {strings.back}</button>}
       <h2>{e.title || strings.untitled}</h2>
+      <button type="button" className="starbtn" aria-pressed={props.fav} aria-label={props.fav ? strings.favRemove : strings.favAdd} title={props.fav ? strings.favRemove : strings.favAdd} onClick={props.onToggleFav}><Icon name="star" size={18} filled={props.fav} /></button>
       {props.path && <p className="path">{props.path}</p>}
       <div className="d-acts">
         <button type="button" className="primary" title={strings.copyPasswordHint} onClick={() => void clip.copyPassword(e.password)}>{strings.copyPassword}</button>

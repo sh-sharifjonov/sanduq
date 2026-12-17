@@ -270,3 +270,29 @@
   & .vault-screen .split .primary:last-child:not(:only-child) { font-size: 10px; }
   & .vault-screen .searchbox { border-color: var(--border); }
 }
+
+/* ---------- 3.0 rest: favourite star, password-health chips, unlock account plate ----------
+   rest / hover (pointer only) / active / focus-visible / disabled / pressed. The vault card is dark in both themes, so its focus ring is mint. */
+:root:root:root {
+  & .starbtn { flex: none; width: 32px; height: 32px; min-height: 32px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); cursor: pointer; }
+  & .starbtn[aria-pressed='true'] { color: var(--text); }
+  & .starbtn:active:not(:disabled) { background: var(--ghost-press); }
+  & .starbtn:disabled { opacity: var(--disabled); cursor: not-allowed; }
+  @media (hover: hover) { & .starbtn:hover:not(:disabled) { background: var(--ghost-hover); color: var(--text); } }
+
+  & .hchip { height: 26px; min-height: 26px; padding: 0 10px; border: 0; border-radius: 13px; background: var(--hero-line); color: var(--on-hero); font-size: var(--fs-sm); font-weight: 600; line-height: 26px; cursor: pointer; }
+  & .hchip[aria-pressed='true'] { background: var(--mint); color: #0e0f0c; }
+  & .hchip:active:not(:disabled) { background: var(--hero-line-hover); }
+  & .hchip[aria-pressed='true']:active:not(:disabled) { background: var(--accent-press); }
+  & .hchip:disabled { opacity: var(--disabled); cursor: not-allowed; }
+  & .hchip:focus-visible { outline-color: var(--mint); }
+  @media (hover: hover) {
+    & .hchip:hover:not(:disabled) { background: var(--hero-line-hover); }
+    & .hchip[aria-pressed='true']:hover:not(:disabled) { background: var(--accent-hover); }
+  }
+
+  & .plate-switch { flex: none; height: 32px; min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--text); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+  & .plate-switch:active:not(:disabled) { background: var(--chip-press); }
+  & .plate-switch:disabled { opacity: var(--disabled); cursor: not-allowed; }
+  @media (hover: hover) { & .plate-switch:hover:not(:disabled) { background: var(--chip-hover); } }
+}

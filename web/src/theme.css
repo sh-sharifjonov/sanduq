@@ -425,3 +425,8 @@ input[role='switch']:focus-visible { outline: 2px solid var(--focus-ring); outli
   .snav { width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
   .smain { padding: 16px; }
 }
+
+/* Logo (Logo.tsx): tile = accent (ink, mint in the dark theme), mark = the opposite (mint, ink in the dark theme). */
+.logo .lg-tile { fill: var(--accent); }
+.logo .lg-mark { fill: var(--knob-on); }
+.logo .lg-glyph { fill: currentColor; }
