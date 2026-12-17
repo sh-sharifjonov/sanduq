@@ -77,6 +77,7 @@ export const strings = {
   offlineOpenNotice: 'Без интернета откроем локальную копию, синхронизация — позже.',
   linkHow: 'Как это устроено',
   linkSource: 'Исходный код',
+  linkPrivacy: 'Конфиденциальность',
   showPassword: 'Показать пароль',
   hidePassword: 'Скрыть пароль',
   fieldLogin: 'Логин',

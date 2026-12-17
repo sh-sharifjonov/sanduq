@@ -18,11 +18,35 @@
   Google «Non-sensitive scopes»), поэтому верификация приложения Google для него не требуется; экран
   «Google hasn't verified this app» связан со sensitive/restricted scope и для `drive.file` не ожидается
   (источник: https://developers.google.com/identity/protocols/oauth2/scopes#drive, прочитано 2026-12-10; *проверить живым тестом*).
-  Не добавляйте `drive` / `drive.file`: они sensitive/restricted.
+  Не добавляйте `drive` / `drive.readonly`: они restricted.
 - Статус публикации:
   - **Testing** — refresh-токен живёт ~7 дней, придётся периодически входить заново; нужно добавить себя в Test users.
   - **In production** без верификации — для личного использования (до ~100 пользователей) с экраном
     «Google hasn't verified this app» → «Продолжить». Рекомендуется для ежедневного использования.
+
+## 2a. Перевод в «In production» и проверка бренда (R1, решение владельца 2026-12-17)
+
+Что уже есть в репозитории: главная страница https://sanduq.pages.dev (экран «Открыть хранилище» без входа, ссылки
+«Как это устроено · Исходный код · Конфиденциальность»), политика конфиденциальности
+https://sanduq.pages.dev/privacy.html (`web/public/privacy.html`, RU + EN, заявление Limited Use; тест `web/test/privacy.test.ts`).
+
+Шаги владельца (Google Cloud Console → Google Auth Platform):
+1. **Search Console** (https://search.google.com/search-console) → «Добавить ресурс» → **Ресурс с префиксом в URL**
+   `https://sanduq.pages.dev/` → способ **HTML-файл**. Скачать файл `google….html` и передать его в PR в `web/public/`
+   (DNS-способ недоступен: зона `pages.dev` не наша). После выкладки — «Подтвердить». Аккаунт Search Console должен быть
+   владельцем или редактором проекта Google Cloud.
+2. **Branding**: App name «Sanduq»; User support email; **App home page** `https://sanduq.pages.dev`; **Privacy policy**
+   `https://sanduq.pages.dev/privacy.html`; **Authorized domains** `sanduq.pages.dev` (`pages.dev` в Public Suffix List,
+   поэтому домен верхнего уровня для Google — `sanduq.pages.dev`); Developer contact email. Логотип не загружать: без
+   него проверка проще, а экран согласия покажет имя приложения.
+3. **Audience** → **Publish app** → статус **In production**. Refresh-токены перестают истекать через 7 дней, лимит
+   тестовых пользователей снимается.
+4. **Verification Center** → отправить на **проверку бренда**. Для non-sensitive scope `drive.file` нужна только она
+   (без security assessment); обычно несколько рабочих дней. До её завершения экран согласия может показывать
+   предупреждение — «Продолжить».
+5. Если Google не примет `*.pages.dev` (домен или Search Console), нужен свой домен — ROADMAP W1, новая origin.
+
+Клиенты Desktop и Android используют тот же экран согласия: отдельно публиковать их не нужно.
 
 ## 3. OAuth-клиенты
 | Клиент | Тип | Для чего |

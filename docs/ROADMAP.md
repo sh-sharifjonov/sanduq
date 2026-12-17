@@ -213,6 +213,8 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 ## R1 — v1.0, публичный выпуск
 - [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
 - [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
+  - [x] политика конфиденциальности `/privacy.html` (RU + EN, Limited Use), ссылка на главной, шаги владельца — `GOOGLE_SETUP.md` §2a (2026-12-17)
+  - [ ] владелец: Search Console (HTML-файл → PR), Branding, Publish, проверка бренда
   политика конфиденциальности, сайт, домен (проверить, примет ли Google `*.pages.dev` в Search Console; иначе — свой домен);
   scope — только `drive.file`
 - [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных

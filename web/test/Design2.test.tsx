@@ -68,12 +68,13 @@ describe('entry dialog tabs', () => {
 });
 
 describe('welcome links', () => {
-  it('both go to the project on GitHub, open outside the app and never carry the opener', () => {
+  it('go to the project on GitHub and to the privacy policy, open outside the app and never carry the opener', () => {
     act(() => root.render(<WelcomeLinks />));
     const links = [...container.querySelectorAll('a')];
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
+    expect(links[2]!.href).toBe('https://sanduq.pages.dev/privacy.html');
     for (const a of links) {
-      expect(a.href).toMatch(/^https:\/\/github\.com\/sh-sharifjonov\/sanduq(\/|$)/);
+      expect(a.href).toMatch(/^https:\/\/(github\.com\/sh-sharifjonov\/sanduq(\/|$)|sanduq\.pages\.dev\/privacy\.html$)/);
       expect(a.target).toBe('_blank');
       expect(a.rel).toContain('noopener');
     }

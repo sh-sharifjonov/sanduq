@@ -29,12 +29,14 @@ export function Opt(props: { id: string; icon: ReactNode; label: string; hint: s
 }
 
 const REPO = 'https://github.com/sh-sharifjonov/sanduq';
+// Absolute: Electron serves the UI from app://, which an external browser cannot open; this is also the URL Google's brand check uses.
+const PRIVACY_URL = 'https://sanduq.pages.dev/privacy.html';
 
 /** «Как это устроено · Исходный код»: external (Electron opens them via shell.openExternal after its http(s) check). */
 export function WelcomeLinks() {
   return (
     <p className="links">
-      <a href={`${REPO}/blob/main/docs/ARCHITECTURE.md`} target="_blank" rel="noopener noreferrer">{strings.linkHow}</a> · <a href={REPO} target="_blank" rel="noopener noreferrer">{strings.linkSource}</a>
+      <a href={`${REPO}/blob/main/docs/ARCHITECTURE.md`} target="_blank" rel="noopener noreferrer">{strings.linkHow}</a> · <a href={REPO} target="_blank" rel="noopener noreferrer">{strings.linkSource}</a> · <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">{strings.linkPrivacy}</a>
     </p>
   );
 }
