@@ -1,6 +1,6 @@
 {
   "name": "sanduq-electron",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Sanduq desktop shell (Electron): serves the built web/ from app://, hardened window. Windows installer via electron-builder (unsigned, no auto-update).",
@@ -24,5 +24,6 @@
   },
   "author": "Sanduq",
   "homepage": "https://github.com/sh-sharifjonov/sanduq",
-  "desktopName": "sanduq.desktop"
+  "desktopName": "sanduq.desktop",
+  "license": "GPL-3.0-or-later"
 }

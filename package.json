@@ -6,5 +6,6 @@
     "packages/*",
     "web",
     "electron"
-  ]
+  ],
+  "license": "GPL-3.0-or-later"
 }

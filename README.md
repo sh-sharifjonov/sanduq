@@ -100,3 +100,9 @@ npm run typecheck -w web && npm test -w web && npm run build -w web
 npm run typecheck -w electron && npm test -w electron   # запуск: npm start -w electron
 (cd mobile/app && npm ci && npm run typecheck && npm test)
 ```
+
+## Лицензия
+
+Sanduq — свободная программа: [GNU GPL v3](LICENSE) или любая более поздняя версия (GPL-3.0-or-later). Её можно
+использовать, изучать, менять и распространять; изменённые версии распространяются на тех же условиях и с исходным кодом.
+Шрифты Onest и JetBrains Mono — SIL Open Font License 1.1.

@@ -5,7 +5,7 @@ name: Release
 #   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64;
 #   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»);
 #   Android — release APK, если есть ключ подписи.
-#   git tag v1.4.0 && git push origin v1.4.0
+#   git tag v2.0.0 && git push origin v2.0.0
 # Секреты — в окружении release (Settings → Environments → release):
 #   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него desktop-сборки падают, релиза нет);
 #   SANDUQ_ANDROID_KEYSTORE (PKCS12 в base64) + SANDUQ_ANDROID_KEYSTORE_PASSWORD — необязательны: без них APK пропускается.

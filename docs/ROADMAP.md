@@ -161,7 +161,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [x] `npm run dist -w electron`: установщик без подписи, CI-артефакт x64 (`.github/workflows/electron.yml`)
   - [x] arm64: `--win nsis:arm64` собирается на x64-Windows (2026-12-14, `Sanduq.exe` — PE `0xAA64`, установщик ~111 МБ); в CI на PR не гоняем (удвоит время), соберёт релизный workflow; на ARM-устройстве не запускалось
   - [x] релизный workflow (`.github/workflows/release.yml`, тег `v*`): установщики Electron x64 + arm64 с `SANDUQ_OAUTH_JSON` из окружения `release`, версия из тега; C# — только Linux/macOS до L1; APK — если есть ключ подписи
-  - [ ] подпись (Azure Trusted Signing или сертификат)
+  - [ ] подпись (Azure Trusted Signing или сертификат) — делает владелец (решение 2026-12-17)
 
 ## A1 — Android
 - [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
@@ -169,7 +169,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - ответы синка как в вебе: `remoteChanged` → повторный синк, «Заменить файл в Drive моим» при `differentVault`, подсказка про корзину Drive при `remoteMissing` (PR «feat/m-sync-overwrite»)
 - [x] Перевести на `packages/sync` (`mobile/app/src/sync/runtime.ts`: `SyncEngine`, `GoogleDriveRemote`, `syncTypes`)
 - [ ] Общий с вебом стор и логика экранов, где возможно (низкий приоритет)
-- [ ] Release-сборка: подпись, SHA-1 release в Google Cloud
+- [ ] Release-сборка: подпись, SHA-1 release в Google Cloud — подписывает владелец (решение 2026-12-17; ключ уже подключён в `release.yml`)
 
 ## L1 — Linux и macOS (TS-desktop)
 - [ ] Linux: AppImage x64/arm64, libsecret + запасной вариант (`SECURITY.md` §4.1), блокировка сессии
@@ -177,7 +177,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [x] секреты: `safeStorage` (libsecret/KWallet), без связки ключей (`basic_text`) — токен только в памяти (было в D1)
   - [x] блокировка экрана: опрос `powerMonitor.getSystemIdleState` = `locked` раз в 3 с (в Electron нет `lock-screen` на Linux), сон — `suspend`; буфер — `x-kde-passwordManagerHint: secret`; Настройки → «Что поддерживается» — таблица для приложения по ОС
   - [ ] живая проверка на Ubuntu 24.04 (GNOME) и KDE: запуск из `.deb` с песочницей, блокировка экрана, Klipper, вход Google
-- [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
+- [ ] macOS: arm64/x64, нативное меню, ~~`codesign` + нотаризация~~ (платно — не делаем, решение владельца 2026-12-17; только ad-hoc ниже), `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
   - [x] без Apple Developer (решение владельца 2026-12-14): `.dmg` arm64 + x64, подпись ad-hoc (`identity: '-'`, без hardened runtime), без нотаризации — при первом запуске «Открыть всё равно»; CI на PR — arm64: `codesign --verify` и пробный запуск 20 с; релиз — обе архитектуры
   - [x] меню: на macOS меню приложения (⌘Q) и «Правка» с ролями (⌘C/⌘V/⌘A в полях, в том числе на экране входа), «Выход» из «Файла» убран
   - [ ] подпись Developer ID + нотаризация (нужен аккаунт Apple Developer, 99 $/год); живая проверка на Mac; `.icns` из 1024 px
@@ -206,12 +206,15 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   в настоящем Drive, печать «аварийного набора», отпечаток после ротации
 
 ## I1 — iOS
+> Публикация в App Store / TestFlight требует платного Apple Developer — не делаем (решение владельца 2026-12-17). Код iOS
+> остаётся в Expo-проекте, но релизной сборки нет.
+
 - [ ] `react-native-libsodium`: самопроверка векторов на устройстве; замер Argon2id 64 MiB (цель < 1,5 с)
 - [ ] Google Sign-In: iOS-клиент (`REVERSED_CLIENT_ID`), обновление токена
-- [ ] Release: EAS, bundle ID, TestFlight; тёмная иконка iOS из `sanduq-icon-fullbleed-dark.svg`
+- [ ] ~~Release: EAS, bundle ID, TestFlight~~ (платно — не делаем, 2026-12-17); тёмная иконка iOS из `sanduq-icon-fullbleed-dark.svg`
 
-## R1 — v1.0, публичный выпуск
-- [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
+## R1 — v2.0, публичный выпуск (номер версии — решение владельца 2026-12-17; v1.4.0 остался тегом без релиза)
+- [x] Лицензия открытого кода — **GPL-3.0-or-later** (`LICENSE`, 2026-12-17; выбор поручен владельцем): копилефт, как у клиентов Bitwarden; AGPL не нужна — сервера нет. Шрифты — OFL (`assets/fonts/licenses`, `docs/design/3.0/fonts`). Репозиторий уже публичный
 - [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
   политика конфиденциальности, сайт, домен (проверить, примет ли Google `*.pages.dev` в Search Console; иначе — свой домен);
   scope — только `drive.file`
