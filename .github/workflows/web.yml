@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/web.yml']
+  # Every PR, no path filter: «Web» and «Electron (typecheck, test)» are required checks on main (ruleset), and a
+  # required check that never runs would leave docs-only or mobile-only PRs waiting forever.
   pull_request:
-    paths: ['web/**', 'electron/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/web.yml']
 
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
