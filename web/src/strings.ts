@@ -438,6 +438,9 @@ export const strings = {
   copySite: 'Копировать сайт',
   urlCopied: 'URL скопирован',
   rowMenu: 'Действия с записью',
+  groupMenu: 'Действия с группой',
+  listMenu: 'Создать',
+  addSubgroup: 'Добавить подгруппу…',
   dblClickCopy: 'Копировать пароль (логин и URL — в своих ячейках)',
   resizeDetails: 'Высота панели сведений',
   // Format v2 (ADR 0008): emergency kit, rotation, Drive revisions, TOTP.

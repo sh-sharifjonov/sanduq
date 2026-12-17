@@ -365,8 +365,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
 
   // ---- groups ----
   const curFolder = filter.kind === 'folder' ? folders.find((n) => n.folder.id === filter.id) : undefined;
-  function addGroup() {
-    openDialog({ kind: 'groupName', id: null, parentId: curFolder?.folder.id ?? '', parentName: curFolder?.folder.name ?? '', initial: '' });
+  function addGroup(parent: FolderNode | undefined = curFolder) {
+    openDialog({ kind: 'groupName', id: null, parentId: parent?.folder.id ?? '', parentName: parent?.folder.name ?? '', initial: '' });
   }
   const renameGroup = (n: FolderNode) =>
     openDialog({ kind: 'groupName', id: n.folder.id, parentId: '', parentName: '', initial: n.folder.name });
@@ -440,6 +440,14 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
       const n = folders.find((f) => f.folder.id === (document.activeElement as HTMLElement | null)?.dataset.fid);
       if (n) (ev.preventDefault(), renameGroup(n));
     }
+    else if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) {
+      const el = document.activeElement as HTMLElement | null;
+      const fid = el?.dataset.fid;
+      if (!el || !fid) return;
+      ev.preventDefault();
+      const r = el.getBoundingClientRect();
+      openGroupMenu({ kind: 'folder', id: fid, name: folders.find((f) => f.folder.id === fid)?.folder.name ?? '' }, r.left + 16, r.bottom);
+    }
   }
 
   // ---- row actions: shared by the Edit menu and the row's context menu ----
@@ -454,6 +462,22 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     { id: 'copyUrl', accel: 'Ctrl+Shift+U', label: strings.copyUrl, onSelect: () => e && void clip.copyUrl(e.url), disabled: !e?.url, keys: 'Ctrl+Shift+U' },
     { id: 'openSite', accel: 'Ctrl+U', label: strings.openSite, onSelect: () => openSite(e), disabled: !(e && safeUrl(e.url)), keys: 'Ctrl+U' },
   ];
+  // Right-click on a group (or the empty list / tree): quick «add entry here» and «add group here», plus the group's own actions.
+  // A new entry lands in the picked group: the editor takes its default folder from the filter, which pick() sets first.
+  const groupItems = (n: FolderNode | undefined): MenuItem[] => [
+    { label: `${strings.addEntry}…`, onSelect: () => openDialog({ kind: 'editor', entry: null }) },
+    { label: n ? strings.addSubgroup : strings.addGroup, onSelect: () => addGroup(n) },
+    ...(n ? [
+      { label: strings.editGroup, onSelect: () => renameGroup(n) },
+      { label: strings.moveGroup, onSelect: () => openDialog({ kind: 'groupMove', node: n }) },
+      { label: strings.deleteGroup, onSelect: () => openDialog({ kind: 'groupDelete', node: n }) },
+    ] : []),
+  ];
+  function openGroupMenu(f: Filter, x: number, y: number) {
+    const n = f.kind === 'folder' ? folders.find((g) => g.folder.id === f.id) : undefined;
+    if (f.kind === 'folder') pick(f);
+    setPopup({ x, y, label: n ? strings.groupMenu : strings.listMenu, items: groupItems(n) });
+  }
   function openRowMenu(e: VaultEntry, x: number, y: number) {
     if (!markedIds.has(e.id)) { setSel(new Set()); anchor.current = e.id; }
     setSelectedId(e.id);
@@ -706,7 +730,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         onDragEnd: () => { dragFid.current = null; setDropFid(null); },
       } : {})}
       {...(dropFid === target && target !== undefined ? { 'data-drop': 'true' } : {})}
-      onClick={() => { pick(f); if (f.kind === 'recent') setSort({ key: 'updatedAt', dir: -1 }); }}>
+      onClick={() => { pick(f); if (f.kind === 'recent') setSort({ key: 'updatedAt', dir: -1 }); }}
+      onContextMenu={narrow ? undefined : (ev: ReactMouseEvent) => { ev.preventDefault(); openGroupMenu(f, ev.clientX, ev.clientY); }}>
       {!narrow && <Icon name={icon ?? (fid === undefined ? 'all' : 'folder')} size={17} />}
       <span className="lbl">{label}</span><span className="n">{count}</span>
     </button>
@@ -736,7 +761,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
           )}
         </section>
       )}
-      <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}>
+      <div role={narrow ? undefined : 'tree'} aria-label={narrow ? undefined : strings.navFolders} onKeyDown={narrow ? undefined : onTreeKey}
+        onContextMenu={narrow ? undefined : (ev) => { if (ev.defaultPrevented) return; ev.preventDefault(); openGroupMenu({ kind: 'all' }, ev.clientX, ev.clientY); }}>
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
         {navItem(strings.recentItem, all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS).length, filter.kind === 'recent', { kind: 'recent' }, 0, undefined, 0, 'clock')}
         {navItem(strings.favoritesItem, favCount, filter.kind === 'fav', { kind: 'fav' }, 0, undefined, 0, 'star')}
@@ -904,7 +930,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             <div className="kp-main" ref={kpMain}>
               {/* a click on the empty area below the rows clears the selection (the details panel asks to pick an entry) */}
               <main id="entries" className="list" aria-label={strings.entriesLabel}
-                onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=row]')) { setSelectedId(null); setSel(new Set()); } }}>{body}</main>
+                onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=row]')) { setSelectedId(null); setSel(new Set()); } }}
+                onContextMenu={(ev) => { if (ev.defaultPrevented || (ev.target as HTMLElement).closest('[role=row]')) return; ev.preventDefault(); setPopup({ x: ev.clientX, y: ev.clientY, label: strings.listMenu, items: groupItems(curFolder).slice(0, 2) }); }}>{body}</main>
               {details && (
                 <div role="separator" aria-orientation="horizontal" className="kp-sep" tabIndex={0} aria-label={strings.resizeDetails}
                   aria-valuenow={detailH} aria-valuemin={MIN_DETAIL} aria-valuemax={maxH}
