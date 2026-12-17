@@ -437,3 +437,23 @@ describe('«Забыли пароль?»', () => {
     expect(btn(strings.open)).toBeDefined();
   });
 });
+
+describe('Settings → local file (Electron)', () => {
+  it('«Переместить…» moves the file and shows the new path; «Показать в папке» asks main', async () => {
+    let where = 'C:\\Users\\me\\Documents\\Sanduq\\vault.sanduq';
+    const reveal = vi.fn(async () => {});
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { path: async () => where, reveal } };
+    const moveFile = vi.fn(async () => { where = 'D:\\Safe\\vault.sanduq'; return true; });
+    act(() => root.render(<SettingsDialog settings={DEFAULT_SETTINGS} onChange={() => {}} session={{ ...fakeSession({ hasRecoveryCode: true }), moveFile }} onClose={() => {}} />));
+    click([...container.querySelectorAll('[role=tab]')].find((t) => t.textContent === strings.settingsSync)!);
+    await flush();
+    expect(text()).toContain('C:\\Users\\me\\Documents\\Sanduq\\vault.sanduq');
+    click(btn(strings.settingsMoveFile)!);
+    await flush();
+    expect(moveFile).toHaveBeenCalledTimes(1);
+    expect(text()).toContain('D:\\Safe\\vault.sanduq');
+    click(btn(strings.settingsRevealFile)!);
+    expect(reveal).toHaveBeenCalledTimes(1);
+    delete (window as { sanduqDesktop?: unknown }).sanduqDesktop;
+  });
+});

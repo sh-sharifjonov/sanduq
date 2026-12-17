@@ -23,6 +23,8 @@ export interface VaultSession {
   newCode(): Promise<string>;
   oldRevisions(): Promise<OldRevisions | null>;
   deleteOldRevisions(): Promise<void>;
+  /** Electron: move the vault file (save dialog); false when cancelled. */
+  moveFile?(): Promise<boolean>;
 }
 
 export type RotationMode = 'change' | 'create' | 'new' | 'remove';

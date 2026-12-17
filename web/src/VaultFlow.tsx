@@ -60,7 +60,7 @@ type Stage =
   | { name: 'search-failed' }
   | { name: 'create' }
   // Electron without a local file: create / open a file / take the vault from Drive. `ready` false while the file is being looked up.
-  | { name: 'start'; ready: boolean; status: 'idle' | 'waiting' | 'no-drive-vault' | 'failed' | GoogleAuthReason }
+  | { name: 'start'; ready: boolean; status: 'idle' | 'waiting' | 'no-drive-vault' | 'failed' | 'file-exists' | GoogleAuthReason }
   // Electron: Drive holds a vault; nothing is downloaded before the user confirms.
   | { name: 'drive-found'; info: RemoteFileInfo; busy: boolean; failed: boolean }
   // `info` null: Drive was not reachable, the vault is opened from the browser copy. `adopt`: json comes from Drive, save it locally.
@@ -210,15 +210,19 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
     }
     case 'start': {
       const s = stage.status;
-      const message = s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : s === 'no-drive-vault' ? strings.noDriveVault : s === 'failed' ? strings.searchFailed : strings[`signIn:${s}`];
+      const message = s === 'idle' ? null : s === 'waiting' ? strings.signInWaiting : s === 'no-drive-vault' ? strings.noDriveVault : s === 'failed' ? strings.searchFailed : s === 'file-exists' ? strings.createFileExists : strings[`signIn:${s}`];
       const vaultFile = desktopVaultFile();
+      // Electron: the user picks where the new vault goes before creating it (a file already there is opened, never replaced).
+      const createHere = () => vaultFile?.chooseNew
+        ? void vaultFile.chooseNew().then((r) => r === true ? setStage({ name: 'create' }) : r === 'exists' && setStage({ name: 'start', ready: true, status: 'file-exists' }), () => undefined)
+        : setStage({ name: 'create' });
       return (
         <WelcomeFrame busy={!stage.ready}>
           <h1 id="flow-title">{strings.startTitle}</h1>
           <p>{strings.startHint}</p>
           {stage.ready && <>
             <div className="opts">
-              <Opt id="o-create" icon={icons.desktop} label={strings.createLocal} hint={strings.createLocalHint} primary disabled={s === 'waiting'} onClick={() => setStage({ name: 'create' })} />
+              <Opt id="o-create" icon={icons.desktop} label={strings.createLocal} hint={strings.createLocalHint} primary disabled={s === 'waiting'} onClick={createHere} />
               {vaultFile && <Opt id="o-open" icon={icons.file} label={strings.openFileDots} hint={strings.openFileHint} disabled={s === 'waiting'} onClick={() => void vaultFile.open().then((ok) => ok && startOffline(), () => undefined)} />}
               <Opt id="o-drive" icon={icons.cloud} label={strings.takeFromDrive} hint={strings.takeFromDriveHint} disabled={!auth} onClick={takeFromDrive} />
             </div>
@@ -371,6 +375,8 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       },
       oldRevisions: () => engine.oldRevisions(),
       deleteOldRevisions: () => engine.deleteOldRevisions(),
+      // Settings → «Переместить…»: same as «Файл → Сохранить как…» — flush, then main copies the file and switches to it.
+      moveFile: vaultFile ? async () => { await controller.flush(); const ok = await vaultFile.saveAs(); if (ok) setFilePath(await vaultFile.path()); return ok; } : undefined,
     });
     return () => onSession?.(null);
   }, [vault, vaults, engine, controller, localOnly]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -497,6 +503,9 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [understood, setUnderstood] = useState(false);
+  // Electron: where the new vault file will be written (chosen on the start screen).
+  const [filePath, setFilePath] = useState<string | null>(null);
+  useEffect(() => { if (props.offline) void desktopVaultFile()?.path().then(setFilePath, () => undefined); }, [props.offline]);
   // Offer of the emergency kit (ADR 0008, decision 1): on by default, can be postponed to Settings.
   const [withKit, setWithKit] = useState(true);
   const [kitCode, setKitCode] = useState<string | null>(null);
@@ -570,6 +579,7 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
   return (
     <section className="card flow-page" aria-labelledby="flow-title">
       <h1 id="flow-title">{strings.createTitle}</h1>
+      {filePath && <p className="create-where">{strings.createWhere(filePath)}</p>}
       <form className="fcols" onSubmit={submit}>
         <div className="fcol">
           <div className="fcard">

@@ -154,7 +154,7 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
   const set = (patch: Partial<Settings>) => setDraft(normalize({ ...settings, ...patch }));
   const onDrag = useDialogDrag(ref);
   const save = () => { onChange(settings); onClose(); };
-  const sdesk = (window as unknown as { sanduqDesktop?: { version?: string; vaultFile?: { path(): Promise<string | null> } } }).sanduqDesktop;
+  const sdesk = (window as unknown as { sanduqDesktop?: { version?: string; vaultFile?: { path(): Promise<string | null>; reveal?(): Promise<void> } } }).sanduqDesktop;
   const shell = desktopSecure() !== undefined;
   const pane = (id: SectionId, children: ReactNode) => (
     <div role="tabpanel" id={`sp-${id}`} aria-labelledby={`st-${id}`} hidden={section !== id} className="spane">{children}</div>
@@ -246,7 +246,7 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
                   {desktopPlatform() === '' && <p className="srow muted" role="status">{persist}</p>}
                 </Group>
                 {session && <OldRevisionsGroup session={session} />}
-                {sdesk?.vaultFile && <LocalCopy path={sdesk.vaultFile.path} />}
+                {sdesk?.vaultFile && <LocalCopy path={sdesk.vaultFile.path} reveal={sdesk.vaultFile.reveal} move={session?.moveFile} />}
               </>)}
               {pane('look', <Group title={strings.themeLabel}>
                 <Row label={strings.settingsAppearance}>
@@ -297,9 +297,18 @@ function OldRevisionsGroup({ session }: { session: VaultSession }) {
 }
 
 /** Electron: where the local `.sanduq` file is (read-only here; «Файл → Открыть/Сохранить как» change it). */
-function LocalCopy({ path }: { path: () => Promise<string | null> }) {
+/** Electron: where the vault file lives. «Переместить…» = «Файл → Сохранить как…» (only while the vault is open); «Показать в папке» opens the file manager. */
+function LocalCopy({ path, reveal, move }: { path: () => Promise<string | null>; reveal?: () => Promise<void>; move?: () => Promise<boolean> }) {
   const [p, setP] = useState<string | null>(null);
   useEffect(() => { void path().then(setP, () => undefined); }, [path]);
   if (!p) return null;
-  return <Group title={strings.settingsLocalCopy}><Row label={strings.settingsLocation} hint={p} /></Group>;
+  const moveIt = () => void move?.().then(async (ok) => { if (ok) setP(await path()); }, () => undefined);
+  return (
+    <Group title={strings.settingsLocalCopy}>
+      <Row label={strings.settingsLocation} hint={p}>
+        {move && <button type="button" className="sbtn" onClick={moveIt}>{strings.settingsMoveFile}</button>}
+        {reveal && <button type="button" className="sbtn" onClick={() => void reveal().catch(() => undefined)}>{strings.settingsRevealFile}</button>}
+      </Row>
+    </Group>
+  );
 }

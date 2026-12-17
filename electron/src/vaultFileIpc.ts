@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { trusted } from './secureShell.js';
 import { isSanduqPath, type VaultFileStore } from './vaultFile.js';
 
@@ -27,6 +27,18 @@ export function registerVaultFile(store: VaultFileStore): void {
     await store.switchTo(p);
     return true;
   });
+  // New vault: the user picks where it goes. An existing file is never overwritten by a new vault ('exists': open it instead).
+  on('choose-new', async (e) => {
+    const opts = { defaultPath: await store.path(), filters: FILTERS };
+    const w = win(e);
+    const r = await (w ? dialog.showSaveDialog(w, opts) : dialog.showSaveDialog(opts));
+    if (r.canceled || !r.filePath) return false;
+    const target = isSanduqPath(r.filePath) ? r.filePath : `${r.filePath}.sanduq`;
+    if (await store.exists(target)) return 'exists';
+    await store.setPath(target);
+    return true;
+  });
+  on('reveal', async () => { shell.showItemInFolder(await store.path()); });
   on('save-as', async (e) => {
     const opts = { defaultPath: await store.path(), filters: FILTERS };
     const w = win(e);
