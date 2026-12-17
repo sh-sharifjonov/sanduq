@@ -104,8 +104,8 @@ const firstLine = (s: string) => s.split('\n', 1)[0] ?? '';
 type OptCol = 'password' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 const OPT_COLS: { key: OptCol; label: string; width: string; sort?: SortKey }[] = [
   { key: 'password', label: strings.colPassword, width: '110px' },
-  { key: 'url', label: strings.colUrl, width: 'minmax(0, 1fr)', sort: 'url' },
-  { key: 'notes', label: strings.colNotes, width: 'minmax(0, 1.2fr)', sort: 'notes' },
+  { key: 'url', label: strings.colUrl, width: 'minmax(80px, 1fr)', sort: 'url' },
+  { key: 'notes', label: strings.colNotes, width: 'minmax(80px, 1.2fr)', sort: 'notes' },
   { key: 'createdAt', label: strings.colCreated, width: '100px', sort: 'createdAt' },
   { key: 'updatedAt', label: strings.colChanged, width: '100px', sort: 'updatedAt' },
 ];
@@ -550,8 +550,9 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
   );
 
   const shownCols = order.filter((k) => cols.includes(k)).map((k) => OPT_COLS.find((c) => c.key === k)!);
-  const wOr = (k: string, d: string) => (widths[k] ? `${widths[k]}px` : d);
-  const gridStyle = { '--kcols': [wOr('title', 'minmax(0, 1.3fr)'), wOr('username', 'minmax(0, 1.2fr)'), ...shownCols.map((c) => wOr(c.key, c.width))].join(' ') } as CSSProperties;
+  // A width the user dragged is a ceiling, not a fixed track: in a narrow window it gives way before Название collapses.
+  const wOr = (k: string, d: string) => (widths[k] ? `minmax(min(60px, ${widths[k]}px), ${widths[k]}px)` : d);
+  const gridStyle = { '--kcols': [wOr('title', 'minmax(140px, 1.3fr)'), wOr('username', 'minmax(90px, 1.2fr)'), ...shownCols.map((c) => wOr(c.key, c.width))].join(' ') } as CSSProperties;
   function startResize(ev: ReactMouseEvent, key: string) {
     ev.preventDefault();
     ev.stopPropagation();
