@@ -163,7 +163,7 @@ Mobile*). Если этот раздел расходится с холстом 
 >
 > `ok`/`warn`/`danger` в канвасе нет — оставлены прежние (контраст текста, §6.3). Радиусы: карточка/поле/кнопка/FAB 14,
 > плитка списка 10, «недавние» 11, чип — pill (высота 32), лист 22, кнопка биометрии 24, иконка приложения 22 (на 96).
-> Шрифты: Inter (UI), JetBrains Mono (пароли), Unbounded — только слово «sanduq» на Welcome. Иконка приложения — вариант A
+> Шрифты: Onest (UI; с 3.0 вместо Inter — веб, Electron и mobile), JetBrains Mono (пароли), Unbounded — только слово «sanduq» на Welcome. Иконка приложения — вариант A
 > из `AppIcon.dc.html`: белый сундук с замком на `#059669` (`assets/icon/*.svg` → PNG).
 > Отличия от канваса: в шапке списка рядом с замком есть кнопка «Настройки»; поле мастер-пароля сохраняет «глаз»;
 > длина пароля — кнопками −/+ (слайдера нет, новых зависимостей не добавляли); «Сохранить» вместо «Готово».
@@ -796,7 +796,7 @@ packages/tokens/
 |---|---|---|---|
 | `color` | `bg panel chrome sunken border borderStrong borderField text muted accent accentHover accentPressed onAccent accentSoft accentText sel selText rowAlt focusRing ok okSoft warn warnSoft danger dangerSoft scrim` | `--sq-color-accent-soft` | `light.accentSoft` / `dark.accentSoft` |
 | `avatar` | 8 цветов + `avatarText` (одинаковы в темах) | `--sq-avatar-0…7` | `AVATAR_COLORS` |
-| `font` | `ui` (Inter → системный), `mono` (JetBrains Mono), `logo` (Unbounded) | `--sq-font-ui` | `fontFamily` |
+| `font` | `ui` (Onest → системный), `mono` (JetBrains Mono), `logo` (Unbounded) | `--sq-font-ui` | `fontFamily` |
 | `density` | `compact` (Desktop, веб ≥ 768) / `touch` (Mobile, веб < 768): `row` 32/52, `control` 32/44, `text` 13/15, `radiusControl` 6/14, `radiusCard` 8/16 | `[data-density]` | объект `density.touch` |
 | `space` | шкала 4 px: `1 2 3 4 6 8` = 4…32 px | `--sq-space-3` | `space[3]` |
 | `motion` | `fast` 120 мс, `base` 200 мс; при `reduced` — 0 | `--sq-motion-base` | `motion.base` |
