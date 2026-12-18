@@ -24,17 +24,17 @@ iOS — в планах. Правки с любого устройства сл�
 > в Google придётся повторять раз в 7 дней.
 
 ## Установка
-Все файлы — в последнем [релизе](https://github.com/sh-sharifjonov/sanduq/releases/latest); `SHA256SUMS.txt` там же.
+Текущая версия — [**v2.0.0**](https://github.com/sh-sharifjonov/sanduq/releases/tag/v2.0.0) (ссылки ниже — прямые на файлы; новые версии — в [последнем релизе](https://github.com/sh-sharifjonov/sanduq/releases/latest)). Контрольные суммы — [`SHA256SUMS.txt`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/SHA256SUMS.txt).
 Сборки пока **без подписи** издателя — система один раз переспросит.
 
 | Платформа | Файл | Как поставить |
 |---|---|---|
-| Windows 10/11 | `Sanduq-Setup-<версия>-x64.exe` (на ARM — `-arm64.exe`) | Запустить. SmartScreen: «Подробнее» → «Выполнить в любом случае» |
-| macOS | `Sanduq-<версия>-mac-arm64.dmg` (Apple Silicon) или `-mac-x64.dmg` (Intel) | Открыть `.dmg`, перетащить Sanduq в «Программы». Первый запуск macOS заблокирует: «Системные настройки» → «Конфиденциальность и безопасность» → «Открыть всё равно» |
-| Ubuntu, Debian | `Sanduq-<версия>-amd64.deb` (на ARM — `-arm64.deb`) | `sudo apt install ./Sanduq-<версия>-amd64.deb`. На Ubuntu 24.04+ нужен именно `.deb`: он ставит профиль AppArmor для песочницы |
-| Другие Linux | `Sanduq-<версия>-x86_64.AppImage` (на ARM — `-arm64.AppImage`) | `chmod +x Sanduq-*.AppImage` и запустить. Нужны непривилегированные user namespaces (Fedora, Arch — по умолчанию есть) |
+| Windows 10/11 | [`Sanduq-Setup-2.0.0-x64.exe`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-Setup-2.0.0-x64.exe) (на ARM — [`Sanduq-Setup-2.0.0-arm64.exe`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-Setup-2.0.0-arm64.exe)) | Запустить. SmartScreen: «Подробнее» → «Выполнить в любом случае» |
+| macOS | [`Sanduq-2.0.0-mac-arm64.dmg`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-mac-arm64.dmg) (Apple Silicon) или [`Sanduq-2.0.0-mac-x64.dmg`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-mac-x64.dmg) (Intel) | Открыть `.dmg`, перетащить Sanduq в «Программы». Первый запуск macOS заблокирует: «Системные настройки» → «Конфиденциальность и безопасность» → «Открыть всё равно» |
+| Ubuntu, Debian | [`Sanduq-2.0.0-amd64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-amd64.deb) (на ARM — [`Sanduq-2.0.0-arm64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-arm64.deb)) | `sudo apt install ./Sanduq-2.0.0-amd64.deb`. На Ubuntu 24.04+ нужен именно `.deb`: он ставит профиль AppArmor для песочницы |
+| Другие Linux | [`Sanduq-2.0.0-x86_64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-x86_64.AppImage) (на ARM — [`Sanduq-2.0.0-arm64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-arm64.AppImage)) | `chmod +x Sanduq-*.AppImage` и запустить. Нужны непривилегированные user namespaces (Fedora, Arch — по умолчанию есть) |
 | Браузер | — | Открыть [sanduq.pages.dev](https://sanduq.pages.dev). Ничего не ставится; хранилище открывается из Google Drive |
-| Android (arm64) | `Sanduq-<версия>-android-arm64.apk` | Открыть APK на телефоне, разрешить установку из этого источника |
+| Android (arm64) | [`Sanduq-2.0.0-android-arm64.apk`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.0.0/Sanduq-2.0.0-android-arm64.apk) | Открыть APK на телефоне, разрешить установку из этого источника |
 | iOS | — | Пока нет (`docs/ROADMAP.md`, I1) |
 
 ## Первый запуск

@@ -152,6 +152,17 @@ describe('vault flow', () => {
     expect(remote.uploaded[0]).toBe(FILE);
   });
 
+  it('create with the emergency kit: the kit gets the wide flow page, not the narrow card', async () => {
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(null), vaults: fakeVaults() }));
+    type(field(0), PASSWORD);
+    type(field(1), PASSWORD);
+    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click()); // understood on, kit stays on
+    act(() => button(strings.createVault).click());
+    await flush();
+    await flush();
+    expect(container.querySelector('section.card.flow-page [data-testid=kit-code]')).not.toBeNull();
+  });
+
   it('master password fields: the browser must not offer to save them (unlock and create)', async () => {
     const check = () => {
       const inputs = [...container.querySelectorAll<HTMLInputElement>('input[type=password]')];
