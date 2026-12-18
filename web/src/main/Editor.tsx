@@ -262,7 +262,7 @@ export function EntryEditor(props: {
                 <label>{strings.fieldTotp}
                   <span className="pw-row">
                     <input type={totpShown ? 'text' : 'password'} value={f.totp} onChange={set('totp')} aria-invalid={errors.totp ? true : undefined} aria-describedby="totp-hint" {...secretProps} />
-                    <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}><Icon name="eye" size={16} /></button>
+                    <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}><Icon name={totpShown ? 'eyeOff' : 'eye'} size={16} /></button>
                   </span>
                 </label>
                 <p id="totp-hint" className="hint">{strings.totpHint}</p>
@@ -291,7 +291,7 @@ export function EntryEditor(props: {
               <label className="pw-cap">{strings.fieldPassword}
                 <span className="pw-row">
                   <input type={shown ? 'text' : 'password'} value={f.password} onChange={set('password')} {...secretProps} />
-                  <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name="eye" size={16} /></button>
+                  <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name={shown ? 'eyeOff' : 'eye'} size={16} /></button>
                 </span>
               </label>
               <GeneratorBlock password={f.password} options={options} onRegenerate={() => regenerate()} onCopy={props.onCopyPassword ? () => props.onCopyPassword?.(f.password) : undefined}

@@ -68,7 +68,7 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: 
             {e.password === '' ? <span className="pillv"><span className="pv">{none}</span></span> : (
               <Pill label={strings.copyPassword} onCopy={() => void clip.copyPassword(e.password)}
                 tool={<button type="button" className="eyebtn mini" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} title={shown ? strings.hide : strings.show} onClick={() => setShown(!shown)}>
-                  <Icon name="eye" size={14} /></button>}>
+                  <Icon name={shown ? 'eyeOff' : 'eye'} size={14} /></button>}>
                 <span className="pv secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : MASK}</span>
               </Pill>
             )}

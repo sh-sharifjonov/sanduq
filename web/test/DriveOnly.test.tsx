@@ -291,5 +291,18 @@ describe('browser: the Google account on the lock screen and «Выйти» on t
     expect(text()).toContain(strings.signOutUnsent);
     expect(field(0)).not.toBeNull();
   });
+});
 
+describe('lock screen eye', () => {
+  it('shows the crossed-out eye while the master password is visible', async () => {
+    await start({ remote: remoteWith(FILE), vaults: vaults() });
+    const eye = () => container.querySelector<HTMLButtonElement>('button.eye')!;
+    const crossed = () => eye().innerHTML.includes('M4 4l16 16');
+    expect(crossed()).toBe(false);
+    act(() => eye().click());
+    expect(eye().getAttribute('aria-label')).toBe(strings.hidePassword);
+    expect(crossed()).toBe(true);
+    act(() => eye().click());
+    expect(crossed()).toBe(false);
+  });
 });
