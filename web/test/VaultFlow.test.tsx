@@ -284,7 +284,8 @@ describe('browser copy and sync wiring', () => {
     expect(engine.calls).toEqual(['sync', 'saveLocal']);
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(engine.calls).toEqual(['sync', 'saveLocal', 'sync']);
-    expect(container.querySelector('.statusbar')?.textContent).toContain('Google Drive · Sanduq/vault.sanduq');
+    expect(container.querySelector('.statusbar')?.textContent).toContain(strings.syncSynced(0));
+    expect(container.querySelector('.statusbar')?.textContent).not.toContain('Sanduq/'); // the user may move the file in Drive
   });
 
   it('Google session over after unlock: banner + «Переподключить Google» calls signIn from the click', async () => {

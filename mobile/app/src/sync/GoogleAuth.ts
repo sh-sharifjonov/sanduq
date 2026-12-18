@@ -17,6 +17,8 @@ export interface GoogleSignInSdk {
   signOut(): Promise<unknown>;
   getTokens(): Promise<{ accessToken: string }>;
   clearCachedAccessToken(token: string): Promise<unknown>;
+  /** Вошедший пользователь из кэша SDK (без сети). */
+  getCurrentUser(): { user: { email: string } } | null;
   hasPlayServices(options?: { showPlayServicesUpdateDialog?: boolean }): Promise<boolean>;
   /** Коды ошибок SDK (числовые строки, зависят от платформы). */
   statusCodes: { SIGN_IN_REQUIRED: string; SIGN_IN_CANCELLED: string };
@@ -55,6 +57,12 @@ export class GoogleAccount implements TokenProvider {
   }
 
   isSignedIn(): boolean { return this.signedIn; }
+
+  /** Почта подключённого аккаунта — для Настроек; не сохраняется. */
+  email(): string | null {
+    if (!this.signedIn) return null;
+    try { return this.sdk().getCurrentUser()?.user.email ?? null; } catch { return null; }
+  }
 
   /** Тихое восстановление входа при старте/разблокировке. */
   async restore(): Promise<boolean> {

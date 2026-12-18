@@ -1,2 +1,4 @@
 import { Stack } from 'expo-router';
-export default function AuthLayout() { return <Stack screenOptions={{ headerShown: false }} />; }
+import { useTheme } from '../../src/ui/theme';
+// Фон темы: иначе при переходах просвечивает белый фон стека по умолчанию.
+export default function AuthLayout() { const t = useTheme(); return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />; }

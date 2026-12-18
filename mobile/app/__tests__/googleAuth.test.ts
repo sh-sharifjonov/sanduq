@@ -19,6 +19,7 @@ function fakeSdk(over: Partial<GoogleSignInSdk> = {}): MockedSdk {
     getTokens: jest.fn(async () => ({ accessToken: 'access-1' })),
     clearCachedAccessToken: jest.fn(async () => null),
     hasPlayServices: jest.fn(async () => true),
+    getCurrentUser: jest.fn(() => ({ user: { email: 'me@example.com' } })),
     statusCodes: CODES,
     ...over,
   };
@@ -70,6 +71,16 @@ describe('GoogleAccount', () => {
     expect(await a.signIn()).toEqual({ ok: false, reason: 'noDriveAccess' });
     expect(sdk.signOut).toHaveBeenCalled();
     expect(a.isSignedIn()).toBe(false);
+  });
+
+  test('email: почта из кэша SDK только после входа; сбой SDK — null', async () => {
+    const sdk = fakeSdk();
+    const a = account(sdk);
+    expect(a.email()).toBeNull();
+    await a.signIn();
+    expect(a.email()).toBe('me@example.com');
+    sdk.getCurrentUser.mockImplementation(() => { throw new Error('x'); });
+    expect(a.email()).toBeNull();
   });
 
   test('restore: тихий вход; нет сохранённого — не вошли', async () => {
