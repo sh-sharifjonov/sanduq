@@ -40,7 +40,7 @@ export function NewPasswordFields(props: { label?: string; password: string; rep
         <label>{props.label ?? strings.masterPassword}
           <input type={shown ? 'text' : 'password'} {...noSaveProps} value={props.password} disabled={props.disabled} onChange={(e) => props.onPassword(e.target.value)} />
         </label>
-        <button type="button" className="eye" aria-label={shown ? strings.hidePassword : strings.showPassword} aria-pressed={shown} onClick={() => setShown(!shown)}>{icons.eye}</button>
+        <button type="button" className="eye" aria-label={shown ? strings.hidePassword : strings.showPassword} aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? icons.eyeOff : icons.eye}</button>
       </div>
       {props.password !== '' && <StrengthMeter password={props.password} />}
       {tooShort && <p role="alert">{strings.passwordTooShort}</p>}

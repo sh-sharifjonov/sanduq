@@ -524,7 +524,7 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
         <div className="pw-field">
           <input id="mp" ref={input} type={shown ? 'text' : 'password'} {...noSaveProps}
             value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" className="eye" aria-label={shown ? strings.hidePassword : strings.showPassword} aria-pressed={shown} onClick={() => setShown(!shown)}>{icons.eye}</button>
+          <button type="button" className="eye" aria-label={shown ? strings.hidePassword : strings.showPassword} aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? icons.eyeOff : icons.eye}</button>
           <button type="submit" className="go" disabled={busy}>{icons.arrow}<span className="vh">{busy ? strings.opening : strings.open}</span></button>
         </div>
         <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
