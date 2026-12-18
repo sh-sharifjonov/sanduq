@@ -64,6 +64,8 @@ const hasSelection = () => (window.getSelection()?.toString() ?? '') !== '';
 export interface MainScreenProps {
   vault: VaultView;
   onLock: () => void;
+  /** «Выйти»: lock and sign out of Google. Absent when there is no Google sign-in. */
+  onSignOut?: () => void;
   /** Persists the browser copy after every edit (and schedules the upload). Rejects when the copy cannot be written. */
   onSaved?: () => Promise<void> | void;
   generate: Generate;
@@ -177,7 +179,7 @@ function writeCollapsed(c: Set<string>) {
 type DialogState = { kind: 'editor'; entry: VaultEntry | null }
   | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'groupMove'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'import' } | { kind: 'exportCsv' };
 
-export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
+export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 });
@@ -287,10 +289,10 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
     const href = e && safeUrl(e.url);
     if (href) window.open(href, '_blank', 'noopener,noreferrer');
   }
-  function lock() {
+  function lock(signOut = false) {
     clip.wipe();
     if (window.location.hash !== '') history.replaceState(null, '', window.location.pathname + window.location.search);
-    onLock();
+    if (signOut && onSignOut) onSignOut(); else onLock();
   }
   function pick(f: Filter) {
     setFilter(f);
@@ -799,7 +801,7 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
         { id: 'exportCsv', label: `${strings.exportCsv}…`, onSelect: () => openDialog({ kind: 'exportCsv' }) },
         { id: 'exportSanduq', label: strings.exportSanduq, onSelect: () => downloadSanduq(transfer) },
       ] : []),
-      { id: 'lock', sep: true, accel: 'Ctrl+L', label: strings.lock, onSelect: lock, keys: 'Alt+L' },
+      { id: 'lock', sep: true, accel: 'Ctrl+L', label: strings.lock, onSelect: () => lock(), keys: 'Alt+L' },
       { id: 'exit', sep: true, nativeOnly: true, label: strings.exitItem, onSelect: () => {} },
     ] },
     { label: strings.menuGroup, items: [
@@ -896,7 +898,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             <span className="tbg end" role="group">
             <button type="button" className="ibtn" disabled={!sync} aria-label={strings.syncNow} title={strings.syncNow} aria-keyshortcuts="Alt+R" onClick={() => sync?.retry()}><Icon name="sync" /></button>
             <a className="ibtn" href="#/settings" aria-label={strings.settings} title={strings.settings}><Icon name="settings" /></a>
-            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /></button>
+            <button type="button" className="ibtn lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={() => lock()}><Icon name="lock" /></button>
+            {onSignOut && <button type="button" className="ibtn" aria-label={strings.signOut} title={strings.signOutHint} onClick={() => lock(true)}><Icon name="logout" /></button>}
             </span>
           </>
         )}
@@ -906,7 +909,8 @@ export function MainScreen({ vault, onLock, onSaved, generate, sync, revision = 
             <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
           </>
         )}
-        {narrow && <button type="button" className="lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={lock}><Icon name="lock" /><span>{strings.lock}</span></button>}
+        {narrow && <button type="button" className="lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={() => lock()}><Icon name="lock" /><span>{strings.lock}</span></button>}
+        {narrow && onSignOut && <button type="button" className="ibtn" aria-label={strings.signOut} title={strings.signOutHint} onClick={() => lock(true)}><Icon name="logout" /></button>}
       </header>
       {sync && <SyncBanner sync={sync} />}
       {notice && <div className="banner" role="alert"><span aria-hidden="true">⚠</span><p>{notice}</p></div>}

@@ -24,6 +24,7 @@ const secure = Object.freeze({
   quit: (): Promise<void> => ipcRenderer.invoke('sanduq:quit'),
   closePending: (): Promise<void> => ipcRenderer.invoke('sanduq:close-pending'),
   closeCancel: (): Promise<void> => ipcRenderer.invoke('sanduq:close-cancel'),
+  edit: (cmd: string): Promise<void> => ipcRenderer.invoke('sanduq:edit', cmd),
   onLock(cb: (reason: string) => void): () => void {
     const h = (_e: unknown, reason: unknown) => { if (typeof reason === 'string') cb(reason); };
     ipcRenderer.on('sanduq:lock', h);

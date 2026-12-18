@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { clearDelayMs, clipboardEntries, fingerprint, KDE_MARKER, lockEdge, MAC_MARKER, MAX_LEN, parseCopy, shouldClear, WINDOWS_MARKERS } from '../src/clipboardGuard.js';
+import { clearDelayMs, clipboardEntries, fingerprint, KDE_MARKER, lockEdge, MAC_MARKER, MAX_LEN, parseCopy, shouldClear, WINDOWS_MARKERS, parseEdit } from '../src/clipboardGuard.js';
 
 describe('clipboardEntries', () => {
   it('Windows: text plus the three markers as DWORD 0', async () => {
@@ -66,5 +66,12 @@ describe('clearDelayMs', () => {
     expect(clearDelayMs(undefined)).toBe(30_000);
     expect(clearDelayMs('5')).toBe(30_000);
     expect(clearDelayMs(NaN)).toBe(30_000);
+  });
+});
+
+describe('parseEdit', () => {
+  it('accepts only the four field-menu commands', () => {
+    for (const c of ['cut', 'copy', 'paste', 'selectAll']) expect(parseEdit(c)).toBe(c);
+    for (const c of ['undo', 'delete', 'reload', '', 1, null, 'copy ']) expect(parseEdit(c)).toBeNull();
   });
 });

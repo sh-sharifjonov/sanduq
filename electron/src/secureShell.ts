@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, ClipboardItem, ipcMain, powerMonitor, type IpcMainInvokeEvent } from 'electron';
-import { clearDelayMs, clipboardEntries, fingerprint, lockEdge, parseCopy, shouldClear } from './clipboardGuard.js';
+import { clearDelayMs, clipboardEntries, fingerprint, lockEdge, parseCopy, parseEdit, shouldClear } from './clipboardGuard.js';
 import { isAppUrl } from './policy.js';
 
 // Lock/clipboard shell (UI.md §5.12). Text and Windows markers go in ONE atomic clipboard.write (writeBuffer would
@@ -60,6 +60,11 @@ export function setupSecureShell(): void {
       armed = fingerprint(arg.text);
       timer = setTimeout(() => void clearIfOurs(), clearDelayMs(clearSec));
     }
+  });
+  // Field context menu: the edit runs on the sender's focused field; the clipboard text never goes to the page.
+  ipcMain.handle('sanduq:edit', (e, cmd: unknown) => {
+    const c = trusted(e) ? parseEdit(cmd) : null;
+    if (c) e.sender[c]();
   });
   ipcMain.handle('sanduq:clear', async (e) => {
     if (trusted(e)) await clearIfOurs();

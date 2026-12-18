@@ -52,6 +52,8 @@ export class GoogleAuth implements TokenProvider {
   private token: string | null = null;
   private expiresAt = 0;
   private pending: Pending | null = null;
+  /** After forget()/signOut() the next sign-in asks which account, so «Выйти» never silently signs back into the same one. */
+  private pickAccount = false;
 
   constructor(private readonly clientId: string, private readonly redirectUri: string) {}
 
@@ -62,6 +64,13 @@ export class GoogleAuth implements TokenProvider {
     this.token = null;
     this.expiresAt = 0;
     this.loginHint = undefined;
+    this.pickAccount = true;
+  }
+
+  /** «Выйти из Google» (Settings, main screen): the token lives only in memory, so forgetting it is the sign-out. */
+  signOut(): Promise<void> {
+    this.forget();
+    return Promise.resolve();
   }
 
   /** True while a non-expired token is held: the unlock click opens the popup only when this is false (UI.md §5.4). */
@@ -85,7 +94,8 @@ export class GoogleAuth implements TokenProvider {
       state,
     });
     if (this.loginHint) params.set('login_hint', this.loginHint);
-    if (prompt) params.set('prompt', prompt);
+    const ask = prompt ?? (this.pickAccount ? 'select_account' : undefined);
+    if (ask) params.set('prompt', ask);
 
     const popup = window.open(`${AUTH_ENDPOINT}?${params}`, 'sanduq-google', 'popup,width=500,height=650');
     if (!popup) return Promise.reject(new GoogleAuthError('popup-blocked', 'The browser blocked the Google sign-in window.'));
@@ -109,6 +119,7 @@ export class GoogleAuth implements TokenProvider {
           if (this.pending !== pending) return; // cancelled while tokeninfo was in flight
           this.token = t.token;
           this.expiresAt = t.expiresAt;
+          this.pickAccount = false;
           pending.resolve();
         }, pending.reject);
       };

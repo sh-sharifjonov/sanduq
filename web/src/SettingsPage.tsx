@@ -4,6 +4,7 @@ import { strings } from './strings';
 import { desktopPlatform, desktopSecure } from './desktopSecure';
 import type { AuthPort } from './VaultFlow';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
+import { lookupAccount, type Account as LookedUp } from './google/account';
 import { normalize, type Settings, type Theme } from './settings';
 import { RotationDialog, type RotationMode, type VaultSession } from './main/Rotation';
 import { Select } from './Select';
@@ -28,20 +29,7 @@ function usePersist(): string {
 }
 
 /** Where Google stands: not connected, or connected (e-mail from Drive `about`, in memory only; null when Google does not give it). */
-type Account = 'checking' | 'out' | { email: string | null };
-
-async function lookupAccount(auth: AuthPort): Promise<Account> {
-  let token: string;
-  try { token = await (auth.getAccessToken?.() ?? Promise.reject(new Error('no token'))); } catch { return 'out'; }
-  try {
-    const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { Authorization: `Bearer ${token}` } });
-    const body = res.ok ? (await res.json().catch(() => null)) as { user?: { emailAddress?: unknown } } | null : null;
-    const mail = body?.user?.emailAddress;
-    return { email: typeof mail === 'string' && mail !== '' ? mail : null }; // refused or unreachable: connected, no e-mail
-  } catch {
-    return { email: null };
-  }
-}
+type Account = 'checking' | LookedUp;
 
 /** Argon2id parameters of the local vault file: the header is not secret. Null if there is no file or it is unreadable. */
 function useKdf(local: LocalVaultStorage | undefined): { ops: number; mem: number } | null {

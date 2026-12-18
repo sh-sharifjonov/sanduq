@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Tooltips } from './Tooltips';
+import { FieldMenu } from './FieldMenu';
 import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
 import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createSessionAuth } from './google/desktopAuth';
@@ -89,6 +90,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
       <Tooltips />
+      <FieldMenu />
       {isDesktopShell() && <Titlebar theme={theme} />}
       {/* The open vault's main screen has its own header row (brand, menu, search, settings); the outer bar stays on welcome / unlock / create only. */}
       {!isDesktopShell() && session === null && <header className="topbar">
