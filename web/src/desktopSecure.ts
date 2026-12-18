@@ -10,6 +10,8 @@ export interface DesktopSecure {
   /** The user chose «Остаться»: main forgets the close attempt. */
   closeCancel(): Promise<void>;
   onLock(cb: (reason: string) => void): () => void;
+  /** Field context menu: main cuts/copies/pastes in the focused field; the clipboard text never reaches the page. */
+  edit?(cmd: 'cut' | 'copy' | 'paste' | 'selectAll'): Promise<void>;
 }
 
 export const desktopSecure = (): DesktopSecure | undefined =>

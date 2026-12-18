@@ -292,10 +292,4 @@ describe('browser: the Google account on the lock screen and «Выйти» on t
     expect(field(0)).not.toBeNull();
   });
 
-  it('no browser context menu outside text fields', async () => {
-    await setup();
-    const menu = (el: Element) => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; };
-    expect(menu(container.querySelector('h1')!)).toBe(true);
-    expect(menu(field(0)!)).toBe(false);
-  });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Tooltips } from './Tooltips';
+import { FieldMenu } from './FieldMenu';
 import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
 import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createSessionAuth } from './google/desktopAuth';
@@ -71,14 +72,6 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   }
 
   useEffect(() => {
-    // No browser context menu: the app has its own on rows and groups. Text fields keep it (paste, spelling).
-    const on = (e: MouseEvent) => {
-      if (!(e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]'))) e.preventDefault();
-    };
-    document.addEventListener('contextmenu', on);
-    return () => document.removeEventListener('contextmenu', on);
-  }, []);
-  useEffect(() => {
     // Ctrl+, / Cmd+, opens the settings dialog (the same route as Сервис → Настройки).
     const on = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ',') { e.preventDefault(); window.location.hash = '#/settings'; }
@@ -97,6 +90,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
       <Tooltips />
+      <FieldMenu />
       {isDesktopShell() && <Titlebar theme={theme} />}
       {/* The open vault's main screen has its own header row (brand, menu, search, settings); the outer bar stays on welcome / unlock / create only. */}
       {!isDesktopShell() && session === null && <header className="topbar">

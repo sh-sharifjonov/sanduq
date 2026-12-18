@@ -52,3 +52,9 @@ export function parseCopy(text: unknown, kind: unknown): { text: string; kind: C
   if (typeof text !== 'string' || text.length > MAX_LEN || typeof kind !== 'string' || !KINDS.includes(kind)) return null;
   return { text, kind: kind as CopyKind };
 }
+
+/** Field context menu commands main may run on the focused field of the window (webContents.cut/copy/paste/selectAll). */
+const EDIT_COMMANDS = ['cut', 'copy', 'paste', 'selectAll'] as const;
+export type EditCommand = (typeof EDIT_COMMANDS)[number];
+export const parseEdit = (cmd: unknown): EditCommand | null =>
+  typeof cmd === 'string' && (EDIT_COMMANDS as readonly string[]).includes(cmd) ? (cmd as EditCommand) : null;
