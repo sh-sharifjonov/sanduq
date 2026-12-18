@@ -65,14 +65,14 @@ export function DialogHost() {
 
   return (
     <Sheet visible={open} onClose={dismissDialog}>
-      <View style={s.head}>
+      <View style={[s.head, destructive && s.headCenter]}>
         {destructive ? (
           <View style={[s.badge, { backgroundColor: t.dangerSoft }]}>
             <Icon name="trash" color={t.danger} size={28} strokeWidth={2.2} />
           </View>
         ) : null}
-        <Txt accessibilityRole="header" weight="bold" size={20} style={s.center}>{request.title}</Txt>
-        {request.message ? <Txt size={15} tone="muted" style={s.center}>{request.message}</Txt> : null}
+        <Txt accessibilityRole="header" weight="bold" size={20} style={destructive && s.center}>{request.title}</Txt>
+        {request.message ? <Txt size={15} tone="muted" style={destructive && s.center}>{request.message}</Txt> : null}
       </View>
       {request.layout === 'list' ? (
         <>
@@ -99,7 +99,8 @@ export function DialogHost() {
 }
 
 const s = StyleSheet.create({
-  head: { alignItems: 'center', gap: 10, paddingTop: 8 },
+  head: { gap: 8 },
+  headCenter: { alignItems: 'center', gap: 10, paddingTop: 8 },
   badge: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   row: { flexDirection: 'row', gap: 8, paddingTop: 4 },

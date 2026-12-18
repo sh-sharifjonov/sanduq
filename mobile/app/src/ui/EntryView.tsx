@@ -106,7 +106,7 @@ export function EntryView({ id }: { id: string }) {
       {summary ? <Txt size={12} tone="muted" style={s.pad}>{summary}</Txt> : null}
       <View style={s.buttons}>
         <View style={{ flex: 1 }}><Button title="Удалить" icon="trash" danger="soft" onPress={remove} /></View>
-        <View style={{ flex: 1 }}><Button title="Изменить" icon="edit" onPress={() => useUiStore.getState().openEditor({ id: entry.id })} /></View>
+        <View style={{ flex: 1 }}><Button title="Изменить" icon="edit" accent onPress={() => useUiStore.getState().openEditor({ id: entry.id })} /></View>
       </View>
       <Toast text={toast} />
     </View>

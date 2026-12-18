@@ -179,8 +179,8 @@ describe('экраны', () => {
   });
 });
 
-describe('Welcome: «Войти в Google и открыть хранилище из Drive»', () => {
-  const OPEN = 'Войти в Google и открыть хранилище из Drive';
+describe('Welcome: «Войти через Google» открывает хранилище из Drive', () => {
+  const OPEN = 'Войти через Google';
   beforeEach(() => mockRouter.push.mockClear());
 
   test('в Drive есть файл → экран пароля', async () => {
@@ -214,10 +214,10 @@ describe('Welcome: «Войти в Google и открыть хранилище �
     act(() => { useVaultStore.setState({ openFromDrive }); });
     render(<OpenRemote />);
     fireEvent.changeText(screen.getByLabelText('Мастер-пароль'), 'pw');
-    await act(async () => { fireEvent.press(screen.getByText('Открыть')); });
+    await act(async () => { fireEvent.press(screen.getByText('Открыть это хранилище')); });
     expect(screen.getByText('Неверный мастер-пароль.')).toBeTruthy();
     openFromDrive.mockResolvedValue({ ok: true } as never);
-    await act(async () => { fireEvent.press(screen.getByText('Открыть')); });
+    await act(async () => { fireEvent.press(screen.getByText('Открыть это хранилище')); });
     expect(mockRouter.replace).toHaveBeenCalledWith('/vault');
   });
 });

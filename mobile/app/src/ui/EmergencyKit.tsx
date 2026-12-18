@@ -5,7 +5,7 @@ import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useKit } from '../store/kitStore';
 import { KIT_LINES, KIT_TITLE, codeGroups, lastGroupMatches } from '../services/emergencyKit';
-import { Body, Button, Field, Group, Row, Screen, ScreenHeader, Txt } from './components';
+import { Body, Button, Field, Group, Row, Screen, ScreenHeader, SectionLabel, Txt } from './components';
 import { type IconName } from './Icon';
 import { monoFamily, radius, useTheme } from './theme';
 
@@ -33,6 +33,7 @@ export function EmergencyKit() {
     <Screen>
       <ScreenHeader title={KIT_TITLE} />
       <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+        <Txt size={14} tone="muted">Код восстановления. Показываем один раз — перепишите от руки.</Txt>
         <View style={[s.code, { backgroundColor: t.hero }]}>
           <Txt size={13} style={{ color: t.heroMute }}>Код восстановления</Txt>
           <View accessibilityLabel={`Код восстановления: ${codeGroups(code).join(', ')}`} style={{ gap: 6 }}>
@@ -45,11 +46,13 @@ export function EmergencyKit() {
           </View>
         </View>
         <Group>{KIT_LINES.map((l, i) => <Row key={l} icon={KIT_ICONS[i]} title={l} />)}</Group>
+        <SectionLabel>Проверка</SectionLabel>
         <Group>
           <Field bare label="Последняя группа кода (5 символов)" value={typed} onChangeText={setTyped} autoCapitalize="characters" maxLength={9}
             style={{ fontFamily: monoFamily, letterSpacing: 3 }} />
         </Group>
         <Button title="Я записал код" disabled={!lastGroupMatches(code, typed)} onPress={done} />
+        <Txt size={12} tone="muted" style={{ textAlign: 'center' }}>Выйти без подтверждения нельзя: код уже в файле.</Txt>
       </ScrollView>
     </Screen>
   );

@@ -145,30 +145,30 @@ export function SettingsView() {
         { key: 'more', label: 'Ещё', icon: 'more', focused: true, onPress: () => {} },
       ]} />
 
-      <Sheet visible={dialog === 'autolock'} onClose={close}>
-        <DialogHead eyebrow="Защита" title="Автоблокировка" text="Через сколько после ухода в фон блокировать хранилище." />
+      <Sheet visible={dialog === 'autolock'} onClose={close} title="Защита">
+        <DialogHead title="Автоблокировка" text="Через сколько после ухода в фон блокировать хранилище." />
         <View style={[s.box, { backgroundColor: t.sunken }]}>
           {AUTOLOCK_OPTIONS_SECONDS.map((sec) => (
             <RadioRow key={sec} title={autolockLabel(sec)} checked={autolockSeconds === sec}
               accessibilityLabel={`Автоблокировка: ${autolockLabel(sec)}`} onPress={() => { void setAutolockSeconds(sec); }} />
           ))}
         </View>
-        <Button title="Готово" onPress={close} />
+        <Button title="Готово" accent onPress={close} />
       </Sheet>
 
-      <Sheet visible={dialog === 'theme'} onClose={close}>
-        <DialogHead eyebrow="Внешний вид" title="Тема" text="Светлая, тёмная или как в системе. Переключение мгновенное." />
+      <Sheet visible={dialog === 'theme'} onClose={close} title="Внешний вид">
+        <DialogHead title="Тема" text="Светлая, тёмная или как в системе. Переключение мгновенное." />
         <View style={[s.box, { backgroundColor: t.sunken }]}>
           {THEME_MODES.map((m) => (
             <RadioRow key={m} title={themeLabel(m)} checked={themeMode === m}
               accessibilityLabel={`Тема: ${themeLabel(m)}`} onPress={() => { void setThemeMode(m); }} />
           ))}
         </View>
-        <Button title="Готово" onPress={close} />
+        <Button title="Готово" accent onPress={close} />
       </Sheet>
 
-      <Sheet visible={dialog === 'localCopy'} onClose={close}>
-        <DialogHead eyebrow="Синхронизация" title="Копия на телефоне" />
+      <Sheet visible={dialog === 'localCopy'} onClose={close} title="Синхронизация">
+        <DialogHead title="Копия на телефоне" />
         <View style={[s.box, { backgroundColor: t.sunken }]}>
           <Row icon="download" title="Хранить копию на устройстве"
             subtitle={keepLocalCopy ? 'Открывать хранилище без сети' : 'Без сети хранилище не открыть'}

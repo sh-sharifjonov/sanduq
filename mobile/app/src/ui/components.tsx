@@ -197,14 +197,15 @@ export function MasterPasswordField(props: TextInputProps & { label: string; inp
   );
 }
 
-export function Button({ title, onPress, disabled, busy, secondary, compact, icon, danger }:
-  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName;
+/** Главная кнопка 3.0 — чернильная в светлой теме и мятная в тёмной (`primary`); `accent` — мятная в обеих (на тёмной карточке, «Изменить», «Готово»). */
+export function Button({ title, onPress, disabled, busy, secondary, compact, icon, danger, accent }:
+  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName; accent?: boolean;
     /** `soft` — «Удалить» на карточке записи, `solid` — подтверждение удаления в листе. */
     danger?: 'soft' | 'solid' }) {
   const t = useTheme();
   const off = disabled || busy;
-  const fg = danger === 'soft' ? t.danger : danger === 'solid' ? t.panel : secondary ? t.text : t.onAccent;
-  const bg = danger === 'soft' ? t.dangerSoft : danger === 'solid' ? t.danger : secondary ? t.sunken : t.accent;
+  const fg = danger === 'soft' ? t.danger : danger === 'solid' ? t.panel : secondary ? t.text : accent ? t.onAccent : t.onPrimary;
+  const bg = danger === 'soft' ? t.dangerSoft : danger === 'solid' ? t.danger : secondary ? t.sunken : accent ? t.accent : t.primary;
   return (
     <Tap
       accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}

@@ -27,13 +27,13 @@ export default function OpenRemote() {
       <View style={[s.tile, { backgroundColor: t.accentSoft }]}>
         <Icon name="cloud" color={t.accentText} size={30} strokeWidth={2} />
       </View>
-      <Title>Хранилище из Drive</Title>
-      <Body muted>Введите мастер-пароль хранилища, найденного в вашем Google Drive.</Body>
+      <Title>Нашли хранилище на вашем Диске</Title>
+      <Body muted>Откройте его мастер-паролем, который вы задали на другом устройстве.</Body>
       <MasterPasswordField label="Мастер-пароль" autoFocus value={password} onChangeText={setPassword}
         editable={!busy} onSubmitEditing={submit} textContentType="password" />
       {error && <Body danger>{error}</Body>}
       <View style={{ flex: 1 }} />
-      <Button title="Открыть" onPress={submit} busy={busy} disabled={password.length === 0} />
+      <Button title="Открыть это хранилище" onPress={submit} busy={busy} disabled={password.length === 0} />
       {busy && <Body muted>Загрузка и проверка пароля…</Body>}
     </Screen>
   );

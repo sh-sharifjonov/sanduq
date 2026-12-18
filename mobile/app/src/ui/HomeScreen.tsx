@@ -146,7 +146,7 @@ export function HomeScreen() {
             <>
               <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>Сундук пока пуст</Txt>
               <Txt size={15} style={{ color: t.heroMute, lineHeight: 21 }}>Добавьте первую запись: пароль можно сгенерировать прямо в ней.</Txt>
-              <Button title="Запись" icon="plus" onPress={addEntry} />
+              <Button title="Запись" icon="plus" accent onPress={addEntry} />
             </>
           ) : (
             <Txt weight="bold" size={46} style={{ color: t.onHero, letterSpacing: -1.5, lineHeight: 52 }}>

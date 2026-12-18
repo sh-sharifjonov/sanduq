@@ -52,10 +52,10 @@ export function RadioRow({ title, hint, checked, onPress, accessibilityLabel }:
 }
 
 /** Заголовок листа 3.0: надпись капсом (раздел), крупный заголовок, пояснение. Крестик даёт сам `Sheet`. */
-export function DialogHead({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
+/** Заголовок листа: подпись раздела стоит в шапке листа (`Sheet title`), рядом с крестиком (макеты 26, 28). */
+export function DialogHead({ title, text }: { title: string; text?: string }) {
   return (
     <View style={s.head}>
-      <Txt weight="bold" size={13} tone="muted" style={s.eyebrow}>{eyebrow}</Txt>
       <Txt weight="bold" size={22} accessibilityRole="header">{title}</Txt>
       {text ? <Txt size={14} tone="muted">{text}</Txt> : null}
     </View>
@@ -133,10 +133,10 @@ export function RecoverySettings({ drive = false }: { drive?: boolean }) {
       </Group>
       <Txt size={13} tone="muted" style={s.footnote}>{hasCode ? RECOVERY_PRESENT_TEXT : RECOVERY_MISSING_TEXT}</Txt>
 
-      <Sheet visible={dialogMode !== null} onClose={dismiss}>
+      <Sheet visible={dialogMode !== null} onClose={dismiss} title="Мастер-пароль">
         {dialogMode ? (
           <>
-            <DialogHead eyebrow="Мастер-пароль" title={TITLES[dialogMode]} />
+            <DialogHead title={TITLES[dialogMode]} />
             {HINTS[dialogMode] ? (
               <View style={[s.note, { backgroundColor: dialogMode === 'removeCode' ? t.dangerSoft : t.sunken }]}>
                 <Txt weight="semibold" size={14} tone={dialogMode === 'removeCode' ? 'danger' : 'text'}>{HINTS[dialogMode]}</Txt>
@@ -200,7 +200,6 @@ const s = StyleSheet.create({
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dotOn: { width: 10, height: 10, borderRadius: 5 },
   head: { gap: 6 },
-  eyebrow: { textTransform: 'uppercase', letterSpacing: 0.6 },
   footnote: { paddingHorizontal: 6 },
   removeRow: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   actions: { flexDirection: 'row', gap: 10 },

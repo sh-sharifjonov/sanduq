@@ -146,8 +146,8 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
 
   test('Welcome, создание, настройки, генератор, папки', () => {
     render(<Welcome />);
-    expect(screen.getByText('sanduq')).toBeTruthy();
-    expect(screen.getByText('Создать хранилище')).toBeTruthy();
+    expect(screen.getByText('Sanduq')).toBeTruthy();
+    expect(screen.getByLabelText('Начать без Google')).toBeTruthy();
     render(<Create />);
     expect(screen.getByText('Новое хранилище')).toBeTruthy();
     render(<SettingsView />);
