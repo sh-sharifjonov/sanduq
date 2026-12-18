@@ -10,6 +10,7 @@ import { authErrorText } from '../../src/ui/messages';
 import { biometric } from '../../src/services/biometricRuntime';
 import { biometricOutcomeText, unlockWithBiometric } from '../../src/services/biometricFlow';
 import { getSodium } from '../../src/services/sodium';
+import { TextField } from '../../src/ui/TextField';
 
 const s = StyleSheet.create({
   bio: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
@@ -65,7 +66,7 @@ export default function Unlock() {
       </View>
       <View style={{ marginTop: 28, gap: 10 }}>
         <View style={[s.row, { backgroundColor: t.panel, borderColor: t.border }]}>
-          <TextInput
+          <TextField
             ref={passwordRef as never} accessibilityLabel="Мастер-пароль" placeholder="Мастер-пароль" placeholderTextColor={t.muted}
             selectionColor={t.accentText} autoFocus value={password} onChangeText={setPassword}
             editable={!busy} onSubmitEditing={submit} textContentType="password"
