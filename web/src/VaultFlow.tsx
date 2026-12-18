@@ -607,7 +607,7 @@ function CreateScreen(props: { remote: RemoteVaultStorage; local: LocalVaultStor
 
   if (phase === 'kit' && kitCode) {
     return (
-      <section className="card" aria-labelledby="flow-title">
+      <section className="card flow-page" aria-labelledby="flow-title">
         <h1 id="flow-title">{strings.kitTitle}</h1>
         <RecoveryKit code={kitCode} onConfirm={() => { setKitCode(null); void save(); }}
           onCancel={() => { pending.current?.vault.lock(); pending.current = null; setKitCode(null); setPhase('idle'); }} />
