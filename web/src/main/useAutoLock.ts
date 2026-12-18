@@ -18,6 +18,7 @@ export interface AutoLock {
  * return to the page (visibilitychange / focus) checks the elapsed time BEFORE secrets are shown (SECURITY.md §4.2).
  * pagehide locks (bfcache); pageshow(persisted) locks again in case the frozen page kept its DOM.
  */
+/** inactivityMin 0 = no inactivity lock. */
 export function useAutoLock(opts: { inactivityMin: number; hiddenSec: number; onLock: (r: LockReason) => void }): AutoLock {
   const o = useRef(opts);
   o.current = opts;
@@ -35,7 +36,7 @@ export function useAutoLock(opts: { inactivityMin: number; hiddenSec: number; on
       if (locked) return;
       const t = Date.now();
       if (hiddenAt !== null && t - hiddenAt >= o.current.hiddenSec * 1000) lock('hidden');
-      else if (t - last.current >= o.current.inactivityMin * 60_000) lock('idle');
+      else if (o.current.inactivityMin > 0 && t - last.current >= o.current.inactivityMin * 60_000) lock('idle');
     };
     const onVis = () => {
       if (document.visibilityState === 'hidden') {

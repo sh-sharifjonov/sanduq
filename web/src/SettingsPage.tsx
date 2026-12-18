@@ -141,7 +141,14 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
   };
   const set = (patch: Partial<Settings>) => setDraft(normalize({ ...settings, ...patch }));
   const onDrag = useDialogDrag(ref);
-  const save = () => { onChange(settings); onClose(); };
+  // Start at login is OS state (main reads it back); like the other values it is applied by «Сохранить».
+  const [autostart, setAutostart] = useState<boolean | null>(null);
+  useEffect(() => { void desktopSecure()?.autostart?.().then(setAutostart, () => undefined); }, []);
+  const save = () => {
+    if (autostart !== null) void desktopSecure()?.autostart?.(autostart).catch(() => undefined);
+    onChange(settings);
+    onClose();
+  };
   const sdesk = (window as unknown as { sanduqDesktop?: { version?: string; vaultFile?: { path(): Promise<string | null>; reveal?(): Promise<void> } } }).sanduqDesktop;
   const shell = desktopSecure() !== undefined;
   const pane = (id: SectionId, children: ReactNode) => (
@@ -174,15 +181,21 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
               {pane('gen', <Group title={strings.settingsApp}>
                 <Row label={strings.settingsLanguage}><span className="pill">{strings.languageRu}</span></Row>
                 {sdesk?.version && <Row label={strings.settingsVersion}><span className="pill">{sdesk.version}</span></Row>}
+                {autostart !== null && <Row label={strings.settingsAutostart}>
+                  <input type="checkbox" role="switch" aria-label={strings.settingsAutostart} checked={autostart} onChange={(e) => setAutostart(e.target.checked)} />
+                </Row>}
+                {shell && <Row label={strings.settingsCloseToTray} hint={strings.settingsCloseToTrayHint}>
+                  <input type="checkbox" role="switch" aria-label={strings.settingsCloseToTray} checked={settings.closeToTray} onChange={(e) => set({ closeToTray: e.target.checked })} />
+                </Row>}
               </Group>)}
               {pane('sec', <>
                 <Group title={strings.settingsLock}>
                   <Row label={strings.settingsAutoLockShort} hint={strings.settingsAutoLockHint}>
-                    <Pick label={strings.settingsAutoLockShort} value={settings.autoLockMin} options={[1, 2, 5, 10, 15, 30, 60].map(min)} onPick={(n) => set({ autoLockMin: n })} />
+                    <Pick label={strings.settingsAutoLockShort} value={settings.autoLockMin} options={[...[1, 2, 5, 10, 15, 30, 60].map(min), ...(shell ? [[0, strings.settingsAutoLockNever] as [number, string]] : [])]} onPick={(n) => set({ autoLockMin: n })} />
                   </Row>
                   {shell ? (<>
                     <Row label={strings.settingsLockSleep} hint={strings.settingsLockSleepHint}>
-                      <input type="checkbox" role="switch" aria-label={strings.settingsLockSleep} checked disabled readOnly />
+                      <input type="checkbox" role="switch" aria-label={strings.settingsLockSleep} checked={settings.lockOnSleep} onChange={(e) => set({ lockOnSleep: e.target.checked })} />
                     </Row>
                     <Row label={strings.settingsLockMinimize}>
                       <input type="checkbox" role="switch" aria-label={strings.settingsLockMinimize} checked={settings.lockOnMinimize} onChange={(e) => set({ lockOnMinimize: e.target.checked })} />

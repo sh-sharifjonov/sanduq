@@ -350,6 +350,8 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
   const secure = desktopSecure();
   const lockOnMinimize = useRef(settings.lockOnMinimize);
   lockOnMinimize.current = settings.lockOnMinimize;
+  const lockOnSleep = useRef(settings.lockOnSleep);
+  lockOnSleep.current = settings.lockOnSleep;
   // Window button with an unsaved draft: ask first. main stops its forced-quit timer while the question is open.
   const [closeAsk, setCloseAsk] = useState(false);
   const asking = useRef(false);
@@ -360,7 +362,8 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       asking.current = true;
       setCloseAsk(true);
       void desktopSecure()?.closePending();
-    } else if (isDesktopLockReason(r) && (r !== 'minimize' || lockOnMinimize.current)) lockRef.current(r);
+    } else if (r === 'tray') lockRef.current('manual');
+    else if (isDesktopLockReason(r) && (r !== 'minimize' || lockOnMinimize.current) && ((r !== 'screen' && r !== 'sleep') || lockOnSleep.current)) lockRef.current(r);
   }), []);
   useEffect(() => {
     const on = () => controller.signedOut();
@@ -368,7 +371,9 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
     return () => window.removeEventListener(SIGNED_OUT_EVENT, on);
   }, [controller]);
   // Electron: a minimised window is "hidden" to the page; minimising locks only via the setting, not by the hidden timer.
-  const autoLock = useAutoLock({ inactivityMin: settings.autoLockMin, hiddenSec: secure ? 31_536_000 : settings.hiddenLockSec, onLock: lock });
+  // 0 («Только при перезапуске») is a desktop choice; the browser keeps an inactivity lock.
+  const idleMin = settings.autoLockMin || (secure ? 0 : DEFAULT_SETTINGS.autoLockMin);
+  const autoLock = useAutoLock({ inactivityMin: idleMin, hiddenSec: secure ? 31_536_000 : settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
   const vaultFile = desktopVaultFile();
   const [filePath, setFilePath] = useState<string | null>(null);
@@ -418,7 +423,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
   return (
     <>
     <MainScreen vault={vault} generate={generate} revision={revision} clipboardSec={settings.clipboardClearSec}
-      lockMsLeft={autoLock.msLeft}
+      lockMsLeft={idleMin > 0 ? autoLock.msLeft : undefined}
       file={vaultFile ? {
         path: filePath,
         // The file is written first, only then main switches to the other one; the lock re-reads the new file.

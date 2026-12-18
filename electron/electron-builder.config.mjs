@@ -13,7 +13,7 @@ export default {
   // The app's strings are ours (web/src/strings.ts) and do not depend on this.
   electronLanguages: ['ru', 'en-US'],
   // web/dist is copied into the ASAR; main.ts reads it from <asar>/web/dist when packaged.
-  files: ['dist/**', 'package.json', { from: '../web/dist', to: 'web/dist' }],
+  files: ['dist/**', 'package.json', { from: '../web/dist', to: 'web/dist' }, { from: '../assets/brand/export/linux', to: 'icons', filter: ['sanduq-32.png'] }],
   win: { target: [{ target: 'nsis', arch: ['x64', 'arm64'] }], artifactName: 'Sanduq-Setup-${version}-${arch}.${ext}' },
   // Linux (L1): .deb installs electron-builder's AppArmor profile, so Chromium's sandbox works on Ubuntu 24+;
   // AppImage cannot, there it needs unprivileged user namespaces (other distros). Never ship --no-sandbox.
