@@ -289,7 +289,11 @@ export const strings = {
   settingsAutoLockShort: 'Автоблокировка',
   settingsAutoLockHint: 'После бездействия хранилище закрывается, ключ стирается из памяти',
   settingsLockSleep: 'Блокировать при сне и блокировке экрана',
-  settingsLockSleepHint: 'Всегда включено в приложении для компьютера',
+  settingsLockSleepHint: 'Выключено — хранилище остаётся открытым, пока работает приложение',
+  settingsAutoLockNever: 'Только при перезапуске',
+  settingsAutostart: 'Запускать при входе в систему',
+  settingsCloseToTray: 'Сворачивать в трей при закрытии',
+  settingsCloseToTrayHint: 'Крестик прячет окно в трей; выйти — через значок в трее',
   settingsHiddenLockShort: 'Блокировать, когда вкладка скрыта',
   settingsHiddenLockHint: 'Через сколько после ухода со вкладки хранилище закрывается',
   settingsImmediately: 'Сразу',
@@ -350,6 +354,10 @@ export const strings = {
       : 'сохраняется в Secret Service (GNOME Keyring, KWallet); без него — до выхода из приложения'],
     ['Защита от скриншотов', 'нет'],
     ['Работа без сети', 'да: локальный файл .sanduq'],
+    ['Значок в трее', platform === 'linux'
+      ? 'если рабочий стол показывает трей (KDE, XFCE, Cinnamon; GNOME — с расширением AppIndicator); иначе окно возвращает повторный запуск Sanduq'
+      : 'да'],
+    ['Запуск при входе в систему', 'да'],
   ],
   supported: [
     ['Автоблокировка по бездействию', 'да'],

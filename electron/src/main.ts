@@ -18,8 +18,14 @@ const webRoot = app.isPackaged
 const windowIcon = app.isPackaged ? undefined : join(import.meta.dirname, '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-512.png');
 
 import { attachSecureShell, setupSecureShell } from './secureShell.js';
+import { showWindow } from './tray.js';
 
-setupSecureShell();
+// Tray icon: packaged, electron-builder copies it into the ASAR (`files`, icons/).
+const trayIcon = app.isPackaged
+  ? join(import.meta.dirname, '..', 'icons', 'sanduq-32.png')
+  : join(import.meta.dirname, '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-32.png');
+
+setupSecureShell(trayIcon);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -87,6 +93,7 @@ void app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    else showWindow(); // hidden into the tray
   });
 });
 

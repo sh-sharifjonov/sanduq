@@ -232,6 +232,6 @@ describe('settings page', () => {
   it('ignores garbage in the store', async () => {
     const kv = memoryKv();
     kv.data.set('settings', '{"autoLockMin":-5,"hiddenLockSec":"x","theme":"neon"}');
-    expect(await loadSettings(kv)).toEqual({ autoLockMin: 1, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, clipboardClearSec: 30 });
+    expect(await loadSettings(kv)).toEqual({ autoLockMin: 1, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, lockOnSleep: true, closeToTray: false, clipboardClearSec: 30 });
   });
 });

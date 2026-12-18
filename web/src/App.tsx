@@ -13,7 +13,7 @@ import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
 import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { Logo } from './Logo';
 import { Titlebar } from './Titlebar';
-import { isDesktopShell } from './desktopSecure';
+import { desktopSecure, isDesktopShell } from './desktopSecure';
 import { ThemeContext } from './shellContext';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
 import type { VaultSession } from './main/Rotation';
@@ -65,6 +65,8 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   useEffect(() => {
     void loadSettings(settingsKv).then(setSettings);
   }, [settingsKv]);
+
+  useEffect(() => { void desktopSecure()?.setCloseToTray?.(settings.closeToTray); }, [settings.closeToTray]);
 
   function change(s: Settings) {
     setSettings(s);

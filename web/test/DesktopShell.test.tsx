@@ -127,6 +127,55 @@ describe('Electron: lock events from the main process', () => {
     expect(text()).toContain(strings.lockedMinimize);
   });
 
+  it('screen lock and sleep keep the vault open when «Блокировать при сне» is off; the tray item still locks', async () => {
+    const kv = memoryKv();
+    kv.data.set('settings', JSON.stringify({ lockOnSleep: false }));
+    await openVault(kv);
+    act(() => lockCb!('screen'));
+    act(() => lockCb!('sleep'));
+    await settle();
+    expect(locked()).toBe(false);
+    act(() => lockCb!('tray'));
+    await settle();
+    expect(locked()).toBe(true);
+    expect(vault.lock).toHaveBeenCalled();
+  });
+
+  it('«Только при перезапуске» (autoLockMin 0): no inactivity lock and no countdown', async () => {
+    const kv = memoryKv();
+    kv.data.set('settings', JSON.stringify({ autoLockMin: 0 }));
+    await openVault(kv);
+    expect(text()).not.toContain(strings.lockIn(300).slice(0, 15));
+    const later = Date.now() + 3 * 3600_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await settle();
+    vi.restoreAllMocks();
+    expect(locked()).toBe(false);
+  });
+
+  it('Settings: start at login and close-to-tray go to main on «Сохранить»', async () => {
+    secure.autostart = vi.fn().mockResolvedValue(false);
+    secure.setCloseToTray = vi.fn().mockResolvedValue(undefined);
+    try {
+      window.location.hash = '#/settings';
+      act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+      await settle();
+      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(false);
+      const sw = (label: string) => container.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement;
+      act(() => sw(strings.settingsAutostart).click());
+      act(() => sw(strings.settingsCloseToTray).click());
+      expect(secure.autostart).not.toHaveBeenCalledWith(true);
+      act(() => button(strings.save).click());
+      await settle();
+      expect(secure.autostart).toHaveBeenCalledWith(true);
+      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(true);
+    } finally {
+      delete secure.autostart;
+      delete secure.setCloseToTray;
+    }
+  });
+
   it('unknown reasons are ignored', async () => {
     await openVault();
     act(() => lockCb!('whatever'));
@@ -278,6 +327,10 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(normalize({ clipboardClearSec: 5 }).clipboardClearSec).toBe(10);
     expect(normalize({ clipboardClearSec: 999 }).clipboardClearSec).toBe(300);
     expect(normalize({}).clipboardClearSec).toBe(30);
+    expect(normalize({}).lockOnSleep).toBe(true);
+    expect(normalize({}).closeToTray).toBe(false);
+    expect(normalize({ autoLockMin: 0 }).autoLockMin).toBe(0);
+    expect(normalize({ autoLockMin: -5 }).autoLockMin).toBe(1); // garbage never turns the lock off
   });
 
   it('an open vault shows the not-saved notice; signing out in Settings returns sync to the reconnect state', async () => {

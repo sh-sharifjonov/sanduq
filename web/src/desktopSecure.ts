@@ -12,6 +12,10 @@ export interface DesktopSecure {
   onLock(cb: (reason: string) => void): () => void;
   /** Field context menu: main cuts/copies/pastes in the focused field; the clipboard text never reaches the page. */
   edit?(cmd: 'cut' | 'copy' | 'paste' | 'selectAll'): Promise<void>;
+  /** The window button hides into the tray instead of quitting (setting «Сворачивать в трей при закрытии»). */
+  setCloseToTray?(on: boolean): Promise<void>;
+  /** Start at login: no argument reads, a boolean sets; resolves to what the OS has now. */
+  autostart?(on?: boolean): Promise<boolean>;
 }
 
 export const desktopSecure = (): DesktopSecure | undefined =>
