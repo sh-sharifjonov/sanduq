@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Pressable, StyleSheet, Text, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AVATAR_TINT, avatarColor, dark, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
+import { TextField } from './TextField';
 
 /**
  * Нажимаемая область по дизайну 3.0: состояние нажатия (затемнение + лёгкое сжатие), кольцо фокуса для клавиатуры/TalkBack,
@@ -160,7 +161,7 @@ export function Field(props: TextInputProps & { label: string; bare?: boolean })
   return (
     <View style={bare ? s.fieldBare : s.field}>
       <Txt size={bare ? 12 : 13} tone="muted">{label}</Txt>
-      <TextInput
+      <TextField
         accessibilityLabel={label}
         placeholderTextColor={t.muted}
         selectionColor={t.accentText}
@@ -180,7 +181,7 @@ export function MasterPasswordField(props: TextInputProps & { label: string; inp
   return (
     <View style={[s.masterWrap, { backgroundColor: t.panel, borderColor: t.borderField }]}>
       <Icon name="key" color={t.muted} />
-      <TextInput
+      <TextField
         ref={inputRef as never}
         accessibilityLabel={label}
         placeholder={label} placeholderTextColor={t.muted} selectionColor={t.accentText}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
@@ -19,6 +19,7 @@ import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
 import { syncDetailText } from './syncText';
+import { TextField } from './TextField';
 
 export const LOGIN_COPIED_TEXT = 'Логин скопирован';
 
@@ -125,7 +126,7 @@ export function HomeScreen() {
       <View style={s.topRow}>
         <View style={[s.search, { backgroundColor: t.panel }]}>
           <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
-          <TextInput
+          <TextField
             accessibilityLabel="Поиск" placeholder="Поиск в хранилище" placeholderTextColor={t.muted}
             selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
             autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
