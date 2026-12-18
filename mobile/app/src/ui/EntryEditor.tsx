@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel } from '../services/vaultView';
@@ -17,6 +17,7 @@ import { Icon, type IconName } from './Icon';
 import { IconButton, Toast, confirmDialog, useToast } from './widgets';
 import { useBack } from './motion';
 import { monoFamily, radius, useTheme } from './theme';
+import { TextField } from './TextField';
 
 /** Круглая кнопка на тёмной карточке пароля (−, +, «глаз»): цвета карточки в обеих темах. */
 function HeroButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -124,7 +125,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
             <HeroButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
               onPress={() => setShowPassword((v) => !v)} />
           </View>
-          <TextInput
+          <TextField
             accessibilityLabel="Пароль"
             value={form.password}
             onChangeText={(v) => { typedOwn.current = true; set('password', v); }}

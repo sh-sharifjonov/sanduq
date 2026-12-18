@@ -6,7 +6,6 @@ import { syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap, Toggle, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
-import { BottomBar } from './BottomBar';
 import { DialogHead, RadioRow, RecoverySettings } from './RecoverySettings';
 import { AUTOLOCK_OPTIONS_SECONDS, THEME_MODES, useSettings, type ThemeMode } from '../store/settingsStore';
 import { biometric } from '../services/biometricRuntime';
@@ -140,10 +139,6 @@ export function SettingsView() {
         <Button title="Заблокировать" icon="lock" secondary onPress={() => { lock(); router.replace('/'); }} />
       </ScrollView>
 
-      <BottomBar items={[
-        { key: 'records', label: 'Записи', icon: 'list', focused: false, onPress: () => router.navigate('/vault') },
-        { key: 'more', label: 'Ещё', icon: 'more', focused: true, onPress: () => {} },
-      ]} />
 
       <Sheet visible={dialog === 'autolock'} onClose={close} title="Защита">
         <DialogHead title="Автоблокировка" text="Через сколько после ухода в фон блокировать хранилище." />

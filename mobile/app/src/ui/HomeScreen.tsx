@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
@@ -14,11 +14,11 @@ import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
-import { BottomBar } from './BottomBar';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
 import { syncDetailText } from './syncText';
+import { TextField } from './TextField';
 
 export const LOGIN_COPIED_TEXT = 'Логин скопирован';
 
@@ -40,6 +40,11 @@ export function HomeScreen() {
   const [toast, showToast] = useToast();
   const [refreshing, setRefreshing] = useState(false);
 
+  // «+» на нижней панели (VaultTabs) создаёт запись в папке, выбранной здесь.
+  useEffect(() => {
+    useUiStore.getState().setListFolder(folderId);
+    return () => useUiStore.getState().setListFolder('');
+  }, [folderId]);
   useEffect(() => {
     void useRecents.getState().load();
     void useFavorites.getState().load();
@@ -125,7 +130,7 @@ export function HomeScreen() {
       <View style={s.topRow}>
         <View style={[s.search, { backgroundColor: t.panel }]}>
           <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
-          <TextInput
+          <TextField
             accessibilityLabel="Поиск" placeholder="Поиск в хранилище" placeholderTextColor={t.muted}
             selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
             autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
@@ -226,12 +231,6 @@ export function HomeScreen() {
           )}
         />
       </KeyboardAvoidingView>
-      <BottomBar
-        items={[
-          { key: 'records', label: 'Записи', icon: 'list', focused: true, onPress: () => {} },
-          { key: 'more', label: 'Ещё', icon: 'more', focused: false, onPress: () => router.push('/vault/settings') },
-        ]}
-        onAdd={addEntry} />
       <Toast text={toast} />
       <PromptModal
         visible={prompt !== null}

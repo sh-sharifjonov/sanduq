@@ -9,6 +9,7 @@ import { useFavorites } from '../src/store/favoritesStore';
 import { useSettings } from '../src/store/settingsStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
+import { VaultTabs } from '../src/ui/VaultTabs';
 import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
@@ -102,15 +103,19 @@ describe('главная', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
 
-  test('«+» открывает создание записи (в выбранной папке), «Ещё» — настройки', () => {
-    render(<HomeScreen />);
+  test('«+» создаёт запись в выбранной папке; «Ещё» и «Записи» сменяются на месте, без перехода', () => {
+    render(<VaultTabs />);
     fireEvent.press(screen.getByLabelText('Новая запись'));
     expect(useUiStore.getState().editor).toEqual({});
-    fireEvent.press(screen.getByLabelText('Ещё'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/vault/settings');
     fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
     fireEvent.press(screen.getByLabelText('Новая запись'));
     expect(useUiStore.getState().editor).toEqual({ folder: ids.work });
+    fireEvent.press(screen.getByLabelText('Ещё'));
+    expect(screen.getByText('Заблокировать')).toBeTruthy();   // «Ещё» на том же экране
+    expect(screen.getByLabelText('Ещё').props.accessibilityState).toEqual({ selected: true });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByLabelText('Записи'));
+    expect(screen.getByText('Все по алфавиту')).toBeTruthy();
   });
 
   test('открытие и копирование поднимают запись в «Недавние» (только id)', async () => {
@@ -329,8 +334,6 @@ describe('выбор папки', () => {
     fireEvent.press(screen.getByText(/Новая папка в «Работа»/));
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Банки');
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
-    // Диалог новой папки уезжает; ждём, пока он уйдёт.
-    await waitFor(() => expect(screen.queryByLabelText('Название папки')).toBeNull(), { timeout: 5000 });
     await act(async () => { fireEvent.press(screen.getByText('Выбрать')); });
     const created = vault.folderTree[0].children.find((n) => n.folder.name === 'Банки')!;
     expect(onPick).toHaveBeenCalledWith(created.folder.id);

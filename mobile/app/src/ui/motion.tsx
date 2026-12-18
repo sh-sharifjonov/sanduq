@@ -213,6 +213,19 @@ export function DialogFrame({ visible, onClose, overlay, children }:
 }
 
 // ---------- Мелкие анимации ----------
+/** Смена вкладки на месте (как в diram): новое содержимое проявляется и чуть поднимается; первый показ — без анимации. */
+export function FadeSwitch({ k, children }: { k: string; children: React.ReactNode }) {
+  const a = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    a.setValue(0);
+    Animated.timing(a, { ...EASE_OUT, duration: 200, toValue: 1 }).start();
+  }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ty = a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
+  return <Animated.View style={{ flex: 1, opacity: a, transform: [{ translateY: ty }] }}>{children}</Animated.View>;
+}
+
 const APressable = Animated.createAnimatedComponent(Pressable);
 /** Кнопка, которая слегка «вдавливается» при нажатии (FAB, крупные кнопки). */
 export function PressScale({ style, children, scale = 0.93, onPressIn, onPressOut, ...p }:
