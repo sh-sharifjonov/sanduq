@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
-import { syncController, useSyncStatus } from '../sync/runtime';
+import { googleAccount, syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap, Toggle, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
@@ -97,7 +97,7 @@ export function SettingsView() {
         <SectionLabel>Синхронизация</SectionLabel>
         <Group inset={68}>
           <Row icon="cloud" title={signedIn ? 'Google Диск' : 'Войти в Google'}
-            subtitle={syncStatusText(indicator, lastSyncedAt, Date.now(), pending)}
+            subtitle={[signedIn ? googleAccount.email() : null, syncStatusText(indicator, lastSyncedAt, Date.now(), pending)].filter(Boolean).join(' · ')}
             onPress={signedIn ? undefined : () => { void signInWithMessage().then(setMessage); }}
             right={signedIn ? <View style={[s.badge, { backgroundColor: t.accent }]}><Txt size={12} weight="bold" style={{ color: t.onAccent }}>Подключён</Txt></View> : null} />
           {signedIn ? <Row icon="sync" title="Синхронизировать" onPress={() => { void syncController.refresh(); }} /> : null}

@@ -183,7 +183,7 @@ export const strings = {
   unlockLocalTitle: 'Хранилище из копии в этом браузере',
   unlockFileTitle: 'С возвращением',
   plateDrive: 'Google Диск',
-  plateDriveFile: 'Sanduq/vault.sanduq',
+  plateDriveFile: 'vault.sanduq',
   plateBrowser: 'Копия в этом браузере',
   plateSwitch: 'Сменить',
   plateSwitchHint: 'Выбрать другое хранилище',
@@ -191,7 +191,8 @@ export const strings = {
   noSavePasswordHintDesktop: 'Enter — открыть · пароль никогда не покидает устройство',
   openFromBrowser: 'Открыть копию из этого браузера',
   // Sync (UI.md §5.7)
-  syncSynced: (minutesAgo: number) => `Google Drive · Sanduq/vault.sanduq · ${minutesAgo < 1 ? 'только что' : `${minutesAgo} мин назад`}`,
+  // Without the folder: the file is found by its app mark wherever the user moves it in Drive.
+  syncSynced: (minutesAgo: number) => `Google Drive · ${minutesAgo < 1 ? 'только что' : `${minutesAgo} мин назад`}`,
   syncMerged: 'Объединено с изменениями с другого устройства',
   syncSyncing: 'Синхронизация…',
   syncPending: 'Сохранено на устройстве · отправка…',
@@ -303,7 +304,7 @@ export const strings = {
   googleNotConnected: 'Google Drive не подключён',
   googleConnected: 'Google Drive подключён',
   googleAccount: 'Аккаунт Google',
-  settingsDriveHint: 'Доступ только к файлу Sanduq/vault.sanduq',
+  settingsDriveHint: 'Доступ только к файлу хранилища, созданному Sanduq',
   settingsLocalCopy: 'Локальная копия',
   settingsLocation: 'Расположение',
   settingsGeneral: 'Основные',
