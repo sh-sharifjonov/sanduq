@@ -14,6 +14,7 @@ import type { VaultSession } from './main/Rotation';
 import { MainScreen } from './main/MainScreen';
 import { Confirm } from './main/Editor';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
+import { lookupAccount } from './google/account';
 import type { TransferPort } from './main/Transfer';
 import { openCrossTabLock } from './main/crossTabLock';
 import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
@@ -195,6 +196,20 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
     if (window.location.hash === '#/settings') window.location.hash = '#/';
     void flushed.finally(() => vault.lock());
   }
+  /** «Выйти» on the main screen: lock, let the pending upload finish, then forget the Google session. */
+  function signOutNow(vault: Vault, flushed: Promise<void>) {
+    if (window.location.hash === '#/settings') window.location.hash = '#/';
+    setStage({ name: 'searching' });
+    void flushed.finally(async () => {
+      vault.lock();
+      // Browser: unsent edits in this browser's copy belong to this account; signing out would strand them (as «Сменить»).
+      if (driveOnly && (await local.read().catch(() => null)) !== null) { setLockedReason(strings.signOutUnsent); return search(); }
+      await auth?.signOut?.().catch(() => undefined);
+      pickAccount.current = true;
+      setLockedReason(null);
+      if (offlineFirst) startOffline(); else setStage({ name: 'signed-out', status: 'idle' });
+    });
+  }
   const opened = (vault: Vault) => {
     setLockedReason(null);
     setStage({ name: 'open', vault });
@@ -276,6 +291,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
     case 'unlock':
       return (
         <UnlockScreen
+          auth={auth}
           info={stage.info}
           reason={lockedReason}
           onSwitch={!offlineFirst ? (auth?.forget && stage.info ? switchAccount : undefined) : desktopVaultFile() && stage.info === null
@@ -304,25 +320,25 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
       );
     case 'open':
       // Lock: drop the entries from React, flush pending saves, wipe the key, back to the unlock screen.
-      return <OpenVault vault={stage.vault} deps={deps} settings={settings} onLock={(r, flushed, draftLost) => lockNow(stage.vault, r, flushed, draftLost)}
+      return <OpenVault vault={stage.vault} deps={deps} settings={settings} onLock={(r, flushed, draftLost, signOut) => (signOut ? signOutNow(stage.vault, flushed) : lockNow(stage.vault, r, flushed, draftLost))}
         onReplace={(v) => setStage({ name: 'open', vault: v })} onSession={onSession} />;
   }
 }
 
-function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean) => void; onReplace: (v: Vault) => void; onSession?: (s: VaultSession | null) => void }) {
+function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { vault: Vault; deps: FlowDeps; settings: Settings; onLock: (r: LockReason, flushed: Promise<void>, draftLost: boolean, signOut?: boolean) => void; onReplace: (v: Vault) => void; onSession?: (s: VaultSession | null) => void }) {
   const { auth, engine, generate } = deps;
   const controller = useMemo(() => new SyncController(engine, auth ? { signIn: () => auth.signIn() } : null, Date.now, deps.vaults, deps.driveOnly === true), [engine, auth, deps.vaults, deps.driveOnly]);
   const draftDirty = useRef(false);
   const crossTab = useRef<ReturnType<typeof openCrossTabLock> | null>(null);
   const locked = useRef(false);
-  const lock = (r: LockReason) => {
+  const lock = (r: LockReason, signOut = false) => {
     if (locked.current) return;
     locked.current = true;
     if (r !== 'otherTab') crossTab.current?.post();
     const flushed = controller.flush();
     if (r === 'close') void flushed.finally(() => desktopSecure()?.quit()); // window button: lock, then exit
     controller.stop();
-    onLock(r, flushed, draftDirty.current);
+    onLock(r, flushed, draftDirty.current, signOut);
   };
   const lockRef = useRef(lock);
   lockRef.current = lock;
@@ -418,6 +434,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       draftDirty={draftDirty}
       transfer={transfer}
       onLock={() => lock('manual')}
+      onSignOut={auth?.signOut ? () => lock('manual', true) : undefined}
       onSaved={async () => {
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
         if (!deps.driveOnly && deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
@@ -457,18 +474,24 @@ function useSlowHint(busy: boolean): boolean {
   return slow;
 }
 
-function UnlockScreen(props: { info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: choose another vault (Electron) or another Google account (browser); a returned string is shown as the reason it was refused. */ onSwitch?: () => unknown; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
+function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: choose another vault (Electron) or another Google account (browser); a returned string is shown as the reason it was refused. */ onSwitch?: () => unknown; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const slow = useSlowHint(busy);
-  // What is known locally about this vault (no network, no account e-mail: the app does not keep one).
+  // Which Google account holds the Drive copy: asked from Drive each time, never stored.
+  const [email, setEmail] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (props.info && props.auth) void lookupAccount(props.auth).then((a) => { if (live && a !== 'out') setEmail(a.email); });
+    return () => { live = false; };
+  }, [props.info, props.auth]);
   const [path, setPath] = useState<string | null>(null);
   const vf = desktopVaultFile();
   useEffect(() => { if (vf && !props.info) void Promise.resolve().then(() => vf.path()).then(setPath, () => undefined); }, [vf, props.info]);
-  const plate = props.info ? { name: strings.plateDrive, detail: strings.plateDriveFile }
+  const plate = props.info ? { name: strings.plateDrive, detail: email ? `${email} · ${strings.plateDriveFile}` : strings.plateDriveFile }
     : vf ? { name: path ? (path.split(/[\\/]/).pop() ?? path) : strings.unlockFileTitle, detail: path ?? '' }
     : { name: strings.plateBrowser, detail: '' };
 

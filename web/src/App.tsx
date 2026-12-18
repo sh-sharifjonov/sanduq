@@ -71,6 +71,14 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   }
 
   useEffect(() => {
+    // No browser context menu: the app has its own on rows and groups. Text fields keep it (paste, spelling).
+    const on = (e: MouseEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]'))) e.preventDefault();
+    };
+    document.addEventListener('contextmenu', on);
+    return () => document.removeEventListener('contextmenu', on);
+  }, []);
+  useEffect(() => {
     // Ctrl+, / Cmd+, opens the settings dialog (the same route as Сервис → Настройки).
     const on = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ',') { e.preventDefault(); window.location.hash = '#/settings'; }

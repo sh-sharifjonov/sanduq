@@ -244,3 +244,58 @@ describe('lock screen «Сменить» in the browser: another Google account'
     expect(field(0)).not.toBeNull(); // still on the lock screen
   });
 });
+
+describe('browser: the Google account on the lock screen and «Выйти» on the main screen', () => {
+  const about = (email: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: { emailAddress: email } }))));
+  afterEach(() => vi.unstubAllGlobals());
+  const setup = async (local = memoryLocal()) => {
+    about('me@example.com');
+    const signIn = vi.fn(() => Promise.resolve());
+    const signOut = vi.fn(() => Promise.resolve());
+    const engine = fakeEngine();
+    engine.downloadRemote.mockResolvedValue(FILE);
+    act(() => root.render(<App deps={{ auth: { signIn, cancel: () => {}, signOut, getAccessToken: () => Promise.resolve('tok') }, remote: remoteWith(FILE), vaults: vaults(), local, engine, generate: () => 'x', driveOnly: true }} />));
+    act(() => button(strings.signIn).click());
+    await flush();
+    await flush();
+    return { signIn, signOut };
+  };
+  const signOutButton = () => container.querySelector<HTMLButtonElement>(`button[aria-label="${strings.signOut}"]`);
+
+  it('the lock screen names the account the Drive copy belongs to', async () => {
+    await setup();
+    expect(text()).toContain('me@example.com');
+  });
+
+  it('«Выйти» locks, signs out and the next sign-in asks which account', async () => {
+    const { signIn, signOut } = await setup();
+    await unlock();
+    act(() => signOutButton()!.click());
+    await flush();
+    await flush();
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(button(strings.signIn)).toBeDefined(); // the sign-in screen, not the lock screen
+    act(() => button(strings.signIn).click());
+    expect(signIn).toHaveBeenLastCalledWith('select_account');
+  });
+
+  it('with unsent edits «Выйти» only locks and says why', async () => {
+    const local = memoryLocal();
+    const { signOut } = await setup(local);
+    await unlock();
+    await act(async () => { await local.write('unsent-encrypted-copy'); });
+    act(() => signOutButton()!.click());
+    await flush();
+    await flush();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(text()).toContain(strings.signOutUnsent);
+    expect(field(0)).not.toBeNull();
+  });
+
+  it('no browser context menu outside text fields', async () => {
+    await setup();
+    const menu = (el: Element) => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; };
+    expect(menu(container.querySelector('h1')!)).toBe(true);
+    expect(menu(field(0)!)).toBe(false);
+  });
+});
