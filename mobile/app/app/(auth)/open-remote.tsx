@@ -1,11 +1,15 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
-import { Body, Button, MasterPasswordField, Screen, Title } from '../../src/ui/components';
+import { Body, Button, MasterPasswordField, RoundButton, Screen, Title } from '../../src/ui/components';
+import { Icon } from '../../src/ui/Icon';
 import { authErrorText } from '../../src/ui/messages';
+import { useTheme } from '../../src/ui/theme';
 
 /** Первый запуск «локально нет, в Drive есть»: мастер-пароль → скачать → открыть → сохранить локально. */
 export default function OpenRemote() {
+  const t = useTheme();
   const busy = useVaultStore((s) => s.busy);
   const openFromDrive = useVaultStore((s) => s.openFromDrive);
   const [password, setPassword] = useState('');
@@ -19,13 +23,22 @@ export default function OpenRemote() {
 
   return (
     <Screen>
-      <Title>Хранилище из Drive</Title>
-      <Body muted>Введите мастер-пароль хранилища, найденного в вашем Google Drive.</Body>
+      <RoundButton icon="back" label="Назад" onPress={() => router.back()} disabled={busy} />
+      <View style={[s.tile, { backgroundColor: t.accentSoft }]}>
+        <Icon name="cloud" color={t.accentText} size={30} strokeWidth={2} />
+      </View>
+      <Title>Нашли хранилище на вашем Диске</Title>
+      <Body muted>Откройте его мастер-паролем, который вы задали на другом устройстве.</Body>
       <MasterPasswordField label="Мастер-пароль" autoFocus value={password} onChangeText={setPassword}
         editable={!busy} onSubmitEditing={submit} textContentType="password" />
       {error && <Body danger>{error}</Body>}
-      <Button title="Открыть" onPress={submit} busy={busy} disabled={password.length === 0} />
+      <View style={{ flex: 1 }} />
+      <Button title="Открыть это хранилище" onPress={submit} busy={busy} disabled={password.length === 0} />
       {busy && <Body muted>Загрузка и проверка пароля…</Body>}
     </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  tile: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+});

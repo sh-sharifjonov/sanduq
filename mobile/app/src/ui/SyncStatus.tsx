@@ -1,10 +1,11 @@
 // Индикатор синхронизации в шапке хранилища и диалоги синка («нужен пароль», «файл пропал»).
 import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import type { SyncIndicator } from '../sync/SyncController';
 import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, SIGN_IN_FAILED_TEXT, syncDetailText, syncStatusText } from './syncText';
-import { PromptModal } from './widgets';
+import { confirmDialog, PromptModal } from './widgets';
+import { showDialog } from './Dialogs';
 import { Tap, Txt } from './components';
 import { radius, useTheme } from './theme';
 
@@ -15,30 +16,27 @@ export async function signInWithMessage(): Promise<string | null> {
 }
 
 export function confirmOverwrite(): void {
-  Alert.alert(OVERWRITE_LABEL, OVERWRITE_CONFIRM, [
-    { text: 'Отмена', style: 'cancel' },
-    { text: 'Заменить', style: 'destructive', onPress: () => { void syncController.overwriteRemote(); } },
-  ]);
+  confirmDialog(OVERWRITE_LABEL, OVERWRITE_CONFIRM, 'Заменить', () => { void syncController.overwriteRemote(); });
 }
 
 /** Действие по тапу на статус. */
-export function onSyncStatusPress(indicator: SyncIndicator, notify: (text: string) => void = (t) => Alert.alert('Синхронизация', t)): void {
+export function onSyncStatusPress(indicator: SyncIndicator, notify: (text: string) => void = (t) => showDialog({ title: 'Синхронизация', message: t, layout: 'buttons', actions: [{ text: 'OK' }] })): void {
   switch (indicator) {
     case 'needsPassword': syncController.openPasswordPrompt(); return;
     case 'remoteMissing': syncController.openMissingPrompt(); return;
     case 'signedOut':
     case 'authRequired':
     case 'accessRevoked':
-      Alert.alert('Google Drive', syncDetailText[indicator], [
-        { text: 'Отмена', style: 'cancel' },
+      showDialog({ title: 'Google Drive', message: syncDetailText[indicator], layout: 'buttons', actions: [
+        { text: 'Отмена' },
         { text: 'Войти в Google', onPress: () => { void signInWithMessage().then((m) => { if (m) notify(m); }); } },
-      ]);
+      ] });
       return;
     case 'differentVault':
-      Alert.alert('Другое хранилище в Drive', syncDetailText.differentVault, [
-        { text: 'Отмена', style: 'cancel' },
-        { text: OVERWRITE_LABEL, style: 'destructive', onPress: confirmOverwrite },
-      ]);
+      showDialog({ title: 'Другое хранилище в Drive', message: syncDetailText.differentVault, layout: 'buttons', actions: [
+        { text: 'Отмена' },
+        { text: OVERWRITE_LABEL, destructive: true, onPress: confirmOverwrite },
+      ] });
       return;
     case 'notConfigured': case 'remoteCorrupted': case 'updateRequired': case 'error':
       notify(syncDetailText[indicator]!);
@@ -76,15 +74,17 @@ export function SyncDialogs() {
 
   useEffect(() => {
     if (!missingPrompt) return;
-    Alert.alert(
-      'Файла нет в Google Drive',
-      `Файл хранилища пропал из Drive (удалён или вы вошли в другой аккаунт). Загрузить локальную копию заново?\n\n${MISSING_TRASH_HINT}`,
-      [
-        { text: 'Не сейчас', style: 'cancel', onPress: () => syncController.dismissMissingPrompt() },
+    const dismiss = () => syncController.dismissMissingPrompt();
+    showDialog({
+      title: 'Файла нет в Google Drive',
+      message: `Файл хранилища пропал из Drive (удалён или вы вошли в другой аккаунт). Загрузить локальную копию заново?\n\n${MISSING_TRASH_HINT}`,
+      layout: 'buttons',
+      actions: [
+        { text: 'Не сейчас', onPress: dismiss },
         { text: 'Загрузить заново', onPress: () => { void syncController.recreateRemote(); } },
       ],
-      { cancelable: true, onDismiss: () => syncController.dismissMissingPrompt() },
-    );
+      onDismiss: dismiss,
+    });
   }, [missingPrompt]);
 
   const submit = (password: string) => {

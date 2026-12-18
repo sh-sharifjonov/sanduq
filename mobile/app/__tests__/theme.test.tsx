@@ -108,33 +108,36 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
   const t = scheme === 'dark' ? dark : light;
   beforeEach(() => { setScheme(scheme); });
 
-  test('список: логотип, группы с буквой, плитки-аватары, фон темы', () => {
+  test('список 3.0: сводка, раздел «Все по алфавиту», плитки-аватары, фон темы', () => {
     const { toJSON } = render(<HomeScreen />);
-    expect(screen.getByText('Записи')).toBeTruthy();
-    expect(screen.getByText('Б')).toBeTruthy();          // буква группы
-    expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(2);   // буква группы + плитка (скрыта от скринридера)
+    expect(screen.getByText('Записи')).toBeTruthy();   // подпись вкладки в нижней панели
+    expect(screen.getByText('Все по алфавиту')).toBeTruthy();
+    expect(screen.getByText(/^\d+ (запись|записи|записей)$/)).toBeTruthy();   // сводка «N записей», чипы не подходят
+    expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(1);   // плитка-аватар (скрыта от скринридера)
     expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();   // чип папки
     expect(screen.getByLabelText('Копировать пароль: Банк')).toBeTruthy();
     expect(bgOf((toJSON() as { props: { style?: unknown } }))).toBe(t.bg);
   });
 
-  test('запись: кнопка «Копировать пароль», пароль скрыт', () => {
-    const { toJSON } = render(<EntryView id={entryId} />);
-    expect(screen.getByText('Копировать пароль')).toBeTruthy();
+  test('запись (лист, макет 02): копирование пароля в строке, пароль скрыт, «Удалить» и «Изменить»', () => {
+    render(<EntryView id={entryId} />);
+    expect(screen.getByLabelText('Копировать пароль')).toBeTruthy();
     expect(screen.getByTestId('password-value').props.children).toMatch(/^•+$/);
-    expect(bgOf(toJSON() as never)).toBe(t.bg);
+    expect(screen.getByText('Удалить')).toBeTruthy();
+    expect(screen.getByText('Изменить')).toBeTruthy();
   });
 
   test('редактор', () => {
     render(<EntryEditor />);
     expect(screen.getByText('Новая запись')).toBeTruthy();
     expect(screen.getByLabelText('Название *')).toBeTruthy();
-    expect(screen.getByText('Сгенерировать заново')).toBeTruthy();
+    expect(screen.getByText('Новый')).toBeTruthy();   // генератор на карточке пароля (макет 03)
+    expect(screen.getByText('Скопировать')).toBeTruthy();
   });
 
   test('разблокировка: поле мастер-пароля — основное действие; биометрии нет', () => {
     const { toJSON } = render(<Unlock />);
-    expect(screen.getByText('Sanduq')).toBeTruthy();
+    expect(screen.getByText('Хранилище заблокировано')).toBeTruthy();
     expect(screen.getByLabelText('Мастер-пароль').props.secureTextEntry).toBe(true);
     expect(screen.getByLabelText('Открыть')).toBeTruthy();
     expect(screen.queryByText(/Face ID|Отпечаток/)).toBeNull();
@@ -143,8 +146,8 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
 
   test('Welcome, создание, настройки, генератор, папки', () => {
     render(<Welcome />);
-    expect(screen.getByText('sanduq')).toBeTruthy();
-    expect(screen.getByText('Создать хранилище')).toBeTruthy();
+    expect(screen.getByText('Sanduq')).toBeTruthy();
+    expect(screen.getByLabelText('Начать без Google')).toBeTruthy();
     render(<Create />);
     expect(screen.getByText('Новое хранилище')).toBeTruthy();
     render(<SettingsView />);

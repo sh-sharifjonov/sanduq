@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { useRecents } from '../store/recentsStore';
 import { useFavorites } from '../store/favoritesStore';
-import { buildHomeView, resolveRecents, type FolderChip } from '../services/homeModel';
+import { buildHomeView, recordsWord, resolveRecents, type FolderChip, type ListRow } from '../services/homeModel';
 import { pathLabelOfEntry } from '../services/vaultView';
 import { secretClipboard } from '../services/clipboard';
-import { Tap, Avatar, Body, Screen, SectionLabel, Txt } from './components';
+import { Button, Tap, Avatar, Body, Screen, Txt } from './components';
 import { Icon } from './Icon';
-import { Chip, IconButton, PromptModal, Toast, confirmDialog, useToast } from './widgets';
+import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
+import { BottomBar } from './BottomBar';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
@@ -22,8 +23,9 @@ import { syncDetailText } from './syncText';
 export const LOGIN_COPIED_TEXT = 'Логин скопирован';
 
 type Prompt = { kind: 'new'; parentId: string } | { kind: 'rename'; id: string; name: string } | null;
+type EntryItem = Extract<ListRow, { kind: 'entry' }>;
 
-/** Главная: недавние, чипы папок (фильтр, без перехода по экранам), список A–Z, поиск и «+» внизу. */
+/** Главная по дизайну 3.0: поиск и замок вверху, сводка, чипы папок, «Недавние», список одной карточкой, нижняя панель. */
 export function HomeScreen() {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
@@ -48,6 +50,8 @@ export function HomeScreen() {
     () => (vault ? buildHomeView(vault, folderId, query, { ids: favoriteIds, only: favoritesOnly }) : null),
     [vault, folderId, query, favoritesOnly, favoriteIds, rev],
   );
+  // Список — только записи: буквенные заголовки из дизайна 3.0 не показываются.
+  const entries = useMemo(() => (view ? view.rows.filter((r): r is EntryItem => r.kind === 'entry') : []), [view]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const recents = useMemo(() => (vault ? resolveRecents(vault, recentIds) : []), [vault, recentIds, rev]);
   if (!vault || !view) return <Screen><Body muted>Хранилище заблокировано.</Body></Screen>;
@@ -64,7 +68,7 @@ export function HomeScreen() {
   const touch = (id: string) => { void useRecents.getState().touch(id); };
   const open = (e: VaultEntry) => {
     touch(e.id);
-    router.push({ pathname: '/vault/entry/[id]', params: { id: e.id } });
+    useUiStore.getState().openEntry(e.id);
   };
   const copyPassword = (e: VaultEntry) => {
     if (!e.password) { showToast('У записи нет пароля'); return; }
@@ -82,23 +86,22 @@ export function HomeScreen() {
     if (r.ok) { setPrompt(null); setPromptError(null); } else setPromptError(r.message);
   };
 
-  const chipMenu = (c: FolderChip) => Alert.alert(c.name, undefined, [
+  const chipMenu = (c: FolderChip) => actionMenu(c.name, [
     { text: 'Новая подпапка', onPress: () => { setPromptError(null); setPrompt({ kind: 'new', parentId: c.id }); } },
     { text: 'Переименовать', onPress: () => { setPromptError(null); setPrompt({ kind: 'rename', id: c.id, name: c.name }); } },
-    { text: 'Удалить', style: 'destructive', onPress: () => {
+    { text: 'Удалить', destructive: true, onPress: () => {
       const parent = vault.pathOf(c.id).slice(-2, -1)[0]?.name ?? 'корень';
       confirmDialog(`Удалить папку «${c.name}»?`, `Записи и подпапки не удалятся — они переедут в «${parent}».`, 'Удалить', async () => {
         const r = await useVaultStore.getState().deleteFolder(c.id);
         if (r.ok) { if (view.selectedPath.includes(c.id)) setFolderId(''); } else showToast(r.message);
       });
     } },
-    { text: 'Отмена', style: 'cancel' },
   ]);
 
   const entryMenu = (e: VaultEntry) => {
     const isFav = favoriteIds.includes(e.id);
-    Alert.alert(e.title, undefined, [
-      { text: 'Изменить', onPress: () => router.push({ pathname: '/vault/entry/edit', params: { id: e.id } }) },
+    actionMenu(e.title, [
+      { text: 'Изменить', onPress: () => useUiStore.getState().openEditor({ id: e.id }) },
       { text: isFav ? 'Убрать из избранного' : 'В избранное', onPress: () => { void useFavorites.getState().toggle(e.id); } },
       { text: 'Переместить', onPress: () => {
         useUiStore.getState().requestFolderPick({
@@ -108,45 +111,49 @@ export function HomeScreen() {
             if (!r.ok) showToast(r.message);
           },
         });
-        router.push('/vault/pick-folder');
       } },
-      { text: 'Удалить', style: 'destructive', onPress: () => confirmDialog(
+      { text: 'Удалить', destructive: true, onPress: () => confirmDialog(
         `Удалить «${e.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
         async () => { const r = await useVaultStore.getState().deleteEntry(e.id); if (!r.ok) showToast(r.message); }) },
-      { text: 'Отмена', style: 'cancel' },
     ]);
   };
 
+  const addEntry = () => useUiStore.getState().openEditor(view.folderId ? { folder: view.folderId } : {});
+
   const header = (
     <View style={{ gap: 14 }}>
-      <View style={s.headerRow}>
-        <View style={{ flex: 1 }}><Txt accessibilityRole="header" weight="bold" size={32} style={s.title}>Записи</Txt></View>
-        <SyncStatusBadge />
-        <Tap accessibilityRole="button" accessibilityLabel="Настройки" hitSlop={4}
-          onPress={() => router.push('/vault/settings')}
-          style={[s.headerAvatar, { backgroundColor: t.panel }]}>
-          <Icon name="sliders" color={t.text} size={18} strokeWidth={2.2} />
-        </Tap>
-        <Tap accessibilityRole="button" accessibilityLabel="Заблокировать" hitSlop={4}
-          onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }}
-          style={[s.headerAvatar, { backgroundColor: t.panel }]}>
-          <Icon name="lock" color={t.text} size={17} strokeWidth={2.2} />
-        </Tap>
+      <View style={s.topRow}>
+        <View style={[s.search, { backgroundColor: t.panel }]}>
+          <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
+          <TextInput
+            accessibilityLabel="Поиск" placeholder="Поиск в хранилище" placeholderTextColor={t.muted}
+            selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
+            autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
+            style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
+        </View>
+        <IconButton icon="lock" label="Заблокировать"
+          onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }} />
       </View>
 
-      {!view.searching && recents.length > 0 ? (
-        <View style={{ gap: 6 }}>
-          <SectionLabel>Недавние</SectionLabel>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.recents}>
-            {recents.map((e) => (
-              <Tap key={e.id} accessibilityRole="button" accessibilityLabel={`Недавняя запись ${e.title}`}
-                onPress={() => open(e)} onLongPress={() => entryMenu(e)}
-                style={[s.recent, { backgroundColor: t.panel }]}>
-                <Avatar title={e.title} size={40} />
-                <Txt size={12} numberOfLines={1} style={s.recentTitle}>{e.title}</Txt>
-              </Tap>
-            ))}
-          </ScrollView>
+      {!view.searching ? (
+        <View style={[s.hero, { backgroundColor: t.hero }]}>
+          <View style={s.heroTop}>
+            <Txt size={14} weight="medium" style={{ color: t.heroMute }}>Моё хранилище</Txt>
+            <SyncStatusBadge />
+          </View>
+          {view.total === 0 ? (
+            // Пустое хранилище по макету 21: подсказка и одно действие; импорта CSV в мобильном приложении нет.
+            <>
+              <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>Сундук пока пуст</Txt>
+              <Txt size={15} style={{ color: t.heroMute, lineHeight: 21 }}>Добавьте первую запись: пароль можно сгенерировать прямо в ней.</Txt>
+              <Button title="Запись" icon="plus" accent onPress={addEntry} />
+            </>
+          ) : (
+            <Txt weight="bold" size={46} style={{ color: t.onHero, letterSpacing: -1.5, lineHeight: 52 }}>
+              {String(view.total)}
+              <Txt size={18} weight="semibold" style={{ color: t.heroMute, letterSpacing: 0 }}> {recordsWord(view.total)}</Txt>
+            </Txt>
+          )}
         </View>
       ) : null}
 
@@ -175,6 +182,25 @@ export function HomeScreen() {
           ))}
         </View>
       ) : null}
+
+      {!view.searching && recents.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Txt weight="bold" size={16} style={s.sectionTitle}>Недавние</Txt>
+          <View style={[s.card, { backgroundColor: t.panel }]}>
+            {recents.map((e, i) => (
+              <EntryRow key={e.id} entry={e} first={i === 0} last={i === recents.length - 1} path={null}
+                onOpen={() => open(e)} onMenu={() => entryMenu(e)} onCopy={() => copyPassword(e)} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {entries.length > 0 ? (
+        <View style={s.sectionHead}>
+          <Txt weight="bold" size={16}>{view.searching ? 'Найдено' : 'Все по алфавиту'}</Txt>
+          <Txt weight="semibold" size={13} tone="muted">{String(entries.length)}</Txt>
+        </View>
+      ) : null}
     </View>
   );
 
@@ -182,39 +208,30 @@ export function HomeScreen() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FlatList
-          data={view.rows}
-          keyExtractor={(r) => (r.kind === 'letter' ? `letter:${r.letter}` : r.entry.id)}
+          data={entries}
+          keyExtractor={(r) => r.entry.id}
           ListHeaderComponent={header}
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing}
           onRefresh={() => void onRefresh()}
-          contentContainerStyle={{ paddingBottom: 12 }}
-          ListEmptyComponent={<Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
-          renderItem={({ item: r }) => r.kind === 'letter' ? <SectionLabel>{r.letter}</SectionLabel> : (
+          contentContainerStyle={{ paddingBottom: 110 }}
+          ListEmptyComponent={view.total === 0 && !view.searching ? undefined : <Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
+          renderItem={({ item: r, index }) => (
             <SwipeRow label="Логин" onSwipe={() => copyLogin(r.entry)}>
               <EntryRow
-                entry={r.entry} first={r.first} last={r.last}
+                entry={r.entry} first={index === 0} last={index === entries.length - 1}
                 path={view.searching ? pathLabelOfEntry(vault, r.entry) : null}
                 onOpen={() => open(r.entry)} onMenu={() => entryMenu(r.entry)} onCopy={() => copyPassword(r.entry)} />
             </SwipeRow>
           )}
         />
-        <View style={[s.bottom, { backgroundColor: t.bg }]}>
-          <View style={[s.search, { backgroundColor: t.panel }]}>
-            <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
-            <TextInput
-              accessibilityLabel="Поиск" placeholder="Поиск по всему хранилищу" placeholderTextColor={t.muted}
-              selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
-              autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
-              style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
-          </View>
-          <Tap accessibilityRole="button" accessibilityLabel="Новая запись"
-            onPress={() => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} })}
-            style={[s.add, { backgroundColor: t.accent, shadowColor: t.accentShadow }]}>
-            <Icon name="plus" color={t.onAccent} size={26} strokeWidth={2.5} />
-          </Tap>
-        </View>
       </KeyboardAvoidingView>
+      <BottomBar
+        items={[
+          { key: 'records', label: 'Записи', icon: 'list', focused: true, onPress: () => {} },
+          { key: 'more', label: 'Ещё', icon: 'more', focused: false, onPress: () => router.push('/vault/settings') },
+        ]}
+        onAdd={addEntry} />
       <Toast text={toast} />
       <PromptModal
         visible={prompt !== null}
@@ -237,9 +254,9 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
       <Tap
         accessibilityRole="button" accessibilityLabel={entry.title} onPress={onOpen} onLongPress={onMenu}
         style={s.entryMain}>
-        <Avatar title={entry.title} size={36} />
+        <Avatar title={entry.title} size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt weight="medium" size={15} numberOfLines={1}>{entry.title}</Txt>
+          <Txt weight="semibold" size={16} numberOfLines={1}>{entry.title}</Txt>
           {path !== null ? <Txt size={13} tone="muted" numberOfLines={1}>{path}</Txt> : null}
           {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
         </View>
@@ -250,19 +267,17 @@ function EntryRow({ entry, first, last, path, onOpen, onMenu, onCopy }:
 }
 
 const s = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { letterSpacing: -0.96 },
-  headerAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: radius.pill },
+  searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
+  hero: { borderRadius: radius.button, paddingHorizontal: 20, paddingVertical: 18, gap: 6 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   chips: { flexDirection: 'row', gap: 8, paddingRight: 8 },
-  recents: { gap: 8, paddingRight: 8 },
-  recent: { width: 78, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 2, borderRadius: radius.card },
-  recentTitle: { maxWidth: 70, textAlign: 'center' },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -18, marginBottom: -14, marginTop: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 16, borderRadius: radius.pill },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  add: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 1, shadowRadius: 16, elevation: 6 },
+  sectionTitle: { paddingHorizontal: 6 },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6 },
+  card: { borderRadius: radius.card, overflow: 'hidden' },
   entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 14, paddingRight: 8 },
   entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
 });

@@ -176,7 +176,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 
 ```
 mobile/app/
-  app/                      Expo Router: (auth)/welcome, (auth)/unlock, (vault)/index, entry/[id], entry/edit, settings
+  app/                      Expo Router: (auth)/welcome, (auth)/unlock, (vault)/index, settings, kit; запись, редактор и выбор папки — слои (src/ui/VaultLayers.tsx), не маршруты
   src/sync/                 GoogleAuth, LocalVaultStore, SyncController, runtime (SyncEngine и GoogleDriveRemote —
                             в packages/sync) — зеркало Sanduq.Sync
   src/services/             sodium.ts, clipboard.ts, biometric.ts, autolock.ts

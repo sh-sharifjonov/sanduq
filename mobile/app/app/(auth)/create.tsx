@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { useKit } from '../../src/store/kitStore';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
-import { Tap, Toggle, Body, Button, MasterPasswordField, Screen, StrengthMeter, Title, Txt } from '../../src/ui/components';
-import { useTheme } from '../../src/ui/theme';
+import { Body, Button, Group, MasterPasswordField, Row, Screen, ScreenHeader, StrengthMeter, Toggle } from '../../src/ui/components';
 import { authErrorText, NO_RECOVERY_WARNING } from '../../src/ui/messages';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../src/services/passwordStrength';
 
 export default function Create() {
-  const t = useTheme();
   const busy = useVaultStore((s) => s.busy);
   const createVault = useVaultStore((s) => s.createVault);
   const [password, setPassword] = useState('');
@@ -27,24 +25,21 @@ export default function Create() {
 
   return (
     <Screen>
+      <ScreenHeader title="Новое хранилище" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
-        <Title>Новое хранилище</Title>
+        <Body muted>Придумайте мастер-пароль — единственный ключ к хранилищу. Его не знает никто, даже Sanduq.</Body>
         <MasterPasswordField label={`Мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
           value={password} onChangeText={setPassword} editable={!busy} textContentType="newPassword" />
         <StrengthMeter password={password} />
         <MasterPasswordField label="Повторите пароль" value={confirm} onChangeText={setConfirm}
           editable={!busy} onSubmitEditing={submit} textContentType="newPassword" />
         <Body danger>{NO_RECOVERY_WARNING}</Body>
-        <Tap onPress={() => !busy && setUnderstood(!understood)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Toggle accessibilityLabel="Я понимаю, что пароль нельзя восстановить" value={understood} onValueChange={setUnderstood} disabled={busy} />
-          <View style={{ flex: 1 }}><Txt>Я понимаю, что пароль нельзя восстановить</Txt></View>
-        </Tap>
-        <Tap onPress={() => !busy && setWithRecovery(!withRecovery)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Toggle accessibilityLabel="Создать код восстановления" value={withRecovery} onValueChange={setWithRecovery} disabled={busy} />
-          <View style={{ flex: 1 }}><Txt>Создать код восстановления (аварийный набор)</Txt></View>
-        </Tap>
+        <Group>
+          <Row title="Я понимаю, что пароль нельзя восстановить" disabled={busy} onPress={() => setUnderstood(!understood)}
+            right={<Toggle accessibilityLabel="Я понимаю, что пароль нельзя восстановить" value={understood} onValueChange={setUnderstood} disabled={busy} />} />
+          <Row title="Создать код восстановления (аварийный набор)" disabled={busy} onPress={() => setWithRecovery(!withRecovery)}
+            right={<Toggle accessibilityLabel="Создать код восстановления" value={withRecovery} onValueChange={setWithRecovery} disabled={busy} />} />
+        </Group>
         {withRecovery ? null : <Body muted>Код можно создать позже в Настройках. Пока его нет, забытый пароль не восстановить.</Body>}
         {error && <Body danger>{error}</Body>}
         <Button title="Создать" onPress={submit} busy={busy} />
