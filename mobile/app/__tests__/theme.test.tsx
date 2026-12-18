@@ -7,6 +7,7 @@ import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
+import { VaultTabs } from '../src/ui/VaultTabs';
 import { useRecents } from '../src/store/recentsStore';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
@@ -109,8 +110,10 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
   beforeEach(() => { setScheme(scheme); });
 
   test('список 3.0: сводка, раздел «Все по алфавиту», плитки-аватары, фон темы', () => {
-    const { toJSON } = render(<HomeScreen />);
+    render(<VaultTabs />);
     expect(screen.getByText('Записи')).toBeTruthy();   // подпись вкладки в нижней панели
+    screen.unmount();
+    const { toJSON } = render(<HomeScreen />);
     expect(screen.getByText('Все по алфавиту')).toBeTruthy();
     expect(screen.getByText(/^\d+ (запись|записи|записей)$/)).toBeTruthy();   // сводка «N записей», чипы не подходят
     expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(1);   // плитка-аватар (скрыта от скринридера)

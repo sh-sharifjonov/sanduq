@@ -9,7 +9,15 @@ export interface FolderPickRequest {
 /** Редактор: без `id` — новая запись (`folder` — папка по умолчанию), с `id` — правка. */
 export interface EditorRequest { id?: string; folder?: string }
 
+export type VaultTab = 'records' | 'more';
+
 interface UiState {
+  /** Вкладка экрана хранилища (нижняя панель): переключается на месте, как в diram, а не новым экраном. */
+  tab: VaultTab;
+  /** Папка, выбранная фильтром на «Записях»: «+» на панели создаёт запись в ней. */
+  listFolder: string;
+  setTab(tab: VaultTab): void;
+  setListFolder(id: string): void;
   entryId: string | null;
   editor: EditorRequest | null;
   folderPick: FolderPickRequest | null;
@@ -24,6 +32,10 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
+  tab: 'records',
+  listFolder: '',
+  setTab: (tab) => set({ tab }),
+  setListFolder: (listFolder) => set({ listFolder }),
   entryId: null,
   editor: null,
   folderPick: null,
@@ -33,5 +45,5 @@ export const useUiStore = create<UiState>((set) => ({
   closeEditor: () => set({ editor: null }),
   requestFolderPick: (folderPick) => set({ folderPick }),
   clearFolderPick: () => set({ folderPick: null }),
-  reset: () => set({ entryId: null, editor: null, folderPick: null }),
+  reset: () => set({ tab: 'records', listFolder: '', entryId: null, editor: null, folderPick: null }),
 }));

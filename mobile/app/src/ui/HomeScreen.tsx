@@ -14,7 +14,6 @@ import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { COPIED_TEXT } from '../services/clipboard';
 import { SwipeRow } from './SwipeRow';
-import { BottomBar } from './BottomBar';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
@@ -41,6 +40,11 @@ export function HomeScreen() {
   const [toast, showToast] = useToast();
   const [refreshing, setRefreshing] = useState(false);
 
+  // «+» на нижней панели (VaultTabs) создаёт запись в папке, выбранной здесь.
+  useEffect(() => {
+    useUiStore.getState().setListFolder(folderId);
+    return () => useUiStore.getState().setListFolder('');
+  }, [folderId]);
   useEffect(() => {
     void useRecents.getState().load();
     void useFavorites.getState().load();
@@ -227,12 +231,6 @@ export function HomeScreen() {
           )}
         />
       </KeyboardAvoidingView>
-      <BottomBar
-        items={[
-          { key: 'records', label: 'Записи', icon: 'list', focused: true, onPress: () => {} },
-          { key: 'more', label: 'Ещё', icon: 'more', focused: false, onPress: () => router.push('/vault/settings') },
-        ]}
-        onAdd={addEntry} />
       <Toast text={toast} />
       <PromptModal
         visible={prompt !== null}
