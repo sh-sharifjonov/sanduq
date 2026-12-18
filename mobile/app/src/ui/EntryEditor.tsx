@@ -1,34 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { router, useNavigation } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel } from '../services/vaultView';
 import {
   canSave, emptyForm, formFromEntry, isDirty, toDraft, totpError, type EntryForm,
 } from '../services/entryForm';
-import { PASSWORD_LIMITS, type PasswordOptions } from '../../../../packages/core/src/sanduq';
+import type { PasswordOptions } from '../../../../packages/core/src/sanduq';
+import { secretClipboard, COPIED_TEXT } from '../services/clipboard';
 import { getSodium } from '../services/sodium';
 import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, initialOptions, regenerate, setLength, toggleSet,
 } from '../services/generatorModel';
 import { Tap, Body, Button, Field, Group, Screen, ScreenHeader, StrengthMeter, Txt } from './components';
-import { Icon } from './Icon';
-import { IconButton, confirmDialog } from './widgets';
+import { Icon, type IconName } from './Icon';
+import { IconButton, Toast, confirmDialog, useToast } from './widgets';
+import { useBack } from './motion';
 import { monoFamily, radius, useTheme } from './theme';
 
-interface BeforeRemoveEvent { preventDefault(): void; data: { action: unknown } }
-interface GuardedNavigation {
-  addListener(type: 'beforeRemove', cb: (e: BeforeRemoveEvent) => void): () => void;
-  dispatch(action: unknown): void;
+/** Круглая кнопка на тёмной карточке пароля (−, +, «глаз»): цвета карточки в обеих темах. */
+function HeroButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Tap accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onPress} style={[s.heroBtn, { backgroundColor: t.heroFill }]}>
+      <Icon name={icon} color={t.onHero} size={16} strokeWidth={2.4} />
+    </Tap>
+  );
 }
 
-/** Создание (id нет; folder — папка по умолчанию) и правка записи. По дизайну 3.0 (экран 03): поля сверху, тёмная карточка пароля с генератором внутри, TOTP, папка, заметки. */
+/**
+ * Создание (id нет; folder — папка по умолчанию) и правка записи — страница-слой снизу (VaultLayers). По дизайну 3.0 (экран 03):
+ * поля сверху, тёмная карточка пароля с генератором внутри, TOTP, папка, заметки.
+ */
 export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
   useVaultStore((s) => s.rev);
-  const navigation = useNavigation() as unknown as GuardedNavigation;
   const existing = id ? vault?.find(id) : undefined;
   const initial = useRef<EntryForm | null>(null);
   if (initial.current === null && vault) {
@@ -43,18 +50,16 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   const [options, setOptions] = useState<PasswordOptions>(initialOptions);   // 20 символов, все наборы
   const typedOwn = useRef(false);   // пользователь сам правил пароль — автогенерация не должна его затирать
   const leaving = useRef(false);   // сохранили/удалили/подтвердили выход — предупреждение не нужно
+  const [toast, showToast] = useToast();
 
   const dirty = initial.current !== null && isDirty(form, initial.current);
-  useEffect(() => {
-    return navigation.addListener('beforeRemove', (e) => {
-      if (leaving.current || !dirty) return;
-      e.preventDefault();
-      confirmDialog('Выйти без сохранения?', 'Несохранённые изменения будут потеряны.', 'Выйти', () => {
-        leaving.current = true;
-        navigation.dispatch(e.data.action);
-      });
-    });
-  }, [navigation, dirty]);
+  const close = () => { leaving.current = true; useUiStore.getState().closeEditor(); };
+  // «×» и системная «Назад»: с правками — подтверждение.
+  const cancel = () => {
+    if (leaving.current || !dirty) { close(); return; }
+    confirmDialog('Выйти без сохранения?', 'Несохранённые изменения будут потеряны.', 'Выйти', close);
+  };
+  useBack(true, cancel);
 
   // Создание: пароль генерируется сразу (существующий CSPRNG ядра). Он же — «исходное» значение формы,
   // чтобы автогенерация сама по себе не считалась несохранёнными правками.
@@ -84,26 +89,24 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
       ? await useVaultStore.getState().updateEntry({ ...existing, ...draft })
       : await useVaultStore.getState().addEntry(draft);
     setSaving(false);
-    if (r.ok) { leaving.current = true; router.back(); } else setError(r.message);
+    if (r.ok) close(); else setError(r.message);
   };
 
   const remove = () => confirmDialog(
     `Удалить «${existing?.title ?? ''}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
     async () => {
       const r = await useVaultStore.getState().deleteEntry(existing!.id);
-      if (r.ok) { leaving.current = true; router.back(); } else setError(r.message);
+      if (r.ok) { close(); useUiStore.getState().closeEntry(); } else setError(r.message);
     });
 
   const pickFolder = () => {
     useUiStore.getState().requestFolderPick({ selected: form.folderId, onPick: (fid) => set('folderId', fid) });
-    router.push('/vault/pick-folder');
   };
   const generateWith = async (o: PasswordOptions) => {
     setOptions(o);
     typedOwn.current = false;
     set('password', regenerate(await getSodium(), o));
   };
-  const cancel = () => router.back();   // beforeRemove спросит подтверждение, если есть правки
 
   return (
     <Screen>
@@ -116,7 +119,11 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
           <Field bare label="Сайт" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
         </Group>
         <View style={[s.hero, { backgroundColor: t.hero }]}>
-          <Txt size={14} weight="medium" style={{ color: t.heroMute }}>Пароль</Txt>
+          <View style={s.row}>
+            <Txt size={14} weight="medium" style={{ flex: 1, color: t.heroMute }}>Пароль</Txt>
+            <HeroButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              onPress={() => setShowPassword((v) => !v)} />
+          </View>
           <TextInput
             accessibilityLabel="Пароль"
             value={form.password}
@@ -127,30 +134,33 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
             style={[s.heroInput, { color: t.onHero }]} />
           <StrengthMeter password={form.password} onHero />
           <View style={s.row}>
-            <Tap accessibilityRole="button" accessibilityLabel="Сгенерировать заново" onPress={() => void generateWith(options)}
-              style={[s.regen, { backgroundColor: t.accentSoft }]}>
-              <Icon name="refresh" color={t.accentText} size={15} strokeWidth={2.2} />
-              <Txt size={14} weight="semibold" tone="accent">Сгенерировать заново</Txt>
-            </Tap>
-            <View style={{ flex: 1 }} />
-            <IconButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
-              onPress={() => setShowPassword((v) => !v)} />
+            <Txt size={14} style={{ flex: 1, color: t.heroMute }}>Длина</Txt>
+            <HeroButton icon="minus" label="Короче" onPress={() => void generateWith(setLength(options, options.length - 1))} />
+            <Txt testID="gen-length" size={20} weight="bold" style={[s.len, { color: t.onHero }]}>{options.length}</Txt>
+            <HeroButton icon="plus" label="Длиннее" onPress={() => void generateWith(setLength(options, options.length + 1))} />
           </View>
-          <View style={s.row}>
-            <Txt size={14} style={{ flex: 1, color: t.heroMute }}>Длина: <Txt testID="gen-length" size={14} weight="semibold" style={{ color: t.onHero }}>{options.length}</Txt></Txt>
-            <IconButton icon="minus" label="Короче" onPress={() => void generateWith(setLength(options, options.length - 1))} />
-            <IconButton icon="plus" label="Длиннее" onPress={() => void generateWith(setLength(options, options.length + 1))} />
-          </View>
-          <Txt size={12} style={{ color: t.heroMute }}>От {PASSWORD_LIMITS.minLength} до {PASSWORD_LIMITS.maxLength} символов</Txt>
           <View style={s.chips}>
             {CHAR_SET_KEYS.map((k) => (
               <Tap key={k} accessibilityRole="button" accessibilityState={{ selected: options[k] }}
                 accessibilityLabel={`Набор ${CHAR_SET_LABELS[k]}`}
                 onPress={() => void generateWith(toggleSet(options, k))}
-                style={[s.opt, options[k] ? { backgroundColor: t.accent } : { borderWidth: 1, borderColor: t.heroMute }]}>
+                style={[s.opt, { backgroundColor: options[k] ? t.accent : t.heroFill }]}>
                 <Txt size={14} weight="bold" style={{ color: options[k] ? t.onAccent : t.heroMute }}>{CHAR_SET_LABELS[k]}</Txt>
               </Tap>
             ))}
+          </View>
+          <View style={s.row}>
+            <Tap accessibilityRole="button" accessibilityLabel="Сгенерировать заново" onPress={() => void generateWith(options)}
+              style={[s.heroAction, { backgroundColor: t.heroFill }]}>
+              <Icon name="refresh" color={t.onHero} size={16} strokeWidth={2.4} />
+              <Txt size={15} weight="bold" style={{ color: t.onHero }}>Новый</Txt>
+            </Tap>
+            <Tap accessibilityRole="button" accessibilityLabel="Скопировать пароль" disabled={!form.password}
+              onPress={() => { void secretClipboard.copy(form.password); showToast(COPIED_TEXT); }}
+              style={[s.heroAction, { backgroundColor: t.accent, opacity: form.password ? 1 : 0.5 }]}>
+              <Icon name="copy" color={t.onAccent} size={16} strokeWidth={2.4} />
+              <Txt size={15} weight="bold" style={{ color: t.onAccent }}>Скопировать</Txt>
+            </Tap>
           </View>
         </View>
         <Group>
@@ -179,6 +189,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
         {error ? <Body danger>{error}</Body> : null}
         {existing ? <Button title="Удалить запись" danger="soft" icon="trash" onPress={remove} /> : null}
       </ScrollView>
+      <Toast text={toast} />
     </Screen>
   );
 }
@@ -187,7 +198,9 @@ const s = StyleSheet.create({
   hero: { borderRadius: radius.button, padding: 18, gap: 12 },
   heroInput: { fontFamily: monoFamily, fontSize: 20, paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  regen: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 16, borderRadius: radius.pill },
+  heroBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  heroAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.pill },
+  len: { minWidth: 34, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   opt: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   totpRow: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },

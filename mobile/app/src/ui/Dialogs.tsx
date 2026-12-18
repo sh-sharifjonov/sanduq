@@ -1,5 +1,5 @@
-// Диалоги и меню действий на нижнем листе 3.0 вместо системных Alert. Рисует только самый верхний из смонтированных хостов.
-import React, { useEffect, useId } from 'react';
+// Диалоги и меню действий на нижнем листе 3.0 вместо системных Alert. Лист рисуется в слое над всеми экранами (motion.tsx).
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { create } from 'zustand';
 import { Sheet } from './Sheet';
@@ -20,13 +20,12 @@ export interface DialogRequest {
   onDismiss?: () => void;
 }
 
-interface DialogState { request: DialogRequest | null; open: boolean; hosts: string[]; show: (r: DialogRequest) => void; close: () => void }
+interface DialogState { request: DialogRequest | null; open: boolean; show: (r: DialogRequest) => void; close: () => void }
 
 // Запрос живёт в памяти только пока открыт хост (названия записей в тексте); хост при размонтировании очищает стор.
 export const useDialogs = create<DialogState>((set, get) => ({
   request: null,
   open: false,
-  hosts: [],
   show: (request) => {
     const prev = get();
     if (prev.open) prev.request?.onDismiss?.();   // вытесненный запрос считается закрытым
@@ -47,32 +46,19 @@ export function dismissDialog(): void {
   request.onDismiss?.();
 }
 
-/**
- * Хост стоит в `app/vault/_layout.tsx` и ещё раз на каждом модальном экране: на iOS Modal из layout не показывается
- * поверх formSheet/fullScreenModal, поэтому рисует тот хост, что смонтирован последним.
- */
+/** Хост — один, в `app/vault/_layout.tsx`: блокировка размонтирует его и стирает запрос. */
 export function DialogHost() {
   const t = useTheme();
   const request = useDialogs((s) => s.request);
   const open = useDialogs((s) => s.open);
   // В фоне (переключатель приложений) лист не должен перекрывать PrivacyCover и показывать названия записей.
   const inactive = useAppInactive();
-  const id = useId();
-  const top = useDialogs((s) => s.hosts[s.hosts.length - 1] === id);
 
   useEffect(() => { if (inactive) dismissDialog(); }, [inactive]);
-  // Уход хоста, который показывал лист (закрыли экран, блокировка), закрывает запрос; с последним хостом он стирается из памяти.
-  useEffect(() => {
-    useDialogs.setState((s) => ({ hosts: [...s.hosts, id] }));
-    return () => {
-      const { hosts } = useDialogs.getState();
-      if (hosts[hosts.length - 1] === id) dismissDialog();
-      const rest = hosts.filter((h) => h !== id);
-      useDialogs.setState(rest.length ? { hosts: rest } : { hosts: rest, request: null, open: false });
-    };
-  }, [id]);
+  // Уход хоста (блокировка) закрывает запрос и стирает его из памяти: в тексте бывают названия записей.
+  useEffect(() => () => { dismissDialog(); useDialogs.setState({ request: null, open: false }); }, []);
 
-  if (!top || !request) return null;
+  if (!request) return null;
   const choose = (a: DialogAction) => { useDialogs.getState().close(); a.onPress?.(); };
   const last = request.actions.length - 1;
   const destructive = request.layout === 'buttons' && request.actions.some((a) => a.destructive);

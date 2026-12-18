@@ -119,18 +119,20 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     expect(bgOf((toJSON() as { props: { style?: unknown } }))).toBe(t.bg);
   });
 
-  test('запись: кнопка «Копировать пароль», пароль скрыт', () => {
-    const { toJSON } = render(<EntryView id={entryId} />);
-    expect(screen.getByText('Копировать пароль')).toBeTruthy();
+  test('запись (лист, макет 02): копирование пароля в строке, пароль скрыт, «Удалить» и «Изменить»', () => {
+    render(<EntryView id={entryId} />);
+    expect(screen.getByLabelText('Копировать пароль')).toBeTruthy();
     expect(screen.getByTestId('password-value').props.children).toMatch(/^•+$/);
-    expect(bgOf(toJSON() as never)).toBe(t.bg);
+    expect(screen.getByText('Удалить')).toBeTruthy();
+    expect(screen.getByText('Изменить')).toBeTruthy();
   });
 
   test('редактор', () => {
     render(<EntryEditor />);
     expect(screen.getByText('Новая запись')).toBeTruthy();
     expect(screen.getByLabelText('Название *')).toBeTruthy();
-    expect(screen.getByText('Сгенерировать заново')).toBeTruthy();
+    expect(screen.getByText('Новый')).toBeTruthy();   // генератор на карточке пароля (макет 03)
+    expect(screen.getByText('Скопировать')).toBeTruthy();
   });
 
   test('разблокировка: поле мастер-пароля — основное действие; биометрии нет', () => {

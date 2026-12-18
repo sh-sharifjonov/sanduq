@@ -68,7 +68,7 @@ export function HomeScreen() {
   const touch = (id: string) => { void useRecents.getState().touch(id); };
   const open = (e: VaultEntry) => {
     touch(e.id);
-    router.push({ pathname: '/vault/entry/[id]', params: { id: e.id } });
+    useUiStore.getState().openEntry(e.id);
   };
   const copyPassword = (e: VaultEntry) => {
     if (!e.password) { showToast('У записи нет пароля'); return; }
@@ -101,7 +101,7 @@ export function HomeScreen() {
   const entryMenu = (e: VaultEntry) => {
     const isFav = favoriteIds.includes(e.id);
     actionMenu(e.title, [
-      { text: 'Изменить', onPress: () => router.push({ pathname: '/vault/entry/edit', params: { id: e.id } }) },
+      { text: 'Изменить', onPress: () => useUiStore.getState().openEditor({ id: e.id }) },
       { text: isFav ? 'Убрать из избранного' : 'В избранное', onPress: () => { void useFavorites.getState().toggle(e.id); } },
       { text: 'Переместить', onPress: () => {
         useUiStore.getState().requestFolderPick({
@@ -111,7 +111,6 @@ export function HomeScreen() {
             if (!r.ok) showToast(r.message);
           },
         });
-        router.push('/vault/pick-folder');
       } },
       { text: 'Удалить', destructive: true, onPress: () => confirmDialog(
         `Удалить «${e.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
@@ -119,7 +118,7 @@ export function HomeScreen() {
     ]);
   };
 
-  const addEntry = () => router.push({ pathname: '/vault/entry/edit', params: view.folderId ? { folderId: view.folderId } : {} });
+  const addEntry = () => useUiStore.getState().openEditor(view.folderId ? { folder: view.folderId } : {});
 
   const header = (
     <View style={{ gap: 14 }}>

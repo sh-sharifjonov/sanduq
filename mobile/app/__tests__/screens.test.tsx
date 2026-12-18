@@ -14,6 +14,7 @@ import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { DialogHost } from '../src/ui/Dialogs';
+import { VaultLayers } from '../src/ui/VaultLayers';
 import { router } from 'expo-router';
 import { MemFs, testSodium } from './helpers';
 
@@ -36,6 +37,7 @@ let ids: { work: string; dev: string; gh: string; bank: string };
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  useUiStore.getState().reset();
   useRecents.setState({ ids: [], loaded: true });
   useFavorites.setState({ ids: [], loaded: true });
   useSettings.setState({ themeMode: 'system', loaded: true });
@@ -103,19 +105,19 @@ describe('главная', () => {
   test('«+» открывает создание записи (в выбранной папке), «Ещё» — настройки', () => {
     render(<HomeScreen />);
     fireEvent.press(screen.getByLabelText('Новая запись'));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/edit', params: {} });
+    expect(useUiStore.getState().editor).toEqual({});
     fireEvent.press(screen.getByLabelText('Ещё'));
     expect(mockRouter.push).toHaveBeenCalledWith('/vault/settings');
     fireEvent.press(screen.getByLabelText('Папка Работа, записей: 1'));
     fireEvent.press(screen.getByLabelText('Новая запись'));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/vault/entry/edit', params: { folderId: ids.work } });
+    expect(useUiStore.getState().editor).toEqual({ folder: ids.work });
   });
 
   test('открытие и копирование поднимают запись в «Недавние» (только id)', async () => {
     render(<HomeScreen />);
     expect(screen.queryByText('Недавние')).toBeNull();
     await act(async () => { fireEvent.press(screen.getByLabelText('Банк')); });
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/[id]', params: { id: ids.bank } });
+    expect(useUiStore.getState().entryId).toBe(ids.bank);
     expect(useRecents.getState().ids).toEqual([ids.bank]);
     await act(async () => { fireEvent.press(screen.getByLabelText('Копировать пароль: GitHub')); });
     expect(useRecents.getState().ids).toEqual([ids.gh, ids.bank]);
@@ -162,6 +164,7 @@ describe('главная', () => {
     render(<><HomeScreen /><DialogHost /></>);
     fireEvent(screen.getByLabelText('Папка Работа, записей: 1'), 'longPress');
     act(() => { fireEvent.press(screen.getByLabelText('Переименовать')); });
+    await waitFor(() => expect(screen.queryByLabelText('Новая подпапка')).toBeNull(), { timeout: 5000 });   // меню уехало
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Офис');
     await act(async () => { fireEvent.press(screen.getByText('Переименовать')); });
     await waitFor(() => expect(vault.folderTree[0].folder.name).toBe('Офис'));
@@ -184,8 +187,9 @@ describe('главная', () => {
 });
 
 describe('просмотр записи', () => {
-  test('пароль скрыт, «показать» раскрывает, копирование идёт через буфер', () => {
-    render(<EntryView id={ids.gh} />);
+  test('лист записи: путь в шапке; пароль скрыт, «показать» раскрывает, копирование идёт через буфер', () => {
+    act(() => useUiStore.getState().openEntry(ids.gh));
+    render(<VaultLayers />);
     expect(screen.getByTestId('password-value').props.children).toBe(HIDDEN_PASSWORD);
     expect(screen.queryByText('hunter2-secret')).toBeNull();
     fireEvent.press(screen.getByLabelText('Показать пароль'));
@@ -207,14 +211,24 @@ describe('просмотр записи', () => {
     fireEvent.press(screen.getByLabelText('Открыть сайт'));
     expect(open).toHaveBeenCalledWith('https://github.com');
     fireEvent.press(screen.getByLabelText('Изменить'));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/vault/entry/edit', params: { id: ids.gh } });
+    expect(useUiStore.getState().editor).toEqual({ id: ids.gh });
     open.mockRestore();
   });
 
-  test('без сайта «Открыть сайт» недоступно; есть индикатор надёжности', () => {
+  test('без сайта строки «Сайт» нет; сводка «Изменено · … пароль, N символов»', () => {
     render(<EntryView id={ids.bank} />);
-    expect(screen.getByLabelText('Открыть сайт').props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByLabelText(/Надёжность пароля/)).toBeTruthy();
+    expect(screen.queryByLabelText('Открыть сайт')).toBeNull();
+    expect(screen.getByText(/^Изменено .* · (надёжный|средний|слабый) пароль, 9 символов$/)).toBeTruthy();
+  });
+
+  test('«Удалить» — с подтверждением; после удаления лист закрывается', async () => {
+    act(() => useUiStore.getState().openEntry(ids.bank));
+    render(<><VaultLayers /><DialogHost /></>);
+    fireEvent.press(screen.getByText('Удалить'));
+    expect(screen.getByText('Удалить «Банк»?')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getAllByLabelText('Удалить').at(-1)!); });
+    expect(vault.find(ids.bank)).toBeUndefined();
+    expect(useUiStore.getState().entryId).toBeNull();
   });
 });
 
@@ -226,13 +240,14 @@ describe('редактор', () => {
   });
 
   test('создание в текущей папке: запись сохраняется, экран закрывается', async () => {
+    act(() => useUiStore.getState().openEditor({ folder: ids.work }));
     render(<EntryEditor folder={ids.work} />);
     fireEvent.changeText(screen.getByLabelText('Название *'), 'Новая');
     expect(screen.queryByLabelText('Теги (через запятую)')).toBeNull(); // tags removed (ADR 0008, decision 9)
     await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
     const created = vault.entriesList.find((e) => e.title === 'Новая')!;
     expect(created.folderId).toBe(ids.work);
-    expect(mockRouter.back).toHaveBeenCalled();
+    expect(useUiStore.getState().editor).toBeNull();
     expect(await defaultDeps.files.exists()).toBe(true);
   });
 
@@ -277,11 +292,23 @@ describe('редактор', () => {
     expect(screen.getByLabelText('Пароль').props.value).toBe('bank-pass');
   });
 
-  test('выбор папки идёт через модальный экран', () => {
-    render(<EntryEditor folder={ids.work} />);
+  test('выбор папки открывает лист поверх редактора', () => {
+    render(<VaultLayers />);
+    act(() => useUiStore.getState().openEditor({ folder: ids.work }));
     fireEvent.press(screen.getByText('Работа'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/vault/pick-folder');
     expect(useUiStore.getState().folderPick!.selected).toBe(ids.work);
+    expect(screen.getByText('Выбрать')).toBeTruthy();
+  });
+
+  test('«×» с правками спрашивает подтверждение; без правок закрывает сразу', () => {
+    act(() => useUiStore.getState().openEditor({ id: ids.bank }));
+    render(<><EntryEditor id={ids.bank} /><DialogHost /></>);
+    fireEvent.changeText(screen.getByLabelText('Логин'), 'changed');
+    fireEvent.press(screen.getByLabelText('Отмена'));
+    expect(screen.getByText('Выйти без сохранения?')).toBeTruthy();
+    expect(useUiStore.getState().editor).not.toBeNull();
+    fireEvent.press(screen.getByLabelText('Выйти'));
+    expect(useUiStore.getState().editor).toBeNull();
   });
 
   test('удаление — только с подтверждением', async () => {
@@ -302,10 +329,12 @@ describe('выбор папки', () => {
     fireEvent.press(screen.getByText(/Новая папка в «Работа»/));
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Банки');
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
+    // Диалог новой папки уезжает; ждём, пока он уйдёт.
+    await waitFor(() => expect(screen.queryByLabelText('Название папки')).toBeNull(), { timeout: 5000 });
     await act(async () => { fireEvent.press(screen.getByText('Выбрать')); });
     const created = vault.folderTree[0].children.find((n) => n.folder.name === 'Банки')!;
     expect(onPick).toHaveBeenCalledWith(created.folder.id);
-    expect(mockRouter.back).toHaveBeenCalled();
+    expect(useUiStore.getState().folderPick).toBeNull();
   });
 });
 

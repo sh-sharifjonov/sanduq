@@ -4,14 +4,16 @@ import { initialOf } from '../ui/theme';
 
 export interface FolderChip { id: string; name: string; count: number }
 
-/** Склонение «запись» по числу: 1 запись, 2 записи, 5 записей, 11 записей, 21 запись. */
-export function recordsWord(n: number): string {
+/** Склонение по числу: 1 запись, 2 записи, 5 записей, 11 записей, 21 запись. */
+export function plural(n: number, [one, few, many]: [string, string, string]): string {
   const d = n % 10;
   const dd = n % 100;
-  if (d === 1 && dd !== 11) return 'запись';
-  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return 'записи';
-  return 'записей';
+  if (d === 1 && dd !== 11) return one;
+  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return few;
+  return many;
 }
+
+export const recordsWord = (n: number) => plural(n, ['запись', 'записи', 'записей']);
 
 export type ListRow =
   | { kind: 'letter'; letter: string }

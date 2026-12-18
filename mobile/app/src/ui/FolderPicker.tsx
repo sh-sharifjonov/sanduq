@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import type { FolderNode } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel, ROOT_LABEL } from '../services/vaultView';
-import { Tap, Body, Button, Group, Screen, ScreenHeader, Txt } from './components';
+import { Tap, Body, Button, Group, Txt } from './components';
 import { Icon } from './Icon';
 import { PromptModal } from './widgets';
 import { useTheme } from './theme';
@@ -15,7 +14,7 @@ function flatten(nodes: FolderNode[], out: FolderNode[] = []): FolderNode[] {
   return out;
 }
 
-/** Выбор папки деревом (модальный экран) по дизайну 3.0 (экран 11): одна группа-список, выбранная папка с галочкой. Результат — через uiStore.folderPick.onPick. */
+/** Выбор папки деревом — содержимое листа (VaultLayers) по дизайну 3.0 (экран 11): одна группа-список, выбранная папка с галочкой. Результат — через uiStore.folderPick.onPick. */
 export function FolderPicker() {
   const t = useTheme();
   const vault = useVaultStore((s) => s.vault);
@@ -25,7 +24,7 @@ export function FolderPicker() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (request) setSelected(request.selected); }, [request]);
-  if (!vault) return <Screen><Body muted>Хранилище заблокировано.</Body></Screen>;
+  if (!vault) return <Body muted>Хранилище заблокировано.</Body>;
 
   const live = vault.resolve();
   const current = live.isLive(selected) ? selected : '';   // выбранную папку могли удалить
@@ -33,7 +32,6 @@ export function FolderPicker() {
   const choose = () => {
     request?.onPick(current);
     useUiStore.getState().clearFolderPick();
-    router.back();
   };
   const create = async (name: string) => {
     const r = await useVaultStore.getState().addFolder(name, current);
@@ -57,22 +55,19 @@ export function FolderPicker() {
   };
 
   return (
-    <Screen>
-      <ScreenHeader title="Папка" />
-      <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
-        <Group inset={68}>
-          {[row('', ROOT_LABEL, 0), ...flatten(vault.folderTree).map((n) => row(n.folder.id, n.folder.name, n.depth))]}
-        </Group>
-      </ScrollView>
+    <View style={{ gap: 12 }}>
+      <Group inset={68}>
+        {[row('', ROOT_LABEL, 0), ...flatten(vault.folderTree).map((n) => row(n.folder.id, n.folder.name, n.depth))]}
+      </Group>
       <View style={{ gap: 10 }}>
         <Button title={`＋ Новая папка в «${pathLabel(vault, current)}»`} secondary
           onPress={() => { setError(null); setCreating(true); }} />
         <Button title="Выбрать" onPress={choose} />
-        <Button title="Отмена" secondary onPress={() => { useUiStore.getState().clearFolderPick(); router.back(); }} />
+        <Button title="Отмена" secondary onPress={() => useUiStore.getState().clearFolderPick()} />
       </View>
       <PromptModal visible={creating} title="Новая папка" confirmLabel="Создать" error={error}
         onSubmit={(v) => void create(v)} onCancel={() => setCreating(false)} />
-    </Screen>
+    </View>
   );
 }
 

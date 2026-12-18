@@ -1,12 +1,13 @@
 // Настройки → безопасность: смена мастер-пароля и код восстановления (ADR 0008 §2, решения 1, 3). Любое действие —
 // ротация vault key: подтверждается текущим мастер-паролем. Новый код показывается один раз (экран «Аварийный набор»).
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore, type RecoveryChoice } from '../store/vaultStore';
 import { useKit } from '../store/kitStore';
 import { Body, Button, Field, Group, MasterPasswordField, Row, Screen, ScreenHeader, SectionLabel, StrengthMeter, Tap, Toggle, Txt } from './components';
 import { Sheet } from './Sheet';
+import { PageFrame } from './motion';
 import { Icon } from './Icon';
 import { authErrorText } from './messages';
 import { monoFamily, radius, useTheme } from './theme';
@@ -156,8 +157,8 @@ export function RecoverySettings({ drive = false }: { drive?: boolean }) {
         ) : null}
       </Sheet>
 
-      <Modal visible={mode === 'changePassword'} animationType="slide" onRequestClose={dismiss}>
-        {mode === 'changePassword' ? (
+      <PageFrame visible={mode === 'changePassword'} onBack={dismiss} background={t.bg}>
+        {/* Содержимое рисуется и пока страница уезжает: фрейм сам размонтирует его после анимации. */}
           <Screen>
             <ScreenHeader title="Мастер-пароль" onBack={dismiss} />
             <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
@@ -185,8 +186,7 @@ export function RecoverySettings({ drive = false }: { drive?: boolean }) {
               {busy ? <Body muted>Идёт вычисление ключа, это может занять несколько секунд…</Body> : null}
             </ScrollView>
           </Screen>
-        ) : null}
-      </Modal>
+      </PageFrame>
     </>
   );
 }

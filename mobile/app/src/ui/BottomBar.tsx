@@ -1,15 +1,18 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { Tap, Txt } from './components';
 import { useTheme } from './theme';
+import { useUiStore } from '../store/uiStore';
+import { PressScale } from './motion';
 
 export interface TabItem { key: string; label: string; focused: boolean; onPress: () => void; icon?: IconName }
 
 /** Плавающая нижняя панель 3.0: вкладки и «+» (новая запись) посередине. */
 export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => void }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const half = Math.ceil(items.length / 2);
   const tab = (i: TabItem) => (
     <Tap key={i.key} accessibilityRole="tab" accessibilityState={{ selected: i.focused }} accessibilityLabel={i.label}
@@ -19,13 +22,13 @@ export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => vo
     </Tap>
   );
   return (
-    <View style={[s.bar, { backgroundColor: t.nav, shadowColor: t.shadow }]}>
+    <View style={[s.bar, { bottom: Math.max(insets.bottom, 12) + 8, backgroundColor: t.nav, shadowColor: t.shadow }]}>
       {items.slice(0, half).map(tab)}
-      <Tap accessibilityRole="button" accessibilityLabel="Новая запись"
-        onPress={onAdd ?? (() => router.push('/vault/entry/edit'))}
+      <PressScale accessibilityRole="button" accessibilityLabel="Новая запись"
+        onPress={onAdd ?? (() => useUiStore.getState().openEditor({}))}
         style={[s.add, { backgroundColor: t.accent, shadowColor: t.accentShadow }]}>
         <Icon name="plus" color={t.onAccent} size={26} strokeWidth={2.5} />
-      </Tap>
+      </PressScale>
       {items.slice(half).map(tab)}
     </View>
   );
@@ -33,7 +36,7 @@ export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => vo
 
 const s = StyleSheet.create({
   bar: {
-    position: 'absolute', left: 16, right: 16, bottom: 12, height: 68, borderRadius: 34,
+    position: 'absolute', left: 16, right: 16, height: 68, borderRadius: 34,
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6,
     shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.25, shadowRadius: 30, elevation: 8,
   },
