@@ -12,7 +12,7 @@ let escaped = false;
 const OPTS = [{ value: 'a', label: 'Один' }, { value: 'b', label: 'Два' }, { value: 'c', label: 'Три' }];
 function Host() {
   const [v, setV] = useState('a');
-  return <div onKeyDown={(e) => { if (e.key === 'Escape') escaped = true; }}><Select value={v} onChange={setV} options={OPTS} ariaLabel="x" /></div>;
+  return <div onKeyDown={(e) => { if (e.key === 'Escape') escaped = true; }}><Select value={v} onChange={setV} options={OPTS} ariaLabel="x" className="pill-select" /></div>;
 }
 beforeEach(() => {
   escaped = false;
@@ -30,6 +30,11 @@ describe('Select', () => {
     expect(btn().getAttribute('aria-expanded')).toBe('false');
     expect(btn().textContent).toBe('Один');
     expect(document.querySelector('[role=listbox]')).toBeNull();
+  });
+  it('the trigger class (fixed pill height) is not put on the list', () => {
+    key('ArrowDown');
+    expect(container.querySelector('.select.pill-select')).not.toBeNull();
+    expect(document.querySelector('[role=listbox]')?.className).toBe('select-list');
   });
   it('ArrowDown opens, arrows move, Enter picks', () => {
     key('ArrowDown');
@@ -75,7 +80,7 @@ describe('Select', () => {
       act(() => btn().click());
       expect(list().style.top).toBe('');
       expect(list().style.bottom).toBe('66px'); // innerHeight - top + gap
-      expect(parseInt(list().style.maxHeight, 10)).toBeLessThanOrEqual(260);
+      expect(parseInt(list().style.maxHeight, 10)).toBeLessThanOrEqual(300);
     });
     it('closes on resize and follows page scroll but not its own scroll', () => {
       const r = rect(100);

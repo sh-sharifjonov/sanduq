@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 export interface SelectOption { value: string; label: string; depth?: number }
 
-const MAX_LIST = 260;
+const MAX_LIST = 300;
 const GAP = 6;
 const EDGE = 8;
 
@@ -85,7 +85,7 @@ export function Select({ value, options, onChange, ariaLabel, className = '' }: 
         <svg className="select-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && createPortal(
-        <ul id={`${id}-list`} ref={list} role="listbox" className={`select-list ${className}`.trim()} aria-label={ariaLabel} style={pos ?? { visibility: 'hidden' }}>
+        <ul id={`${id}-list`} ref={list} role="listbox" className="select-list" aria-label={ariaLabel} style={pos ?? { visibility: 'hidden' }}>
           {options.map((o, i) => (
             <li key={o.value} data-value={o.value} id={`${id}-${i}`} role="option" aria-selected={i === selected} data-active={i === active || undefined}
               onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { e.preventDefault(); pick(i); }}>
