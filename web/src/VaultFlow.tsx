@@ -486,6 +486,13 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const slow = useSlowHint(busy);
+  // Ready to type at once: when the screen appears (not under an open dialog) and when the window comes back with nothing focused.
+  useEffect(() => {
+    if (!document.querySelector('[aria-modal=true]')) input.current?.focus();
+    const onFocus = () => { if (document.activeElement === document.body) input.current?.focus(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
   // Which Google account holds the Drive copy: asked from Drive each time, never stored.
   const [email, setEmail] = useState<string | null>(null);
   useEffect(() => {
