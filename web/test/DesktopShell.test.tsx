@@ -176,6 +176,21 @@ describe('Electron: lock events from the main process', () => {
     }
   });
 
+  it('after a lock the password field has the focus, and gets it back when the window returns', async () => {
+    await openVault();
+    act(() => lockCb!('screen'));
+    await settle();
+    const field = container.querySelector('input[type=password]') as HTMLInputElement;
+    expect(document.activeElement).toBe(field);
+    act(() => field.blur());
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    expect(document.activeElement).toBe(field);
+    const forgot = button(strings.forgotPassword); // a focused control keeps the focus
+    act(() => forgot.focus());
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    expect(document.activeElement).toBe(forgot);
+  });
+
   it('unknown reasons are ignored', async () => {
     await openVault();
     act(() => lockCb!('whatever'));
