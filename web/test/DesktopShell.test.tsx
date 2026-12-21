@@ -161,7 +161,7 @@ describe('Electron: lock events from the main process', () => {
       window.location.hash = '#/settings';
       act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
       await settle();
-      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(false);
+      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(true); // on by default
       const sw = (label: string) => container.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement;
       act(() => sw(strings.settingsAutostart).click());
       act(() => sw(strings.settingsCloseToTray).click());
@@ -169,7 +169,7 @@ describe('Electron: lock events from the main process', () => {
       act(() => button(strings.save).click());
       await settle();
       expect(secure.autostart).toHaveBeenCalledWith(true);
-      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(true);
+      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(false);
     } finally {
       delete secure.autostart;
       delete secure.setCloseToTray;
@@ -328,7 +328,8 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(normalize({ clipboardClearSec: 999 }).clipboardClearSec).toBe(300);
     expect(normalize({}).clipboardClearSec).toBe(30);
     expect(normalize({}).lockOnSleep).toBe(true);
-    expect(normalize({}).closeToTray).toBe(false);
+    expect(normalize({}).closeToTray).toBe(true);
+    expect(normalize({ closeToTray: false }).closeToTray).toBe(false);
     expect(normalize({ autoLockMin: 0 }).autoLockMin).toBe(0);
     expect(normalize({ autoLockMin: -5 }).autoLockMin).toBe(1); // garbage never turns the lock off
   });
