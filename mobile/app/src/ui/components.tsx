@@ -3,7 +3,7 @@ import {
   ActivityIndicator, Pressable, StyleSheet, Text, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { AVATAR_TINT, avatarColor, dark, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
@@ -47,11 +47,20 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel, tes
 }
 
 /** Экран: фон темы и поля; содержимое поднимается над клавиатурой, чтобы нижние поля форм оставались видны. */
-export function Screen({ children }: { children: React.ReactNode }) {
+export function Screen({ children, bleed }: { children: React.ReactNode;
+  /** Прокрутка доходит до нижнего края экрана (без полосы фона под ней); её содержимому нужен отступ `useScrollPad`. */
+  bleed?: boolean }) {
   const t = useTheme();
   const kb = useKeyboardHeight();
-  return <SafeAreaView style={[s.screen, { backgroundColor: t.bg }, kb > 0 && { paddingBottom: kb + 14 }]}>{children}</SafeAreaView>;
+  return (
+    <SafeAreaView edges={bleed ? BLEED_EDGES : undefined}
+      style={[s.screen, { backgroundColor: t.bg }, bleed && { paddingBottom: 0 }, kb > 0 && { paddingBottom: kb + 14 }]}>{children}</SafeAreaView>
+  );
 }
+const BLEED_EDGES: Edge[] = ['top', 'left', 'right'];
+
+/** Нижний отступ прокрутки на экране с `bleed`; `extra` — место под нижнюю панель. */
+export const useScrollPad = (extra = 14): number => useSafeAreaInsets().bottom + extra;
 
 type Tone = 'text' | 'muted' | 'accent' | 'danger' | 'ok' | 'warn';
 const toneColor = (t: Theme, tone: Tone): string =>
@@ -110,7 +119,7 @@ export function ScreenHeader({ title, onBack, backIcon = 'back', backLabel = 'Н
   return (
     <View style={s.header}>
       {onBack ? <RoundButton icon={backIcon} label={backLabel} onPress={onBack} /> : null}
-      <Txt accessibilityRole="header" weight="bold" size={onBack ? 22 : 30} numberOfLines={1} style={s.headerTitle}>{title}</Txt>
+      <Txt accessibilityRole="header" weight="bold" size={onBack ? 22 : 30} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={s.headerTitle}>{title}</Txt>
       {right}
     </View>
   );
@@ -224,7 +233,8 @@ export function Button({ title, onPress, disabled, busy, secondary, compact, ico
   );
 }
 
-export function StrengthMeter({ password, onHero }: { password: string; onHero?: boolean }) {
+/** `hint` — подсказка на месте оценки, пока поле пустое. */
+export function StrengthMeter({ password, onHero, hint = '' }: { password: string; onHero?: boolean; hint?: string }) {
   const theme = useTheme();
   const t = onHero ? dark : theme;   // карточка hero тёмная и в светлой теме: берём цвета тёмной
   const score = strengthScore(password);
@@ -238,7 +248,7 @@ export function StrengthMeter({ password, onHero }: { password: string; onHero?:
           <View key={i} style={[s.segment, { backgroundColor: i <= score && password ? color : t.border }]} />
         ))}
       </View>
-      <Text style={[s.chip, { color, fontFamily: fontFamily.semibold }]}>{label}</Text>
+      <Text style={[s.chip, { color: label ? color : t.muted, fontFamily: fontFamily.semibold }]}>{label || hint}</Text>
     </View>
   );
 }
@@ -266,9 +276,9 @@ const s = StyleSheet.create({
   masterWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, paddingLeft: 16, paddingRight: 6, borderRadius: radius.button, borderWidth: 1 },
   masterInput: { flex: 1, fontSize: 17, paddingVertical: 0 },
   masterEye: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  button: { borderRadius: radius.button, minHeight: 56, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
+  button: { borderRadius: radius.button, minHeight: 56, paddingHorizontal: 18, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
   buttonCompact: { minHeight: 44, borderRadius: 22 },
-  buttonText: { fontSize: 16, fontFamily: fontFamily.bold },
+  buttonText: { flexShrink: 1, textAlign: 'center', fontSize: 16, fontFamily: fontFamily.bold },
   meter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   segments: { flex: 1, flexDirection: 'row', gap: 4 },
   segment: { flex: 1, height: 5, borderRadius: 3 },

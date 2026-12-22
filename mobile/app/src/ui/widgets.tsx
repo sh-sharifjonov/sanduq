@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontFamily, radius, useTheme } from './theme';
 import { Button, MasterPasswordField, Tap, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 import { showDialog, type DialogAction } from './Dialogs';
-import { DialogFrame, useAnimatedValue, usePortal } from './motion';
+import { DialogFrame, barTop, useAnimatedValue, usePortal } from './motion';
 import { TextField } from './TextField';
 
 /** Чип канваса 2.0 (фильтр папки, набор символов): pill 38; активный — chipOn/onChipOn, иначе panel (на карточке — sunken, `onCard`). */
@@ -37,6 +38,7 @@ export function IconButton({ icon, label, onPress, soft = true, accent, disabled
 /** Короткое сообщение внизу — в слое поверх всех листов и страниц; появляется и уходит плавно. */
 export function Toast({ text }: { text: string | null }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [shown, setShown] = useState(text);
   const a = useAnimatedValue(text ? 1 : 0);
   useEffect(() => {
@@ -49,7 +51,7 @@ export function Toast({ text }: { text: string | null }) {
   return usePortal(shown ? (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Animated.View accessibilityLiveRegion="polite" accessibilityRole="alert"
-        style={[w.toast, { backgroundColor: t.toast, shadowColor: t.shadow, opacity: a, transform: [{ translateY: ty }] }]}>
+        style={[w.toast, { bottom: barTop(insets.bottom) + 10, backgroundColor: t.toast, shadowColor: t.shadow, opacity: a, transform: [{ translateY: ty }] }]}>
         <Icon name="check" color={t.toastIcon} size={18} strokeWidth={2.4} />
         <Txt size={15} style={{ color: t.toastText, flex: 1 }}>{shown}</Txt>
       </Animated.View>
@@ -94,6 +96,7 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
   return (
     <DialogFrame visible={visible} onClose={onCancel} overlay={t.scrim}>
         <View style={[w.dialog, { backgroundColor: t.sheet, borderColor: t.border }]}>
+        <ScrollView style={w.dialogScroll} contentContainerStyle={w.dialogBody} keyboardShouldPersistTaps="handled" bounces={false}>
           <Txt weight="bold" size={18} accessibilityRole="header">{title}</Txt>
           {hint ? <Txt size={14} tone="muted">{hint}</Txt> : null}
           {secure ? (
@@ -110,19 +113,22 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
           {error ? <Txt tone="danger">{error}</Txt> : null}
           <Button title={confirmLabel} onPress={() => onSubmit(value)} busy={busy} disabled={value.trim().length === 0} />
           <Button title="Отмена" secondary onPress={onCancel} />
+        </ScrollView>
         </View>
     </DialogFrame>
   );
 }
 
 const w = StyleSheet.create({
-  chip: { borderRadius: radius.pill, height: 38, paddingHorizontal: 16, justifyContent: 'center', marginRight: 8 },
+  chip: { borderRadius: radius.pill, height: 38, paddingHorizontal: 16, justifyContent: 'center' },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   toast: {
-    position: 'absolute', left: 16, right: 16, bottom: 96, flexDirection: 'row', alignItems: 'center', gap: 12,
+    position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12,
     borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12,
     shadowOpacity: 0.25, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, elevation: 8,
   },
-  dialog: { borderRadius: radius.sheet, borderWidth: StyleSheet.hairlineWidth, padding: 20, gap: 12 },
+  dialog: { borderRadius: radius.sheet, borderWidth: StyleSheet.hairlineWidth, flexShrink: 1, overflow: 'hidden' },
+  dialogScroll: { flexGrow: 0, flexShrink: 1 },
+  dialogBody: { padding: 20, gap: 12 },
   input: { borderWidth: 1, borderRadius: radius.field, paddingHorizontal: 16, height: 56, fontSize: 17, fontFamily: fontFamily.regular },
 });

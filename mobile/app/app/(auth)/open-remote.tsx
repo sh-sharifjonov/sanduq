@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
 import { Body, Button, MasterPasswordField, RoundButton, Screen, Title } from '../../src/ui/components';
@@ -23,6 +23,8 @@ export default function OpenRemote() {
 
   return (
     <Screen>
+      {/* С открытой клавиатурой содержимое выше экрана: прокрутка. */}
+      <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <RoundButton icon="back" label="Назад" onPress={() => router.back()} disabled={busy} />
       <View style={[s.tile, { backgroundColor: t.accentSoft }]}>
         <Icon name="cloud" color={t.accentText} size={30} strokeWidth={2} />
@@ -35,6 +37,7 @@ export default function OpenRemote() {
       <View style={{ flex: 1 }} />
       <Button title="Открыть это хранилище" onPress={submit} busy={busy} disabled={password.length === 0} />
       {busy && <Body muted>Загрузка и проверка пароля…</Body>}
+      </ScrollView>
     </Screen>
   );
 }

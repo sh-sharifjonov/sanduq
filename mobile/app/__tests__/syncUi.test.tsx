@@ -167,6 +167,7 @@ describe('экраны', () => {
     render(<SettingsView />);
     expect(screen.getByText('Выйти из Google')).toBeTruthy();
     expect(screen.getByText('Синхронизировать')).toBeTruthy();
+    expect(screen.getByLabelText('Подключён')).toBeTruthy();   // значок вместо слова: адресу нужна ширина
   });
 
   test('настройки: старые версии в Drive после ротации — счёт, срок и «Удалить сейчас»', async () => {

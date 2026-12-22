@@ -5,7 +5,7 @@ import { Icon, type IconName } from './Icon';
 import { Tap, Txt } from './components';
 import { useTheme } from './theme';
 import { useUiStore } from '../store/uiStore';
-import { PressScale } from './motion';
+import { BAR_HEIGHT, PressScale, barBottom } from './motion';
 
 export interface TabItem { key: string; label: string; focused: boolean; onPress: () => void; icon?: IconName }
 
@@ -22,7 +22,7 @@ export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => vo
     </Tap>
   );
   return (
-    <View style={[s.bar, { bottom: Math.max(insets.bottom, 12) + 8, backgroundColor: t.nav, shadowColor: t.shadow }]}>
+    <View style={[s.bar, { bottom: barBottom(insets.bottom), backgroundColor: t.nav, shadowColor: t.shadow }]}>
       {items.slice(0, half).map(tab)}
       <PressScale accessibilityRole="button" accessibilityLabel="Новая запись"
         onPress={onAdd ?? (() => useUiStore.getState().openEditor({}))}
@@ -36,7 +36,7 @@ export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => vo
 
 const s = StyleSheet.create({
   bar: {
-    position: 'absolute', left: 16, right: 16, height: 68, borderRadius: 34,
+    position: 'absolute', left: 16, right: 16, height: BAR_HEIGHT, borderRadius: BAR_HEIGHT / 2,
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6,
     shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.25, shadowRadius: 30, elevation: 8,
   },

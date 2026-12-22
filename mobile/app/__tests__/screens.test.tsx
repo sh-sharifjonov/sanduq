@@ -345,7 +345,7 @@ describe('выбор папки', () => {
     const onPick = jest.fn();
     act(() => { useUiStore.getState().requestFolderPick({ selected: ids.work, onPick }); });
     render(<FolderPicker />);
-    fireEvent.press(screen.getByText(/Новая папка в «Работа»/));
+    fireEvent.press(screen.getByText('＋ Новая папка в «Работа»'));
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Банки');
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
     await act(async () => { fireEvent.press(screen.getByText('Выбрать')); });

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { FolderNode } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
-import { pathLabel, ROOT_LABEL } from '../services/vaultView';
+import { ROOT_LABEL } from '../services/vaultView';
 import { Tap, Body, Button, Group, Txt } from './components';
 import { Icon } from './Icon';
 import { PromptModal } from './widgets';
@@ -60,7 +60,7 @@ export function FolderPicker() {
         {[row('', ROOT_LABEL, 0), ...flatten(vault.folderTree).map((n) => row(n.folder.id, n.folder.name, n.depth))]}
       </Group>
       <View style={{ gap: 10 }}>
-        <Button title={`＋ Новая папка в «${pathLabel(vault, current)}»`} secondary
+        <Button title={`＋ Новая папка в «${vault.pathOf(current).at(-1)?.name ?? ROOT_LABEL}»`} secondary
           onPress={() => { setError(null); setCreating(true); }} />
         <Button title="Выбрать" onPress={choose} />
         <Button title="Отмена" secondary onPress={() => useUiStore.getState().clearFolderPick()} />

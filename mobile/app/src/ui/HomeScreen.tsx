@@ -8,7 +8,7 @@ import { useFavorites } from '../store/favoritesStore';
 import { buildHomeView, recordsWord, type FolderChip } from '../services/homeModel';
 import { pathLabel } from '../services/vaultView';
 import { COPIED_TEXT, secretClipboard } from '../services/clipboard';
-import { Button, Tap, Avatar, Body, Screen, Txt } from './components';
+import { Button, Tap, Avatar, Body, Screen, Txt, useScrollPad } from './components';
 import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { SwipeRow } from './SwipeRow';
@@ -38,6 +38,7 @@ export function HomeScreen() {
   const [promptError, setPromptError] = useState<string | null>(null);
   const [toast, showToast] = useToast();
   const [refreshing, setRefreshing] = useState(false);
+  const scrollPad = useScrollPad(110);
   const refreshGap = useAnimatedValue(refreshing ? REFRESH_GAP : 0);
 
   // «+» на нижней панели (VaultTabs) создаёт запись в папке, выбранной здесь.
@@ -104,7 +105,7 @@ export function HomeScreen() {
             // Пустое хранилище по макету 21: подсказка и одно действие; импорта CSV в мобильном приложении нет.
             <>
               <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>Сундук пока пуст</Txt>
-              <Txt size={15} style={{ color: t.heroMute, lineHeight: 21 }}>Добавьте первую запись: пароль можно сгенерировать прямо в ней.</Txt>
+              <Txt size={15} style={{ color: t.heroMute, lineHeight: 21, marginBottom: 8 }}>Добавьте первую запись: пароль можно сгенерировать прямо в ней.</Txt>
               <Button title="Запись" icon="plus" accent onPress={addEntry} />
             </>
           ) : (
@@ -152,7 +153,7 @@ export function HomeScreen() {
   );
 
   return (
-    <Screen>
+    <Screen bleed>
       <View style={s.topRow}>
         <View style={[s.search, { backgroundColor: t.panel }]}>
           <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
@@ -176,7 +177,7 @@ export function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} progressViewOffset={-16}
             colors={[t.accentText]} progressBackgroundColor={t.panel} tintColor={t.accentText} />
         }
-        contentContainerStyle={{ paddingBottom: 110 }}
+        contentContainerStyle={{ paddingBottom: scrollPad }}
         ListEmptyComponent={view.total === 0 && !view.searching ? undefined : <Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
         renderItem={renderItem}
       />
@@ -254,11 +255,11 @@ const s = StyleSheet.create({
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: radius.pill },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
   hero: { borderRadius: radius.button, paddingHorizontal: 20, paddingVertical: 18, gap: 6 },
-  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  chips: { flexDirection: 'row', gap: 8, paddingRight: 8 },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6 },
+  heroTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  chips: { flexDirection: 'row', gap: 8 },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6, paddingBottom: 10 },
   entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 14, paddingRight: 8 },
   entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: 8 },
 });

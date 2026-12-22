@@ -5,6 +5,7 @@ import {
   Animated, BackHandler, Dimensions, Easing, Keyboard, PanResponder, Platform, Pressable, StyleSheet, View,
   type PanResponderGestureState, type PressableProps, type StyleProp, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Без нативного драйвера: с ним координаты кнопок внутри выезжающего слоя устаревают и нажатие срабатывает не с первого раза.
 export const SPRING = { damping: 26, stiffness: 260, mass: 0.9, useNativeDriver: false } as const;
@@ -191,6 +192,7 @@ export function DialogFrame({ visible, onClose, overlay, children }:
   { visible: boolean; onClose: () => void; overlay: string; children: React.ReactNode }) {
   const a = useRef(new Animated.Value(0)).current;
   const kb = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
   const mounted = usePresence(
     visible,
     () => Animated.timing(a, { ...EASE_OUT, toValue: 1 }).start(),
@@ -203,12 +205,18 @@ export function DialogFrame({ visible, onClose, overlay, children }:
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: overlay, opacity: a }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityElementsHidden importantForAccessibility="no" />
       </Animated.View>
-      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20, paddingBottom: kb }} pointerEvents="box-none">
-        <Animated.View style={{ opacity: a, transform: [{ scale }] }}>{children}</Animated.View>
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: insets.top + 12, paddingBottom: (kb || insets.bottom) + 12 }} pointerEvents="box-none">
+        <Animated.View style={{ flexShrink: 1, opacity: a, transform: [{ scale }] }}>{children}</Animated.View>
       </View>
     </View>
   ) : null);
 }
+
+// ---------- Нижняя панель ----------
+export const BAR_HEIGHT = 68;
+/** Отступ панели от нижнего края экрана и её верхняя граница (для тоста и прокрутки под панелью). */
+export const barBottom = (inset: number): number => Math.max(inset, 12) + 8;
+export const barTop = (inset: number): number => barBottom(inset) + BAR_HEIGHT;
 
 // ---------- Мелкие анимации ----------
 /** Смена вкладки на месте (как в diram): новое содержимое проявляется и чуть поднимается; первый показ — без анимации. */
