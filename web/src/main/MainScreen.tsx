@@ -620,7 +620,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   const date = (t: number) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
   function optCell(e: VaultEntry, c: OptCol) {
     // The password column is always the mask: the secret never reaches the table DOM.
-    if (c === 'password') return <div role="gridcell" className="c secret" onDoubleClick={copyOn(() => clip.copyPassword(e.password))}>{MASK}</div>;
+    if (c === 'password') return <div role="gridcell" className="c secret" onDoubleClick={copyOn(async () => { await clip.copyPassword(e.password); })}>{MASK}</div>;
     if (c === 'url') return <div role="gridcell" className="c url" onDoubleClick={copyOn(() => clip.copyUrl(e.url))}>{e.url}</div>;
     const text = c === 'notes' ? firstLine(e.notes) : date(e[c]);
     return <div role="gridcell" className={c === 'notes' ? 'c notes-c' : 'c'}>{text}</div>;

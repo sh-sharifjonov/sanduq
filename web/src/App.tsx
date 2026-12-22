@@ -92,7 +92,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
       <Tooltips />
-      <FieldMenu />
+      <FieldMenu key={session ? 'open' : 'locked'} clearSec={settings.clipboardClearSec} />
       {isDesktopShell() && <Titlebar theme={theme} />}
       {/* The open vault's main screen has its own header row (brand, menu, search, settings); the outer bar stays on welcome / unlock / create only. */}
       {!isDesktopShell() && session === null && <header className="topbar">
