@@ -1,5 +1,5 @@
 // Представление списка: только склейка API ядра (folderTree, entriesIn, pathOf, search).
-import type { FolderNode, Vault, VaultEntry } from '../../../../packages/core/src/sanduq';
+import type { FolderNode, ResolvedFolders, Vault, VaultEntry } from '../../../../packages/core/src/sanduq';
 
 export interface ListView {
   title: string;
@@ -21,10 +21,10 @@ function findNode(nodes: FolderNode[], id: string): FolderNode | undefined {
   return undefined;
 }
 
-/** «Работа › Разработка» для записи или папки; корень — «Все». */
-export function pathLabel(vault: Vault, folderId: string): string {
-  const path = vault.pathOf(folderId);
-  return path.length === 0 ? ROOT_LABEL : path.map((f) => f.name).join(' › ');
+/** «Работа › Разработка» для записи или папки; корень — «Все». Для списка — один `resolve()` на все строки. */
+export function pathLabel(vault: Vault, folderId: string, folders: ResolvedFolders = vault.resolve()): string {
+  const path = folders.pathOf(folderId);
+  return path.length === 0 ? ROOT_LABEL : path.map((id) => vault.findFolder(id)?.name ?? '').join(' › ');
 }
 
 export function pathLabelOfEntry(vault: Vault, e: VaultEntry): string {

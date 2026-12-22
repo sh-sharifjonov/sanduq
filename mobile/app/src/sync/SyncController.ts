@@ -119,8 +119,6 @@ export class SyncController {
         if (gen === this.generation && st.lastSyncedAt) this.setUi({ lastSyncedAt: Date.parse(st.lastSyncedAt) || null });
         if (gen === this.generation && !this.keepCopy()) this.setUi({ pending: st.dirty });
       } catch { /* состояние не прочитано — индикатор без времени */ }
-      if (gen !== this.generation) return;
-      if (this.deps.account.isConfigured() && !this.deps.account.isSignedIn()) await this.deps.account.restore();
       if (gen === this.generation) await this.run();
     })();
   }
@@ -280,9 +278,14 @@ export class SyncController {
     if (!vault || vault.isLocked) return null;
     const { account, engine } = this.deps;
     if (!account.isConfigured()) { this.setUi({ indicator: 'notConfigured' }); return null; }
-    if (!account.isSignedIn()) { this.setUi({ indicator: 'signedOut' }); return null; }
-    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     const gen = this.generation;
+    // Не только при старте: разблокировали без сети — вход восстановится при следующем прогоне, а не после блокировки.
+    if (!account.isSignedIn()) {
+      const ok = await account.restore();
+      if (gen !== this.generation) return null;
+      if (!ok) { this.setUi({ indicator: 'signedOut' }); return null; }
+    }
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     this.setUi({ indicator: 'syncing', retryInMs: null });
     return this.finish(gen, () => engine.sync(vault, this.abort?.signal));
   }

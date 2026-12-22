@@ -8,7 +8,6 @@ import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { VaultTabs } from '../src/ui/VaultTabs';
-import { useRecents } from '../src/store/recentsStore';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
@@ -35,7 +34,6 @@ let entryId = '';
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  useRecents.setState({ ids: [], loaded: true });
   useSettings.setState({ themeMode: 'system', loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);

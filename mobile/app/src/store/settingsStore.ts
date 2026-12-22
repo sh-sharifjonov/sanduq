@@ -1,4 +1,4 @@
-// Локальные настройки приложения (не секреты): в файле settings.json рядом с хранилищем — как «недавние».
+// Локальные настройки приложения (не секреты): в файле settings.json рядом с хранилищем.
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import { expoVaultFs, LocalVaultStore, type VaultFs } from '../sync/LocalVaultStore';
 import { expoFolderFs } from '../sync/folderFs';

@@ -8,6 +8,7 @@ import { AVATAR_TINT, avatarColor, dark, fontFamily, initialOf, radius, useTheme
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
 import { TextField } from './TextField';
+import { useKeyboardHeight } from './motion';
 
 /**
  * Нажимаемая область по дизайну 3.0: состояние нажатия (затемнение + лёгкое сжатие), кольцо фокуса для клавиатуры/TalkBack,
@@ -45,9 +46,11 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel, tes
   );
 }
 
+/** Экран: фон темы и поля; содержимое поднимается над клавиатурой, чтобы нижние поля форм оставались видны. */
 export function Screen({ children }: { children: React.ReactNode }) {
   const t = useTheme();
-  return <SafeAreaView style={[s.screen, { backgroundColor: t.bg }]}>{children}</SafeAreaView>;
+  const kb = useKeyboardHeight();
+  return <SafeAreaView style={[s.screen, { backgroundColor: t.bg }, kb > 0 && { paddingBottom: kb + 14 }]}>{children}</SafeAreaView>;
 }
 
 type Tone = 'text' | 'muted' | 'accent' | 'danger' | 'ok' | 'warn';

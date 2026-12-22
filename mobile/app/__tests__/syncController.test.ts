@@ -174,6 +174,19 @@ describe('настройка и вход', () => {
     expect(t.engine.sync).toHaveBeenCalledTimes(1);
   });
 
+  test('разблокировали без сети: вход восстанавливается при следующем прогоне, без повторной разблокировки', async () => {
+    const t = setup();
+    t.account.signedIn = false;
+    t.account.restore.mockResolvedValueOnce(false);
+    t.ctl.start(t.vault, t.onChanged);
+    await t.flush();
+    expect(t.ui().indicator).toBe('signedOut');
+    t.account.restore.mockImplementation(async () => { t.account.signedIn = true; return true; });
+    await t.ctl.refresh();
+    expect(t.engine.sync).toHaveBeenCalledTimes(1);
+    expect(t.ui().indicator).toBe('synced');
+  });
+
   test('signIn → синк; signOut → «не выполнен вход», текущий прогон отменён', async () => {
     const t = setup();
     t.account.signedIn = false;

@@ -77,7 +77,15 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     return () => { cancelled = true; };
   }, [creating]);
 
-  if (!vault || (id && !existing)) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
+  if (!vault || (id && !existing)) {
+    // Запись удалили на другом устройстве: без крестика с этой страницы (iOS) было бы не уйти.
+    return (
+      <Screen>
+        <ScreenHeader title="Правка" onBack={close} backIcon="close" backLabel="Закрыть" />
+        <Body muted>Запись не найдена.</Body>
+      </Screen>
+    );
+  }
 
   const set = <K extends keyof EntryForm>(k: K, v: EntryForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 

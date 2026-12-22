@@ -104,3 +104,33 @@ describe('clearIfOurs (блокировка)', () => {
     expect(api.value).toBe('user text');
   });
 });
+
+describe('retryClear (возврат из фона)', () => {
+  test('в фоне буфер не прочитать (Android отдаёт пустую строку): очищаем при возврате', async () => {
+    const api = fakeClipboard();
+    const cb = createSecretClipboard(api);
+    await cb.copy('s3cret');
+    const get = jest.spyOn(api, 'get').mockResolvedValueOnce('');
+    jest.advanceTimersByTime(30_000);
+    await flush();
+    expect(api.value).toBe('s3cret');
+    get.mockRestore();
+    await cb.retryClear();
+    expect(api.value).toBe('');
+  });
+
+  test('пока были в фоне, скопировали другое — не трогаем; до срока возврат ничего не очищает', async () => {
+    const api = fakeClipboard();
+    const cb = createSecretClipboard(api);
+    await cb.copy('s3cret');
+    await cb.retryClear();
+    expect(api.value).toBe('s3cret');
+    jest.spyOn(api, 'get').mockResolvedValueOnce('');
+    jest.advanceTimersByTime(30_000);
+    await flush();
+    api.value = 'user text';
+    await cb.retryClear();
+    await cb.retryClear();
+    expect(api.value).toBe('user text');
+  });
+});

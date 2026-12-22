@@ -1,9 +1,11 @@
 // Поле ввода со своим меню правки вместо системного (как в вебе): долгое нажатие → лист «Вырезать / Копировать / Вставить /
-// Выделить всё». Системное меню скрыто (contextMenuHidden). Скрытый пароль не копируется отсюда — только кнопкой приложения.
+// Выделить всё». Системное меню скрыто (contextMenuHidden). Скрытый пароль не копируется отсюда — только кнопкой приложения;
+// показанный «глазом» — копируется, поэтому всё идёт через защищённый буфер (метка «секрет», очистка через 30 с).
 import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ExpoClipboard from 'expo-clipboard';
+import { secretClipboard } from '../services/clipboard';
 import { SheetFrame } from './motion';
 import { fontFamily, radius, useTheme } from './theme';
 
@@ -20,7 +22,7 @@ export const TextField = forwardRef<Instance, TextInputProps>(function TextField
   useImperativeHandle(outer, () => input.current as Instance);
   const sel = useRef({ start: 0, end: 0 });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | null>(null);   // null — меню ещё не открывали: лист не создаём (полей в форме много)
   const value = props.value ?? '';
   const editable = props.editable !== false;
   const secret = props.secureTextEntry === true;
@@ -38,7 +40,7 @@ export const TextField = forwardRef<Instance, TextInputProps>(function TextField
     const { start, end } = sel.current;
     if (cmd === 'selectAll') { input.current?.focus(); input.current?.setSelection?.(0, value.length); return; }
     if (cmd === 'paste') { replace(await ExpoClipboard.getStringAsync()); return; }
-    await ExpoClipboard.setStringAsync(value.slice(start, end));
+    await secretClipboard.copy(value.slice(start, end));
     if (cmd === 'cut') replace('');
   };
   const hasSel = sel.current.end > sel.current.start;
@@ -60,7 +62,7 @@ export const TextField = forwardRef<Instance, TextInputProps>(function TextField
         onPressIn={(e) => { stop(); timer.current = setTimeout(() => { timer.current = null; setOpen(true); }, LONG_PRESS_MS); props.onPressIn?.(e); }}
         onPressOut={(e) => { stop(); props.onPressOut?.(e); }}
       />
-      <SheetFrame visible={open} onClose={() => setOpen(false)} overlay={t.scrim}>
+      {open === null ? null : <SheetFrame visible={open} onClose={() => setOpen(false)} overlay={t.scrim}>
         <View style={[s.sheet, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 18 }]}>
           <View style={[s.handle, { backgroundColor: t.handle }]} />
           <Text accessibilityRole="header" style={[s.title, { color: t.muted, fontFamily: fontFamily.bold }]}>Правка</Text>
@@ -74,7 +76,7 @@ export const TextField = forwardRef<Instance, TextInputProps>(function TextField
             ))}
           </View>
         </View>
-      </SheetFrame>
+      </SheetFrame>}
     </>
   );
 });

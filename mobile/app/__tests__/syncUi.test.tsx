@@ -1,11 +1,11 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { FlatList, RefreshControl } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SyncDialogs, SyncStatusBadge, onSyncStatusPress } from '../src/ui/SyncStatus';
 import { DialogHost } from '../src/ui/Dialogs';
 import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, agoText, syncStatusText } from '../src/ui/syncText';
 import { syncController, useSyncStatus } from '../src/sync/runtime';
 import { HomeScreen } from '../src/ui/HomeScreen';
-import { useRecents } from '../src/store/recentsStore';
 import { SettingsView, oldRevisionsText } from '../src/ui/SettingsView';
 import { useVaultStore } from '../src/store/vaultStore';
 import { Vault } from '../../../packages/core/src/sanduq';
@@ -27,7 +27,6 @@ const setUi = (patch: Partial<ReturnType<typeof useSyncStatus.getState>>) => act
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  useRecents.setState({ ids: [], loaded: true });
   act(() => { useSyncStatus.setState({
     indicator: 'idle', lastSyncedAt: null, passwordPrompt: false, passwordWrong: false, passwordBusy: false,
     missingPrompt: false, retryInMs: null,
@@ -146,8 +145,17 @@ describe('экраны', () => {
     setUi({ indicator: 'synced', lastSyncedAt: Date.now() });
     render(<HomeScreen />);
     expect(screen.getByText(/Синхронизировано/)).toBeTruthy();
-    await act(async () => { screen.UNSAFE_getByProps({ refreshing: false }).props.onRefresh(); });
+    await act(async () => { screen.UNSAFE_getByType(RefreshControl).props.onRefresh(); });
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('обновление — внутри списка: поиск закреплён над ним, карточка-сводка под индикатором', async () => {
+    await unlocked();
+    render(<HomeScreen />);
+    const list = within(screen.UNSAFE_getByType(FlatList));
+    expect(screen.getByLabelText('Поиск')).toBeTruthy();
+    expect(list.queryByLabelText('Поиск')).toBeNull();
+    expect(list.getByText('Моё хранилище')).toBeTruthy();
   });
 
   test('настройки: вход в Google, когда не выполнен; выход, когда выполнен', () => {

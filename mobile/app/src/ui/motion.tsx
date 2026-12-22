@@ -168,11 +168,10 @@ export function SheetFrame({ visible, onClose, overlay, children }:
 }
 
 // ---------- Полноэкранная страница ----------
-/** Выезжает снизу (новое окно: редактор) или справа. `onBack` — системная «Назад»; без него экран ловит её сам. */
-export function PageFrame({ visible, onBack, from = 'bottom', background, children }:
-  { visible: boolean; onBack?: () => void; from?: 'bottom' | 'right'; background: string; children: React.ReactNode }) {
-  const { width, height } = Dimensions.get('window');
-  const dist = from === 'right' ? width : height;
+/** Выезжает снизу (новое окно: редактор). `onBack` — системная «Назад»; без него экран ловит её сам. */
+export function PageFrame({ visible, onBack, background, children }:
+  { visible: boolean; onBack?: () => void; background: string; children: React.ReactNode }) {
+  const dist = Dimensions.get('window').height;
   const v = useRef(new Animated.Value(dist)).current;
   const mounted = usePresence(
     visible,
@@ -180,10 +179,9 @@ export function PageFrame({ visible, onBack, from = 'bottom', background, childr
     (done) => Animated.timing(v, { ...EASE_IN, toValue: dist }).start(done),
   );
   useBack(mounted && visible && !!onBack, () => onBack?.());
-  const transform = from === 'right' ? [{ translateX: v }] : [{ translateY: v }];
   return usePortal(mounted ? (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={{ flex: 1, backgroundColor: background, transform }}>{children}</Animated.View>
+      <Animated.View style={{ flex: 1, backgroundColor: background, transform: [{ translateY: v }] }}>{children}</Animated.View>
     </View>
   ) : null);
 }

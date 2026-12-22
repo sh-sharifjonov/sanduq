@@ -12,7 +12,6 @@ import { Icon } from './Icon';
 import { monoFamily, radius, useTheme } from './theme';
 
 export const HIDDEN_PASSWORD = '••••••••••••';
-export const isWebUrl = (u: string) => webUrl(u) !== null;
 const copiedText = (what: string) => `${what} скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
 /**

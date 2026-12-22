@@ -31,6 +31,7 @@ export const LOCAL_FOLDER_ANDROID_TEXT = (folder: string | null) =>
     : 'Копия лежит в закрытой папке приложения. Можно выбрать папку, куда будет дублироваться зашифрованный файл.';
 export const LOCAL_FOLDER_LOST_TEXT = 'Выбранная папка недоступна (доступ отозван или папка удалена): дубль в ней не обновляется. Основная копия цела; выберите папку заново.';
 export const LOCAL_FOLDER_MOVE_ERROR = 'Не удалось скопировать файл в папку: прежняя осталась.';
+export const LOCAL_COPY_FAILED = 'Не удалось изменить копию на устройстве. Проверьте свободное место и повторите.';
 export const LOCAL_FOLDER_INVALID = 'В этой папке лежит vault.sanduq, но это не файл Sanduq. Выберите другую папку.';
 export const LOCAL_FOLDER_IMPORTED = 'На устройстве не было копии: файл vault.sanduq из папки принят. Откройте хранилище мастер-паролем.';
 export const LOCAL_FOLDER_IOS_TEXT = 'Файл vault.sanduq виден в приложении «Файлы» → На iPhone → Sanduq.';
@@ -139,7 +140,6 @@ export function SettingsView() {
         <Button title="Заблокировать" icon="lock" secondary onPress={() => { lock(); router.replace('/'); }} />
       </ScrollView>
 
-
       <Sheet visible={dialog === 'autolock'} onClose={close} title="Защита">
         <DialogHead title="Автоблокировка" text="Через сколько после ухода в фон блокировать хранилище." />
         <View style={[s.box, { backgroundColor: t.sunken }]}>
@@ -168,7 +168,10 @@ export function SettingsView() {
           <Row icon="download" title="Хранить копию на устройстве"
             subtitle={keepLocalCopy ? 'Открывать хранилище без сети' : 'Без сети хранилище не открыть'}
             right={<Toggle accessibilityLabel="Хранить копию на устройстве" value={keepLocalCopy}
-              onValueChange={() => { void setKeepLocalCopy(!keepLocalCopy).then(() => syncController.applyKeepCopy(vault)); }} />} />
+              onValueChange={() => {
+                void setKeepLocalCopy(!keepLocalCopy).then(() => syncController.applyKeepCopy(vault))
+                  .then(() => setMessage(null), () => setMessage(LOCAL_COPY_FAILED));
+              }} />} />
         </View>
         <Txt size={13} tone="muted">{keepLocalCopy
           ? 'Зашифрованная копия лежит на устройстве: хранилище открывается без сети.'
