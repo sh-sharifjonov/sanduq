@@ -268,8 +268,3 @@
 .kit-sheet h3 { margin: 0 0 8px; }
 .kit-code { display: flex; flex-wrap: wrap; gap: 12px; font: 600 1.25rem/1.4 ui-monospace, monospace; letter-spacing: 0.08em; user-select: none; }
 .kit-note { margin: 6px 0 0; font-size: 0.85em; }
-@media print {
-  body * { visibility: hidden; }
-  .kit-sheet, .kit-sheet * { visibility: visible; }
-  .kit-sheet { position: absolute; inset: 0 auto auto 0; border: 0; color: #000; background: #fff; }
-}

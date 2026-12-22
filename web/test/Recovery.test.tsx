@@ -113,6 +113,7 @@ describe('RotationDialog', () => {
     await flush();
     expect(session.rotate).toHaveBeenCalledWith({ password: PASSWORD, newPassword: PASSWORD, recoveryCode: TEST_CODE, confirmCode: undefined });
     expect(container.querySelector('[data-testid=kit-code]')?.textContent).toBe(TEST_CODE.replace(/-/g, ''));
+    expect(container.querySelector('.modal')?.classList.contains('wide')).toBe(true); // two columns: the small dialog width squeezed the code
     expect(session.commit).not.toHaveBeenCalled();
     await confirmKit();
     expect(session.commit).toHaveBeenCalledWith(expect.anything(), true);
