@@ -94,7 +94,7 @@
 .editor-panel > .gen { margin-left: 124px; }
 .editor label:has(> textarea) { align-items: start; }
 .editor label:has(> textarea) > :first-child { padding-top: 6px; }
-.props { grid-template-columns: 110px minmax(0, 1fr); gap: 12px 14px; }
+.props { grid-template-columns: max-content minmax(0, 1fr); gap: 12px 14px; }
 .props dt { text-align: right; color: var(--text2); }
 .props dd { margin: 0; overflow-wrap: anywhere; }
 .pw-row { min-width: 0; gap: 6px; }
@@ -242,7 +242,7 @@
   & .kav { width: 56px; height: 56px; margin: 0; border-radius: 50%; font-size: 22px; font-weight: 800; color: color-mix(in srgb, var(--av) 60%, var(--text)); background: color-mix(in srgb, var(--av) 18%, transparent); }
   & .kd-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
   & .kd .kd-head h2 { display: block; margin: 0; font-size: var(--fs-xl); font-weight: 800; }
-  & .kd-path { font-size: var(--fs-base); font-weight: 600; color: var(--muted); }
+  & .kd-path { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-base); font-weight: 600; color: var(--muted); }
   & .kd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }
   & .kv { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   & .kv > b { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
@@ -299,7 +299,7 @@
   & .modal.dragging, & .modal.dragging * { cursor: grabbing; user-select: none; }
   @media (prefers-reduced-motion: reduce) { & .modal-scrim, & .modal-scrim > :is(.modal, .sdlg) { animation: none; } }
   /* small dialogs (group name, move, confirm, help) in the 3.0 look: grey sheet, big title, filled pill field, pill buttons */
-  & .modal-scrim .modal:not(.wide, .mid) { width: min(460px, calc(100vw - 32px)); padding: 24px; border-radius: var(--r-hero); background: var(--bg); }
+  & .modal-scrim .modal:not(.wide, .mid) { height: auto; place-self: center; max-height: calc(100vh - 32px); width: min(460px, calc(100vw - 32px)); padding: 24px; border-radius: var(--r-hero); background: var(--bg); }
   & .modal:not(.wide, .mid) > h2 { margin: 0 0 10px; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.3px; }
   & .modal:not(.wide, .mid) .dlg-head { padding: 0 0 12px; gap: 12px; }
   & .modal:not(.wide, .mid) .dlg-head h2 { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; }
@@ -307,17 +307,20 @@
   & .modal:not(.wide, .mid) .g-field { gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
   & .modal:not(.wide, .mid) :is(input:not([type]), input[type='text']) { min-height: 48px; padding: 0 18px; border: 1px solid transparent; border-radius: var(--r-card); background: var(--card); box-shadow: none; color: var(--text); font-size: var(--fs-lg); font-weight: 600; }
   & .modal:not(.wide, .mid) :is(input:not([type]), input[type='text']):focus { border-color: var(--focus-ring); }
+  & .modal .field-error, & .modal p[role='alert']:not(.xnote) { color: var(--danger); font-weight: 600; }
+  & .modal .modal-acts { flex-wrap: wrap; }
+  & .modal .modal-acts button { white-space: nowrap; }
   & .modal:not(.wide, .mid) .modal-acts { margin-top: 20px; }
   & .modal:not(.wide, .mid) .modal-acts button { min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-pill); font-weight: 700; }
   & .modal:not(.wide, .mid) .modal-acts button:not(.primary, .danger) { background: var(--card); color: var(--text); }
   & .modal:not(.wide, .mid) .pick-list { padding: 6px; border-radius: var(--r-card); background: var(--card); }
-  & .modal:not(.wide, .mid) .pick-list button { min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; text-align: left; font-weight: 600; }
+  & .modal:not(.wide, .mid) .pick-list button { min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; justify-content: flex-start; text-align: left; font-weight: 600; }
   & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { padding: 24px; background: var(--bg); max-height: calc(100vh - 32px); }
   /* tall dialogs: the header (title, «Отмена / Сохранить», ×) stays put, only the body scrolls */
   & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { display: flex; flex-direction: column; overflow: hidden; }
-  & .modal.wide > :not(.dlg-head), & .modal.mid > :not(.dlg-head) { flex: 1 1 auto; min-height: 0; overflow: auto; }
-  & .modal-scrim .modal.wide { width: min(980px, 100vw); }
-  & .modal-scrim .modal.mid { width: min(640px, 100vw); }
+  & .modal.wide > :not(.dlg-head), & .modal.mid > :not(.dlg-head) { flex: 0 1 auto; min-height: 0; overflow: auto; }
+  & .modal-scrim .modal.wide { width: min(980px, calc(100vw - 32px)); }
+  & .modal-scrim .modal.mid { width: min(640px, calc(100vw - 32px)); }
   & .modal.wide .dlg-head, & .modal.mid .dlg-head { gap: 14px; padding: 0 0 16px; min-height: 64px; }
   & .dlg-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   & .modal.wide .dlg-head h2, & .modal.mid .dlg-head h2 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; }
@@ -377,7 +380,8 @@
   /* entry editor: fields card + password card, Cancel / Save in the header */
   & .editor-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
   & .editor-card { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: var(--r-hero); background: var(--card); }
-  & .editor-card .tabs { margin: 0; align-self: flex-start; }
+  & .editor-card .tabs { margin: 0; align-self: flex-start; max-width: 100%; }
+  & .modal .editor-card .tabs button { flex: 0 1 auto; min-width: 0; padding: 0 clamp(6px, 1.2vw, 16px); }
   & .editor-panel { gap: 14px; padding: 0; }
   & .editor-panel > label { grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
   & .editor-panel > .field-error, & .editor-panel > .gen { margin-left: 0; }
@@ -400,10 +404,13 @@
   & .xcard, & .modal form.xcard { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: var(--r-hero); background: var(--card); }
   & .xcard p { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text2); }
   & .xcard .modal-acts { margin-top: 0; }
+  & .xcard .modal-acts button, & .modal.mid .modal-acts button { min-height: 44px; padding: 0 20px; border-radius: var(--r-pill); }
   & .xcard .modal-acts button { display: inline-flex; align-items: center; gap: 8px; }
   & .xfile { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 20px; background: var(--field); font-size: var(--fs-md); font-weight: 600; }
   & .xfile input[type='file'] { min-height: 0; max-width: 62%; margin-left: auto; padding: 0; border: 0; background: transparent; font-size: var(--fs-md); color: var(--text2); cursor: pointer; }
   & .xfile input[type='file']::file-selector-button { height: 36px; margin-right: 10px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  & .xfile input[type='file']:focus-visible { outline: none; }
+  & .xfile:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   @media (hover: hover) { & .xfile input[type='file']::file-selector-button:hover { background: var(--chip-hover); } }
   & .xstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   & .xstats span { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 20px; background: var(--field); font-size: var(--fs-sm); color: var(--muted); }
@@ -419,7 +426,31 @@
   :root:root:root:root {
     & .editor-cols, & .xfer-cols { grid-template-columns: minmax(0, 1fr); }
     & .modal .editor .dlg-acts { position: static; justify-content: flex-end; margin-bottom: 12px; }
-    & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { width: 100%; max-height: none; }
+    & .modal-scrim .modal.wide, & .modal-scrim .modal.mid { width: 100%; max-height: none; border-radius: 0; padding: 16px; }
+    & .modal .editor-card .tabs button { flex: 1 1 auto; padding: 0 6px; }
+    & .editor-card, & .xcard { padding: 16px; }
+    & .modal-scrim .modal h2 { overflow-wrap: anywhere; }
+    & .modal .tabs { display: flex; width: 100%; }
+    & .dl2.shortcuts { grid-template-columns: max-content 1fr; }
+
+    /* phone browser: one row of round buttons, the rest lives in the drawer */
+    & .vault-screen .toolbar { gap: 8px; padding: 10px 12px; background: transparent; border-bottom: 0; }
+    & .vault-screen .toolbar .search { min-width: 0; height: 44px; padding: 0 16px; border-color: transparent; border-radius: var(--r-pill); background: var(--card); }
+    & .vault-screen .toolbar .menu-btn, & .vault-screen .toolbar .round { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+    & .row .t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .vault-screen .row button.icon { width: 44px; padding: 0; border-radius: 50%; }
+    & .statusbar { padding: 0 12px; gap: 8px; font-size: var(--fs-sm); }
+    & .statusbar > :last-child { flex: none; }
+    & .statusbar > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .statusbar .msg { min-width: 0; }
+    & .vault-screen .banner { margin: 0 12px 10px; }
+    & .d-head { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
+    & .d-head h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    & .page .path { margin: 4px 0 0; }
+    & .fields { row-gap: 8px; }
+    & .fields dt { line-height: 34px; }
+    & .fields dd > button { flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; }
+    & .drawer-acts > * { justify-content: flex-start; min-height: 40px; }
   }
 }
 :root:root:root:root { & .gen-bits { display: block; font-size: var(--fs-xs); color: var(--hero-mute); } }
@@ -457,7 +488,8 @@
   /* header labels stay on one line */
   & .khead > [role='columnheader'] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* the title-row search gives way before it runs under the window buttons */
-  & .titlebar .searchbox { width: auto; flex: 0 1 300px; min-width: 150px; }
+  & :is(.titlebar, .menurow) .searchbox { width: auto; flex: 0 1 300px; min-width: 120px; }
+  @media (max-width: 859px) { & .menurow .kbd-hint { display: none; } }
   & .fav-mark { flex: none; display: inline-grid; place-items: center; margin-left: 6px; color: var(--muted); }
   & .krow[aria-selected='true'] .fav-mark { color: inherit; }
   & .kd-head .starbtn { margin-left: auto; align-self: center; }

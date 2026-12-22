@@ -21,6 +21,8 @@
   & .fcard > .lead { color: var(--muted); }
   & .fcard label { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text2); }
   & .fnote { margin: 0; padding: 16px 20px; border-radius: var(--r-card); background: var(--card); color: var(--text2); font-size: var(--fs-md); line-height: 1.5; text-align: left; }
+  & .fnote > p { margin: 0; }
+  & .fnote > .fcheck { margin-top: 12px; }
   & .fnote.warn, & .notice { background: var(--warn-soft); color: var(--warn-text); font-weight: 600; }
   & .fnote.warn .fcheck { color: var(--warn-text); }
   & .fhero { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: var(--r-card); background: #0e0f0c; color: #f2f4ee; text-align: left; }
@@ -142,6 +144,7 @@
   & .card .pw-field .go { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; margin-left: 6px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: #0e0f0c; cursor: pointer; }
   & .card .pw-field .go:hover:not(:disabled) { background: var(--accent-hover); }
   & .card .pw-field .go:disabled { opacity: var(--disabled); cursor: not-allowed; }
+  & .card form > [role='alert'] { text-align: center; }
   & .card form > .hint { text-align: center; margin: 2px 0 0; }
   & .card button.link { align-self: center; min-height: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--text); border-radius: 0; background: none; color: var(--text); font-weight: 700; cursor: pointer; }
   & .card button.link:hover:not(:disabled) { background: none; color: var(--text2); }
@@ -192,8 +195,15 @@
     & .kit { gap: 16px; }
     & .card.fdlg { padding: 16px; border-radius: var(--r-card); }
     & .sdlg-head { height: 56px; }
-    & .snav { width: auto; align-self: stretch; }
+    & .snav { width: auto; align-self: stretch; margin: 0 16px; }
     & .sdlg-body { padding: 0; }
+    & .smain { padding: 16px; }
+  }
+  @media (max-width: 767px) {
+    & .sdlg { border-radius: 0; }
+    & .sdlg-title { width: auto; padding: 0 0 0 16px; }
+    & .sdlg-sec { flex: none; padding: 0 16px 0 8px; gap: 8px; }
+    & .sdlg-sec .primary { padding: 0 16px; }
   }
   /* the kit keeps two columns longer: the code, the check field and the buttons are visible together */
   @media (max-width: 680px) {

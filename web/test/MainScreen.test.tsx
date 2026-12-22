@@ -254,4 +254,14 @@ describe('main screen: keyboard and lock', () => {
     expect(container.querySelector('main.page')).not.toBeNull();
     expect(text()).toContain(strings.back);
   });
+
+  it('narrow: the toolbar keeps menu, search, add and lock; the generator is in the drawer', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    mount();
+    expect([...container.querySelectorAll('.toolbar button')]).toHaveLength(3);
+    act(() => container.querySelector<HTMLElement>('.toolbar .menu-btn')!.click());
+    const generator = [...container.querySelectorAll<HTMLElement>('.drawer-acts button')].find((b) => b.textContent === strings.generatorTitle)!;
+    act(() => generator.click());
+    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+  });
 });

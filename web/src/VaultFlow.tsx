@@ -524,8 +524,8 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
   return (
     <section className="card" aria-labelledby="flow-title">
       <Logo size={88} />
-      <h1 id="flow-title">{props.reason ? strings.lockedTitle : props.info ? strings.unlockTitle(new Date(props.info.modifiedTime)) : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
-      {props.reason && <p role="status">{props.reason}</p>}
+      <h1 id="flow-title">{props.reason ? strings.lockedTitle : props.info ? strings.unlockTitle : desktopVaultFile() ? strings.unlockFileTitle : strings.unlockLocalTitle}</h1>
+      {props.reason ? <p role="status">{props.reason}</p> : props.info && <p>{strings.unlockModified(new Date(props.info.modifiedTime))}</p>}
       <div className="plate">
         <span className="plate-ic" aria-hidden="true">{props.info ? icons.cloud : icons.file}</span>
         <span className="plate-txt"><b>{plate.name}</b>{plate.detail !== '' && <small title={plate.detail}>{plate.detail}</small>}</span>

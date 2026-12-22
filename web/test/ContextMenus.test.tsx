@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MainScreen } from '../src/main/MainScreen';
 import { strings } from '../src/strings';
 import { entry, fakeVault, folder } from './fakeVault';
@@ -51,5 +51,19 @@ describe('context menus', () => {
     mount();
     rightClick(container.querySelector('[data-id="a"]')!);
     expect(menu()!.getAttribute('aria-label')).toBe(strings.rowMenu);
+  });
+  it('opened at the window edge, moves back inside', () => {
+    const html = document.documentElement;
+    Object.defineProperties(html, { clientWidth: { value: 800, configurable: true }, clientHeight: { value: 600, configurable: true } });
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 300));
+    try {
+      mount();
+      act(() => void container.querySelector('[data-id="a"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 790, clientY: 590 })));
+      expect([menu()!.style.left, menu()!.style.top]).toEqual(['552px', '292px']);
+    } finally {
+      rect.mockRestore();
+      Reflect.deleteProperty(html, 'clientWidth');
+      Reflect.deleteProperty(html, 'clientHeight');
+    }
   });
 });

@@ -1,6 +1,7 @@
 // Inline stroke icons (24x24, currentColor; paths from the design IconSheet/Main): no icon font, no CDN (CSP 'self'). Decorative: the button carries aria-label.
 const PATHS = {
   sync: 'M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   plus: 'M12 5v14M5 12h14',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
