@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
-import { Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Tap, Body, Screen, Txt } from '../../src/ui/components';
 import { Icon } from '../../src/ui/Icon';
 import { fontFamily, radius, useTheme } from '../../src/ui/theme';
@@ -59,6 +59,8 @@ export default function Unlock() {
 
   return (
     <Screen>
+      {/* С открытой клавиатурой содержимое выше экрана: прокрутка. */}
+      <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={{ paddingTop: 40, gap: 0 }}>
         <Logo size={76} />
         <Txt weight="bold" size={30} onLongPress={() => router.push('/selfcheck')} accessibilityRole="header"
@@ -102,6 +104,7 @@ export default function Unlock() {
           <Txt size={14} weight="semibold">{biometric.label()}</Txt>
         </View>
       )}
+      </ScrollView>
     </Screen>
   );
 }

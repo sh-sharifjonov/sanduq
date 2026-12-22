@@ -5,13 +5,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore, type RecoveryChoice } from '../store/vaultStore';
 import { useKit } from '../store/kitStore';
-import { Body, Button, Field, Group, MasterPasswordField, Row, Screen, ScreenHeader, SectionLabel, StrengthMeter, Tap, Toggle, Txt } from './components';
+import { Body, Button, Field, Group, MasterPasswordField, Row, Screen, ScreenHeader, SectionLabel, StrengthMeter, Tap, Toggle, Txt, useScrollPad } from './components';
 import { Sheet } from './Sheet';
 import { PageFrame } from './motion';
 import { Icon } from './Icon';
 import { authErrorText } from './messages';
 import { monoFamily, radius, useTheme } from './theme';
-import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
+import { MIN_MASTER_PASSWORD_LENGTH, MIN_PASSWORD_HINT } from '../services/passwordStrength';
 
 export type RotateMode = 'changePassword' | 'createCode' | 'newCode' | 'removeCode';
 
@@ -88,6 +88,7 @@ export function RecoverySettings({ drive = false }: { drive?: boolean }) {
   const [purge, setPurge] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const scrollPad = useScrollPad();
   const open = (m: RotateMode) => { setMode(m); setCurrent(''); setNext(''); setConfirm(''); setCode(''); setNoCode(false); setPurge(true); setError(null); };
   const close = () => setMode(null);
   // Пока вычисляется ключ, лист и страницу не закрыть: операция всё равно продолжится.
@@ -159,13 +160,13 @@ export function RecoverySettings({ drive = false }: { drive?: boolean }) {
 
       <PageFrame visible={mode === 'changePassword'} onBack={dismiss} background={t.bg}>
         {/* Содержимое рисуется и пока страница уезжает: фрейм сам размонтирует его после анимации. */}
-          <Screen>
+          <Screen bleed>
             <ScreenHeader title="Мастер-пароль" onBack={dismiss} />
-            <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={[s.page, { paddingBottom: scrollPad }]} keyboardShouldPersistTaps="handled">
               <MasterPasswordField label="Текущий мастер-пароль" value={current} onChangeText={setCurrent} editable={!busy} textContentType="password" />
               <MasterPasswordField label={`Новый мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
-                value={next} onChangeText={setNext} editable={!busy} textContentType="newPassword" />
-              <StrengthMeter password={next} />
+                placeholder="Новый мастер-пароль" value={next} onChangeText={setNext} editable={!busy} textContentType="newPassword" />
+              <StrengthMeter password={next} hint={MIN_PASSWORD_HINT} />
               <MasterPasswordField label="Повторите новый пароль" value={confirm} onChangeText={setConfirm} editable={!busy} textContentType="newPassword" />
               {hasCode ? (
                 <>
@@ -204,5 +205,5 @@ const s = StyleSheet.create({
   removeRow: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   actions: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1 },
-  page: { gap: 12, paddingBottom: 40 },
+  page: { gap: 12 },
 });

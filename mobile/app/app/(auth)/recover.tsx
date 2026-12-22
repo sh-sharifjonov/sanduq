@@ -4,10 +4,10 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
 import { useKit } from '../../src/store/kitStore';
-import { Body, Button, Field, Group, MasterPasswordField, Screen, ScreenHeader, StrengthMeter } from '../../src/ui/components';
+import { Body, Button, Field, Group, MasterPasswordField, Screen, ScreenHeader, StrengthMeter, useScrollPad } from '../../src/ui/components';
 import { authErrorText } from '../../src/ui/messages';
 import { PurgeSwitch } from '../../src/ui/RecoverySettings';
-import { MIN_MASTER_PASSWORD_LENGTH } from '../../src/services/passwordStrength';
+import { MIN_MASTER_PASSWORD_LENGTH, MIN_PASSWORD_HINT } from '../../src/services/passwordStrength';
 import { monoFamily } from '../../src/ui/theme';
 
 export default function Recover() {
@@ -15,6 +15,7 @@ export default function Recover() {
   const recoverWithCode = useVaultStore((s) => s.recoverWithCode);
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
+  const scrollPad = useScrollPad();
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [purge, setPurge] = useState(true);
@@ -31,17 +32,17 @@ export default function Recover() {
   };
 
   return (
-    <Screen>
+    <Screen bleed>
       <ScreenHeader title="Восстановление доступа" onBack={() => { if (!busy) router.back(); }} />
-      <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Body muted>Введите код восстановления из аварийного набора и задайте новый мастер-пароль. Прежний код перестанет работать — выпустим новый.</Body>
         <Group>
           <Field bare label="Код восстановления" value={code} onChangeText={setCode} autoCapitalize="characters" editable={!busy}
             placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style={{ fontFamily: monoFamily }} />
         </Group>
         <MasterPasswordField label={`Новый мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
-          value={password} onChangeText={setPassword} editable={!busy} textContentType="newPassword" />
-        <StrengthMeter password={password} />
+          placeholder="Новый мастер-пароль" value={password} onChangeText={setPassword} editable={!busy} textContentType="newPassword" />
+        <StrengthMeter password={password} hint={MIN_PASSWORD_HINT} />
         <MasterPasswordField label="Повторите новый пароль" value={confirm} onChangeText={setConfirm}
           editable={!busy} onSubmitEditing={submit} textContentType="newPassword" />
         {drive && <Group><View style={{ padding: 14 }}><PurgeSwitch value={purge} onChange={setPurge} disabled={busy} /></View></Group>}

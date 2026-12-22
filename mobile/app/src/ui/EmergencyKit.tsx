@@ -5,7 +5,7 @@ import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useKit } from '../store/kitStore';
 import { KIT_LINES, KIT_TITLE, codeGroups, lastGroupMatches } from '../services/emergencyKit';
-import { Body, Button, Field, Group, Row, Screen, ScreenHeader, SectionLabel, Txt } from './components';
+import { Body, Button, Field, Group, Row, Screen, ScreenHeader, SectionLabel, Txt, useScrollPad } from './components';
 import { type IconName } from './Icon';
 import { monoFamily, radius, useTheme } from './theme';
 
@@ -16,6 +16,7 @@ export function EmergencyKit() {
   const t = useTheme();
   const code = useKit((s) => s.code);
   const [typed, setTyped] = useState('');
+  const scrollPad = useScrollPad();
   // Выйти без подтверждения нельзя: код уже записан в слот, а на экране его видно только сейчас.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
@@ -30,9 +31,9 @@ export function EmergencyKit() {
   };
 
   return (
-    <Screen>
+    <Screen bleed>
       <ScreenHeader title={KIT_TITLE} />
-      <ScrollView contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Txt size={14} tone="muted">Код восстановления. Показываем один раз — перепишите от руки.</Txt>
         <View style={[s.code, { backgroundColor: t.hero }]}>
           <Txt size={13} style={{ color: t.heroMute }}>Код восстановления</Txt>

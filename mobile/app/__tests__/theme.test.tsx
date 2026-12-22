@@ -8,13 +8,14 @@ import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { VaultTabs } from '../src/ui/VaultTabs';
-import { useRecents } from '../src/store/recentsStore';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { BottomBar } from '../src/ui/BottomBar';
 import { Toast, PromptModal } from '../src/ui/widgets';
+import { StrengthMeter } from '../src/ui/components';
+import { barBottom, barTop } from '../src/ui/motion';
 import { avatarColor, dark, initialOf, light, resolveTheme, useTheme, AVATAR_COLORS } from '../src/ui/theme';
 import { useSettings } from '../src/store/settingsStore';
 import Unlock from '../app/(auth)/unlock';
@@ -35,7 +36,6 @@ let entryId = '';
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  useRecents.setState({ ids: [], loaded: true });
   useSettings.setState({ themeMode: 'system', loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
@@ -167,5 +167,20 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     expect(screen.getByText('Логин скопирован')).toBeTruthy();
     render(<PromptModal visible title="Новая папка" confirmLabel="Создать" onSubmit={jest.fn()} onCancel={jest.fn()} />);
     expect(screen.getByText('Новая папка')).toBeTruthy();
+  });
+});
+
+describe('отступы', () => {
+  test('тост стоит выше нижней панели при любой безопасной зоне', () => {
+    for (const inset of [0, 20, 34]) expect(barTop(inset)).toBe(barBottom(inset) + 68);
+    render(<Toast text="Скопировано" />);
+    expect(StyleSheet.flatten(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' }).props.style).bottom).toBeGreaterThan(barTop(0));
+  });
+  test('у пустого поля нового пароля видно требование к длине, потом — оценка', () => {
+    const { rerender } = render(<StrengthMeter password="" hint="от 12 символов" />);
+    expect(screen.getByText('от 12 символов')).toBeTruthy();
+    rerender(<StrengthMeter password="abc" hint="от 12 символов" />);
+    expect(screen.queryByText('от 12 символов')).toBeNull();
+    expect(screen.getByText('Слабый')).toBeTruthy();
   });
 });

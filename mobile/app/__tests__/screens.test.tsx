@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { useUiStore } from '../src/store/uiStore';
-import { useRecents } from '../src/store/recentsStore';
 import { useFavorites } from '../src/store/favoritesStore';
 import { useSettings } from '../src/store/settingsStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
@@ -17,6 +16,7 @@ import { FolderPicker } from '../src/ui/FolderPicker';
 import { DialogHost } from '../src/ui/Dialogs';
 import { VaultLayers } from '../src/ui/VaultLayers';
 import { router } from 'expo-router';
+import * as theme from '../src/ui/theme';
 import { MemFs, testSodium } from './helpers';
 
 const mockRouter = router as unknown as Record<'push' | 'back' | 'replace' | 'navigate', jest.Mock>;
@@ -39,7 +39,6 @@ let ids: { work: string; dev: string; gh: string; bank: string };
 beforeEach(async () => {
   jest.clearAllMocks();
   useUiStore.getState().reset();
-  useRecents.setState({ ids: [], loaded: true });
   useFavorites.setState({ ids: [], loaded: true });
   useSettings.setState({ themeMode: 'system', loaded: true });
   const sodium = await testSodium();
@@ -118,16 +117,31 @@ describe('главная', () => {
     expect(screen.getByText('Все по алфавиту')).toBeTruthy();
   });
 
-  test('открытие и копирование поднимают запись в «Недавние» (только id)', async () => {
+  test('копирование (тост) не перерисовывает строки списка', () => {
     render(<HomeScreen />);
-    expect(screen.queryByText('Недавние')).toBeNull();
+    const avatars = jest.spyOn(theme, 'avatarColor');
+    fireEvent.press(screen.getByLabelText('Копировать пароль: GitHub'));
+    expect(screen.getByText(/очистится через 30 с/)).toBeTruthy();
+    expect(avatars).not.toHaveBeenCalled();
+    avatars.mockRestore();
+  });
+
+  test('раздела «Недавние» нет: открытие и копирование не добавляют вторую строку', async () => {
+    render(<HomeScreen />);
     await act(async () => { fireEvent.press(screen.getByLabelText('Банк')); });
     expect(useUiStore.getState().entryId).toBe(ids.bank);
-    expect(useRecents.getState().ids).toEqual([ids.bank]);
     await act(async () => { fireEvent.press(screen.getByLabelText('Копировать пароль: GitHub')); });
-    expect(useRecents.getState().ids).toEqual([ids.gh, ids.bank]);
-    expect(screen.getByText('Недавние')).toBeTruthy();
-    expect(screen.getAllByLabelText('GitHub')).toHaveLength(2);   // строка в «Недавних» и в общем списке
+    expect(screen.queryByText('Недавние')).toBeNull();
+    expect(screen.getAllByLabelText('GitHub')).toHaveLength(1);
+  });
+
+  test('запись удалили на другом устройстве, пока открыт редактор: страницу можно закрыть', () => {
+    act(() => { useUiStore.getState().openEditor({ id: ids.bank }); });
+    render(<EntryEditor id={ids.bank} />);
+    act(() => { vault.delete(ids.bank); useVaultStore.setState({ rev: 2 }); });
+    expect(screen.getByText('Запись не найдена.')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Закрыть'));
+    expect(useUiStore.getState().editor).toBeNull();
   });
 
   test('долгое нажатие на запись: «Изменить / В избранное / Переместить / Удалить»', () => {
@@ -331,7 +345,7 @@ describe('выбор папки', () => {
     const onPick = jest.fn();
     act(() => { useUiStore.getState().requestFolderPick({ selected: ids.work, onPick }); });
     render(<FolderPicker />);
-    fireEvent.press(screen.getByText(/Новая папка в «Работа»/));
+    fireEvent.press(screen.getByText('＋ Новая папка в «Работа»'));
     fireEvent.changeText(screen.getByLabelText('Название папки'), 'Банки');
     await act(async () => { fireEvent.press(screen.getByText('Создать')); });
     await act(async () => { fireEvent.press(screen.getByText('Выбрать')); });

@@ -6,9 +6,6 @@ import { RemoteStorageError } from '../../../../packages/sync/src/syncTypes';
 import { isGoogleConfigured, type GoogleClientIds } from './googleAuthConfig';
 
 export const GOOGLE_SETUP_DOC = 'docs/GOOGLE_SETUP.md';
-export const NOT_CONFIGURED_TEXT =
-  `Вход в Google не настроен: нет идентификаторов OAuth-клиента. См. ${GOOGLE_SETUP_DOC} (раздел «Где хранить идентификаторы»).`;
-
 /** Минимум SDK, нужный приложению (подменяется в тестах). */
 export interface GoogleSignInSdk {
   configure(options: { scopes: string[]; webClientId?: string; iosClientId?: string }): void;
@@ -42,6 +39,8 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
 export class GoogleAccount implements TokenProvider {
   private configured = false;
   private signedIn = false;
+  /** Вышли кнопкой: тихо не входим обратно, даже если SDK не смог забыть аккаунт. */
+  private signedOut = false;
 
   /** `sdk` — фабрика: нативный модуль не загружается, пока вход не нужен (и в тестах без него). */
   constructor(
@@ -66,14 +65,13 @@ export class GoogleAccount implements TokenProvider {
 
   /** Тихое восстановление входа при старте/разблокировке. */
   async restore(): Promise<boolean> {
-    if (!this.isConfigured()) return false;
+    if (!this.isConfigured() || this.signedOut) return false;
     try {
       this.ensureConfigured();
       const r = await this.sdk().signInSilently();
-      this.signedIn = r.type === 'success' && hasDriveScope(r.data?.scopes);
-    } catch {
-      this.signedIn = false;
-    }
+      // Пока ждали, пользователь мог войти или выйти сам — его действие важнее.
+      if (r.type === 'success' && hasDriveScope(r.data?.scopes) && !this.signedOut) this.signedIn = true;
+    } catch { /* нет сети или сохранённого входа — остаёмся как были */ }
     return this.signedIn;
   }
 
@@ -86,6 +84,7 @@ export class GoogleAccount implements TokenProvider {
       if (r.type !== 'success') return { ok: false, reason: 'cancelled' };
       if (!hasDriveScope(r.data?.scopes)) { await this.signOut(); return { ok: false, reason: 'noDriveAccess' }; }
       this.signedIn = true;
+      this.signedOut = false;
       return { ok: true };
     } catch (e) {
       return { ok: false, reason: errorCode(e) === this.sdk().statusCodes.SIGN_IN_CANCELLED ? 'cancelled' : 'failed' };
@@ -94,6 +93,7 @@ export class GoogleAccount implements TokenProvider {
 
   async signOut(): Promise<void> {
     this.signedIn = false;
+    this.signedOut = true;
     try { await this.sdk().signOut(); } catch { /* уже вышли */ }
   }
 

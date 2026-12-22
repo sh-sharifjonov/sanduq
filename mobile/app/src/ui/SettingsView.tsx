@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVaultStore } from '../store/vaultStore';
 import { googleAccount, syncController, useSyncStatus } from '../sync/runtime';
-import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap, Toggle, Txt } from './components';
+import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap, Toggle, Txt, useScrollPad } from './components';
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { DialogHead, RadioRow, RecoverySettings } from './RecoverySettings';
@@ -31,6 +31,7 @@ export const LOCAL_FOLDER_ANDROID_TEXT = (folder: string | null) =>
     : 'Копия лежит в закрытой папке приложения. Можно выбрать папку, куда будет дублироваться зашифрованный файл.';
 export const LOCAL_FOLDER_LOST_TEXT = 'Выбранная папка недоступна (доступ отозван или папка удалена): дубль в ней не обновляется. Основная копия цела; выберите папку заново.';
 export const LOCAL_FOLDER_MOVE_ERROR = 'Не удалось скопировать файл в папку: прежняя осталась.';
+export const LOCAL_COPY_FAILED = 'Не удалось изменить копию на устройстве. Проверьте свободное место и повторите.';
 export const LOCAL_FOLDER_INVALID = 'В этой папке лежит vault.sanduq, но это не файл Sanduq. Выберите другую папку.';
 export const LOCAL_FOLDER_IMPORTED = 'На устройстве не было копии: файл vault.sanduq из папки принят. Откройте хранилище мастер-паролем.';
 export const LOCAL_FOLDER_IOS_TEXT = 'Файл vault.sanduq виден в приложении «Файлы» → На iPhone → Sanduq.';
@@ -80,13 +81,14 @@ export function SettingsView() {
     await refreshBio();
   };
 
+  const scrollPad = useScrollPad(110);
   const close = () => setDialog(null);
   const chevron = <Icon name="chevron" color={t.muted} size={16} />;
   const bioTitle = os === 'ios' ? 'Вход по Face ID' : 'Вход по отпечатку';
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+    <Screen bleed>
+      <ScrollView contentContainerStyle={[s.content, { paddingBottom: scrollPad }]} showsVerticalScrollIndicator={false}>
         <ScreenHeader title="Ещё" />
 
         <View style={s.tiles}>
@@ -97,9 +99,9 @@ export function SettingsView() {
         <SectionLabel>Синхронизация</SectionLabel>
         <Group inset={68}>
           <Row icon="cloud" title={signedIn ? 'Google Диск' : 'Войти в Google'}
-            subtitle={[signedIn ? googleAccount.email() : null, syncStatusText(indicator, lastSyncedAt, Date.now(), pending)].filter(Boolean).join(' · ')}
+            subtitle={[signedIn ? googleAccount.email() : null, syncStatusText(indicator, lastSyncedAt, Date.now(), pending)].filter(Boolean).join('\n')}
             onPress={signedIn ? undefined : () => { void signInWithMessage().then(setMessage); }}
-            right={signedIn ? <View style={[s.badge, { backgroundColor: t.accent }]}><Txt size={12} weight="bold" style={{ color: t.onAccent }}>Подключён</Txt></View> : null} />
+            right={signedIn ? <View accessible accessibilityLabel="Подключён" style={[s.badge, { backgroundColor: t.accent }]}><Icon name="check" color={t.onAccent} size={16} strokeWidth={2.6} /></View> : null} />
           {signedIn ? <Row icon="sync" title="Синхронизировать" onPress={() => { void syncController.refresh(); }} /> : null}
           {signedIn ? <Row icon="external" title="Выйти из Google" onPress={() => { void syncController.signOut(); }} /> : null}
           <Row icon="download" title="Копия на телефоне"
@@ -139,7 +141,6 @@ export function SettingsView() {
         <Button title="Заблокировать" icon="lock" secondary onPress={() => { lock(); router.replace('/'); }} />
       </ScrollView>
 
-
       <Sheet visible={dialog === 'autolock'} onClose={close} title="Защита">
         <DialogHead title="Автоблокировка" text="Через сколько после ухода в фон блокировать хранилище." />
         <View style={[s.box, { backgroundColor: t.sunken }]}>
@@ -168,7 +169,10 @@ export function SettingsView() {
           <Row icon="download" title="Хранить копию на устройстве"
             subtitle={keepLocalCopy ? 'Открывать хранилище без сети' : 'Без сети хранилище не открыть'}
             right={<Toggle accessibilityLabel="Хранить копию на устройстве" value={keepLocalCopy}
-              onValueChange={() => { void setKeepLocalCopy(!keepLocalCopy).then(() => syncController.applyKeepCopy(vault)); }} />} />
+              onValueChange={() => {
+                void setKeepLocalCopy(!keepLocalCopy).then(() => syncController.applyKeepCopy(vault))
+                  .then(() => setMessage(null), () => setMessage(LOCAL_COPY_FAILED));
+              }} />} />
         </View>
         <Txt size={13} tone="muted">{keepLocalCopy
           ? 'Зашифрованная копия лежит на устройстве: хранилище открывается без сети.'
@@ -249,11 +253,11 @@ function useOldRevisions(enabled: boolean, refresh: unknown) {
 }
 
 const s = StyleSheet.create({
-  content: { gap: 14, paddingBottom: 110 },
+  content: { gap: 14 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, borderRadius: radius.card, padding: 16, gap: 12, minHeight: 112 },
   bubble: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  badge: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
+  badge: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   footnote: { paddingHorizontal: 6 },
   support: { padding: 16, gap: 10 },
   box: { borderRadius: radius.card, paddingVertical: 4 },

@@ -63,7 +63,7 @@ export function SyncStatusBadge() {
 }
 
 const s = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, maxWidth: 190 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, maxWidth: '100%' },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });
 

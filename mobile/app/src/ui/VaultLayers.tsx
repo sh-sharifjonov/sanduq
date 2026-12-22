@@ -20,7 +20,7 @@ export function VaultLayers() {
   const entryId = useUiStore((s) => s.entryId);
   const editor = useUiStore((s) => s.editor);
   const folderPick = useUiStore((s) => s.folderPick);
-  // Пока слой уезжает, в нём остаётся то, что было открыто.
+  // Пока слой уезжает, в нём остаётся то, что было открыто. `key` — другая запись открывается с чистым состоянием (пароль скрыт).
   const lastEntry = useRef(entryId);
   if (entryId) lastEntry.current = entryId;
   const lastEditor = useRef(editor);
@@ -32,10 +32,10 @@ export function VaultLayers() {
     <>
       <Sheet visible={entryId !== null} onClose={() => useUiStore.getState().closeEntry()}
         title={vault && entry ? pathLabelOfEntry(vault, entry) : undefined}>
-        {lastEntry.current ? <EntryView id={lastEntry.current} /> : null}
+        {lastEntry.current ? <EntryView key={lastEntry.current} id={lastEntry.current} /> : null}
       </Sheet>
       <PageFrame visible={editor !== null} background={t.bg}>
-        {lastEditor.current ? <EntryEditor id={lastEditor.current.id} folder={lastEditor.current.folder} /> : null}
+        {lastEditor.current ? <EntryEditor key={lastEditor.current.id ?? 'new'} id={lastEditor.current.id} folder={lastEditor.current.folder} /> : null}
       </PageFrame>
       <Sheet visible={folderPick !== null} onClose={() => useUiStore.getState().clearFolderPick()} title="Папка">
         <FolderPicker />

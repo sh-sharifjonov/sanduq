@@ -93,6 +93,15 @@ describe('GoogleAccount', () => {
     expect(await c.restore()).toBe(false);
   });
 
+  test('после выхода кнопкой тихого входа нет, пока пользователь не войдёт сам', async () => {
+    const a = account(fakeSdk());
+    await a.signIn();
+    await a.signOut();
+    expect(await a.restore()).toBe(false);
+    expect((await a.signIn()).ok).toBe(true);
+    expect(a.isSignedIn()).toBe(true);
+  });
+
   test('getAccessToken: токен из getTokens; без входа — unauthorized', async () => {
     const sdk = fakeSdk();
     const a = account(sdk);

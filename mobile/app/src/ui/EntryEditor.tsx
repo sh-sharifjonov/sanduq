@@ -12,7 +12,7 @@ import { getSodium } from '../services/sodium';
 import {
   CHAR_SET_KEYS, CHAR_SET_LABELS, initialOptions, regenerate, setLength, toggleSet,
 } from '../services/generatorModel';
-import { Tap, Body, Button, Field, Group, Screen, ScreenHeader, StrengthMeter, Txt } from './components';
+import { Tap, Body, Button, Field, Group, Screen, ScreenHeader, StrengthMeter, Txt, useScrollPad } from './components';
 import { Icon, type IconName } from './Icon';
 import { IconButton, Toast, confirmDialog, useToast } from './widgets';
 import { useBack } from './motion';
@@ -52,6 +52,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   const typedOwn = useRef(false);   // пользователь сам правил пароль — автогенерация не должна его затирать
   const leaving = useRef(false);   // сохранили/удалили/подтвердили выход — предупреждение не нужно
   const [toast, showToast] = useToast();
+  const scrollPad = useScrollPad(24);
 
   const dirty = initial.current !== null && isDirty(form, initial.current);
   const close = () => { leaving.current = true; useUiStore.getState().closeEditor(); };
@@ -77,7 +78,15 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     return () => { cancelled = true; };
   }, [creating]);
 
-  if (!vault || (id && !existing)) return <Screen><Body muted>Запись не найдена.</Body></Screen>;
+  if (!vault || (id && !existing)) {
+    // Запись удалили на другом устройстве: без крестика с этой страницы (iOS) было бы не уйти.
+    return (
+      <Screen>
+        <ScreenHeader title="Правка" onBack={close} backIcon="close" backLabel="Закрыть" />
+        <Body muted>Запись не найдена.</Body>
+      </Screen>
+    );
+  }
 
   const set = <K extends keyof EntryForm>(k: K, v: EntryForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -110,10 +119,10 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   };
 
   return (
-    <Screen>
+    <Screen bleed>
       <ScreenHeader title={existing ? 'Правка' : 'Новая запись'} onBack={cancel} backIcon="close" backLabel="Отмена"
         right={<Button title="Сохранить" compact busy={saving} disabled={!canSave(form) || saving} onPress={() => void save()} />} />
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Group>
           <Field bare label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
           <Field bare label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />
@@ -160,7 +169,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
               onPress={() => { void secretClipboard.copy(form.password); showToast(COPIED_TEXT); }}
               style={[s.heroAction, { backgroundColor: t.accent, opacity: form.password ? 1 : 0.5 }]}>
               <Icon name="copy" color={t.onAccent} size={16} strokeWidth={2.4} />
-              <Txt size={15} weight="bold" style={{ color: t.onAccent }}>Скопировать</Txt>
+              <Txt size={15} weight="bold" numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: t.onAccent }}>Скопировать</Txt>
             </Tap>
           </View>
         </View>
@@ -200,7 +209,7 @@ const s = StyleSheet.create({
   heroInput: { fontFamily: monoFamily, fontSize: 20, paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  heroAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: radius.pill },
+  heroAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, paddingHorizontal: 6, borderRadius: radius.pill },
   len: { minWidth: 34, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   opt: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

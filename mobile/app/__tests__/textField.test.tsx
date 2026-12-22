@@ -47,6 +47,16 @@ describe('своё меню правки в поле', () => {
     expect(changes.at(-1)).toBe(' world');
   });
 
+  test('скопированное из поля (например, показанный пароль) очищается через 30 с', async () => {
+    render(<Login />);
+    longPress({ start: 0, end: 5 });
+    (ExpoClipboard.getStringAsync as jest.Mock).mockResolvedValueOnce('hello');
+    await act(async () => { fireEvent.press(screen.getByLabelText('Копировать')); });
+    expect(ExpoClipboard.setStringAsync).toHaveBeenLastCalledWith('hello');
+    await act(async () => { jest.advanceTimersByTime(30_000); });
+    expect(ExpoClipboard.setStringAsync).toHaveBeenLastCalledWith('');
+  });
+
   test('без выделения «Вырезать» и «Копировать» недоступны', () => {
     render(<Login />);
     longPress({ start: 3, end: 3 });

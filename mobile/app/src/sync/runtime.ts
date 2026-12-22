@@ -41,8 +41,14 @@ export function installAutolock(): () => void {
   return () => autolock.stop();
 }
 
+/** Android отдаёт буфер только приложению с фокусом, а он приходит чуть позже события active. */
+const CLIPBOARD_FOCUS_DELAY_MS = 500;
+
 /** Подключить синк к хранилищу: сохранения идут через движок (dirty), разблокировка запускает синк, блокировка — гасит. */
 export function installSync(): void {
+  AppState.addEventListener('change', (s) => {
+    if (s === 'active') setTimeout(() => { void secretClipboard.retryClear(); }, CLIPBOARD_FOCUS_DELAY_MS);
+  });
   defaultDeps.files = local;
   defaultDeps.saveLocal = (vault) => syncController.saveLocal(vault);
   defaultDeps.saveRotated = (vault, purge) => syncController.saveRotated(vault, purge);

@@ -168,6 +168,12 @@ jobs:
         if: steps.key.outputs.skip != 'true'
         working-directory: mobile/app
         run: |
+          # Версия APK — из тега (в app.json она для разработки); versionCode растёт с каждым релизом: 2.1.3 → 20103.
+          node -e '
+            const fs = require("fs"), a = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            const v = process.env.GITHUB_REF_NAME.replace(/^v/, ""), [x, y, z] = v.split("-")[0].split(".").map(Number);
+            a.expo.version = v; a.expo.android.versionCode = x * 10000 + y * 100 + z;
+            fs.writeFileSync("app.json", JSON.stringify(a, null, 2));'
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 

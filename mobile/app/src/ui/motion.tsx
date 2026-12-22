@@ -5,6 +5,7 @@ import {
   Animated, BackHandler, Dimensions, Easing, Keyboard, PanResponder, Platform, Pressable, StyleSheet, View,
   type PanResponderGestureState, type PressableProps, type StyleProp, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Без нативного драйвера: с ним координаты кнопок внутри выезжающего слоя устаревают и нажатие срабатывает не с первого раза.
 export const SPRING = { damping: 26, stiffness: 260, mass: 0.9, useNativeDriver: false } as const;
@@ -168,11 +169,10 @@ export function SheetFrame({ visible, onClose, overlay, children }:
 }
 
 // ---------- Полноэкранная страница ----------
-/** Выезжает снизу (новое окно: редактор) или справа. `onBack` — системная «Назад»; без него экран ловит её сам. */
-export function PageFrame({ visible, onBack, from = 'bottom', background, children }:
-  { visible: boolean; onBack?: () => void; from?: 'bottom' | 'right'; background: string; children: React.ReactNode }) {
-  const { width, height } = Dimensions.get('window');
-  const dist = from === 'right' ? width : height;
+/** Выезжает снизу (новое окно: редактор). `onBack` — системная «Назад»; без него экран ловит её сам. */
+export function PageFrame({ visible, onBack, background, children }:
+  { visible: boolean; onBack?: () => void; background: string; children: React.ReactNode }) {
+  const dist = Dimensions.get('window').height;
   const v = useRef(new Animated.Value(dist)).current;
   const mounted = usePresence(
     visible,
@@ -180,10 +180,9 @@ export function PageFrame({ visible, onBack, from = 'bottom', background, childr
     (done) => Animated.timing(v, { ...EASE_IN, toValue: dist }).start(done),
   );
   useBack(mounted && visible && !!onBack, () => onBack?.());
-  const transform = from === 'right' ? [{ translateX: v }] : [{ translateY: v }];
   return usePortal(mounted ? (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={{ flex: 1, backgroundColor: background, transform }}>{children}</Animated.View>
+      <Animated.View style={{ flex: 1, backgroundColor: background, transform: [{ translateY: v }] }}>{children}</Animated.View>
     </View>
   ) : null);
 }
@@ -193,6 +192,7 @@ export function DialogFrame({ visible, onClose, overlay, children }:
   { visible: boolean; onClose: () => void; overlay: string; children: React.ReactNode }) {
   const a = useRef(new Animated.Value(0)).current;
   const kb = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
   const mounted = usePresence(
     visible,
     () => Animated.timing(a, { ...EASE_OUT, toValue: 1 }).start(),
@@ -205,12 +205,18 @@ export function DialogFrame({ visible, onClose, overlay, children }:
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: overlay, opacity: a }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityElementsHidden importantForAccessibility="no" />
       </Animated.View>
-      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20, paddingBottom: kb }} pointerEvents="box-none">
-        <Animated.View style={{ opacity: a, transform: [{ scale }] }}>{children}</Animated.View>
+      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: insets.top + 12, paddingBottom: (kb || insets.bottom) + 12 }} pointerEvents="box-none">
+        <Animated.View style={{ flexShrink: 1, opacity: a, transform: [{ scale }] }}>{children}</Animated.View>
       </View>
     </View>
   ) : null);
 }
+
+// ---------- Нижняя панель ----------
+export const BAR_HEIGHT = 68;
+/** Отступ панели от нижнего края экрана и её верхняя граница (для тоста и прокрутки под панелью). */
+export const barBottom = (inset: number): number => Math.max(inset, 12) + 8;
+export const barTop = (inset: number): number => barBottom(inset) + BAR_HEIGHT;
 
 // ---------- Мелкие анимации ----------
 /** Смена вкладки на месте (как в diram): новое содержимое проявляется и чуть поднимается; первый показ — без анимации. */

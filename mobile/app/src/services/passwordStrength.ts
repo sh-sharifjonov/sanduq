@@ -1,6 +1,8 @@
 // Локальная оценка стойкости мастер-пароля (SECURITY.md §2, без сети).
 // Порт удалённого C# PasswordStrength.cs — держать в соответствии с web/src/passwordStrength.ts.
 export const MIN_MASTER_PASSWORD_LENGTH = 12;
+/** Рядом с полем нового мастер-пароля: длинная подпись поля на узком экране обрезается. */
+export const MIN_PASSWORD_HINT = `от ${MIN_MASTER_PASSWORD_LENGTH} символов`;
 
 export type StrengthLevel = 'none' | 'weak' | 'medium' | 'strong';
 
