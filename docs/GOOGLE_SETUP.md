@@ -174,6 +174,8 @@ Client secret desktop-клиента секретом не является (Goo
 
 ## Релизы (GitHub Actions)
 Workflow `.github/workflows/release.yml` собирает Desktop по тегу `v*` и создаёт GitHub Release.
+Сначала — PR с новой версией: `npm version X.Y.Z -w web -w electron --no-git-tag-version` и ссылки в README. Её показывает
+«О программе» на сайте и в Desktop; если версия в `package.json` не равна тегу, релиз не собирается.
 OAuth-клиент «Desktop app» в репозиторий не попадает: положите содержимое скачанного JSON
 (`{"installed": {...}}`) в секрет **`SANDUQ_OAUTH_JSON`** окружения **`release`**
 (`gh secret set SANDUQ_OAUTH_JSON --env release < sanduq.oauth.json`). Без секрета сборка падает с ошибкой.

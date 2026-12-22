@@ -5,7 +5,10 @@ name: Release
 #   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64;
 #   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»);
 #   Android — release APK, если есть ключ подписи.
-#   git tag v2.0.0 && git push origin v2.0.0
+# Перед тегом — PR с новой версией (её показывает «О программе» на сайте и в Desktop) и ссылками в README:
+#   npm version 2.2.0 -w web -w electron --no-git-tag-version
+# После мержа, на main:
+#   git tag v2.2.0 && git push origin v2.2.0
 # Секреты — в окружении release (Settings → Environments → release):
 #   SANDUQ_OAUTH_JSON — JSON клиента «Desktop app» из Cloud Console (обязателен: без него desktop-сборки падают, релиза нет);
 #   SANDUQ_ANDROID_KEYSTORE (PKCS12 в base64) + SANDUQ_ANDROID_KEYSTORE_PASSWORD — необязательны: без них APK пропускается.
@@ -18,7 +21,19 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    name: Version matches the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          for p in web electron; do
+            v="$(jq -r .version "$p/package.json")"
+            [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::$p/package.json is $v, the tag is $GITHUB_REF_NAME: update the version first"; exit 1; }
+          done
+
   windows:
+    needs: version
     name: Windows installers (Electron, unsigned)
     runs-on: windows-latest
     environment: release
@@ -43,7 +58,6 @@ jobs:
           if [ -z "$SANDUQ_OAUTH_JSON" ]; then
             echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md §4a)"; exit 1
           fi
-          npm pkg set version="${GITHUB_REF_NAME#v}" -w electron
           npm run build -w web
           npm run build -w electron
           npx -w electron electron-builder --config electron-builder.config.mjs --win
@@ -57,6 +71,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   linux:
+    needs: version
     name: Linux packages (Electron .deb + AppImage, unsigned)
     runs-on: ubuntu-latest
     environment: release
@@ -79,7 +94,6 @@ jobs:
           if [ -z "$SANDUQ_OAUTH_JSON" ]; then
             echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md §4a)"; exit 1
           fi
-          npm pkg set version="${GITHUB_REF_NAME#v}" -w electron
           npm run build -w web
           npm run build -w electron
           npx -w electron electron-builder --config electron-builder.config.mjs --linux
@@ -95,6 +109,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   macos:
+    needs: version
     name: macOS .dmg (Electron, ad-hoc signed, not notarized)
     runs-on: macos-latest
     environment: release
@@ -117,7 +132,6 @@ jobs:
           if [ -z "$SANDUQ_OAUTH_JSON" ]; then
             echo "::error::Secret SANDUQ_OAUTH_JSON is not set (see docs/GOOGLE_SETUP.md §4a)"; exit 1
           fi
-          npm pkg set version="${GITHUB_REF_NAME#v}" -w electron
           npm run build -w web
           npm run build -w electron
           npx -w electron electron-builder --config electron-builder.config.mjs --mac
@@ -132,6 +146,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   android:
+    needs: version
     runs-on: ubuntu-latest
     environment: release
     steps:
