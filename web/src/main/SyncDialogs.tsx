@@ -36,7 +36,7 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
     setError(err);
   }
   return (
-    <Dialog title={props.title} onEscape={props.onClose}>
+    <Dialog title={props.title} size="wide" onEscape={props.onClose}>
       <form className="fcols" onSubmit={(e) => void onSubmit(e)}>
         <div className="fcol">
           <div className="fhero">{icons.lock}<p>{props.hint}</p></div>

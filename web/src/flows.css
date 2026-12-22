@@ -21,6 +21,8 @@
   & .fcard > .lead { color: var(--muted); }
   & .fcard label { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text2); }
   & .fnote { margin: 0; padding: 16px 20px; border-radius: var(--r-card); background: var(--card); color: var(--text2); font-size: var(--fs-md); line-height: 1.5; text-align: left; }
+  & .fnote > p { margin: 0; }
+  & .fnote > .fcheck { margin-top: 12px; }
   & .fnote.warn, & .notice { background: var(--warn-soft); color: var(--warn-text); font-weight: 600; }
   & .fnote.warn .fcheck { color: var(--warn-text); }
   & .fhero { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: var(--r-card); background: #0e0f0c; color: #f2f4ee; text-align: left; }
@@ -29,11 +31,11 @@
 
   /* two-column body of a flow (stacks on narrow windows) */
   & .create-where { margin: -4px 0 16px; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-  & .fcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; align-items: start; }
+  & .fcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; align-items: start; align-content: start; }
   & .fcols.one { grid-template-columns: minmax(0, 1fr); }
   & .fcol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   & .fcol > [role='alert'], & .fcol > [role='status'] { margin: 0; }
-  & .fcol .modal-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 0; }
+  & .fcol .modal-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 0; }
   & .fcard .modal-acts { margin-top: 4px; }
   & .fcard [role='alert'], & .fcol > [role='alert'] { margin: 0; color: var(--danger); font-size: var(--fs-md); font-weight: 600; }
   & .fcard [role='status'], & .fcol > [role='status'] { color: var(--muted); font-size: var(--fs-md); }
@@ -86,11 +88,11 @@
   & .fhead h1 { font-size: var(--fs-xl); }
   & .card.fdlg > .fcols { gap: 24px; }
 
-  /* dialogs (Dialog from Editor.tsx) that hold a two-column flow are wider and sit on the page background */
-  & .modal:has(.fcols) { width: min(980px, 100vw); background: var(--bg); padding: 24px; }
-  & .modal:has(.fcols) h2 { margin: 0 0 16px; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+  /* dialogs (Dialog from Editor.tsx) with flow cards; the width comes from size="wide" / "mid" */
+  & .modal:has(.fcols) h2 { margin: 0; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
   & .modal:has(.fcols) .fcard h2 { margin: 0; font-size: var(--fs-lg); }
   & .modal:has(.fcols) form { display: grid; }
+  & .modal:has(.fcols) .modal-acts button { min-height: 44px; padding: 0 20px; border-radius: var(--r-pill); white-space: nowrap; }
   & .modal:has(.fcols) form:not(.editor) label:not(.fcheck, .fopt) { display: flex; }
   & .modal:has(.fcols) .fcard :is(input[type='text'], input[type='password'], input:not([type])) { min-height: 48px; padding: 0 52px 0 18px; border-color: transparent; border-radius: var(--r-pill); background: var(--field); }
   & .modal:has(.fcols) .fcard .code-input { padding-right: 18px; }
@@ -142,6 +144,7 @@
   & .card .pw-field .go { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; margin-left: 6px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: #0e0f0c; cursor: pointer; }
   & .card .pw-field .go:hover:not(:disabled) { background: var(--accent-hover); }
   & .card .pw-field .go:disabled { opacity: var(--disabled); cursor: not-allowed; }
+  & .card form > [role='alert'] { text-align: center; }
   & .card form > .hint { text-align: center; margin: 2px 0 0; }
   & .card button.link { align-self: center; min-height: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid var(--text); border-radius: 0; background: none; color: var(--text); font-weight: 700; cursor: pointer; }
   & .card button.link:hover:not(:disabled) { background: none; color: var(--text2); }
@@ -188,19 +191,40 @@
     & .card.welcome { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
     & .card.welcome > .hero { display: none; }
     & .card.welcome > .wbody { padding: 24px 0; }
-    & .fcols { grid-template-columns: minmax(0, 1fr); }
-    & .modal:has(.fcols) { padding: 16px; }
+    & .fcols:not(.kit) { grid-template-columns: minmax(0, 1fr); }
+    & .kit { gap: 16px; }
     & .card.fdlg { padding: 16px; border-radius: var(--r-card); }
     & .sdlg-head { height: 56px; }
-    & .snav { width: auto; align-self: stretch; }
+    & .snav { width: auto; align-self: stretch; margin: 0 16px; }
     & .sdlg-body { padding: 0; }
+    & .smain { padding: 16px; }
+  }
+  @media (max-width: 767px) {
+    & .sdlg { border-radius: 0; }
+    & .sdlg-title { width: auto; padding: 0 0 0 16px; }
+    & .sdlg-sec { flex: none; padding: 0 16px 0 8px; gap: 8px; }
+    & .sdlg-sec .primary { padding: 0 16px; }
+  }
+  /* the kit keeps two columns longer: the code, the check field and the buttons are visible together */
+  @media (max-width: 680px) {
+    & .kit { grid-template-columns: minmax(0, 1fr); }
+    & .kit .modal-acts button { flex: 1 0 auto; }
   }
 }
 
-/* The emergency-kit sheet prints black on white whatever the screen theme (beats the dark sheet above and main.css). */
+/* Printing the emergency kit: only the sheet, black on white, whatever the theme. Lives here, not in main.css: the kit is also shown
+   before the vault screen (and its lazy CSS) is loaded. */
 @media print {
-  :root:root:root .kit .kit-sheet { background: #fff !important; color: #000 !important; padding: 0 !important; border-radius: 0 !important; }
-  :root:root:root .kit .kit-sheet * { color: #000 !important; }
+  :root:root:root {
+    color-scheme: light; background: #fff !important;
+    & body { background: #fff !important; }
+    & body * { visibility: hidden; }
+    /* no ancestor may clip or offset the sheet (dialog radius, scroll, drag position), and the hidden page adds no blank sheets */
+    & :has(.kit-sheet) { position: static !important; transform: none !important; animation: none !important; overflow: visible !important; }
+    & #root { height: 0 !important; min-height: 0 !important; overflow: hidden !important; }
+    & .kit .kit-sheet { visibility: visible; position: absolute; inset: 0 auto auto 0; padding: 0; border-radius: 0; background: #fff; color: #000; }
+    & .kit .kit-sheet *, & .kit .kit-sheet *::before { visibility: visible; color: #000 !important; }
+  }
 }
 
 /* unlock: what is known about the vault locally (screen 15). No account e-mail: the app does not keep it. */

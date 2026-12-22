@@ -282,6 +282,7 @@ body {
   min-height: 0;
   overflow: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
 }
@@ -308,6 +309,9 @@ a:focus-visible {
   cursor: not-allowed;
 }
 .hint { font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
+
+@media (max-width: 600px) { .topbar .theme-switch { display: none; } } /* the theme is in Settings too */
+.topbar .logo { flex: none; }
 
 .topbar > .btn {
   margin-left: auto;
@@ -398,6 +402,7 @@ a:focus-visible {
 .srow + .srow { border-top: 1px solid var(--grid); }
 .srow.muted { font-weight: 400; color: var(--muted); }
 .stxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stxt > span { overflow-wrap: anywhere; }
 .stxt small { font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
 .pill { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 7px; background: var(--chip); color: var(--text); font-weight: 400; }
 .pill-select { height: 26px; padding: 0 8px; border: 0; border-radius: 7px; background: var(--chip); color: var(--text); font: inherit; cursor: pointer; }
@@ -421,6 +426,8 @@ input[role='switch']:focus-visible { outline: 2px solid var(--focus-ring); outli
   .sdlg-title { width: auto; flex: 1; border-right: 0; }
   .sdlg-sec > span { display: none; }
   .sdlg-body { flex-direction: column; }
+  .srow { flex-wrap: wrap; }
+  .srow .stxt { flex: 1 1 160px; }
   .snav { width: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
   .smain { padding: 16px; }
 }

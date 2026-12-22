@@ -71,7 +71,7 @@
   .vault-body { grid-template-columns: minmax(0, 1fr); }
   .detail { display: none; }
   .row { min-height: 52px; font-size: 15px; }
-  .row .icon { min-width: 44px; min-height: 44px; }
+  .row button.icon { min-width: 44px; min-height: 44px; }
   .toolbar .search { flex: 1; }
   .toolbar .lock { margin-left: 0; }
 }
@@ -162,14 +162,15 @@
 .split { display: inline-flex; }
 .vault-screen .split button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .vault-screen .split button:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px; padding: 0 8px; }
-.menu.popup { z-index: 50; }
-.menu.popup button { display: flex; align-items: center; }
+.menu.popup { z-index: 50; width: max-content; max-width: calc(100vw - 16px); }
+.menu.popup button { display: flex; align-items: center; white-space: nowrap; }
 .kp-sep { flex: none; height: 6px; cursor: row-resize; background: var(--border-strong); touch-action: none; }
 .kp-sep:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--accent); }
 .kp-detail { max-height: 50%; }
 .sidebar .nav-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .g-field { display: grid; gap: 4px; }
 .shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.shortcuts.dl2 { grid-template-columns: max-content 1fr max-content 1fr; gap: 10px 16px; }
 .shortcuts dt, .shortcuts dd { margin: 0; }
 .nav-row { display: flex; align-items: center; }
 .nav-row .nav-item { flex: 1; min-width: 0; }
@@ -268,8 +269,3 @@
 .kit-sheet h3 { margin: 0 0 8px; }
 .kit-code { display: flex; flex-wrap: wrap; gap: 12px; font: 600 1.25rem/1.4 ui-monospace, monospace; letter-spacing: 0.08em; user-select: none; }
 .kit-note { margin: 6px 0 0; font-size: 0.85em; }
-@media print {
-  body * { visibility: hidden; }
-  .kit-sheet, .kit-sheet * { visibility: visible; }
-  .kit-sheet { position: absolute; inset: 0 auto auto 0; border: 0; color: #000; background: #fff; }
-}

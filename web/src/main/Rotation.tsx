@@ -91,13 +91,13 @@ export function RotationDialog({ mode, session, onClose }: { mode: RotationMode;
   if (kit) {
     const discard = () => { kit.next.lock(); onClose(); };
     return (
-      <Dialog title={strings.kitTitle} onEscape={discard}>
+      <Dialog title={strings.kitTitle} size="wide" onEscape={discard}>
         <RecoveryKit code={kit.code} busy={busy} error={error} onCancel={discard} onConfirm={() => void commit(kit.next)} />
       </Dialog>
     );
   }
   return (
-    <Dialog title={TITLES[mode]} onEscape={() => !busy && onClose()}>
+    <Dialog title={TITLES[mode]} size={change ? 'wide' : 'mid'} onEscape={() => !busy && onClose()}>
       <form className={change ? 'fcols' : 'fcols one'} onSubmit={(e) => void submit(e)}>
         <div className="fcol">
           <div className="fcard">

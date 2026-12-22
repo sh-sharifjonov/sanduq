@@ -1,5 +1,5 @@
 // Small pieces of the KeePass-style screen (UI.md §5.5): popup menu, group-name dialog, help dialogs.
-import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { validateFolderName } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
 import { Dialog } from './Editor';
@@ -12,6 +12,13 @@ const REPO_URL = 'https://github.com/sh-sharifjonov/sanduq';
 export function PopupMenu(props: { x: number; y: number; label: string; items: MenuItem[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  // At the right / bottom edge the menu moves back inside the window.
+  const [at0, setAt] = useState({ left: props.x, top: props.y });
+  useLayoutEffect(() => {
+    const { width, height } = ref.current!.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    setAt({ left: Math.max(8, Math.min(props.x, clientWidth - width - 8)), top: Math.max(8, Math.min(props.y, clientHeight - height - 8)) });
+  }, [props.x, props.y]);
   const enabled = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role=menuitem]:not([aria-disabled=true])') ?? [])];
   const close = () => { opener.current?.focus(); props.onClose(); };
   useEffect(() => {
@@ -32,7 +39,7 @@ export function PopupMenu(props: { x: number; y: number; label: string; items: M
     else if (ev.key === 'Escape' || ev.key === 'Tab') { ev.preventDefault(); close(); }
   }
   return (
-    <div ref={ref} role="menu" className="menu popup" aria-label={props.label} style={{ position: 'fixed', left: props.x, top: props.y }}
+    <div ref={ref} role="menu" className="menu popup" aria-label={props.label} style={{ position: 'fixed', ...at0 }}
       onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
       {props.items.map((it) => (
         <button key={it.label} type="button" role="menuitem" tabIndex={-1} aria-disabled={it.disabled ? true : undefined} aria-keyshortcuts={it.keys}
@@ -79,7 +86,7 @@ export function PickDialog(props: { title: string; options: { key: string; label
     <Dialog title={props.title} onEscape={props.onClose}>
       <div className="pick-list">
         {props.options.map((o) => (
-          <button key={o.key} type="button" style={{ paddingLeft: 8 + (o.depth ?? 0) * 16 }} onClick={() => props.onPick(o.key)}>{o.label}</button>
+          <button key={o.key} type="button" style={{ paddingLeft: 14 + (o.depth ?? 0) * 16 }} onClick={() => props.onPick(o.key)}>{o.label}</button>
         ))}
       </div>
     </Dialog>
@@ -95,9 +102,9 @@ export const SHORTCUTS: [string, string][] = [
 
 export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onClose: () => void }) {
   return (
-    <Dialog title={kind === 'shortcuts' ? strings.shortcutsTitle : strings.aboutTitle} onEscape={onClose}>
+    <Dialog title={kind === 'shortcuts' ? strings.shortcutsTitle : strings.aboutTitle} size={kind === 'shortcuts' ? 'mid' : undefined} onEscape={onClose}>
       {kind === 'shortcuts' ? (
-        <dl className="shortcuts">
+        <dl className="shortcuts dl2">
           {SHORTCUTS.map(([k, what]) => (<Fragment key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></Fragment>))}
         </dl>
       ) : (

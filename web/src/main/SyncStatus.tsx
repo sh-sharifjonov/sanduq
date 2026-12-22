@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { strings } from '../strings';
 import { isDesktopShell } from '../desktopSecure';
+import { Icon } from './Icon';
 import type { SyncUiState } from '../sync/SyncController';
 import { SyncDialog, type SyncActions, type SyncDialogKind } from './SyncDialogs';
 
@@ -95,7 +96,7 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
           {b.dialog === 'password' ? strings.syncEnterPassword : b.dialog === 'remoteMissing' ? strings.syncUploadToDrive : strings.syncChoose}
         </button>
       )}
-      <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}>×</button>
+      <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}><Icon name="close" size={14} /></button>
     </div>
     {dialog}
     </>

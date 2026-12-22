@@ -108,8 +108,8 @@ const OPT_COLS: { key: OptCol; label: string; width: string; sort?: SortKey }[] 
   { key: 'password', label: strings.colPassword, width: '110px' },
   { key: 'url', label: strings.colUrl, width: 'minmax(80px, 1fr)', sort: 'url' },
   { key: 'notes', label: strings.colNotes, width: 'minmax(80px, 1.2fr)', sort: 'notes' },
-  { key: 'createdAt', label: strings.colCreated, width: '100px', sort: 'createdAt' },
-  { key: 'updatedAt', label: strings.colChanged, width: '100px', sort: 'updatedAt' },
+  { key: 'createdAt', label: strings.colCreated, width: '126px', sort: 'createdAt' },
+  { key: 'updatedAt', label: strings.colChanged, width: '126px', sort: 'updatedAt' },
 ];
 const COLS_KEY = 'sanduq.columns';
 const DEFAULT_COLS: OptCol[] = ['password', 'url', 'notes', 'updatedAt'];
@@ -621,7 +621,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   function optCell(e: VaultEntry, c: OptCol) {
     // The password column is always the mask: the secret never reaches the table DOM.
     if (c === 'password') return <div role="gridcell" className="c secret" onDoubleClick={copyOn(async () => { await clip.copyPassword(e.password); })}>{MASK}</div>;
-    if (c === 'url') return <div role="gridcell" className="c url" onDoubleClick={copyOn(() => clip.copyUrl(e.url))}>{e.url}</div>;
+    if (c === 'url') return <div role="gridcell" className="c url" title={e.url} onDoubleClick={copyOn(() => clip.copyUrl(e.url))}>{e.url.replace(/^https?:\/\//i, '')}</div>;
     const text = c === 'notes' ? firstLine(e.notes) : date(e[c]);
     return <div role="gridcell" className={c === 'notes' ? 'c notes-c' : 'c'}>{text}</div>;
   }
@@ -632,7 +632,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
       onClick={() => (narrow ? openEntry(e.id) : setSelectedId(e.id))} onDoubleClick={() => openEntry(e.id)}>
       <div role="gridcell" className="c name">
         <span className="tile" aria-hidden="true">{(e.title || '?').slice(0, 1).toUpperCase()}</span>
-        <span className="t">{e.title || strings.untitled}<small>{e.username}</small></span>
+        <span className="t"><span>{e.title || strings.untitled}</span><small>{e.username}</small></span>
       </div>
       <div role="gridcell" className="c wide">{e.username}</div>
       <div role="gridcell" className="c wide">{e.url}</div>
@@ -640,7 +640,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
       {narrow && (
         <div role="gridcell" className="c">
           <button type="button" className="icon" tabIndex={-1} aria-label={`${strings.copyPassword}: ${e.title}`}
-            onClick={(ev) => (ev.stopPropagation(), void clip.copyPassword(e.password))}>🔑</button>
+            onClick={(ev) => (ev.stopPropagation(), void clip.copyPassword(e.password))}><Icon name="key" size={18} /></button>
         </div>
       )}
     </div>
@@ -772,11 +772,16 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
           <Fragment key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
             { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id, n.children.length)}</Fragment>)}
       </div>
-      {narrow && transfer && (
+      {narrow && (
         <div className="drawer-acts">
+          <button type="button" aria-keyshortcuts="Control+G" onClick={() => (setDrawer(false), openDialog({ kind: 'generator' }))}>{strings.generatorTitle}</button>
+          <a className="btn" href="#/settings" onClick={() => setDrawer(false)}>{strings.settings}</a>
+          {transfer && <>
           <button type="button" onClick={() => (setDrawer(false), openDialog({ kind: 'import' }))}>{strings.importCsv}…</button>
           <button type="button" onClick={() => (setDrawer(false), openDialog({ kind: 'exportCsv' }))}>{strings.exportCsv}…</button>
           <button type="button" onClick={() => downloadSanduq(transfer)}>{strings.exportSanduq}</button>
+          </>}
+          {onSignOut && <button type="button" title={strings.signOutHint} onClick={() => lock(true)}>{strings.signOut}</button>}
         </div>
       )}
     </nav>
@@ -849,7 +854,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   const titleSlot = isDesktopShell() ? document.getElementById('tb-slot') : null;
   const headerRow = (
     <>
-      <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>
+      <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}><Icon name="menu" /></button>
       <MenuBar label={strings.menuBar} menus={pageMenus} />
       <span className="grow" />
       <label className="searchbox">
@@ -873,9 +878,9 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         </div>
       ))}
       <header className="toolbar">
-        {narrow && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}>☰</button>}
+        {narrow && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}><Icon name="menu" /></button>}
         {narrow ? (
-          <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={`${strings.searchLabel}  Ctrl+F`}
+          <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
             autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
         ) : (
           <>
@@ -886,11 +891,11 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
             <button type="button" className="ibtn" disabled={!current} aria-label={strings.editEntry} title={strings.editHint} aria-keyshortcuts="Control+E" onClick={() => current && openDialog({ kind: 'editor', entry: current })}><Icon name="edit" /></button>
             <button type="button" className="ibtn" disabled={!current} aria-label={strings.deleteEntry} title={strings.deleteEntry} onClick={() => askDelete(marked)}><Icon name="trash" /></button>
             </span>
-            <span className="tbg" role="group">
-            {current && <button type="button" className="ibtn lbl" aria-label={strings.copyLogin} title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}><Icon name="user" size={16} /><span aria-hidden="true">{strings.fieldLogin}</span></button>}
-            {current && <button type="button" className="ibtn lbl" aria-label={strings.copyPassword} title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}><Icon name="key" size={16} /><span aria-hidden="true">{strings.fieldPassword}</span></button>}
-            {current && safeUrl(current.url) && <a className="btn ibtn lbl" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="globe" size={16} /><span aria-hidden="true">{strings.openUrl}</span></a>}
-            </span>
+            {current && <span className="tbg" role="group">
+            <button type="button" className="ibtn lbl" aria-label={strings.copyLogin} title={strings.copyLoginHint} aria-keyshortcuts="Control+B" onClick={() => void clip.copyLogin(current.username)}><Icon name="user" size={16} /><span aria-hidden="true">{strings.fieldLogin}</span></button>
+            <button type="button" className="ibtn lbl" aria-label={strings.copyPassword} title={strings.copyPasswordHint} aria-keyshortcuts="Control+C" onClick={() => void clip.copyPassword(current.password)}><Icon name="key" size={16} /><span aria-hidden="true">{strings.fieldPassword}</span></button>
+            {safeUrl(current.url) && <a className="btn ibtn lbl" href={safeUrl(current.url)!} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}><Icon name="globe" size={16} /><span aria-hidden="true">{strings.openUrl}</span></a>}
+            </span>}
             <span className="tbg" role="group">
             <button type="button" className="ibtn" aria-label={strings.generatorTitle} title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}><Icon name="dice" /></button>
             <button type="button" className="ibtn" aria-label={strings.findEntries} title={`${strings.findEntries} (Ctrl+F)`} aria-keyshortcuts="Control+F" onClick={() => searchRef.current?.focus()}><Icon name="search" /></button>
@@ -905,12 +910,10 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         )}
         {narrow && (
           <>
-            <button type="button" className="primary" title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}>+ {strings.newEntry}</button>
-            <button type="button" title={strings.generatorHint} aria-keyshortcuts="Control+G" onClick={() => openDialog({ kind: 'generator' })}>{strings.generatorTitle}</button>
+            <button type="button" className="primary round" aria-label={strings.newEntry} title={strings.newEntryHint} aria-keyshortcuts="Alt+N" onClick={() => openDialog({ kind: 'editor', entry: null })}><Icon name="plus" /></button>
+            <button type="button" className="lock round" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={() => lock()}><Icon name="lock" /></button>
           </>
         )}
-        {narrow && <button type="button" className="lock" aria-label={strings.lock} title={strings.lockHint} aria-keyshortcuts="Alt+L" onClick={() => lock()}><Icon name="lock" /><span>{strings.lock}</span></button>}
-        {narrow && onSignOut && <button type="button" className="ibtn" aria-label={strings.signOut} title={strings.signOutHint} onClick={() => lock(true)}><Icon name="logout" /></button>}
       </header>
       {sync && <SyncBanner sync={sync} />}
       {notice && <div className="banner" role="alert"><span aria-hidden="true">⚠</span><p>{notice}</p></div>}
@@ -954,14 +957,14 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         </div>
       )}
       <footer className="statusbar">
-        <span>{narrow ? strings.entriesCount(all.length) : strings.selectedOf(marked.length, all.length)}</span>
+        {!narrow && <span>{strings.selectedOf(marked.length, all.length)}</span>}
         {!narrow && <span className="vsep" aria-hidden="true" />}
         <div role="status" aria-live="polite" className="msg">
           {clip.toast ? <>{clip.toast.text}{clip.toast.left !== undefined && <span aria-hidden="true">{strings.clearsIn(clip.toast.left)}</span>}</> : !narrow && strings.ready}
         </div>
         {file?.path && <span className="vault-file" title={file.path}>{file.path.split(/[\\/]/).pop()}</span>}
         {sync && <SyncStatusText sync={sync} />}
-        {lockMsLeft && <LockCountdown msLeft={lockMsLeft} />}
+        {lockMsLeft && !(narrow && clip.toast) && <LockCountdown msLeft={lockMsLeft} />}
       </footer>
       {dialog?.kind === 'editor' && (
         <EntryEditor entry={dialog.entry} generate={generate} folders={folderOptions}
@@ -1022,8 +1025,8 @@ function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeo
   return (
     <div className="d">
       {props.onBack && <button type="button" onClick={props.onBack}>‹ {strings.back}</button>}
-      <h2>{e.title || strings.untitled}</h2>
-      <button type="button" className="starbtn" aria-pressed={props.fav} aria-label={props.fav ? strings.favRemove : strings.favAdd} title={props.fav ? strings.favRemove : strings.favAdd} onClick={props.onToggleFav}><Icon name="star" size={18} filled={props.fav} /></button>
+      <div className="d-head"><h2>{e.title || strings.untitled}</h2>
+      <button type="button" className="starbtn" aria-pressed={props.fav} aria-label={props.fav ? strings.favRemove : strings.favAdd} title={props.fav ? strings.favRemove : strings.favAdd} onClick={props.onToggleFav}><Icon name="star" size={18} filled={props.fav} /></button></div>
       {props.path && <p className="path">{props.path}</p>}
       <div className="d-acts">
         <button type="button" className="primary" title={strings.copyPasswordHint} onClick={() => void clip.copyPassword(e.password)}>{strings.copyPassword}</button>
@@ -1034,12 +1037,12 @@ function Detail(props: { entry: VaultEntry; path: string; clip: ReturnType<typeo
       <dl className="fields">
         <dt>{strings.fieldLogin}</dt>
         <dd><span translate="no" spellCheck={false}>{e.username}</span>
-          {e.username !== '' && <button type="button" aria-label={strings.copyField(strings.fieldLogin)} onClick={() => void clip.copyLogin(e.username)}>⧉</button>}</dd>
+          {e.username !== '' && <button type="button" aria-label={strings.copyField(strings.fieldLogin)} onClick={() => void clip.copyLogin(e.username)}><Icon name="copy" size={16} /></button>}</dd>
         <dt>{strings.fieldPassword}</dt>
         <dd>
           <span className="secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : '••••••••••••'}</span>
-          <button type="button" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}>👁</button>
-          <button type="button" aria-label={strings.copyField(strings.fieldPassword)} onClick={() => void clip.copyPassword(e.password)}>⧉</button>
+          <button type="button" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name={shown ? 'eyeOff' : 'eye'} size={16} /></button>
+          <button type="button" aria-label={strings.copyField(strings.fieldPassword)} onClick={() => void clip.copyPassword(e.password)}><Icon name="copy" size={16} /></button>
         </dd>
         {e.url !== '' && (<><dt>{strings.fieldSite}</dt><dd translate="no">{e.url}</dd></>)}
         {e.notes !== '' && (<><dt>{strings.fieldNotes}</dt><dd className="notes">{e.notes}</dd></>)}
