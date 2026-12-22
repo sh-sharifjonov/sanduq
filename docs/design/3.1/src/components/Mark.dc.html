@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Знак Sanduq</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div style="width: {{px}}; height: {{px}}; line-height: 0">
+<svg width="{{size}}" height="{{size}}" viewBox="0 0 1024 1024" role="img" aria-label="Sanduq">
+<sc-if value="{{tile}}" hint-placeholder-val="{{ false }}"><g><rect x="0" y="0" width="1024" height="1024" rx="232" style="fill: {{bg}}"></rect><path style="fill: {{color}}" d="M0 378H327.4C347.1 335.5 390.1 306 440 306H584C633.9 306 676.9 335.5 696.6 378H1024V434H708V610C708 678.5 652.5 734 584 734H440C371.5 734 316 678.5 316 610V434H0ZM590 456C590 412.9 555.1 378 512 378C468.9 378 434 412.9 434 456C434 484 448.8 508.6 471 522.4L455 626Q453.5 639.1 459.3 645.6Q465.1 652 478 652H546Q558.9 652 564.7 645.6Q570.5 639.1 569 626L553 522.4C575.2 508.6 590 484 590 456Z"></path></g></sc-if>
+<sc-if value="{{glyph}}" hint-placeholder-val="{{ false }}"><path style="fill: {{color}}" d="M1024 434V792C1024 920.1 920.1 1024 792 1024H232C103.9 1024 0 920.1 0 792V434H316V610C316 678.5 371.5 734 440 734H584C652.5 734 708 678.5 708 610V434H1024ZM232 0H792C920.1 0 1024 103.9 1024 232V378H696.6C676.9 335.5 633.9 306 584 306H440C390.1 306 347.1 335.5 327.4 378H0V232C0 103.9 103.9 0 232 0ZM590 456C590 484 575.2 508.6 553 522.4L569 626Q570.5 639.1 564.7 645.6Q558.9 652 546 652H478Q465.1 652 459.3 645.6Q453.5 639.1 455 626L471 522.4C448.8 508.6 434 484 434 456C434 412.9 468.9 378 512 378C555.1 378 590 412.9 590 456Z"></path></sc-if>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;size&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:256,&quot;min&quot;:12,&quot;max&quot;:1024},&quot;color&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#0E0F0C&quot;},&quot;bg&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#6BE3A4&quot;},&quot;tile&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;$preview&quot;:{&quot;width&quot;:256,&quot;height&quot;:256}}">
+class Component extends DCLogic {
+  renderVals() {
+    const size = this.props.size ?? 256;
+    const tile = this.props.tile ?? false;
+    return { size, px: size + 'px', tile, glyph: !tile, bg: this.props.bg ?? '#6BE3A4', color: this.props.color ?? '#0E0F0C' };
+  }
+}
+</script>
+</body>
+</html>

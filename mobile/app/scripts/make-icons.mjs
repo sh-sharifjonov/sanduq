@@ -12,6 +12,6 @@ const png = (svg, file, opaque = false) => {
 };
 
 await png('icon.svg', 'icon.png', true);           // iOS / общий: квадрат без альфа-канала, углы скругляет ОС
-await png('glyph.svg', 'adaptive-icon.png');       // Android foreground (знак в safe zone) + monochrome
-await png('glyph.svg', 'adaptive-icon-monochrome.png');   // Android 13+ тематическая иконка: берётся только альфа
-await png('glyph.svg', 'splash-icon.png');
+await png('adaptive.svg', 'adaptive-icon.png');    // Android foreground: замок в safe zone, полоса до краёв
+await png('adaptive.svg', 'adaptive-icon-monochrome.png');   // Android 13+ тематическая иконка: берётся только альфа
+await png('glyph.svg', 'splash-icon.png');         // заставка: сундук без плитки

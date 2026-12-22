@@ -95,6 +95,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
   - **Sanduq 2.0 (владелец, 2026-12-11; `docs/design/2.0`, UI.md §1): web + Electron переведены — изумрудная палитра, Inter/JetBrains Mono (самохост), новая иконка A (`sanduq-icon-v2.svg`, PNG 16–512, favicon, знак в UI).** Осталось: mobile, C#-desktop, `.ico`/`.icns`, трей
   - Electron сделано: `icon` в `electron-builder.config.mjs` (`sanduq-512.png` → .ico exe/установщика) и `BrowserWindow.icon` в dev; не сделано: знак в UI веба (`favicon.svg`), трей
+  - 2026-12-22: знак 3.1 (`docs/design/3.1`) — Windows/macOS/Linux, трей, favicon, Android (adaptive, monochrome), iOS, заставка, знак в UI
   - закрыто 2026-12-14: web, Electron (`.ico`) и mobile (`icon`/`adaptive-icon`, PR #51) на иконке v2. Перенесено: `.icns` и Linux PNG — в L1, iOS dark icon — в I1; трея нет (`UI.md` §5.12); C#-desktop не переделываем (уходит в L1)
 - [ ] **Sanduq 3.0 — Mobile по раскладке макета** (`docs/design/3.0/screens`, `UI.md` §3): токены уже 3.0;
   [x] все экраны mobile (главная, запись, редактор, вход и восстановление, «Ещё», папки, листы диалогов);

@@ -435,7 +435,6 @@ input[role='switch']:focus-visible { outline: 2px solid var(--focus-ring); outli
 /* Logo (Logo.tsx): tile = accent (ink, mint in the dark theme), mark = the opposite (mint, ink in the dark theme). */
 .logo .lg-tile { fill: var(--accent); }
 .logo .lg-mark { fill: var(--knob-on); }
-.logo .lg-glyph { fill: currentColor; }
 
 /* Desktop (Electron) only — the owner keeps text selection in the browser: nothing is selectable except where typing needs it.
    Titlebar.tsx sets data-platform to the OS in Electron and to "" in the browser. Rows, groups and columns keep drag&drop. */
