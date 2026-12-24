@@ -1,0 +1,39 @@
+:root:root:root {
+  & body { width: 360px; background: var(--card); }
+  & .ext { display: flex; flex-direction: column; gap: 10px; min-height: 220px; padding: 14px; }
+  & .ext.center { align-items: center; justify-content: center; gap: 12px; padding: 24px 20px; text-align: center; }
+  & .ext h1 { margin: 0; font-size: var(--fs-xl); font-weight: 800; }
+  & .ext h2 { margin: 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .ext p { margin: 0; }
+  & .ext .hint { margin: 0 6px; }
+  & .ext [role='alert'] { padding: 8px 12px; border-radius: var(--r-lg); background: var(--danger-soft); color: var(--text); font-size: var(--fs-md); }
+  & .ext form { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  & .ext .primary { min-height: 44px; }
+  & .ext .pw-field { height: 46px; border-radius: var(--r-pill); }
+  & .ext .pw-field input { padding-left: 18px; outline: none; }
+  & .ext input::-ms-reveal { display: none; } /* Edge draws its own eye next to ours */
+  & .ext .links { display: flex; gap: 18px; }
+  & .ext .searchbox { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  & .ext .search { flex: 1; min-width: 0; outline: none; }
+  & .ext .search::-webkit-search-cancel-button { display: none; }
+
+  & .ext ul:not([role]) { display: flex; flex-direction: column; margin: 0; padding: 0; max-height: 270px; overflow: auto; list-style: none; }
+  & .ext li:not([role]) { display: flex; align-items: center; border-radius: 14px; }
+  & .ext li:not([role]):is(:hover, :focus-within) { background: var(--ghost-hover); }
+  & .ext .entry { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 6px; border-radius: 14px; background: none; text-align: left; font-weight: 400; }
+  & .ext .av { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; }
+  & .ext .names { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  & .ext .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .ext .names span { font-size: var(--fs-sm); color: var(--muted); }
+  & .ext li .ibtn, & .ext footer .ibtn { width: 32px; height: 32px; min-height: 32px; color: var(--muted); }
+
+  & .ext label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--muted); }
+  & .ext label input { height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); background: var(--field); color: var(--text); font-size: var(--fs-base); }
+  & .ext label input:focus { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--ring); }
+  & .ext .ask { padding: 12px; border-radius: var(--r-field); background: var(--warn-soft); font-size: var(--fs-md); overflow-wrap: anywhere; }
+  & .ext .ask div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  & .ext .note { min-height: 18px; margin: auto 6px 0; font-size: var(--fs-sm); color: var(--ok-text); }
+  & .ext footer { padding-top: 8px; border-top: 1px solid var(--border); }
+  & .ext footer > div { display: flex; align-items: center; gap: 4px; min-height: 34px; }
+  & .ext footer .hint { margin-right: auto; }
+}

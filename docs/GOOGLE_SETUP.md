@@ -11,6 +11,10 @@
 1. https://console.cloud.google.com → New project → `sanduq`.
 2. APIs & Services → Library → **Google Drive API** → Enable.
 
+> **Расширение для браузера** (ADR 0011) использует веб-клиент и его redirect URI сайта; отдельный клиент не нужен.
+> Для сборки: `web/extension/.env.local` с `VITE_GOOGLE_CLIENT_ID=<веб-клиент>`; для релиза — переменная репозитория
+> `GOOGLE_WEB_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables). Без неё релиз выйдет без расширения.
+
 ## 2. OAuth consent screen
 - User type: **External**.
 - App name: Sanduq, support email — ваш.
