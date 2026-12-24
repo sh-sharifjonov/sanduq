@@ -34,6 +34,6 @@
   & .ext .ask div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
   & .ext .note { min-height: 18px; margin: auto 6px 0; font-size: var(--fs-sm); color: var(--ok-text); }
   & .ext footer { padding-top: 8px; border-top: 1px solid var(--border); }
-  & .ext footer > div { display: flex; .ext footer > div { display: flex; gap: 4px; align-items: center; min-height: 34px; }
+  & .ext footer > div { display: flex; align-items: center; gap: 4px; min-height: 34px; }
   & .ext footer .hint { margin-right: auto; }
 }
