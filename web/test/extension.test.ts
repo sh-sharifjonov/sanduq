@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { onPage, type FillTask, type PageLogin } from '../extension/fill';
+import { onPage, siteOf, type FillTask, type PageLogin } from '../extension/fill';
 import { manifest } from '../extension/manifest';
 import { matchesSite } from '../extension/match';
 
@@ -94,7 +94,16 @@ describe('onPage: saving', () => {
   });
 });
 
+it.each([
+  ['https://x.test:8443/a?b#c', 'https://x.test:8443'],
+  ['chrome://extensions', null],
+  ['file:///C:/a.html', null],
+  [undefined, null], // the browser gave no access to the tab
+])('siteOf %s', (url, origin) => expect(siteOf({ url } as chrome.tabs.Tab)).toBe(origin));
+
 describe('manifest (ADR 0011)', () => {
+  it('keys that Edge and Chrome do not use themselves (Ctrl+Shift+L was silently dropped by Edge)', () =>
+    expect(manifest('1').commands.fill.suggested_key.default).toBe('Ctrl+Shift+X'));
   const m = manifest('1.2.3');
   it('asks for no site but our own sign-in callback', () => {
     expect(m.permissions).toEqual(['activeTab', 'scripting', 'storage', 'idle', 'alarms', 'offscreen', 'clipboardWrite']);
