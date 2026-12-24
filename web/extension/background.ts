@@ -126,5 +126,7 @@ chrome.alarms.onAlarm.addListener((a) => void (async () => {
   if (a.name === 'sync') return sync(false);
   if (a.name !== 'clipboard') return;
   await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: [chrome.offscreen.Reason.CLIPBOARD], justification: 'Clear a copied password' });
+  // The write reaches the system clipboard after execCommand returns; a page closed at once loses it (seen in Edge 159, every third time).
+  await new Promise((r) => setTimeout(r, 1000));
   await chrome.offscreen.closeDocument();
 })());
