@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fillPage } from '../extension/fill';
+import { manifest } from '../extension/manifest';
+import { matchesSite } from '../extension/match';
+
+describe('matchesSite', () => {
+  it.each([
+    ['https://github.com/login', 'https://github.com'],
+    ['github.com', 'https://github.com'],
+    ['https://www.github.com', 'https://gist.github.com'],
+    ['http://192.168.1.1', 'http://192.168.1.1'],
+    ['http://old.example', 'https://old.example'],
+    ['http://localhost:3000/x', 'http://localhost:3000'],
+  ])('%s fits %s', (saved, page) => expect(matchesSite(saved, page)).toBe(true));
+
+  it.each([
+    ['https://github.com', 'https://github.com.evil.com'],
+    ['https://github.com', 'https://evilgithub.com'],
+    ['https://accounts.example.com', 'https://example.com'],
+    ['https://github.com', 'http://github.com'], // downgrade: anyone on the network could serve this page
+    ['github.com', 'http://github.com'],
+    ['http://localhost:3000', 'http://localhost:8080'],
+    ['com', 'https://evil.com'],
+    ['', 'https://github.com'],
+    ['javascript:alert(1)', 'https://github.com'],
+    ['not a url', 'https://github.com'],
+  ])('%s does not fit %s', (saved, page) => expect(matchesSite(saved, page)).toBe(false));
+});
+
+describe('fillPage', () => {
+  const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+  beforeEach(() => {
+    // jsdom has no layout: an inline display:none is all these tests need.
+    Element.prototype.checkVisibility = function (this: HTMLElement) { return this.style.display !== 'none'; };
+  });
+
+  it('fills the login before the password in the same form and tells the page', () => {
+    document.body.innerHTML = '<input id="q"><form><input id="u"><input id="h" type="password" style="display:none"><input id="p" type="password"></form>';
+    const events: string[] = [];
+    document.body.addEventListener('input', (e) => events.push((e.target as Element).id));
+    expect(fillPage('me', 'secret', '')).toBe(true);
+    expect([value('q'), value('u'), value('h'), value('p')]).toEqual(['', 'me', '', 'secret']);
+    expect(events).toEqual(['u', 'p']);
+  });
+  it('change-password form: only the current password', () => {
+    document.body.innerHTML = '<form><input id="n" type="password" autocomplete="new-password"><input id="c" type="password" autocomplete="current-password"></form>';
+    fillPage('me', 'secret', '');
+    expect([value('n'), value('c')]).toEqual(['', 'secret']);
+  });
+  it('two steps: the login alone, then the one-time code', () => {
+    document.body.innerHTML = '<input id="s" type="search"><input id="e" type="email">';
+    expect(fillPage('me', 'secret', '123456')).toBe(true);
+    expect([value('s'), value('e')]).toEqual(['', 'me']);
+    document.body.innerHTML = '<input id="o" autocomplete="one-time-code">';
+    fillPage('me', 'secret', '123456');
+    expect(value('o')).toBe('123456');
+  });
+  it('nothing to fill: false, and an unrelated field stays empty', () => {
+    document.body.innerHTML = '<input id="q" name="q">';
+    expect(fillPage('me', 'secret', '')).toBe(false);
+    expect(value('q')).toBe('');
+  });
+});
+
+describe('manifest (ADR 0011)', () => {
+  const m = manifest('1.2.3');
+  it('asks for no site but our own sign-in callback', () => {
+    expect(m.permissions).toEqual(['activeTab', 'scripting', 'storage', 'idle', 'alarms', 'offscreen', 'clipboardWrite']);
+    expect(m.host_permissions).toEqual(['https://sanduq.pages.dev/*']);
+    expect(m).not.toHaveProperty('content_scripts');
+    expect(m).not.toHaveProperty('externally_connectable');
+    expect(m).not.toHaveProperty('web_accessible_resources');
+  });
+  it('keeps the network rule of the site', () => {
+    expect(m.content_security_policy.extension_pages).toContain('connect-src https://www.googleapis.com https://oauth2.googleapis.com;');
+    expect(m.content_security_policy.extension_pages).toContain("script-src 'self' 'wasm-unsafe-eval';");
+  });
+});

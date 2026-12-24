@@ -14,6 +14,7 @@ iOS — в планах. Правки с любого устройства сл�
 - логины, пароли, заметки, папки, поиск; генератор паролей;
 - коды двухфакторной защиты (TOTP) — не нужно отдельное приложение-аутентификатор;
 - **код восстановления** на случай, если забыли мастер-пароль, и смена пароля или кода в любой момент;
+- автозаполнение на сайтах — расширение для Chrome и Edge (щелчок по записи или `Ctrl+Shift+L`);
 - импорт из Bitwarden, KeePassXC и Chrome (CSV), экспорт в CSV и в `.sanduq` — на компьютере и в браузере;
 - автоблокировка, очистка буфера обмена, вход по отпечатку на Android;
 - работает без интернета: на компьютере и телефоне хранится зашифрованная копия, синхронизация — когда появится связь.
@@ -34,6 +35,7 @@ iOS — в планах. Правки с любого устройства сл�
 | Ubuntu, Debian | [`Sanduq-2.2.0-amd64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.2.0/Sanduq-2.2.0-amd64.deb) (на ARM — [`Sanduq-2.2.0-arm64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.2.0/Sanduq-2.2.0-arm64.deb)) | `sudo apt install ./Sanduq-2.2.0-amd64.deb`. На Ubuntu 24.04+ нужен именно `.deb`: он ставит профиль AppArmor для песочницы |
 | Другие Linux | [`Sanduq-2.2.0-x86_64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.2.0/Sanduq-2.2.0-x86_64.AppImage) (на ARM — [`Sanduq-2.2.0-arm64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.2.0/Sanduq-2.2.0-arm64.AppImage)) | `chmod +x Sanduq-*.AppImage` и запустить. Нужны непривилегированные user namespaces (Fedora, Arch — по умолчанию есть) |
 | Браузер | — | Открыть [sanduq.pages.dev](https://sanduq.pages.dev). Ничего не ставится; хранилище открывается из Google Drive |
+| Расширение для Chrome и Edge | `Sanduq-<версия>-extension.zip` (со следующего релиза) | Распаковать в постоянную папку, открыть `chrome://extensions`, включить «Режим разработчика» → «Загрузить распакованное расширение» |
 | Android (arm64) | [`Sanduq-2.2.0-android-arm64.apk`](https://github.com/sh-sharifjonov/sanduq/releases/download/v2.2.0/Sanduq-2.2.0-android-arm64.apk) | Открыть APK на телефоне, разрешить установку из этого источника |
 | iOS | — | Пока нет (`docs/ROADMAP.md`, I1) |
 
@@ -57,12 +59,12 @@ iOS — в планах. Правки с любого устройства сл�
 | Синхронизация между устройствами | Встроена, через ваш Drive | Встроена, через сервер | Сами: облачная папка, Syncthing… |
 | Свой сервер или аккаунт у разработчика | Не нужен | Аккаунт Bitwarden или self-host | Не нужен |
 | Клиенты | Браузер, Windows, macOS, Linux, Android; iOS — в планах | Все, включая расширения браузеров | Desktop; мобильные — сторонние (KeePassDX, Strongbox) |
-| Автозаполнение в браузере | Нет | Есть | Есть (KeePassXC-Browser) |
+| Автозаполнение в браузере | Есть (Chrome, Edge) | Есть | Есть (KeePassXC-Browser) |
 | Общий доступ, организации | Нет | Есть | Нет |
 | Коды 2FA (TOTP) | Есть | Есть (платно) | Есть |
 
 Sanduq подойдёт, если нужны пароли на компьютере и телефоне без чужого сервера и без настройки синхронизации.
-Если нужны автозаполнение в браузере или общий доступ — Bitwarden.
+Если нужен общий доступ к паролям — Bitwarden.
 
 ## Для разработчиков
 Всё на TypeScript: клиенты используют общее ядро формата и синхронизации (`packages/`).

@@ -29,6 +29,7 @@ packages/                  общие TS-пакеты (T0); npm workspaces с we
 mobile/
   app/                     (M4) Expo-приложение (Android + iOS), импортирует ../../packages/{core,sync}/src
 web/                       (W1) веб-хранилище: Vite + React + TS, `public/_headers` — CSP (ADR 0007)
+  extension/               расширение Chrome/Edge с автозаполнением (ADR 0011), сборка — `web/dist-extension`
 electron/                  (D1, L1) Electron: `app://` отдаёт `web/dist`, жёсткое окно, узкий preload, Fuses; electron-builder —
                            Windows NSIS, Linux .deb/AppImage, macOS .dmg (ad-hoc), без подписи и автообновления
 test-vectors/              векторы формата; vault-from-csharp* — от удалённого C#-ядра, не перегенерировать
@@ -41,6 +42,7 @@ npm ci && npm run typecheck -w packages/core && npm test -w packages/core   # к
 npm run typecheck -w packages/sync && npm test -w packages/sync
 (cd mobile/app && npm ci && npm run typecheck && npm test)
 npm run typecheck -w web && npm test -w web && npm run build -w web
+npm run build:extension -w web   # расширение; нужен web/extension/.env.local с VITE_GOOGLE_CLIENT_ID
 npm run typecheck -w electron && npm test -w electron   # запуск: build -w web, затем npm start -w electron
 npm run dist -w electron   # установщики для текущей ОС в electron/release, без подписи
 ```

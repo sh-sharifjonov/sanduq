@@ -31,6 +31,9 @@ jobs:
       - run: npm run typecheck -w web
       - run: npm test -w web
       - run: npm run build -w web
+      - run: npm run build:extension -w web
+        env:
+          VITE_GOOGLE_CLIENT_ID: ci-build-only
 
   electron:
     name: Electron (typecheck, test)

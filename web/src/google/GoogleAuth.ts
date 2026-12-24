@@ -115,7 +115,7 @@ export class GoogleAuth implements TokenProvider {
         const data = ev.data as Record<string, unknown> | null;
         // Another tab's sign-in or a stale/forged callback: not ours, never used.
         if (typeof data !== 'object' || data === null || data.state !== state || this.pending !== pending) return;
-        this.validate(data).then((t) => {
+        validateCallback(data, this.clientId).then((t) => {
           if (this.pending !== pending) return; // cancelled while tokeninfo was in flight
           this.token = t.token;
           this.expiresAt = t.expiresAt;
@@ -142,36 +142,36 @@ export class GoogleAuth implements TokenProvider {
     if (this.token === stale) this.token = null;
     return this.getAccessToken();
   }
+}
 
-  /** Checks the callback result: Google error, `aud` and granted scope via tokeninfo, lifetime. */
-  private async validate(data: Record<string, unknown>): Promise<{ token: string; expiresAt: number }> {
-    if (data.error === 'access_denied') throw new GoogleAuthError('access-denied', 'Google access was denied.');
-    const token = data.access_token;
-    if (typeof data.error === 'string' || typeof token !== 'string' || token === '')
-      throw new GoogleAuthError('invalid-token', 'Google returned no access token.');
+/** Checks the callback result: Google error, `aud` and granted scope via tokeninfo, lifetime. */
+export async function validateCallback(data: Record<string, unknown>, clientId: string): Promise<{ token: string; expiresAt: number }> {
+  if (data.error === 'access_denied') throw new GoogleAuthError('access-denied', 'Google access was denied.');
+  const token = data.access_token;
+  if (typeof data.error === 'string' || typeof token !== 'string' || token === '')
+    throw new GoogleAuthError('invalid-token', 'Google returned no access token.');
 
-    let res: Response;
-    try {
-      res = await fetch(`${TOKENINFO_ENDPOINT}?access_token=${encodeURIComponent(token)}`, { method: 'GET' });
-    } catch {
-      throw new GoogleAuthError('network', 'Google is unreachable.');
-    }
-    if (res.status >= 500) throw new GoogleAuthError('network', `Token check failed (HTTP ${res.status}).`);
-    const info = (res.ok ? await res.json().catch(() => null) : null) as
-      { aud?: unknown; scope?: unknown; expires_in?: unknown } | null;
-    // aud: a token issued to another client (token substitution) must not be used.
-    if (!info || info.aud !== this.clientId) throw new GoogleAuthError('invalid-token', 'The access token was not issued to Sanduq.');
-    const scopes = typeof info.scope === 'string' ? info.scope.split(' ') : [];
-    if (!scopes.includes(DRIVE_FILE_SCOPE)) throw new GoogleAuthError('scope-denied', 'Google Drive access was not granted.');
-    const seconds = Number(info.expires_in);
-    if (!Number.isFinite(seconds) || seconds <= 0) throw new GoogleAuthError('invalid-token', 'The access token has expired.');
-
-    return { token, expiresAt: Date.now() + seconds * 1000 - EXPIRY_SKEW_MS };
+  let res: Response;
+  try {
+    res = await fetch(`${TOKENINFO_ENDPOINT}?access_token=${encodeURIComponent(token)}`, { method: 'GET' });
+  } catch {
+    throw new GoogleAuthError('network', 'Google is unreachable.');
   }
+  if (res.status >= 500) throw new GoogleAuthError('network', `Token check failed (HTTP ${res.status}).`);
+  const info = (res.ok ? await res.json().catch(() => null) : null) as
+    { aud?: unknown; scope?: unknown; expires_in?: unknown } | null;
+  // aud: a token issued to another client (token substitution) must not be used.
+  if (!info || info.aud !== clientId) throw new GoogleAuthError('invalid-token', 'The access token was not issued to Sanduq.');
+  const scopes = typeof info.scope === 'string' ? info.scope.split(' ') : [];
+  if (!scopes.includes(DRIVE_FILE_SCOPE)) throw new GoogleAuthError('scope-denied', 'Google Drive access was not granted.');
+  const seconds = Number(info.expires_in);
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new GoogleAuthError('invalid-token', 'The access token has expired.');
+
+  return { token, expiresAt: Date.now() + seconds * 1000 - EXPIRY_SKEW_MS };
 }
 
 /** 256-bit CSRF `state` from the CSPRNG. */
-function randomState(): string {
+export function randomState(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

@@ -4,6 +4,7 @@ name: Release
 #   Windows — установщики Electron x64 и arm64 (NSIS, без подписи — SmartScreen предупреждает);
 #   Linux — Electron .deb (Ubuntu/Debian, с профилем AppArmor) и AppImage, x64 и arm64;
 #   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»);
+#   Расширение Chrome/Edge — zip, если задана переменная репозитория GOOGLE_WEB_CLIENT_ID;
 #   Android — release APK, если есть ключ подписи.
 # Перед тегом — PR с новой версией (её показывает «О программе» на сайте и в Desktop) и ссылками в README:
 #   npm version 2.2.0 -w web -w electron --no-git-tag-version
@@ -145,6 +146,40 @@ jobs:
           if-no-files-found: error
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
+  extension:
+    needs: version
+    name: Browser extension (Chrome, Edge)
+    runs-on: ubuntu-latest
+    env:
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+    steps:
+      - if: env.VITE_GOOGLE_CLIENT_ID == ''
+        run: echo "::warning::Variable GOOGLE_WEB_CLIENT_ID is not set (docs/GOOGLE_SETUP.md): the release goes out without the browser extension"
+
+      - uses: actions/checkout@v7
+        if: env.VITE_GOOGLE_CLIENT_ID != ''
+
+      - uses: actions/setup-node@v7
+        if: env.VITE_GOOGLE_CLIENT_ID != ''
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - if: env.VITE_GOOGLE_CLIENT_ID != ''
+        run: |
+          npm ci
+          npm run build:extension -w web
+          cd web/dist-extension && zip -r "$GITHUB_WORKSPACE/Sanduq-${GITHUB_REF_NAME#v}-extension.zip" .
+
+      - uses: actions/upload-artifact@v7
+        if: env.VITE_GOOGLE_CLIENT_ID != ''
+        with:
+          name: extension
+          path: Sanduq-*-extension.zip
+          if-no-files-found: error
+          retention-days: 1   # промежуточный: файлы уходят в релиз
+
   android:
     needs: version
     runs-on: ubuntu-latest
@@ -214,7 +249,7 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
-    needs: [windows, linux, macos, android]
+    needs: [windows, linux, macos, extension, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
