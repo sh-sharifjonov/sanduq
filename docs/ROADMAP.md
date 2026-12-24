@@ -231,10 +231,10 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC (2026-12-15: описание для пользователя, веб sanduq.pages.dev; iOS — дописать, когда появится)
 
 ## После v1.0
-- Расширение для браузера — на UI и пакетах веба (Manifest V3, Chrome/Edge, Firefox)
+- Расширение для браузера — на UI и пакетах веба (Manifest V3, Chrome/Edge, Firefox) — `adr/0011-browser-extension.md` (предложено)
 - Автозаполнение: Android Autofill Service, iOS Credential Provider (ADR: как ядро доступно нативному коду; лимит памяти iOS-расширения)
 - Восстановление из ревизии Drive (список ревизий, открыть, слить)
-- Passkeys
+- Passkeys, формат v3 — `adr/0012-format-v3-passkeys.md` (предложено)
 - Быстрая разблокировка на desktop (Windows Hello / Touch ID)
 - Корзина (мягкое удаление с восстановлением 30 дней)
 - Passphrase-генератор
