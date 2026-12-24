@@ -5,7 +5,7 @@ export const manifest = (version: string) => ({
   manifest_version: 3,
   name: 'Sanduq — менеджер паролей',
   short_name: 'Sanduq',
-  description: 'Заполняет логины и пароли из вашего хранилища Sanduq в Google Drive.',
+  description: 'Заполняет и сохраняет логины и пароли в вашем хранилище Sanduq в Google Drive.',
   version,
   minimum_chrome_version: '127', // action.openPopup() without a policy
   icons: { 16: 'icon-16.png', 32: 'icon-32.png', 48: 'icon-48.png', 128: 'icon-128.png' },

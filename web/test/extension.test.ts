@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fillPage } from '../extension/fill';
+import { onPage, type FillTask, type PageLogin } from '../extension/fill';
 import { manifest } from '../extension/manifest';
 import { matchesSite } from '../extension/match';
 
@@ -28,7 +28,9 @@ describe('matchesSite', () => {
   ])('%s does not fit %s', (saved, page) => expect(matchesSite(saved, page)).toBe(false));
 });
 
-describe('fillPage', () => {
+const fillPage = (username: string, password: string, code: string, isNew = false) => onPage({ username, password, code, isNew } satisfies FillTask);
+
+describe('onPage', () => {
   const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
   beforeEach(() => {
     // jsdom has no layout: an inline display:none is all these tests need.
@@ -60,6 +62,35 @@ describe('fillPage', () => {
     document.body.innerHTML = '<input id="q" name="q">';
     expect(fillPage('me', 'secret', '')).toBe(false);
     expect(value('q')).toBe('');
+  });
+});
+
+describe('onPage: saving', () => {
+  const read = () => onPage(null) as PageLogin;
+  const set = (values: Record<string, string>) => { for (const [id, v] of Object.entries(values)) (document.getElementById(id) as HTMLInputElement).value = v; };
+
+  it('reads what was typed: sign-up with a repeated password', () => {
+    document.body.innerHTML = '<input id="q"><form><input id="n"><input id="e" type="email"><input id="p" type="password"><input id="r" type="password"></form>';
+    set({ q: 'search', n: 'Name', e: ' me@x.test ', p: 'secret', r: 'secret' });
+    expect(read()).toEqual({ username: 'me@x.test', password: 'secret' });
+  });
+  it('change-password form: the new one, not the current one', () => {
+    document.body.innerHTML = '<form><input id="c" type="password"><input id="n" type="password"><input id="r" type="password"></form>';
+    set({ c: 'old', n: 'new', r: 'new' });
+    expect(read().password).toBe('new');
+  });
+  it('nothing typed: empty strings', () => {
+    document.body.innerHTML = '<p>text</p>';
+    expect(read()).toEqual({ username: '', password: '' });
+  });
+  it('a generated password goes into «new» and «repeat», never into «current»', () => {
+    document.body.innerHTML = '<form><input id="c" type="password"><input id="n" type="password"><input id="r" type="password"></form>';
+    fillPage('me', 'gen', '', true);
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+    expect([v('c'), v('n'), v('r')]).toEqual(['', 'gen', 'gen']);
+    document.body.innerHTML = '<form><input id="u"><input id="n" type="password"><input id="r" type="password"></form>';
+    fillPage('me', 'gen', '', true);
+    expect([v('u'), v('n'), v('r')]).toEqual(['me', 'gen', 'gen']);
   });
 });
 

@@ -1,11 +1,11 @@
 // Service worker: Google sign-in in a tab, the shortcut, the lock on idle, the clipboard wipe. It may die at any moment: all state is in store.ts.
 import { DRIVE_FILE_SCOPE } from 'sanduq-sync/src/GoogleDriveRemote';
 import { lookupAccount } from '../src/google/account';
-import { AUTH_ENDPOINT, CALLBACK_PATH, randomState, validateCallback } from '../src/google/GoogleAuth';
+import { AUTH_ENDPOINT, CALLBACK_PATH, GoogleAuthError, randomState, validateCallback } from '../src/google/GoogleAuth';
 import { fillTab, pageOrigin } from './fill';
 import { SITE_ORIGIN } from './manifest';
 import { entriesFor } from './match';
-import { DEFAULT_LOCK_MIN, download, local, lock, openVault, reasonOf, session, tokens } from './store';
+import { DEFAULT_LOCK_MIN, local, lock, mergeWithPassword, openVault, reasonOf, saveLogin, session, syncVault, tokens, type NewLogin } from './store';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 // The redirect_uri already registered for the site: nothing to set up in Google Cloud. The page belongs to us.
@@ -44,9 +44,10 @@ async function finishSignIn(tabId: number, url: URL): Promise<void> {
     await session.remove('silentRefused');
     const account = await lookupAccount({ ...tokens, signIn: () => Promise.resolve(), cancel: () => undefined });
     if (account !== 'out') await session.set({ email: account.email });
-    await download();
+    await syncVault();
+    await session.remove('error');
   } catch (e) {
-    await session.set(mine.silent ? { silentRefused: true } : { error: reasonOf(e) });
+    await session.set(mine.silent && e instanceof GoogleAuthError ? { silentRefused: true } : { error: reasonOf(e) });
   }
   if (!mine.silent) await chrome.action.openPopup().catch(() => undefined);
 }
@@ -57,19 +58,44 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (url.origin + url.pathname === CALLBACK) void finishSignIn(tabId, url);
 });
 
-/** From the popup: 'sync' (it opened, the copy is old) or 'syncNow' (the button). */
+/** `byHand`: the button; only then may a Google window appear. */
 async function sync(byHand: boolean): Promise<void> {
   try {
-    await download();
+    await syncVault();
+    await session.remove('error');
   } catch (e) {
+    // An entry saved here must reach Drive even if the popup is never opened again.
+    if ((await local.get()).sync?.dirty) await chrome.alarms.create('sync', { delayInMinutes: 5 });
     const reason = reasonOf(e);
     if (reason !== 'needs-user-gesture') return session.set({ error: reason });
     if (byHand) await signIn(false);
     else if (!(await session.get()).silentRefused) await signIn(true);
   }
 }
-export type Message = 'sync' | 'syncNow';
-chrome.runtime.onMessage.addListener((m: Message) => { void sync(m === 'syncNow'); });
+
+export type Message =
+  | { type: 'sync'; byHand: boolean }
+  | { type: 'save'; login: NewLogin; id?: string }
+  | { type: 'merge'; password: string };
+/** For 'save' and 'merge' the answer comes when the encrypted copy is written; the popup may close right after. */
+export type Answer = 'ok' | 'wrong' | 'failed';
+
+async function handle(m: Message): Promise<Answer> {
+  if (m.type === 'sync') await sync(m.byHand);
+  else if (m.type === 'merge') {
+    const r = await mergeWithPassword(m.password);
+    if (r === 'ok') await session.remove('error');
+    return r;
+  } else {
+    if (!await saveLogin(m.login, m.id)) return 'failed';
+    void sync(false);
+  }
+  return 'ok';
+}
+chrome.runtime.onMessage.addListener((m: Message, _sender, answer: (a: Answer) => void) => {
+  handle(m).then(answer, () => answer('failed'));
+  return true; // the answer is asynchronous
+});
 
 /** One entry for the site: fill it. None, several, locked or no fields: the popup, where the user decides. */
 chrome.commands.onCommand.addListener((command, tab) => void (async () => {
@@ -95,8 +121,9 @@ chrome.idle.onStateChanged.addListener((state) => void (async () => {
   if (state === 'locked' || (s > 0 && await chrome.idle.queryState(s) !== 'active')) await lock();
 })());
 
-/** The popup is closed by then, and a service worker has no clipboard: a hidden page overwrites it. */
+/** 'sync': unsent entries. 'clipboard': the popup is closed by then, and a service worker has no clipboard: a hidden page overwrites it. */
 chrome.alarms.onAlarm.addListener((a) => void (async () => {
+  if (a.name === 'sync') return sync(false);
   if (a.name !== 'clipboard') return;
   await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: [chrome.offscreen.Reason.CLIPBOARD], justification: 'Clear a copied password' });
   await chrome.offscreen.closeDocument();

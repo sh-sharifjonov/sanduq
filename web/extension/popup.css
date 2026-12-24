@@ -27,10 +27,13 @@
   & .ext .names span { font-size: var(--fs-sm); color: var(--muted); }
   & .ext li .ibtn, & .ext footer .ibtn { width: 32px; height: 32px; min-height: 32px; color: var(--muted); }
 
-  & .ext .foreign { padding: 12px; border-radius: var(--r-field); background: var(--warn-soft); font-size: var(--fs-md); overflow-wrap: anywhere; }
-  & .ext .foreign div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  & .ext label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--muted); }
+  & .ext label input { height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); background: var(--field); color: var(--text); font-size: var(--fs-base); }
+  & .ext label input:focus { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--ring); }
+  & .ext .ask { padding: 12px; border-radius: var(--r-field); background: var(--warn-soft); font-size: var(--fs-md); overflow-wrap: anywhere; }
+  & .ext .ask div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
   & .ext .note { min-height: 18px; margin: auto 6px 0; font-size: var(--fs-sm); color: var(--ok-text); }
   & .ext footer { padding-top: 8px; border-top: 1px solid var(--border); }
-  & .ext footer > div { display: flex; align-items: center; min-height: 34px; }
+  & .ext footer > div { display: flex; .ext footer > div { display: flex; gap: 4px; align-items: center; min-height: 34px; }
   & .ext footer .hint { margin-right: auto; }
 }

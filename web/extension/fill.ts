@@ -1,11 +1,15 @@
 import type { VaultEntry } from 'sanduq-core/src/sanduq';
 import { totpCode } from 'sanduq-core/src/totp';
 
+export interface PageLogin { username: string; password: string }
+/** `isNew`: a generated password, it goes into «new password» and «repeat» instead of the sign-in field. */
+export type FillTask = PageLogin & { code: string; isNew?: boolean };
+
 /**
- * Runs INSIDE the page (executeScript serialises it): no imports, no outer names.
- * Fills visible fields only and never submits. Returns whether anything was filled.
+ * Runs INSIDE the page (executeScript serialises it): no imports, no outer names. Visible fields only, never submits.
+ * With a task: fills, returns whether anything was filled. With null: returns what the user typed.
  */
-export function fillPage(username: string, password: string, code: string): boolean {
+export function onPage(task: FillTask | null): boolean | PageLogin {
   const inputs: HTMLInputElement[] = [];
   const walk = (root: Document | ShadowRoot) => {
     for (const el of root.querySelectorAll('*')) {
@@ -16,6 +20,24 @@ export function fillPage(username: string, password: string, code: string): bool
   walk(document);
   const usable = inputs.filter((i) => !i.disabled && !i.readOnly && i.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
   const hint = (i: HTMLInputElement, token: string) => (i.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/).includes(token);
+  const otp = usable.find((i) => hint(i, 'one-time-code'));
+  const passwords = usable.filter((i) => i.type === 'password' && i !== otp);
+  const texts = usable.filter((i) => ['text', 'email', 'tel'].includes(i.type) && i !== otp);
+  const loginField = (): HTMLInputElement | undefined => {
+    const first = passwords[0];
+    if (!first) // Two-step sign-in: the first page asks for the login only.
+      return texts.find((i) => hint(i, 'username')) ?? texts.find((i) => i.type === 'email' || hint(i, 'email'))
+        ?? texts.find((i) => /user|login|mail|phone|account|ident/i.test(`${i.name} ${i.id}`));
+    const before = texts.filter((i) => i.form === first.form && inputs.indexOf(i) < inputs.indexOf(first));
+    return before.find((i) => hint(i, 'username')) ?? before.at(-1);
+  };
+
+  if (!task) {
+    const typed = passwords.filter((i) => i.value !== '');
+    // Current, new, repeat: the last one is the password to keep.
+    return { username: loginField()?.value.trim() ?? '', password: (typed.find((i) => hint(i, 'new-password')) ?? typed.at(-1))?.value ?? '' };
+  }
+
   let filled = false;
   const put = (i: HTMLInputElement | undefined, value: string) => {
     if (!i || !value) return;
@@ -25,21 +47,16 @@ export function fillPage(username: string, password: string, code: string): bool
     i.dispatchEvent(new Event('change', { bubbles: true }));
     filled = true;
   };
-
-  const otp = usable.find((i) => hint(i, 'one-time-code'));
-  const passwords = usable.filter((i) => i.type === 'password' && i !== otp);
-  const texts = usable.filter((i) => ['text', 'email', 'tel'].includes(i.type) && i !== otp);
-  const pw = passwords.find((i) => hint(i, 'current-password')) ?? passwords.find((i) => !hint(i, 'new-password')) ?? passwords[0];
-  if (pw) {
-    const before = texts.filter((i) => i.form === pw.form && inputs.indexOf(i) < inputs.indexOf(pw));
-    put(before.find((i) => hint(i, 'username')) ?? before.at(-1), username);
-    put(pw, password);
-  } else if (!otp || !code) {
-    // Two-step sign-in: the first page asks for the login only.
-    put(texts.find((i) => hint(i, 'username')) ?? texts.find((i) => i.type === 'email' || hint(i, 'email'))
-      ?? texts.find((i) => /user|login|mail|phone|account|ident/i.test(`${i.name} ${i.id}`)), username);
+  if (task.isNew) {
+    const fresh = passwords.filter((i) => !hint(i, 'current-password'));
+    if (fresh.length > 2) fresh.shift(); // unmarked «current, new, repeat»
+    if (fresh.length > 0) put(loginField(), task.username);
+    for (const i of fresh) put(i, task.password);
+    return filled;
   }
-  put(otp, code);
+  if (passwords.length > 0 || !otp || !task.code) put(loginField(), task.username);
+  put(passwords.find((i) => hint(i, 'current-password')) ?? passwords.find((i) => !hint(i, 'new-password')) ?? passwords[0], task.password);
+  put(otp, task.code);
   return filled;
 }
 
@@ -61,16 +78,25 @@ export async function pageOrigin(tabId: number): Promise<string | null> {
 }
 
 /** `origin` is the site the user saw or that matched: if the tab went elsewhere meanwhile, nothing is sent to it. */
-export async function fillTab(tabId: number, origin: string, e: VaultEntry): Promise<boolean> {
+async function run(tabId: number, origin: string, task: FillTask | null): Promise<(boolean | PageLogin)[]> {
   try {
     const now = await documents(tabId);
-    if (now.origin !== origin) return false;
+    if (now.origin !== origin) return [];
     // documentIds, not the tab: a page that loads between the two calls gets nothing.
-    const done = await chrome.scripting.executeScript({
-      target: { tabId, documentIds: now.ids }, func: fillPage, args: [e.username, e.password, totpCode(e.totp)?.code ?? ''],
-    });
-    return done.some((r) => r.result === true);
+    const done = await chrome.scripting.executeScript({ target: { tabId, documentIds: now.ids }, func: onPage, args: [task] });
+    return done.flatMap((r) => (r.result === undefined || r.result === null ? [] : [r.result]));
   } catch {
-    return false;
+    return [];
   }
+}
+
+export const fillTab = async (tabId: number, origin: string, e: VaultEntry): Promise<boolean> =>
+  (await run(tabId, origin, { username: e.username, password: e.password, code: totpCode(e.totp)?.code ?? '' })).includes(true);
+
+export const fillNewPassword = async (tabId: number, origin: string, login: PageLogin): Promise<boolean> =>
+  (await run(tabId, origin, { username: login.username, password: login.password, code: '', isNew: true })).includes(true);
+
+export async function readTab(tabId: number, origin: string): Promise<PageLogin> {
+  const found = (await run(tabId, origin, null)).filter((r) => typeof r === 'object');
+  return found.find((r) => r.password) ?? found.find((r) => r.username) ?? { username: '', password: '' };
 }
