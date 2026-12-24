@@ -1,6 +1,6 @@
 {
   "name": "sanduq-electron",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "type": "module",
   "description": "Sanduq desktop shell (Electron): serves the built web/ from app://, hardened window. Windows installer via electron-builder (unsigned, no auto-update).",
