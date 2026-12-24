@@ -9,7 +9,7 @@ import { Icon, type IconName } from '../src/main/Icon';
 import { VaultOpenError, generateForOpenVault, type VaultService } from '../src/vault/vaultService';
 import { strings } from '../src/strings';
 import type { Answer, Message } from './background';
-import { fillNewPassword, fillTab, pageOrigin, readTab, type PageLogin } from './fill';
+import { fillNewPassword, fillTab, readTab, siteOf, type PageLogin } from './fill';
 import { SITE_ORIGIN } from './manifest';
 import { entriesFor } from './match';
 import { DEFAULT_LOCK_MIN, local, lock, openVault, session, signOut, unlock, type LocalData, type NewLogin, type SessionData, type SyncError } from './store';
@@ -205,9 +205,18 @@ function MergePassword() {
   );
 }
 
+/** Another program or the browser may own the keys: then Chrome assigns nothing and says nothing. */
+function Shortcut() {
+  const [keys, setKeys] = useState<string | null>(null);
+  useEffect(() => void chrome.commands.getAll().then((all) => setKeys(all.find((c) => c.name === 'fill')?.shortcut ?? '')), []);
+  if (keys === null) return null;
+  if (keys) return <p className="hint">Заполнить без этого окна: <b>{keys}</b></p>;
+  return <button type="button" className="linkbtn" onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>Назначить сочетание клавиш для заполнения</button>;
+}
+
 function Entries({ data }: { data: LocalData & SessionData }) {
   const [vault, setVault] = useState<Vault | null>(null);
-  const [tab, setTab] = useState<{ id: number; origin: string | null } | null>(null);
+  const [tab, setTab] = useState<{ id: number; origin: string | null; loading: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const [note, setNote] = useState('');
   const [foreign, setForeign] = useState<VaultEntry | null>(null);
@@ -221,8 +230,8 @@ function Entries({ data }: { data: LocalData & SessionData }) {
     return () => { live = false; };
   }, [data.json, data.key]);
   useEffect(() => {
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([t]) => {
-      if (t?.id !== undefined) setTab({ id: t.id, origin: await pageOrigin(t.id) });
+    void chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
+      if (t?.id !== undefined) setTab({ id: t.id, origin: siteOf(t), loading: t.status === 'loading' });
     });
     if (dirty || Date.now() - Date.parse(data.sync?.lastSyncedAt ?? '1970') > STALE_MS) void send({ type: 'sync', byHand: false });
   }, []);
@@ -284,10 +293,10 @@ function Entries({ data }: { data: LocalData & SessionData }) {
         <input className="search" type="search" autoFocus {...noSaveProps} aria-label="Поиск" placeholder="Поиск по хранилищу" value={query}
           onChange={(e) => { setQuery(e.target.value); setForeign(null); }} />
       </div>
-      <h2>{query.trim() ? 'Найдено' : origin ? new URL(origin).host : 'Не сайт'}</h2>
+      <h2>{query.trim() ? 'Найдено' : origin ? new URL(origin).host : tab.loading ? 'Загрузка…' : 'Не сайт'}</h2>
       {rows.length > 0
         ? <ul>{rows.slice(0, MAX_ROWS).map(row)}</ul>
-        : <p className="hint">{query.trim() ? 'Ничего не найдено.' : origin ? 'Для этого сайта записей нет. Найдите нужную поиском.' : 'Откройте сайт, чтобы заполнить вход, или найдите запись поиском.'}</p>}
+        : <p className="hint">{query.trim() ? 'Ничего не найдено.' : origin ? 'Для этого сайта записей нет. Найдите нужную поиском.' : tab.loading ? 'Страница ещё загружается. Откройте это окно снова, когда она появится.' : 'Откройте сайт, чтобы заполнить вход, или найдите запись поиском.'}</p>}
       {rows.length > MAX_ROWS && <p className="hint">Показаны первые {MAX_ROWS} из {rows.length}. Уточните поиск.</p>}
       {foreign && (
         <Ask label="Другой сайт" yes="Заполнить" onYes={() => void fill(foreign)} onNo={() => setForeign(null)}>
@@ -302,6 +311,7 @@ function Entries({ data }: { data: LocalData & SessionData }) {
       {data.error === 'needs-password' ? <MergePassword /> : data.error && <p role="alert">{errorText(data.error)}</p>}
       {leaving && <LeaveAnyway onNo={() => setLeaving(false)} />}
       <footer>
+        <Shortcut />
         <div>
           <span className="hint">{dirty ? 'Ещё не отправлено в Drive' : `Обновлено ${data.sync?.lastSyncedAt ? time(data.sync.lastSyncedAt) : '—'}`}</span>
           <button type="button" className="ibtn" aria-label="Обновить из Drive" title="Обновить из Drive" onClick={syncNow}><Icon name="sync" size={17} /></button>

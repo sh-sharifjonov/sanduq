@@ -2,7 +2,7 @@
 import { DRIVE_FILE_SCOPE } from 'sanduq-sync/src/GoogleDriveRemote';
 import { lookupAccount } from '../src/google/account';
 import { AUTH_ENDPOINT, CALLBACK_PATH, GoogleAuthError, randomState, validateCallback } from '../src/google/GoogleAuth';
-import { fillTab, pageOrigin } from './fill';
+import { fillTab, siteOf } from './fill';
 import { SITE_ORIGIN } from './manifest';
 import { entriesFor } from './match';
 import { DEFAULT_LOCK_MIN, local, lock, mergeWithPassword, openVault, reasonOf, saveLogin, session, syncVault, tokens, type NewLogin } from './store';
@@ -11,6 +11,14 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 // The redirect_uri already registered for the site: nothing to set up in Google Cloud. The page belongs to us.
 const CALLBACK = SITE_ORIGIN + CALLBACK_PATH;
 const SILENT_TIMEOUT_MS = 20_000;
+
+/** Chrome refuses while the window is switching tabs, e.g. right after the sign-in tab closed: one more try. */
+async function openPopup(): Promise<void> {
+  await chrome.action.openPopup().catch(async () => {
+    await new Promise((r) => setTimeout(r, 500));
+    await chrome.action.openPopup().catch(() => undefined);
+  });
+}
 
 /** `silent`: a background tab with prompt=none, which Google answers without showing anything. */
 async function signIn(silent: boolean): Promise<void> {
@@ -49,7 +57,7 @@ async function finishSignIn(tabId: number, url: URL): Promise<void> {
   } catch (e) {
     await session.set(mine.silent && e instanceof GoogleAuthError ? { silentRefused: true } : { error: reasonOf(e) });
   }
-  if (!mine.silent) await chrome.action.openPopup().catch(() => undefined);
+  if (!mine.silent) await openPopup();
 }
 
 chrome.tabs.onUpdated.addListener((tabId, change) => {
@@ -102,12 +110,13 @@ chrome.commands.onCommand.addListener((command, tab) => void (async () => {
   if (command !== 'fill') return;
   const id = tab?.id;
   if (id !== undefined) {
-    const [vault, origin] = await Promise.all([openVault(), pageOrigin(id)]);
+    const origin = siteOf(tab);
+    const vault = await openVault();
     const found = entriesFor(vault?.entriesList ?? [], origin);
     vault?.lock();
     if (origin && found.length === 1 && await fillTab(id, origin, found[0]!)) return;
   }
-  await chrome.action.openPopup().catch(() => undefined);
+  await openPopup();
 })());
 
 const lockSeconds = async () => ((await local.get()).lockMin ?? DEFAULT_LOCK_MIN) * 60;

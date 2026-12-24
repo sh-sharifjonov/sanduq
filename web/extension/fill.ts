@@ -60,21 +60,17 @@ export function onPage(task: FillTask | null): boolean | PageLogin {
   return filled;
 }
 
-/** Documents of the tab the user acted on (activeTab): the top one and the frames of its own origin. */
+/** injectImmediately everywhere: by default Chrome waits for the page to finish loading. Documents of the tab the user acted on (activeTab): the top one and the frames of its own origin. */
 async function documents(tabId: number) {
-  const all = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: () => self.origin });
+  const all = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, injectImmediately: true, func: () => self.origin });
   const origin = all.find((r) => r.frameId === 0)?.result ?? null;
   return { origin, ids: all.filter((r) => r.result === origin).map((r) => r.documentId) };
 }
 
-/** null: a page extensions may not touch (chrome://, the web store) or not a site. */
-export async function pageOrigin(tabId: number): Promise<string | null> {
-  try {
-    const { origin } = await documents(tabId);
-    return origin && /^https?:/.test(origin) ? origin : null;
-  } catch {
-    return null;
-  }
+/** The site of the tab; null: not a site (chrome://). From the address, not from the page: a page still loading would keep us waiting. */
+export function siteOf(tab: chrome.tabs.Tab | undefined): string | null {
+  if (!tab?.url || !/^https?:/.test(tab.url)) return null;
+  return new URL(tab.url).origin;
 }
 
 /** `origin` is the site the user saw or that matched: if the tab went elsewhere meanwhile, nothing is sent to it. */
@@ -83,7 +79,7 @@ async function run(tabId: number, origin: string, task: FillTask | null): Promis
     const now = await documents(tabId);
     if (now.origin !== origin) return [];
     // documentIds, not the tab: a page that loads between the two calls gets nothing.
-    const done = await chrome.scripting.executeScript({ target: { tabId, documentIds: now.ids }, func: onPage, args: [task] });
+    const done = await chrome.scripting.executeScript({ target: { tabId, documentIds: now.ids }, injectImmediately: true, func: onPage, args: [task] });
     return done.flatMap((r) => (r.result === undefined || r.result === null ? [] : [r.result]));
   } catch {
     return [];

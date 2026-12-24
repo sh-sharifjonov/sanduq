@@ -16,7 +16,8 @@ export const manifest = (version: string) => ({
   host_permissions: [`${SITE_ORIGIN}/*`],
   commands: {
     fill: {
-      suggested_key: { default: 'Ctrl+Shift+L', mac: 'Command+Shift+L' },
+      // Not Ctrl+Shift+L: Edge uses it itself and silently leaves the command without keys.
+      suggested_key: { default: 'Ctrl+Shift+X', mac: 'Command+Shift+X' },
       description: 'Заполнить логин и пароль на странице',
     },
   },
