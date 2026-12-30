@@ -62,7 +62,7 @@ export function EntryView({ id }: { id: string }) {
   return (
     <View style={{ gap: 14 }}>
       <View style={s.hero}>
-        <Avatar title={entry.title} size={68} />
+        <Avatar title={entry.title} icon={entry.icon} size={68} />
         <Txt accessibilityRole="header" weight="bold" size={22} numberOfLines={2} style={s.heroTitle}>{entry.title}</Txt>
         <Tap accessibilityRole="button" accessibilityState={{ selected: isFavorite }}
           accessibilityLabel={isFavorite ? 'Убрать из избранного' : 'В избранное'}

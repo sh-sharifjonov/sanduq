@@ -50,6 +50,8 @@ const vaultFile = Object.freeze({
 const chrome = Object.freeze({
   setOverlay: (o: { color: string; symbolColor: string; height: number }): void => ipcRenderer.send('sanduq:chrome:overlay', o),
 });
+// Site icons (ADR 0010): main sends the site name to Google and returns the PNG; null: the site has none. The page itself cannot (CSP, CORS).
+const siteIcon = (host: string): Promise<Uint8Array | null> => ipcRenderer.invoke('sanduq:site-icon', host);
 const prefix = '--sanduq-version=';
 const version = process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length) ?? '';
-contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile, chrome }));
+contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile, chrome, siteIcon }));

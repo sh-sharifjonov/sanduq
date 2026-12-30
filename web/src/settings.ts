@@ -16,9 +16,11 @@ export interface Settings {
   closeToTray: boolean;
   /** Seconds until a copied password is wiped from the clipboard (UI.md §5.9, 10–300). */
   clipboardClearSec: number;
+  /** Electron only: load site icons through Google (ADR 0010). Per device: another device must not change what this one sends. */
+  siteIcons: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { autoLockMin: 5, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, lockOnSleep: true, closeToTray: desktopPlatform() !== 'linux', clipboardClearSec: 30 };
+export const DEFAULT_SETTINGS: Settings = { autoLockMin: 5, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, lockOnSleep: true, closeToTray: desktopPlatform() !== 'linux', clipboardClearSec: 30, siteIcons: true };
 const KEY = 'settings';
 
 const int = (v: unknown, min: number, max: number, def: number) =>
@@ -34,6 +36,7 @@ export function normalize(o: Partial<Record<keyof Settings, unknown>>): Settings
     lockOnSleep: o.lockOnSleep !== false,
     closeToTray: typeof o.closeToTray === 'boolean' ? o.closeToTray : d.closeToTray,
     clipboardClearSec: int(o.clipboardClearSec, 10, 300, d.clipboardClearSec),
+    siteIcons: o.siteIcons !== false,
   };
 }
 

@@ -8,7 +8,7 @@ import {
 import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
 import { Select } from '../Select';
-import { avatarColor } from './avatar';
+import { Avatar } from './avatar';
 import { Icon } from './Icon';
 import { strengthLevel, strengthScore } from '../passwordStrength';
 
@@ -231,7 +231,7 @@ export function EntryEditor(props: {
   const title = entry ? strings.editEntry : strings.newEntry;
   return (
     <>
-      <Dialog title={title} onEscape={escape} lead={<span className="av-lg" aria-hidden="true" style={{ background: avatarColor(entry?.id ?? 'new') }}>{(f.title || '?').slice(0, 1).toUpperCase()}</span>} subtitle={pathOf(props.folders, f.folderId)} size="wide"
+      <Dialog title={title} onEscape={escape} lead={<Avatar className="av-lg" id={entry?.id ?? 'new'} title={f.title} icon={f.url === initial.url ? entry?.icon : ''} />} subtitle={pathOf(props.folders, f.folderId)} size="wide"
         onKey={(ev) => {
           const mod = ev.ctrlKey || ev.metaKey;
           if (mod && ev.code === 'KeyS') return void (ev.preventDefault(), submit());

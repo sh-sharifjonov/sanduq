@@ -1,0 +1,51 @@
+{
+  "password": "v2-иконки",
+  "folders": [],
+  "entries": [
+    {
+      "id": "4468acc7-a22d-4b14-9ad5-21ceb58868be",
+      "title": "Есть",
+      "username": "",
+      "password": "",
+      "url": "https://sanduq.pages.dev/login",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "icon": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsTAAALEwEAmpwYAAABF0lEQVQ4jWNgYGBgyHy01D778eLD2Y+WfM1+vOQ/XgxWs/hw1qMldgwwzVmPlvwlqBENg/SADckG2UyiZrghj5ccYiDK2Xi8w4BLMvZI3//Ina1gDGLjUseQenXWf3Rsmunzn4+f57+AMD8Yg9hm2X4Y6kCYQcFS+z8yljfXBGsQkRX7n3huChiD2CAxkBy6egZ0J6Vemw1WLKEm+z/z/sL/GfcWgNkgMZAchheycRgAwgFLKsAYxifKgPRb8/7zCfCCNcQc6AFjsAECvGA5ggZkP17yX9XVGKxJRl8JjEFsNXcT7LGQjUUw4/a8/24TM/87NMSCMYgNEsNuwCOKExKFSRmUIcjNTDkPF9uCcyTIEFKzM0wzADT4mA+5OI6CAAAAAElFTkSuQmCC",
+      "iconFetchedAt": 1765000000012,
+      "createdAt": 1765000000009,
+      "updatedAt": 1765000000009,
+      "deleted": false
+    },
+    {
+      "id": "9111c696-cf10-4f60-9770-017d2022ab83",
+      "title": "Нет",
+      "username": "",
+      "password": "",
+      "url": "https://example.org",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "icon": "",
+      "iconFetchedAt": 1765000000013,
+      "createdAt": 1765000000010,
+      "updatedAt": 1765000000010,
+      "deleted": false
+    },
+    {
+      "id": "332ab75c-795d-44e6-8c57-4bcd5367b268",
+      "title": "Не загружалась",
+      "username": "",
+      "password": "",
+      "url": "https://example.net",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000011,
+      "updatedAt": 1765000000011,
+      "deleted": false
+    }
+  ]
+}

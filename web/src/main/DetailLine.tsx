@@ -1,8 +1,8 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { VaultEntry } from 'sanduq-core/src/sanduq';
 import { parseTotp, totpCodeFor } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
-import { avatarColor } from './avatar';
+import { Avatar } from './avatar';
 import { Icon } from './Icon';
 import { safeUrl, type useClipboard } from './useClipboard';
 
@@ -51,7 +51,7 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: 
   const when = (t: number) => new Date(t).toLocaleDateString('ru-RU');
   return (
     <div className="kd d">
-      <span className="kav" aria-hidden="true" style={{ '--av': avatarColor(e.id) } as CSSProperties}>{(e.title || '?').slice(0, 1).toUpperCase()}</span>
+      <Avatar className="kav" id={e.id} title={e.title} icon={e.icon} />
       <div className="kbody">
         <div className="kd-head">
           <h2>{e.title || strings.untitled}</h2>

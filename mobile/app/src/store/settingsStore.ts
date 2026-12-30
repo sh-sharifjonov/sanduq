@@ -22,12 +22,15 @@ export interface AppSettings {
   keepLocalCopy: boolean;
   /** Android: SAF-папка пользователя для vault.sanduq; null — приватная папка приложения (по умолчанию). */
   localFolderUri: string | null;
+  /** Загружать иконки сайтов через Google (ADR 0010). Только для этого устройства: другое не должно менять, что оно отправляет. */
+  siteIcons: boolean;
 }
 export const DEFAULT_SETTINGS: AppSettings = {
   keepLocalCopy: false,
   localFolderUri: null,
   autolockSeconds: AUTOLOCK_DEFAULT_SECONDS,
   themeMode: DEFAULT_THEME_MODE,
+  siteIcons: true,
 };
 
 /** Целое 0…300; всё прочее (NaN, строка) — значение по умолчанию, вне диапазона — ближайшая граница. */
@@ -46,12 +49,13 @@ export function parseSettings(raw: string): AppSettings {
   try {
     const v: unknown = JSON.parse(raw);
     if (typeof v !== 'object' || v === null) return DEFAULT_SETTINGS;
-    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; keepLocalCopy?: unknown; localFolderUri?: unknown };
+    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; keepLocalCopy?: unknown; localFolderUri?: unknown; siteIcons?: unknown };
     return {
       autolockSeconds: clampAutolockSeconds(s.autolockSeconds),
       themeMode: parseThemeMode(s.themeMode),
       keepLocalCopy: s.keepLocalCopy === true,
       localFolderUri: typeof s.localFolderUri === 'string' && s.localFolderUri !== '' ? s.localFolderUri : null,
+      siteIcons: s.siteIcons !== false,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -66,6 +70,7 @@ export interface SettingsState extends AppSettings {
   setAutolockSeconds(seconds: number): Promise<void>;
   setThemeMode(mode: ThemeMode): Promise<void>;
   setKeepLocalCopy(keep: boolean): Promise<void>;
+  setSiteIcons(on: boolean): Promise<void>;
   /** Выбор папки зеркала. 'imported' — приватной копии не было, файл из папки принят; 'invalid' — в папке не файл Sanduq; 'unsupported' — не Android; 'cancelled' — отказ; 'error' — не удалось (всё осталось как было). */
   chooseLocalFolder(): Promise<'ok' | 'imported' | 'invalid' | 'cancelled' | 'unsupported' | 'error'>;
   useDefaultLocalFolder(): Promise<'ok' | 'error'>;
@@ -74,8 +79,8 @@ export interface SettingsState extends AppSettings {
 export function createSettingsStore(fs: VaultFs, folderFs: FolderFs = expoFolderFs, location: VaultLocation = vaultLocation): UseBoundStore<StoreApi<SettingsState>> {
   const path = () => fs.documentDirectory + SETTINGS_FILE_NAME;
   const persist = async (s: AppSettings) => {
-    const { autolockSeconds, themeMode, keepLocalCopy, localFolderUri } = s;
-    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy, ...(localFolderUri ? { localFolderUri } : {}) })); } catch { /* останется до закрытия приложения */ }
+    const { autolockSeconds, themeMode, keepLocalCopy, localFolderUri, siteIcons } = s;
+    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy, ...(siteIcons ? {} : { siteIcons }), ...(localFolderUri ? { localFolderUri } : {}) })); } catch { /* останется до закрытия приложения */ }
   };
   return create<SettingsState>((set, get) => {
   location.onLost = () => set({ localFolderLost: true });   // приватная копия цела; зеркало обновится, когда папка снова доступна
@@ -102,6 +107,10 @@ export function createSettingsStore(fs: VaultFs, folderFs: FolderFs = expoFolder
     async setKeepLocalCopy(keepLocalCopy) {
       set({ keepLocalCopy });
       await persist({ ...get(), keepLocalCopy });
+    },
+    async setSiteIcons(siteIcons) {
+      set({ siteIcons });
+      await persist({ ...get(), siteIcons });
     },
     async chooseLocalFolder() {
       if (!folderFs.available) return 'unsupported';

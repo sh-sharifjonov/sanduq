@@ -10,7 +10,7 @@ const dir = join(__dirname, '..', '..', '..', 'test-vectors');
 
 /** Ожидание v1 (с tags) в виде записи schema 2: тегов нет, totp пустой (ADR 0008, решение 9). */
 const asV2 = (entries: (VaultEntry & { tags?: unknown })[]) =>
-  entries.map(({ tags: _drop, ...e }) => ({ ...e, totp: '' }));
+  entries.map(({ tags: _drop, ...e }) => ({ ...e, totp: '', icon: '', iconFetchedAt: 0 }));
 
 async function main() {
   await _sodium.ready;
@@ -66,7 +66,7 @@ async function main() {
 
   // 4. Merge — те же правила, что в C# (VaultDataAndMergeTests.Merge_IsCommutative)
   const E = (id: string, updatedAt: number, title: string, deleted = false): VaultEntry =>
-    ({ id, title, username: '', password: '', url: '', folderId: '', notes: '', totp: '', createdAt: 1, updatedAt, deleted });
+    ({ id, title, username: '', password: '', url: '', folderId: '', notes: '', totp: '', icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt, deleted });
   const left = [E('a', 5, 'x'), E('b', 1, 'b1'), E('c', 7, 'c')];
   const right = [E('a', 5, 'y'), E('b', 2, 'b2'), E('d', 1, 'd')];
   const lr = mergeEntries(left, right), rl = mergeEntries(right, left);

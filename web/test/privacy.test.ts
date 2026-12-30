@@ -11,6 +11,9 @@ describe('public/privacy.html', () => {
     expect(html).toContain('Политика конфиденциальности Sanduq');
     expect(html).toContain('Sanduq Privacy Policy');
   });
+  it('says in both languages what site icons send to Google (ADR 0010)', () => {
+    expect(html.match(/<code>t0\.gstatic\.com<\/code>/g)).toHaveLength(4);
+  });
   it('passes the site CSP: no inline script or style, no third-party resources', () => {
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/<style/i);

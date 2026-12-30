@@ -52,6 +52,8 @@ export function SettingsView() {
   const [message, setMessage] = useState<string | null>(null);
   const autolockSeconds = useSettings((s) => s.autolockSeconds);
   const setAutolockSeconds = useSettings((s) => s.setAutolockSeconds);
+  const siteIcons = useSettings((s) => s.siteIcons);
+  const setSiteIcons = useSettings((s) => s.setSiteIcons);
   const themeMode = useSettings((s) => s.themeMode);
   const setThemeMode = useSettings((s) => s.setThemeMode);
   const exportVaultKey = useVaultStore((s) => s.exportVaultKey);
@@ -125,6 +127,13 @@ export function SettingsView() {
         </Group>
         {bio.available ? <Txt size={13} tone="muted" style={s.footnote}>Вместо мастер-пароля — биометрия. Мастер-пароль потребуется снова через 7 дней или после смены биометрии.</Txt> : null}
         {bioMessage ? <Body danger>{bioMessage}</Body> : null}
+
+        <SectionLabel>Записи</SectionLabel>
+        <Group inset={68}>
+          <Row icon="globe" title="Иконки сайтов" subtitle={siteIcons ? 'Загружаются через Google' : 'Новые не загружаются'}
+            right={<Toggle accessibilityLabel="Иконки сайтов" value={siteIcons} onValueChange={() => { void setSiteIcons(!siteIcons); }} />} />
+        </Group>
+        <Txt size={13} tone="muted" style={s.footnote}>Имена сайтов из записей (например, github.com) отправляются в Google. Логины и пароли — нет.</Txt>
 
         <RecoverySettings drive={signedIn} />
 

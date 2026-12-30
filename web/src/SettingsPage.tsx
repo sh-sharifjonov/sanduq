@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import type { LocalVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { strings } from './strings';
-import { desktopPlatform, desktopSecure } from './desktopSecure';
+import { desktopPlatform, desktopSecure, desktopSiteIcon } from './desktopSecure';
 import type { AuthPort } from './VaultFlow';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { lookupAccount, type Account as LookedUp } from './google/account';
@@ -186,6 +186,9 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
                 </Row>}
                 {shell && <Row label={strings.settingsCloseToTray} hint={strings.settingsCloseToTrayHint}>
                   <input type="checkbox" role="switch" aria-label={strings.settingsCloseToTray} checked={settings.closeToTray} onChange={(e) => set({ closeToTray: e.target.checked })} />
+                </Row>}
+                {desktopSiteIcon() && <Row label={strings.settingsSiteIcons} hint={strings.settingsSiteIconsHint}>
+                  <input type="checkbox" role="switch" aria-label={strings.settingsSiteIcons} checked={settings.siteIcons} onChange={(e) => set({ siteIcons: e.target.checked })} />
                 </Row>}
               </Group>)}
               {pane('sec', <>

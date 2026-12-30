@@ -174,7 +174,7 @@ test('another vault with the same password is not adopted', () => {
 });
 
 test('schema 2 tie key includes totp: merge stays commutative when only totp differs', () => {
-  const e: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: '', notes: '', totp: 'otpauth://totp/a?secret=AA', createdAt: 1, updatedAt: 5, deleted: false };
+  const e: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: '', notes: '', totp: 'otpauth://totp/a?secret=AA', icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 5, deleted: false };
   const f = { ...e, totp: 'otpauth://totp/b?secret=BB' };
   assert.deepEqual(mergeEntries([e], [f]), mergeEntries([f], [e]));
 });

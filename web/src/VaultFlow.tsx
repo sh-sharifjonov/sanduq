@@ -19,7 +19,8 @@ import type { TransferPort } from './main/Transfer';
 import { openCrossTabLock } from './main/crossTabLock';
 import { reasonText, useAutoLock, type LockReason } from './main/useAutoLock';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
-import { desktopSecure, isDesktopLockReason } from './desktopSecure';
+import { refreshIcons } from 'sanduq-sync/src/siteIcons';
+import { desktopSecure, desktopSiteIcon, isDesktopLockReason } from './desktopSecure';
 import type { Generate } from './main/Editor';
 import { desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
@@ -375,6 +376,18 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
   const idleMin = settings.autoLockMin || (secure ? 0 : DEFAULT_SETTINGS.autoLockMin);
   const autoLock = useAutoLock({ inactivityMin: idleMin, hiddenSec: secure ? 31_536_000 : settings.hiddenLockSec, onLock: lock });
   const [revision, setRevision] = useState(0);
+  // Site icons (ADR 0010): after unlock, a merge, an edit or switching the setting on.
+  const iconsOn = useRef(settings.siteIcons);
+  iconsOn.current = settings.siteIcons;
+  const loadIcons = () => {
+    const load = desktopSiteIcon();
+    if (load) void refreshIcons(vault, load, () => iconsOn.current && !locked.current).then(async (changed) => {
+      if (!changed) return;
+      setRevision((r) => r + 1);
+      await controller.saveLocal();
+    }).catch(() => undefined); // not written: the icons stay in memory and go with the next save
+  };
+  useEffect(loadIcons, [vault, revision, settings.siteIcons]); // eslint-disable-line react-hooks/exhaustive-deps
   const vaultFile = desktopVaultFile();
   const [filePath, setFilePath] = useState<string | null>(null);
   useEffect(() => { void vaultFile?.path().then(setFilePath, () => undefined); }, [vaultFile]);
@@ -441,6 +454,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       onLock={() => lock('manual')}
       onSignOut={auth?.signOut ? () => lock('manual', true) : undefined}
       onSaved={async () => {
+        loadIcons();
         await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
         if (!deps.driveOnly && deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
       }}

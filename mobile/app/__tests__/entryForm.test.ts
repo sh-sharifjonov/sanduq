@@ -3,7 +3,7 @@ import type { VaultEntry } from '../../../packages/core/src/sanduq';
 
 const entry: VaultEntry = {
   id: 'id', title: 'GH', username: 'u', password: 'p', url: 'https://github.com', folderId: 'f', notes: 'n',
-  totp: 'otpauth://totp/GH?secret=JBSWY3DPEHPK3PXP', createdAt: 1, updatedAt: 1, deleted: false,
+  totp: 'otpauth://totp/GH?secret=JBSWY3DPEHPK3PXP', icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 1, deleted: false,
 };
 
 test('пустая форма не сохраняется без названия', () => {

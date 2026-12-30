@@ -70,10 +70,17 @@ export interface VaultEntry {
   notes: string;
   /** `otpauth://totp/…` или '' (нет TOTP). Секрет, как password. Тегов в schema 2 нет (ADR 0008, решение 9). */
   totp: string;
+  /** Иконка сайта: base64 PNG до 64×64 и 4 КБ или '' (ADR 0010). Восстановимый кэш, не правка пользователя. */
+  icon: string;
+  /** Unix-мс последней загрузки иконки (в том числе «иконки нет»), 0 — не загружалась. */
+  iconFetchedAt: number;
   createdAt: number;
   updatedAt: number;
   deleted: boolean;
 }
+
+/** Поля новой записи: остальное заполняет ядро. */
+export type EntryDraft = Partial<Omit<VaultEntry, 'id' | 'icon' | 'iconFetchedAt' | 'createdAt' | 'updatedAt' | 'deleted'>>;
 
 /** Папка (VAULT_FORMAT.md §4.1). */
 export interface VaultFolder {
@@ -142,6 +149,34 @@ function validKdf(k: KdfParams): boolean {
     && k.mem >= KDF_LIMITS.minMem && k.mem <= KDF_LIMITS.maxMem;
 }
 
+// ---------- иконки сайтов (ADR 0010) ----------
+export const MAX_ICON_BYTES = 4095; // кратно 3: ровно 5460 символов base64
+export const MAX_ICON_SIDE = 64;
+/** Внутренние имена: не сайты, наружу не отправляются. */
+const PRIVATE_SUFFIX = /\.(local|localhost|localdomain|internal|intranet|private|lan|home|corp|arpa|test|invalid|example|onion)$/;
+
+/**
+ * Имя сайта записи, для которого загружается иконка, или '' (не https, IP, внутреннее имя, не адрес). Адрес без схемы — https.
+ * Своим разбором, а не через URL: от результата зависит слияние, а URL в Hermes, браузере и Node ведёт себя по-разному.
+ */
+export function siteHost(url: string): string {
+  const m = /^(?:https:\/\/(?:[^/?#@\\]*@)?)?([^/?#@:\\]+)(?::\d*)?(?:[/?#]|$)/i.exec(url.trim());
+  const host = (m?.[1] ?? '').toLowerCase().replace(/\.$/, '');
+  if (host.length > 253 || !/^[a-z\d_\-\u0080-\uffff]+(\.[a-z\d_\-\u0080-\uffff]+)+$/.test(host)) return '';
+  return /\.\d[^.]*$/.test(host) || PRIVATE_SUFFIX.test(host) ? '' : host; // зона с цифры — это IP-адрес
+}
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+/** Байты иконки недоверенные (сайт, чужое устройство): только PNG со сторонами 1–64 и не больше 4 КБ. */
+export function isSiteIcon(b64: unknown): b64 is string {
+  if (typeof b64 !== 'string' || b64.length > MAX_ICON_BYTES / 3 * 4) return false;
+  // Сигнатура PNG, длина и имя IHDR, два старших байта ширины — ровно 24 символа base64.
+  if (!/^iVBORw0KGgoAAAANSUhEUgAA[A-Za-z\d+/]{8,}={0,2}$/.test(b64) || b64.length % 4 !== 0) return false;
+  const n = (at: number) => [0, 1, 2, 3].reduce((v, i) => v * 64 + B64.indexOf(b64[at + i]!), 0);
+  const width = n(24) >> 8, height = (n(24) & 255) * 2 ** 24 + n(28);
+  return width >= 1 && width <= MAX_ICON_SIDE && height >= 1 && height <= MAX_ICON_SIDE;
+}
+
 /** Запись из файла или черновика: известные поля (теги v1 отбрасываются — ADR 0008, решение 9), строки не null. */
 function normalizeEntry(e: Partial<VaultEntry>): VaultEntry {
   return {
@@ -149,6 +184,7 @@ function normalizeEntry(e: Partial<VaultEntry>): VaultEntry {
     title: e.title ?? '', username: e.username ?? '', password: e.password ?? '',
     url: e.url ?? '', folderId: String(e.folderId ?? '').toLowerCase(), notes: e.notes ?? '',
     totp: typeof e.totp === 'string' ? e.totp : '',
+    icon: isSiteIcon(e.icon) ? e.icon : '', iconFetchedAt: Number.isSafeInteger(e.iconFetchedAt) ? e.iconFetchedAt! : 0,
     createdAt: e.createdAt ?? 0, updatedAt: e.updatedAt ?? 0, deleted: e.deleted === true,
   };
 }
@@ -275,10 +311,18 @@ export function resolveFolders(folders: readonly Partial<VaultFolder>[]): Resolv
 const tieKey = (e: VaultEntry) => [e.title, e.username, e.password, e.url, e.notes, e.folderId, e.totp].join('\u0000');
 const folderTieKey = (f: VaultFolder) => [f.name, f.parentId].join('\u0000');
 
-export function pick(a: VaultEntry, b: VaultEntry): VaultEntry {
+function pickVersion(a: VaultEntry, b: VaultEntry): VaultEntry {
   if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
   if (a.deleted !== b.deleted) return a.deleted ? a : b;
   return ordinal(tieKey(a), tieKey(b)) >= 0 ? a : b;
+}
+
+/** Побеждает версия записи; иконка выбирается отдельно (§5.1): самая свежая из версий с тем же сайтом. */
+export function pick(a: VaultEntry, b: VaultEntry): VaultEntry {
+  const winner = pickVersion(a, b), other = winner === a ? b : a;
+  const newer = other.iconFetchedAt - winner.iconFetchedAt || ordinal(other.icon, winner.icon);
+  if (winner.deleted || newer <= 0 || siteHost(other.url) !== siteHost(winner.url)) return winner;
+  return { ...winner, icon: other.icon, iconFetchedAt: other.iconFetchedAt };
 }
 
 export function mergeEntries(local: VaultEntry[], remote: VaultEntry[]): VaultEntry[] {
@@ -645,9 +689,9 @@ export class Vault {
     return e && !e.deleted ? e : undefined;
   }
 
-  add(draft: Partial<Omit<VaultEntry, 'id' | 'createdAt' | 'updatedAt' | 'deleted'>>): VaultEntry {
+  add(draft: EntryDraft): VaultEntry {
     const t = this.now();
-    const e = normalizeEntry({ ...draft, id: uuidV4(this.sodium), createdAt: t, updatedAt: t, deleted: false });
+    const e = normalizeEntry({ ...draft, icon: '', iconFetchedAt: 0, id: uuidV4(this.sodium), createdAt: t, updatedAt: t, deleted: false });
     this.requireFolderOrRoot(e.folderId);
     this.entries.set(e.id, e);
     return e;
@@ -656,7 +700,9 @@ export class Vault {
   update(changed: VaultEntry): VaultEntry {
     const old = this.entries.get(changed.id.toLowerCase());
     if (!old || old.deleted) throw new Error(`Entry ${changed.id} not found.`);
-    const e = normalizeEntry({ ...changed, id: old.id, createdAt: old.createdAt, deleted: false,
+    // Иконка — от сайта, а не из формы: форма могла открыться до её загрузки.
+    const { icon, iconFetchedAt } = siteHost(changed.url) === siteHost(old.url) ? old : { icon: '', iconFetchedAt: 0 };
+    const e = normalizeEntry({ ...changed, icon, iconFetchedAt, id: old.id, createdAt: old.createdAt, deleted: false,
       updatedAt: this.next(old.updatedAt) });
     // Висячую ссылку, пришедшую с синхронизацией, не трогаем; новую — не допускаем.
     if (e.folderId !== old.folderId) this.requireFolderOrRoot(e.folderId);
@@ -673,6 +719,24 @@ export class Vault {
     const e = { ...old, folderId: target, updatedAt: this.next(old.updatedAt) };
     this.entries.set(e.id, e);
     return e;
+  }
+
+  /** Сайты живых записей, чьи иконки не загружались или загружены раньше `maxAgeMs` назад; без повторов. */
+  iconHosts(maxAgeMs: number): string[] {
+    const since = this.now() - maxAgeMs;
+    return [...new Set(this.entriesList.filter(e => e.iconFetchedAt < since).map(e => siteHost(e.url)))].filter(h => h !== '');
+  }
+
+  /**
+   * Записать иконку всем живым записям сайта; null — иконки у сайта нет (прежняя остаётся). Непригодная картинка = null.
+   * `updatedAt` не меняется: загрузка иконки не должна перебить правку на другом устройстве.
+   */
+  setIcon(host: string, png: Uint8Array | null): void {
+    const icon = png === null ? '' : Vault.b64(this.sodium, png);
+    for (const e of this.entriesList) {
+      if (host === '' || siteHost(e.url) !== host) continue;
+      this.entries.set(e.id, { ...e, icon: isSiteIcon(icon) ? icon : e.icon, iconFetchedAt: this.next(e.iconFetchedAt) });
+    }
   }
 
   /** Живые записи в папке ('' — корень) по эффективному расположению; recursive — с подпапками. */
