@@ -98,7 +98,7 @@ describe('TOTP на карточке записи', () => {
   });
 });
 
-describe('Резервные коды (ADR 0012)', () => {
+describe('Коды восстановления (ADR 0012)', () => {
   const codes = [{ code: '1234 5678', used: true }, { code: 'a1b2c-3d4e5', used: false }];
 
   test('карточка: скрыты до «глаза»; касание копирует через защищённый буфер; галочка отмечает и сохраняет в файл v3', async () => {
@@ -107,8 +107,8 @@ describe('Резервные коды (ADR 0012)', () => {
     render(<EntryView id={e.id} />);
     expect(screen.getByText('Осталось 1 из 2')).toBeTruthy();
     expect(screen.queryByText('a1b2c-3d4e5')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Показать резервные коды'));
-    fireEvent.press(screen.getByLabelText('Копировать резервный код 2'));
+    fireEvent.press(screen.getByLabelText('Показать коды восстановления'));
+    fireEvent.press(screen.getByLabelText('Копировать код восстановления 2'));
     expect(mockClipboard).toHaveBeenCalledWith('a1b2c-3d4e5');
     fireEvent.press(screen.getByLabelText('Код 2: отметить использованным'));
     await waitFor(() => expect(screen.getByText('Осталось 0 из 2')).toBeTruthy());
@@ -119,13 +119,13 @@ describe('Резервные коды (ADR 0012)', () => {
     const e = vault.add({ title: 'GitHub', backupCodes: codes });
     await openStoreWith(vault);
     render(<EntryEditor id={e.id} />);
-    expect(screen.queryByLabelText('Резервные коды')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Показать резервные коды'));
-    const field = screen.getByLabelText('Резервные коды');
+    expect(screen.queryByLabelText('Коды восстановления')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Показать коды восстановления'));
+    const field = screen.getByLabelText('Коды восстановления');
     expect(field.props.value).toBe('1234 5678\na1b2c-3d4e5');
     fireEvent.changeText(field, '1. 1234 5678\t2. 2345 6789');
     fireEvent(field, 'blur');
-    expect(screen.getByLabelText('Резервные коды').props.value).toBe('1234 5678\n2345 6789');
+    expect(screen.getByLabelText('Коды восстановления').props.value).toBe('1234 5678\n2345 6789');
     await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
     await waitFor(() => expect(vault.find(e.id)!.backupCodes)
       .toEqual([{ code: '1234 5678', used: true }, { code: '2345 6789', used: false }]));

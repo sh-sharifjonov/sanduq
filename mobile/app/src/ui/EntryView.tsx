@@ -106,17 +106,17 @@ export function EntryView({ id }: { id: string }) {
           <View>
             <View style={s.row}>
               <View style={s.rowMain}>
-                <Txt size={12} tone="muted">Резервные коды</Txt>
+                <Txt size={12} tone="muted">Коды восстановления</Txt>
                 <Txt testID="backup-left" size={15} weight="semibold">
                   {`Осталось ${entry.backupCodes.filter((c) => !c.used).length} из ${entry.backupCodes.length}`}
                 </Txt>
               </View>
-              <IconButton icon={codesShown ? 'eyeOff' : 'eye'} label={codesShown ? 'Скрыть резервные коды' : 'Показать резервные коды'}
+              <IconButton icon={codesShown ? 'eyeOff' : 'eye'} label={codesShown ? 'Скрыть коды восстановления' : 'Показать коды восстановления'}
                 onPress={() => setCodesShown((v) => !v)} />
             </View>
             {codesShown ? entry.backupCodes.map((c, i) => (
               <View key={c.code} style={s.codeRow}>
-                <Tap accessibilityRole="button" accessibilityLabel={`Копировать резервный код ${i + 1}${c.used ? ' (использован)' : ''}`}
+                <Tap accessibilityRole="button" accessibilityLabel={`Копировать код восстановления ${i + 1}${c.used ? ' (использован)' : ''}`}
                   onPress={() => copy(c.code, copiedText('Код'))} style={s.codeMain}>
                   <Text style={[s.password, { color: c.used ? t.muted : t.text }, c.used && { textDecorationLine: 'line-through' }]}>{c.code}</Text>
                 </Tap>

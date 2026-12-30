@@ -15,9 +15,10 @@ export function parseBackupCodes(text: string): string[] {
     if (new Set(words.map(w => w.length)).size > 1) continue; // «SAVE YOUR BACKUP CODES»: у кодов длина одинаковая
     for (const part of line.replace(/(^|\s)\d{1,2}[.)]\s+/g, '\n').split(/[\n\t,;|]| {2,}/)) {
       const tokens = part.split(/\s+/).filter(t => /[a-z\d]/i.test(t) && !t.includes('@'));
-      // «1234 5678» — один код: части одной длины до 5 символов идут парами.
-      const pairs = tokens.length % 2 === 0 && tokens.every(t => t.length <= 5 && t.length === tokens[0]!.length);
-      for (let i = 0; i < tokens.length; i += pairs ? 2 : 1) codes.add(tokens.slice(i, i + (pairs ? 2 : 1)).join(' '));
+      // Части одной длины до 5 символов: цифры — коды парами («1234 5678»), с буквами — один длинный код («ABCD EFGH JKLM»).
+      const groups = tokens.length > 0 && tokens.every(t => t.length <= 5 && t.length === tokens[0]!.length);
+      const size = !groups ? 1 : /[a-z]/i.test(part) ? tokens.length : tokens.length % 2 === 0 ? 2 : 1;
+      for (let i = 0; i < tokens.length; i += size) codes.add(tokens.slice(i, i + size).join(' '));
     }
   }
   return [...codes];

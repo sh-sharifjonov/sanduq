@@ -194,19 +194,19 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
             // Многострочное поле нельзя скрыть точками (secureTextEntry): сохранённые коды открывает «глаз».
             <View style={s.codesHidden}>
               <View style={{ flex: 1, gap: 3 }}>
-                <Txt size={12} tone="muted">Резервные коды</Txt>
+                <Txt size={12} tone="muted">Коды восстановления</Txt>
                 <Txt size={15} weight="semibold">{`•••••••• · ${codes.length}`}</Txt>
               </View>
-              <IconButton icon="eye" label="Показать резервные коды" onPress={() => setShowCodes(true)} />
+              <IconButton icon="eye" label="Показать коды восстановления" onPress={() => setShowCodes(true)} />
             </View>
           ) : (
-            <Field bare label="Резервные коды" value={form.codes} onChangeText={(v) => set('codes', v)}
+            <Field bare label="Коды восстановления" value={form.codes} onChangeText={(v) => set('codes', v)}
               onBlur={() => set('codes', backupCodesText(codes))} placeholder="Вставьте список целиком" multiline
               style={{ fontFamily: monoFamily, minHeight: 44, textAlignVertical: 'top' }} />
           )}
         </Group>
         {codes.length > 0 && form.codesOrig.length === 0 ? (
-          <Body muted>{`Кодов: ${codes.length}. Обновите Sanduq на всех устройствах: старые версии не откроют хранилище с резервными кодами.`}</Body>
+          <Body muted>{`Кодов: ${codes.length}. Обновите Sanduq на всех устройствах: старые версии не откроют хранилище с кодами восстановления.`}</Body>
         ) : null}
         <Group>
           <Tap accessibilityRole="button" accessibilityLabel={pathLabel(vault, form.folderId)} onPress={pickFolder} style={s.folderRow}>
