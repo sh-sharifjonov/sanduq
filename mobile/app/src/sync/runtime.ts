@@ -15,6 +15,7 @@ import { LocalVaultStore } from './LocalVaultStore';
 import { vaultLocation } from './vaultLocation';
 import { SyncController } from './SyncController';
 import { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
+import { fetchSiteIcon } from '../../../../packages/sync/src/siteIcons';
 
 // Файл хранилища не читаем, пока не известно выбранное место (иначе на старте «хранилища нет»).
 vaultLocation.ready = useSettings.getState().load();
@@ -39,6 +40,13 @@ export function installAutolock(): () => void {
   });
   autolock.start();
   return () => autolock.stop();
+}
+
+/** Иконки сайтов (ADR 0010): после разблокировки, правки, слияния и включения настройки. */
+export function installSiteIcons(): void {
+  const load = () => { void useVaultStore.getState().loadIcons((host) => fetchSiteIcon(host), () => useSettings.getState().siteIcons); };
+  useVaultStore.subscribe((s, was) => { if (s.vault !== was.vault || s.rev !== was.rev) load(); });
+  useSettings.subscribe((s, was) => { if (s.siteIcons !== was.siteIcons) load(); });
 }
 
 /** Android отдаёт буфер только приложению с фокусом, а он приходит чуть позже события active. */

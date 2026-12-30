@@ -11,7 +11,7 @@ import { GroupNameDialog, HelpDialog, PickDialog, PopupMenu } from './KpParts';
 import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
 import { Icon, type IconName } from './Icon';
-import { avatarColor } from './avatar';
+import { Avatar } from './avatar';
 import { passwordHealth } from './health';
 import { readFavorites, toggleFavorite, writeFavorites } from '../favorites';
 import { Logo } from '../Logo';
@@ -701,7 +701,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
             onDragEnd={() => { dragIds.current = null; setDropFid(null); }}
             onFocus={() => { if (!modDown.current) setSelectedId(e.id); }} onClick={(ev) => rowClick(e, ev)} onDoubleClick={() => void clip.copyPassword(e.password)}
             onContextMenu={(ev) => (ev.preventDefault(), openRowMenu(e, ev.clientX, ev.clientY))}>
-            <div role="gridcell" className="c title"><span className="av" aria-hidden="true" style={{ '--av': avatarColor(e.id) } as CSSProperties}>{(e.title || '?').slice(0, 1).toUpperCase()}</span><span className="tt">{e.title || strings.untitled}</span>{favs.has(e.id) && <span className="fav-mark" aria-label={strings.favoritesItem}><Icon name="star" size={13} filled /></span>}</div>
+            <div role="gridcell" className="c title"><Avatar className="av" id={e.id} title={e.title} icon={e.icon} /><span className="tt">{e.title || strings.untitled}</span>{favs.has(e.id) && <span className="fav-mark" aria-label={strings.favoritesItem}><Icon name="star" size={13} filled /></span>}</div>
             <div role="gridcell" className="c" onDoubleClick={copyOn(() => clip.copyLogin(e.username))}>{e.username}</div>
             {shownCols.map((c) => <Fragment key={c.key}>{optCell(e, c.key)}</Fragment>)}
           </div>

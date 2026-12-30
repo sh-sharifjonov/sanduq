@@ -298,3 +298,7 @@
   & .plate-switch:disabled { opacity: var(--disabled); cursor: not-allowed; }
   @media (hover: hover) { & .plate-switch:hover:not(:disabled) { background: var(--chip-hover); } }
 }
+
+/* Site icon instead of the letter (Avatar): always on white, most icons are drawn for it; four classes win over a selected row. */
+:root:root:root .has-icon.has-icon.has-icon.has-icon { background: #fff; }
+.has-icon > img { width: 62%; height: 62%; object-fit: contain; }

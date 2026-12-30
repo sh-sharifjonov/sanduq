@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { installAutolock, installSync } from '../src/sync/runtime';
+import { installAutolock, installSiteIcons, installSync } from '../src/sync/runtime';
 import { screenGuard } from '../src/services/screenGuard';
 import { useSettings } from '../src/store/settingsStore';
 import { PrivacyCover } from '../src/ui/PrivacyCover';
@@ -10,6 +10,7 @@ import { PortalHost } from '../src/ui/motion';
 import { fontFiles, useTheme } from '../src/ui/theme';
 
 installSync();   // сохранения идут через движок синка, разблокировка запускает синк, блокировка — гасит
+installSiteIcons();
 
 export default function RootLayout() {
   const t = useTheme();

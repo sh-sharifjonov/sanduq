@@ -2,8 +2,9 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import {
   Vault, DEFAULT_KDF, WrongPasswordError, VaultFormatError, NoRecoveryCodeError, generateRecoveryCode,
-  type KdfParams, type Sodium, type VaultEntry, type VaultFolder,
+  type EntryDraft, type KdfParams, type Sodium, type VaultEntry, type VaultFolder,
 } from '../../../../packages/core/src/sanduq';
+import { refreshIcons, type IconLoader } from '../../../../packages/sync/src/siteIcons';
 import { LocalVaultStore } from '../sync/LocalVaultStore';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
 import { getSodium } from '../services/sodium';
@@ -30,7 +31,7 @@ export interface RotateRequest {
 
 /** Результат правки: текст ошибки — без данных хранилища (только общая формулировка). */
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; message: string };
-export type EntryDraft = Partial<Omit<VaultEntry, 'id' | 'createdAt' | 'updatedAt' | 'deleted'>>;
+export type { EntryDraft };
 
 export const SAVE_FAILED_TEXT = 'Не удалось сохранить хранилище на устройстве. Изменение осталось только в памяти — повторите.';
 export const INVALID_VALUE_TEXT =
@@ -96,6 +97,8 @@ export interface VaultState {
   /** Первый запуск на устройстве: хранилище уже есть в Drive (вход в Google выполнен). */
   openFromDrive(password: string): Promise<AuthResult>;
   lock(): void;
+  /** Загрузить недостающие иконки сайтов (ADR 0010). Во время загрузки повторный вызов ничего не делает. */
+  loadIcons(load: IconLoader, allowed: () => boolean): Promise<void>;
   addEntry(draft: EntryDraft): Promise<ActionResult<VaultEntry>>;
   updateEntry(entry: VaultEntry): Promise<ActionResult<VaultEntry>>;
   deleteEntry(id: string): Promise<ActionResult>;
@@ -321,6 +324,11 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
         deps.onLock?.();
         get().vault?.lock();
         set({ vault: null, rev: 0, passwordEnteredAt: null });
+      },
+
+      loadIcons: async (load, allowed) => {
+        const vault = get().vault;
+        if (vault && await refreshIcons(vault, load, () => get().vault === vault && allowed())) await mutate(() => undefined);
       },
 
       addEntry: (draft) => mutate((v) => v.add(draft)),

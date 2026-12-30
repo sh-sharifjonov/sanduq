@@ -8,9 +8,9 @@ import { Vault, WrongPasswordError, type Sodium, type VaultEntry } from '../src/
 
 const dir = join(__dirname, '..', '..', '..', 'test-vectors');
 
-/** Ожидание v1 (с tags) в виде записи schema 2: тегов нет, totp пустой. Ожидания v2 — как есть. */
-const asV2 = (entries: (VaultEntry & { tags?: unknown })[]) =>
-  entries.map((e) => { if (!('tags' in e)) return e; const { tags: _drop, ...rest } = e; return { ...rest, totp: '' }; });
+/** Ожидание в виде нынешней записи: у v1 тегов нет, totp пустой; в файлах до ADR 0010 нет полей иконки. */
+const asV2 = (entries: (Partial<VaultEntry> & { tags?: unknown })[]) =>
+  entries.map(({ tags, ...e }) => ({ icon: '', iconFetchedAt: 0, ...e, ...(tags === undefined ? {} : { totp: '' }) }));
 
 async function main() {
   await _sodium.ready;
@@ -28,7 +28,7 @@ async function main() {
     if (exp.oldPassword) assert.throws(() => Vault.open(s, file, exp.oldPassword), WrongPasswordError, name);
     if (exp.recoveryCode) {
       const r = Vault.openWithRecoveryCode(s, file, exp.recoveryCode);
-      assert.deepEqual(r.allEntries, exp.entries, `${name}: recovery code`);
+      assert.deepEqual(r.allEntries, asV2(exp.entries), `${name}: recovery code`);
     }
     console.log(`vector ${name}: OK`);
   }

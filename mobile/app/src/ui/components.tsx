@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, Image, Pressable, StyleSheet, Text, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
-import { AVATAR_TINT, avatarColor, dark, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
+import { AVATAR_TINT, SITE_ICON_BG, avatarColor, dark, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
 import { TextField } from './TextField';
@@ -87,8 +87,17 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   return <View style={[s.card, { backgroundColor: t.panel }, style]}>{children}</View>;
 }
 
-/** Плитка-аватар: первая буква названия на стабильном цвете. */
-export function Avatar({ title, size = 38 }: { title: string; size?: number }) {
+/** Плитка-аватар: иконка сайта из хранилища (ADR 0010, проверена ядром), без неё — первая буква названия на стабильном цвете. */
+export function Avatar({ title, icon, size = 38 }: { title: string; icon?: string; size?: number }) {
+  if (icon) {
+    const side = Math.round(size * 0.62);
+    return (
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={{ width: size, height: size, borderRadius: Math.round(size / 2), alignItems: 'center', justifyContent: 'center', backgroundColor: SITE_ICON_BG }}>
+        <Image testID="site-icon" source={{ uri: `data:image/png;base64,${icon}` }} resizeMode="contain" style={{ width: side, height: side }} />
+      </View>
+    );
+  }
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: Math.round(size / 2), alignItems: 'center', justifyContent: 'center', backgroundColor: avatarColor(title) + AVATAR_TINT }}>

@@ -61,6 +61,8 @@ export const radius = { tile: 12, tileSm: 11, tileLg: 15, card: 24, field: 16, b
 /** Цвета аватаров: буква этим цветом на его же 15% заливке (как в макете). */
 export const AVATAR_COLORS = ['#3D7EF0', '#E5487A', '#2FA855', '#1FA6B8', '#F08A24', '#D9A400', '#7A6CF0', '#4285F4'] as const;
 export const AVATAR_TINT = '26';
+/** Фон под иконкой сайта — светлый в обеих темах: чёрные иконки (GitHub) на тёмном не видны. */
+export const SITE_ICON_BG = '#F3F4F1';
 
 /** Стабильный цвет плитки по названию записи. */
 export function avatarColor(title: string): string {

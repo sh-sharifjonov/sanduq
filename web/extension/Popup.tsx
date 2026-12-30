@@ -4,7 +4,7 @@ import { totpCode } from 'sanduq-core/src/totp';
 import { Logo } from '../src/Logo';
 import { noSaveProps } from '../src/PasswordFields';
 import { Select } from '../src/Select';
-import { avatarColor } from '../src/main/avatar';
+import { Avatar } from '../src/main/avatar';
 import { Icon, type IconName } from '../src/main/Icon';
 import { VaultOpenError, generateForOpenVault, type VaultService } from '../src/vault/vaultService';
 import { strings } from '../src/strings';
@@ -275,7 +275,7 @@ function Entries({ data }: { data: LocalData & SessionData }) {
     return (
       <li key={e.id}>
         <button type="button" className="entry" title="Заполнить на странице" onClick={() => void fill(e)}>
-          <span className="av" style={{ background: avatarColor(e.id) }} aria-hidden="true">{(e.title[0] ?? '?').toUpperCase()}</span>
+          <Avatar className="av" id={e.id} title={e.title} icon={e.icon} />
           <span className="names"><b>{e.title}</b><span>{e.username || 'без логина'}</span></span>
         </button>
         {e.username && act('user', 'Копировать логин', () => void copy(e.username, strings.loginCopied, false))}

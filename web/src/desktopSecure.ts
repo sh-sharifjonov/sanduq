@@ -1,4 +1,6 @@
 // Electron shell API (electron/src/preload.cts). Absent in a browser. Read at call time, never cached.
+import type { IconLoader } from 'sanduq-sync/src/siteIcons';
+
 export type DesktopLockReason = 'screen' | 'sleep' | 'minimize' | 'close';
 
 export interface DesktopSecure {
@@ -26,6 +28,10 @@ export const isDesktopShell = (): boolean => (window as unknown as { sanduqDeskt
 
 /** process.platform of the Electron shell ('win32', 'darwin', 'linux'); '' in a browser. */
 export const desktopPlatform = (): string => (window as unknown as { sanduqDesktop?: { platform?: string } }).sanduqDesktop?.platform ?? '';
+
+/** Site-icon loader of the Electron shell (ADR 0010); undefined in a browser, which only shows the saved icons. */
+export const desktopSiteIcon = (): IconLoader | undefined =>
+  (window as unknown as { sanduqDesktop?: { siteIcon?: IconLoader } }).sanduqDesktop?.siteIcon;
 
 /** «⌘F» on Apple platforms, «Ctrl F» elsewhere (the artboard is drawn for macOS). */
 export const findKeyHint = (): string => (/^(darwin|mac)/i.test(desktopPlatform() || navigator.platform) ? '⌘F' : 'Ctrl F');

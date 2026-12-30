@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { app, BrowserWindow, net, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, session, shell } from 'electron';
+import { fetchSiteIcon } from 'sanduq-sync/src/siteIcons';
 import { registerGoogleSignIn } from './googleSignIn.js';
 import { registerVaultFile } from './vaultFileIpc.js';
 import { VaultFileStore } from './vaultFile.js';
@@ -17,7 +18,7 @@ const webRoot = app.isPackaged
 // Dev window/taskbar icon; a packaged exe carries the icon from electron-builder (`icon`).
 const windowIcon = app.isPackaged ? undefined : join(import.meta.dirname, '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-512.png');
 
-import { attachSecureShell, setupSecureShell } from './secureShell.js';
+import { attachSecureShell, setupSecureShell, trusted } from './secureShell.js';
 import { showWindow } from './tray.js';
 
 // Tray icon: packaged, electron-builder copies it into the ASAR (`files`, icons/).
@@ -88,6 +89,11 @@ void app.whenReady().then(() => {
 
   registerGoogleSignIn();
   registerVaultFile(new VaultFileStore(app.getPath('userData'), app.getPath('documents')));
+  // The host is checked again in fetchSiteIcon: only a public site name ever leaves.
+  ipcMain.handle('sanduq:site-icon', (e, host: unknown) => {
+    if (!trusted(e) || typeof host !== 'string') throw new Error('rejected');
+    return fetchSiteIcon(host);
+  });
   installAppMenu(); // kept for accelerators; the visible menu is drawn by the page in its title row
   registerTitleBar();
   createWindow();

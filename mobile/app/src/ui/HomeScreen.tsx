@@ -237,7 +237,7 @@ const EntryRow = React.memo(function EntryRow({ entry, first, last, path, action
         <Tap
           accessibilityRole="button" accessibilityLabel={entry.title}
           onPress={() => actions.open(entry)} onLongPress={() => actions.menu(entry)} style={s.entryMain}>
-          <Avatar title={entry.title} size={44} />
+          <Avatar title={entry.title} icon={entry.icon} size={44} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt weight="semibold" size={16} numberOfLines={1}>{entry.title}</Txt>
             {path !== null ? <Txt size={13} tone="muted" numberOfLines={1}>{path}</Txt> : null}

@@ -62,7 +62,7 @@ npm run dist -w electron   # установщики для текущей ОС �
   Даже в Debug. Даже в тестах в выводе.
 - Никакой самодельной криптографии. Только libsodium через существующие обёртки
   (`sanduq.ts`). Новая крипто-зависимость — только через ADR.
-- Сеть — только к Google API (`oauth2.googleapis.com`, `accounts.google.com`, `www.googleapis.com`).
+- Сеть — только к Google API (`oauth2.googleapis.com`, `accounts.google.com`, `www.googleapis.com`; иконки сайтов — `t0.gstatic.com`, только имя сайта, ADR 0010).
   Никакой телеметрии, аналитики, crash-reporting сторонних сервисов.
 - OAuth client ID не коммитить: `sanduq.oauth.json` / `.env` — в `.gitignore`, в репо только `*.example`.
 - Scope Google — только `drive.file` (только файлы, созданные приложением; ADR 0009). Не расширять.

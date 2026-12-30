@@ -6,7 +6,7 @@ import expected from '../../../../test-vectors/vault-from-csharp.expected.json';
 /** Ожидание v1 (с tags) в виде записи schema 2 (ADR 0008): тегов нет, totp пустой. */
 const expectedEntries = expected.entries.map((e) => ({   // порядок ключей — как у ядра (сравнение через JSON)
   id: e.id, title: e.title, username: e.username, password: e.password, url: e.url, folderId: e.folderId,
-  notes: e.notes, totp: '', createdAt: e.createdAt, updatedAt: e.updatedAt, deleted: e.deleted,
+  notes: e.notes, totp: '', icon: '', iconFetchedAt: 0, createdAt: e.createdAt, updatedAt: e.updatedAt, deleted: e.deleted,
 }));
 
 export interface SelfCheckResult {
