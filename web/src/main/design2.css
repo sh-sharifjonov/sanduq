@@ -269,7 +269,12 @@
   & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover { background: var(--mint); color: #0e0f0c; }
   & .kd .go { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
   & .kd .go .icon { color: inherit; }
-  & .kd .pillv.site .pillbtn { padding-right: 6px; }
+  & .kd .pillv:is(.site, .codes) .pillbtn { padding-right: 6px; }
+  & .bcodes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+  & .bcodes li { display: flex; align-items: center; min-width: 0; padding-right: 2px; border-radius: 16px; background: var(--field); }
+  & .vault-screen .bcode { flex: 1; min-width: 0; min-height: 32px; padding: 0 0 0 14px; border: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: var(--fs-sm); }
+  & .bcodes .used .bcode { color: var(--muted); text-decoration: line-through; }
+  & .vault-screen .kd .bcodes .mini[aria-pressed='false'] { background: transparent; color: var(--muted); }
   @media (hover: hover) {
     & .vault-screen .kd .mini[aria-pressed]:hover, & .kd .go:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); }
   }
@@ -387,6 +392,8 @@
   & .editor-card :is(input, textarea):focus, & .editor-card .select-btn:focus-visible, & .editor-card .select-btn[aria-expanded='true'] { border-color: var(--focus-ring); }
   & .editor-card .pw-row { min-height: 48px; padding: 0 8px 0 0; border-color: transparent; border-radius: var(--r-card); background: var(--field); }
   & .editor-card .pw-row input { min-height: 46px; padding: 0 0 0 18px; border: 0; background: transparent; }
+  & .editor-card .pw-row textarea { flex: 1; min-width: 0; min-height: 46px; max-height: 168px; field-sizing: content; resize: none; padding: 12px 0 12px 18px; border: 0; background: transparent; box-shadow: none; font-family: var(--font-mono); font-size: 13px; }
+  & .editor-card textarea.masked { -webkit-text-security: disc; }
   & .editor-card .pw-row:focus-within { border-color: var(--focus-ring); }
   & .editor-foot { display: flex; align-items: center; gap: 12px; }
   & .editor-foot:empty { display: none; }

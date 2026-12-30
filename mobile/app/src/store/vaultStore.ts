@@ -120,11 +120,11 @@ export const defaultDeps: VaultStoreDeps = {
   yieldToUi,
 };
 
-/** `kid` файла v2 без расшифровки; null — не v2 или не разобрать. */
+/** `kid` файла v2 или v3 без расшифровки; null — v1 или не разобрать. */
 function fileKeyId(json: string): string | null {
   try {
     const v = JSON.parse(json) as { version?: unknown; kid?: unknown };
-    return v.version === 2 && typeof v.kid === 'string' ? v.kid : null;
+    return v.version !== 1 && typeof v.kid === 'string' ? v.kid : null;
   } catch { return null; }
 }
 

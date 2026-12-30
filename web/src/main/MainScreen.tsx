@@ -4,6 +4,7 @@ import { strings } from '../strings';
 import { PALETTES, type Theme } from '../settings';
 import { safeUrl, useClipboard } from './useClipboard';
 import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
+import { toggleBackupCode } from 'sanduq-core/src/backupCodes';
 import { DetailLine, MASK } from './DetailLine';
 import { MenuBar, type MenuDef, type MenuItem } from './MenuBar';
 import { useDesktopMenu } from './desktopMenu';
@@ -367,8 +368,12 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   }
   const askDelete = (t: VaultEntry[]) =>
     t.length > 1 ? openDialog({ kind: 'deleteMany', entries: t }) : t[0] && openDialog({ kind: 'delete', entry: t[0] });
+  function toggleCode(e: VaultEntry, code: string) {
+    vault.update({ ...e, backupCodes: toggleBackupCode(e.backupCodes, code) });
+    void persist();
+  }
   function duplicate(e: VaultEntry) {
-    const copy = vault.add({ title: e.title + strings.copySuffix, username: e.username, password: e.password, url: e.url, folderId: e.folderId, notes: e.notes, totp: e.totp });
+    const copy = vault.add({ title: e.title + strings.copySuffix, username: e.username, password: e.password, url: e.url, folderId: e.folderId, notes: e.notes, totp: e.totp, backupCodes: e.backupCodes });
     setSel(new Set());
     anchor.current = copy.id;
     setSelectedId(copy.id);
@@ -962,7 +967,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
               {details && (
                 <aside className="kp-detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1} style={{ height: detailH }}>
                   {current ? (
-                    <DetailLine key={current.id} entry={current} clip={clip} fav={favs.has(current.id)} onToggleFav={() => toggleFav(current.id)}
+                    <DetailLine key={current.id} entry={current} clip={clip} fav={favs.has(current.id)} onToggleFav={() => toggleFav(current.id)} onToggleCode={(code) => toggleCode(current, code)}
                       path={current.folderId ? vault.pathOf(current.folderId).map((f) => f.name).join(' › ') : ''} />
                   ) : <p className="d-empty">{strings.selectEntry}</p>}
                 </aside>

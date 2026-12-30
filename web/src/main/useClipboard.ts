@@ -117,8 +117,9 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
 
   /** A one-time code is a secret too: same clipboard path and auto-clear as the password. */
   const copyTotp = (code: string) => copyPassword(code, strings.totpCopied);
+  const copyBackupCode = (code: string) => copyPassword(code, strings.backupCodeCopied);
 
-  return { toast, copyLogin, copyUrl, copyPassword, copyTotp, wipe };
+  return { toast, copyLogin, copyUrl, copyPassword, copyTotp, copyBackupCode, wipe };
 }
 
 /** Only http(s) links may be opened (SECURITY.md §4.2); returns the normalised href or null. */

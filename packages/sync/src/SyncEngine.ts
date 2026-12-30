@@ -6,7 +6,7 @@
 // Vault не потокобезопасен; JS однопоточный, но await между save() и записью — точки гонки, поэтому
 // локальные записи идут под тем же замком (`io`), что и в C#.
 import {
-  Vault, VaultFormatError, WrongPasswordError,
+  FORMAT_VERSION, Vault, VaultFormatError, WrongPasswordError,
   type Sodium,
 } from '../../core/src/sanduq';
 import {
@@ -27,9 +27,6 @@ export interface SyncEngineDeps {
 export type VaultOpener = (json: string, password: string) => Promise<Vault>;
 
 class OpenerFailure { constructor(readonly cause: unknown) {} }
-
-/** Поддерживаемая версия формата (VAULT_FORMAT.md): всё новее — «обновите приложение». */
-const CURRENT_FORMAT_VERSION = 2; // ADR 0008: v2 is written; v1 is still read
 
 /** Drive хранит ревизии не дольше ~30 дней (ADR 0008, решение 6). */
 const REVISION_KEEP_MS = 30 * 24 * 3600 * 1000;
@@ -473,7 +470,7 @@ function isNewerFormat(json: string): boolean {
     if (typeof root !== 'object' || root === null) return false;
     const r = root as Record<string, unknown>;
     return r.format === 'sanduq' && typeof r.version === 'number' && Number.isInteger(r.version)
-      && r.version > CURRENT_FORMAT_VERSION;
+      && r.version > FORMAT_VERSION;
   } catch { return false; }
 }
 

@@ -8,9 +8,9 @@ import { Vault, WrongPasswordError, type Sodium, type VaultEntry } from '../src/
 
 const dir = join(__dirname, '..', '..', '..', 'test-vectors');
 
-/** Ожидание в виде нынешней записи: у v1 тегов нет, totp пустой; в файлах до ADR 0010 нет полей иконки. */
+/** Ожидание в виде нынешней записи: у v1 тегов нет, totp пустой; в файлах до ADR 0010 нет полей иконки, до ADR 0012 — резервных кодов. */
 const asV2 = (entries: (Partial<VaultEntry> & { tags?: unknown })[]) =>
-  entries.map(({ tags, ...e }) => ({ icon: '', iconFetchedAt: 0, ...e, ...(tags === undefined ? {} : { totp: '' }) }));
+  entries.map(({ tags, ...e }) => ({ backupCodes: [], icon: '', iconFetchedAt: 0, ...e, ...(tags === undefined ? {} : { totp: '' }) }));
 
 async function main() {
   await _sodium.ready;
@@ -24,7 +24,7 @@ async function main() {
     const v = Vault.open(s, file, exp.password);
     assert.deepEqual(v.allEntries, asV2(exp.entries), name);
     assert.deepEqual(v.allFolders, exp.folders, name);
-    assert.equal(JSON.parse(v.save()).version, 2, `${name}: the v2 core writes v2`);
+    assert.equal(JSON.parse(v.save()).version, name.startsWith('vault-v3') ? 3 : 2, `${name}: v3 only with backup codes`);
     if (exp.oldPassword) assert.throws(() => Vault.open(s, file, exp.oldPassword), WrongPasswordError, name);
     if (exp.recoveryCode) {
       const r = Vault.openWithRecoveryCode(s, file, exp.recoveryCode);

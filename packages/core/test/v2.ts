@@ -96,7 +96,8 @@ test('strict parse: unknown field, slot type, extra slot, duplicate kid, oversiz
     ['keyring kid = current kid', (e: any) => { e.keyring[0].kid = kid; }],
     ['duplicate keyring kid', (e: any) => { e.keyring.push(e.keyring[0]); }],
     ['keyring too long', (e: any) => { e.keyring = Array.from({ length: MAX_KEYRING + 1 }, () => e.keyring[0]); }],
-    ['version 3', (e: any) => { e.version = 3; }],
+    ['version 3 over schema 2', (e: any) => { e.version = 3; }],
+    ['version 4', (e: any) => { e.version = 4; }],
     ['bad id length', (e: any) => { e.vaultId = 'AAAA'; }],
   ] as const) assert.throws(() => Vault.open(s, mutate(json, fn), PW), VaultFormatError, what);
 });
@@ -174,7 +175,7 @@ test('another vault with the same password is not adopted', () => {
 });
 
 test('schema 2 tie key includes totp: merge stays commutative when only totp differs', () => {
-  const e: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: '', notes: '', totp: 'otpauth://totp/a?secret=AA', icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 5, deleted: false };
+  const e: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: '', notes: '', totp: 'otpauth://totp/a?secret=AA', backupCodes: [], icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 5, deleted: false };
   const f = { ...e, totp: 'otpauth://totp/b?secret=BB' };
   assert.deepEqual(mergeEntries([e], [f]), mergeEntries([f], [e]));
 });

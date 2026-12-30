@@ -198,7 +198,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
       ct[0] ^= 1;
       node.data.ct = ct.toString('base64');
     }
-    if (kind === 'newer-version') node.version = 3;
+    if (kind === 'newer-version') node.version = 4;
     const bad = kind === 'garbage' ? '{not a vault' : JSON.stringify(node);
     drive.writeExternally(bad);
     await a.edit((v) => v.add(entry('Server')));
@@ -241,7 +241,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
 describe('SyncEngine — служебные сценарии', () => {
   test('mergeWithPassword: нечитаемый удалённый файл — статус, ничего не изменено', async () => {
     const { drive, a } = await twoDevices();
-    const newer = { ...JSON.parse(drive.json!), version: 3 };
+    const newer = { ...JSON.parse(drive.json!), version: 4 };
     const before = a.local.vault;
 
     expect((await a.engine.mergeWithPassword(a.vault, JSON.stringify(newer), PASSWORD)).status).toBe('updateRequired');

@@ -72,12 +72,12 @@ describe('desktop shell: sign-in banner text', () => {
 describe('details line', () => {
   const clip = { copyLogin: vi.fn(), copyPassword: vi.fn() } as never;
   it('an empty login or password has no copy button', () => {
-    act(() => root.render(<DetailLine entry={entry({ id: 'a', title: 'Роутер', password: 'pw' })} path="" clip={clip} />));
+    act(() => root.render(<DetailLine entry={entry({ id: 'a', title: 'Роутер', password: 'pw' })} path="" clip={clip} onToggleCode={() => {}} />));
     expect(container.querySelector(`[aria-label="${strings.copyLogin}"]`)).toBeNull();
     expect(container.querySelector(`[aria-label="${strings.copyPassword}"]`)).not.toBeNull();
   });
   it('filled fields keep their copy buttons', () => {
-    act(() => root.render(<DetailLine entry={entry({ id: 'a', title: 'A', username: 'me', password: 'pw' })} path="" clip={clip} />));
+    act(() => root.render(<DetailLine entry={entry({ id: 'a', title: 'A', username: 'me', password: 'pw' })} path="" clip={clip} onToggleCode={() => {}} />));
     expect(container.querySelectorAll('.pillbtn')).toHaveLength(2);
   });
 });

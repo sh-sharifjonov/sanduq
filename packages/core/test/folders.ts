@@ -159,7 +159,7 @@ test('mergeFolders: commutative, tie-break by name then parentId', () => {
 });
 
 test('mergeEntries: tie-break includes folderId', () => {
-  const a: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: 'f1', notes: '', totp: '', icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 5, deleted: false };
+  const a: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: 'f1', notes: '', totp: '', backupCodes: [], icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 5, deleted: false };
   const b = { ...a, folderId: 'f2' };
   assert.equal(mergeEntries([a], [b])[0].folderId, 'f2');
   assert.equal(mergeEntries([b], [a])[0].folderId, 'f2');

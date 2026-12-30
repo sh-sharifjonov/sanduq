@@ -4,7 +4,7 @@ import type { VaultView } from '../src/main/MainScreen';
 
 // jsdom's realm breaks libsodium (see vaultJob.test.ts), so the UI tests use this small in-memory stand-in.
 export function entry(o: Partial<VaultEntry> & { id: string; title: string }): VaultEntry {
-  return { username: '', password: '', url: '', folderId: '', notes: '', totp: '', icon: '', iconFetchedAt: 0, createdAt: 1_700_000_000_000,
+  return { username: '', password: '', url: '', folderId: '', notes: '', totp: '', backupCodes: [], icon: '', iconFetchedAt: 0, createdAt: 1_700_000_000_000,
     updatedAt: 1_700_000_000_000, deleted: false, ...o };
 }
 

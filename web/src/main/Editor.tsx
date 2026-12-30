@@ -6,6 +6,7 @@ import {
   type PasswordOptions, type VaultEntry,
 } from 'sanduq-core/src/sanduq';
 import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
+import { backupCodesText, editBackupCodes } from 'sanduq-core/src/backupCodes';
 import { strings } from '../strings';
 import { Select } from '../Select';
 import { Avatar } from './avatar';
@@ -14,7 +15,7 @@ import { strengthLevel, strengthScore } from '../passwordStrength';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
-export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'totp'>;
+export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'totp' | 'backupCodes'>;
 
 /** Same attributes as the secret in the detail view, plus new-password so the browser never fills in its own value. */
 const secretProps = {
@@ -174,12 +175,13 @@ export function EntryEditor(props: {
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    notes: entry?.notes ?? '', totp: entry?.totp ?? '',
+    notes: entry?.notes ?? '', totp: entry?.totp ?? '', codes: backupCodesText(entry?.backupCodes ?? []),
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
   const [shown, setShown] = useState(false);
   const [totpShown, setTotpShown] = useState(false);
+  const [codesShown, setCodesShown] = useState(false);
   const [tab, setTab] = useState<Tab>('main');
   const [errors, setErrors] = useState<{ title?: string; totp?: string; form?: string }>({});
   const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
@@ -197,6 +199,7 @@ export function EntryEditor(props: {
     return () => onDirty?.(false);
   }, [dirty, onDirty]);
   const set = (k: keyof typeof initial) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const backupCodes = editBackupCodes(f.codes, entry?.backupCodes);
   const regenerate = (o: PasswordOptions = options) => setF({ ...f, password: props.generate(o) });
 
   function submit(e?: FormEvent) {
@@ -212,7 +215,7 @@ export function EntryEditor(props: {
     setErrors(next);
     if (next.title || next.totp) { setTab('main'); return; }
     try {
-      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, totp });
+      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, totp, backupCodes });
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : String(err) });
     }
@@ -267,6 +270,13 @@ export function EntryEditor(props: {
                 </label>
                 <p id="totp-hint" className="hint">{strings.totpHint}</p>
                 {errors.totp && <p role="alert" className="field-error">{errors.totp}</p>}
+                <label>{strings.fieldBackupCodes}
+                  <span className="pw-row">
+                    <textarea rows={2} value={f.codes} onChange={set('codes')} onBlur={() => setF({ ...f, codes: backupCodesText(backupCodes) })} aria-describedby="codes-hint" {...secretProps} className={codesShown ? 'secret' : 'secret masked'} />
+                    <button type="button" className="sq" aria-pressed={codesShown} aria-label={codesShown ? strings.hideBackupCodes : strings.showBackupCodes} onClick={() => setCodesShown(!codesShown)}><Icon name={codesShown ? 'eyeOff' : 'eye'} size={16} /></button>
+                  </span>
+                </label>
+                <p id="codes-hint" className="hint">{strings.backupCodesHint(backupCodes.length)}{initial.codes === '' && backupCodes.length > 0 && <> {strings.backupCodesUpdate}</>}</p>
                 <label>{strings.fieldFolder}
                   <Select value={f.folderId} onChange={(v) => setF({ ...f, folderId: v })} options={[{ value: '', label: strings.noFolder }, ...props.folders.map((o) => ({ value: o.id, label: o.name, depth: o.depth }))]} />
                 </label>
