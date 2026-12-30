@@ -191,12 +191,14 @@ describe('settings page', () => {
     };
     pick(strings.settingsAutoLockShort, '60');
     pick(strings.themeLabel, 'light');
+    pick(strings.paletteLabel, 'aurora');
     await settle();
     expect((await loadSettings(kv)).autoLockMin).toBe(5); // a draft until «Сохранить»
     expect(document.documentElement.dataset.theme).toBe('light'); // live preview
+    expect(document.documentElement.dataset.palette).toBe('aurora');
     act(() => button(strings.save).click());
     await settle();
-    expect(await loadSettings(kv)).toMatchObject({ autoLockMin: 60, theme: 'light' });
+    expect(await loadSettings(kv)).toMatchObject({ autoLockMin: 60, theme: 'light', palette: 'aurora' });
   });
 
   it('× discards the draft and reverts the theme preview', async () => {
@@ -231,7 +233,7 @@ describe('settings page', () => {
 
   it('ignores garbage in the store', async () => {
     const kv = memoryKv();
-    kv.data.set('settings', '{"autoLockMin":-5,"hiddenLockSec":"x","theme":"neon"}');
-    expect(await loadSettings(kv)).toEqual({ autoLockMin: 1, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, lockOnSleep: true, closeToTray: true, clipboardClearSec: 30, siteIcons: true });
+    kv.data.set('settings', '{"autoLockMin":-5,"hiddenLockSec":"x","theme":"neon","palette":"neon"}');
+    expect(await loadSettings(kv)).toEqual({ autoLockMin: 1, hiddenLockSec: 30, theme: 'system', palette: 'emerald', lockOnMinimize: false, lockOnSleep: true, closeToTray: true, clipboardClearSec: 30, siteIcons: true });
   });
 });

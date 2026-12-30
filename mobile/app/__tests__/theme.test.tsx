@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
@@ -13,11 +13,12 @@ import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { BottomBar } from '../src/ui/BottomBar';
-import { Toast, PromptModal } from '../src/ui/widgets';
+import { IconButton, Toast, PromptModal } from '../src/ui/widgets';
+import { Icon } from '../src/ui/Icon';
 import { StrengthMeter } from '../src/ui/components';
 import { barBottom, barTop } from '../src/ui/motion';
-import { avatarColor, dark, initialOf, light, resolveTheme, useTheme, AVATAR_COLORS } from '../src/ui/theme';
-import { useSettings } from '../src/store/settingsStore';
+import { avatarColor, dark, initialOf, light, resolveTheme, useTheme, AVATAR_COLORS, THEMES } from '../src/ui/theme';
+import { PALETTES, useSettings } from '../src/store/settingsStore';
 import Unlock from '../app/(auth)/unlock';
 import Welcome from '../app/(auth)/welcome';
 import Create from '../app/(auth)/create';
@@ -53,6 +54,10 @@ const colorScheme = jest.requireMock('react-native/Libraries/Utilities/useColorS
 const setScheme = (s: 'light' | 'dark') => colorScheme.default.mockReturnValue(s);
 const bgOf = (n: { props: { style?: unknown } }) => StyleSheet.flatten(n.props.style as never)?.backgroundColor;
 
+const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+const contrast = (x: string, y: string) => (Math.max(lum(x), lum(y)) + 0.05) / (Math.min(lum(x), lum(y)) + 0.05);
+
 function Probe() { return <Text testID="bg">{useTheme().bg}</Text>; }
 
 describe('тема', () => {
@@ -73,12 +78,38 @@ describe('тема', () => {
     expect(screen.getByTestId('bg').props.children).toBe(light.bg);
   });
 
-  test('токены Sanduq 3.0: мятный акцент, оба набора с одинаковыми ключами', () => {
-    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-    expect([light.bg, dark.bg]).toEqual(['#F3F4F1', '#0B0C0A']);
-    expect([light.accent, dark.accent]).toEqual(['#6BE3A4', '#6BE3A4']);
-    expect([light.onAccent, dark.onAccent]).toEqual(['#0E0F0C', '#0E0F0C']);
-    expect([light.nav, dark.nav]).toEqual(['#0E0F0C', '#1C1F19']);
+  test('палитра из настроек меняет цвета и сочетается с темой; по умолчанию «Изумруд»', () => {
+    expect(resolveTheme('light', 'dark')).toBe(THEMES.emerald.light);
+    setScheme('dark');
+    act(() => { useSettings.setState({ themeMode: 'system', palette: 'graphite' }); });
+    render(<Probe />);
+    expect(screen.getByTestId('bg').props.children).toBe(THEMES.graphite.dark.bg);
+    act(() => { useSettings.setState({ palette: 'emerald' }); });
+  });
+
+  describe.each(PALETTES.flatMap((p) => SCHEMES.map((m) => [p, m] as const)))('%s, %s', (palette, mode) => {
+    const t = THEMES[palette][mode];
+    test('контраст текста не ниже 4.5:1, значков и переключателей — 3:1', () => {
+      const text: [string, string][] = [
+        ...[t.bg, t.panel, t.sunken].flatMap((on): [string, string][] => [[t.text, on], [t.muted, on]]),
+        [t.accentText, t.panel], [t.accentText, t.bg], [t.onPrimary, t.primary], [t.onAccent, t.accent], [t.onChipOn, t.chipOn], [t.toastText, t.toast], [t.danger, t.panel],
+        ...[t.hero, THEMES[palette][mode].heroImage.match(/#\w{6}/g)![1]!].flatMap((on): [string, string][] => [t.onHero, t.heroMute, t.accent, t.heroDanger, t.heroWarn].map((c) => [c, on])),
+      ];
+      const shapes: [string, string][] = [[t.navIcon, t.nav], [t.accent, t.nav], [t.knobOn, t.swOn], [t.swOn, t.panel], [t.toastIcon, t.toast]];
+      const low = [...text.map((p) => [...p, 4.5] as const), ...shapes.map((p) => [...p, 3] as const)].filter(([x, y, min]) => !(contrast(x, y) >= min));
+      expect(low).toEqual([]);
+    });
+  });
+
+  test('палитры совпадают с вебом (web/src/theme.css)', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../../../web/src/theme.css'), 'utf8').toLowerCase();
+    for (const p of ['graphite', 'aurora'] as const) {
+      const block = css.slice(css.indexOf(`data-palette='${p}'`)).split('}')[0]!;
+      const { light: l, dark: d } = THEMES[p];
+      for (const [name, x, y] of [['bg', l.bg, d.bg], ['text', l.text, d.text], ['accent', l.primary, d.primary], ['sel', l.chipOn, d.chipOn], ['hero-a', l.hero, d.hero]]) {
+        expect(block).toContain(`--${name}: light-dark(${x}, ${y})`.toLowerCase());
+      }
+    }
   });
 
   test('цвета состояний 3.0: danger, warn', () => {
@@ -167,6 +198,20 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     expect(screen.getByText('Логин скопирован')).toBeTruthy();
     render(<PromptModal visible title="Новая папка" confirmLabel="Создать" onSubmit={jest.fn()} onCancel={jest.fn()} />);
     expect(screen.getByText('Новая папка')).toBeTruthy();
+  });
+});
+
+describe('анимации', () => {
+  test('значок копирования после нажатия становится галочкой и возвращается; без копирования — нет', () => {
+    jest.useFakeTimers();
+    render(<><IconButton icon="copy" label="есть" onPress={jest.fn()} /><IconButton icon="copy" confirm={false} label="пусто" onPress={jest.fn()} /></>);
+    const icons = () => screen.UNSAFE_getAllByType(Icon).map((i) => i.props.name);
+    fireEvent.press(screen.getByLabelText('пусто'));
+    fireEvent.press(screen.getByLabelText('есть'));
+    expect(icons()).toEqual(['check', 'copy']);
+    act(() => { jest.advanceTimersByTime(1300); });
+    expect(icons()).toEqual(['copy', 'copy']);
+    jest.useRealTimers();
   });
 });
 

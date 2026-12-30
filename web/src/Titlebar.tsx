@@ -15,7 +15,7 @@ const hex = (rgb: string): string | null => {
  * (titleBarOverlay); this component reports the row's real colours and height so the overlay matches in every theme and screen.
  * The in-page menu and search of the main screen are portalled into #tb-slot.
  */
-export function Titlebar({ theme }: { theme: string }) {
+export function Titlebar({ theme }: { /** Theme and palette: a new value re-reads the colours. */ theme: string }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;

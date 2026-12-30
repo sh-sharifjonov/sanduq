@@ -5,7 +5,7 @@ import { desktopPlatform, desktopSecure, desktopSiteIcon } from './desktopSecure
 import type { AuthPort } from './VaultFlow';
 import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { lookupAccount, type Account as LookedUp } from './google/account';
-import { normalize, type Settings, type Theme } from './settings';
+import { PALETTES, normalize, type Look, type Palette, type Settings, type Theme } from './settings';
 import { RotationDialog, type RotationMode, type VaultSession } from './main/Rotation';
 import { Select } from './Select';
 import { Icon } from './main/Icon';
@@ -86,10 +86,10 @@ const sec = (n: number): [number, string] => [n, `${n} ${plural(n, 'секунд
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /** Settings as a modal dialog over the main window (docs/design/2.0/Settings.dc.html). Opened by #/settings (Сервис → Настройки, Ctrl+,). */
-export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth = null, local, session = null, onClose }: { settings: Settings; /** «Сохранить»: applies the draft. */ onChange: (s: Settings) => void; /** Live theme preview while the dialog is open; null when it goes away (× / Esc / after saving). */ onPreviewTheme?: (t: Theme | null) => void; auth?: AuthPort | null; local?: LocalVaultStorage; /** The open vault (null while locked: the vault-bound rows are hidden). */ session?: VaultSession | null; onClose: () => void }) {
+export function SettingsDialog({ settings: saved, onChange, onPreviewLook, auth = null, local, session = null, onClose }: { settings: Settings; /** «Сохранить»: applies the draft. */ onChange: (s: Settings) => void; /** Live theme and colours preview while the dialog is open; null when it goes away (× / Esc / after saving). */ onPreviewLook?: (l: Look | null) => void; auth?: AuthPort | null; local?: LocalVaultStorage; /** The open vault (null while locked: the vault-bound rows are hidden). */ session?: VaultSession | null; onClose: () => void }) {
   // Value settings are a draft: «Сохранить» applies it, × / Esc drops it. Action buttons (sign out, rotation, …) stay immediate.
   const [settings, setDraft] = useState(saved);
-  useEffect(() => () => onPreviewTheme?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on close
+  useEffect(() => () => onPreviewLook?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on close
   const [rotation, setRotation] = useState<RotationMode | null>(null);
   const persist = usePersist();
   const kdf = useKdf(local);
@@ -140,6 +140,7 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
     void done.then(() => auth && lookupAccount(auth)).then((a) => a && setAccount(a), () => undefined);
   };
   const set = (patch: Partial<Settings>) => setDraft(normalize({ ...settings, ...patch }));
+  const look = (patch: Partial<Look>) => { set(patch); onPreviewLook?.({ theme: settings.theme, palette: settings.palette, ...patch }); };
   const onDrag = useDialogDrag(ref);
   // Start at login is OS state (main reads it back); like the other values it is applied by «Сохранить».
   const [autostart, setAutostart] = useState<boolean | null>(null);
@@ -254,7 +255,10 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewTheme, auth
               </>)}
               {pane('look', <Group title={strings.themeLabel}>
                 <Row label={strings.settingsAppearance}>
-                  <Select className="pill-select" ariaLabel={strings.themeLabel} value={settings.theme} onChange={(v) => { set({ theme: v as Theme }); onPreviewTheme?.(v as Theme); }} options={themes.map((t) => ({ value: t.value, label: t.label }))} />
+                  <Select className="pill-select" ariaLabel={strings.themeLabel} value={settings.theme} onChange={(v) => look({ theme: v as Theme })} options={themes.map((t) => ({ value: t.value, label: t.label }))} />
+                </Row>
+                <Row label={strings.paletteLabel}>
+                  <Select className="pill-select" ariaLabel={strings.paletteLabel} value={settings.palette} onChange={(v) => look({ palette: v as Palette })} options={PALETTES.map((p) => ({ value: p, label: strings.palettes[p] }))} />
                 </Row>
               </Group>)}
               {pane('gen2', <Group><p className="srow muted">{strings.settingsGeneratorNote}</p></Group>)}

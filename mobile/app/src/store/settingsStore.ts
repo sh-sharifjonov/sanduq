@@ -15,9 +15,15 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
 export const DEFAULT_THEME_MODE: ThemeMode = 'system';
 
+/** Палитра (UI.md §1), сочетается с любой темой. */
+export const PALETTES = ['emerald', 'graphite', 'aurora'] as const;
+export type Palette = (typeof PALETTES)[number];
+export const DEFAULT_PALETTE: Palette = 'emerald';
+
 export interface AppSettings {
   autolockSeconds: number;
   themeMode: ThemeMode;
+  palette: Palette;
   /** «Хранить копию на устройстве» (офлайн-доступ). По умолчанию выкл: база читается из Drive (решение владельца). */
   keepLocalCopy: boolean;
   /** Android: SAF-папка пользователя для vault.sanduq; null — приватная папка приложения (по умолчанию). */
@@ -30,6 +36,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   localFolderUri: null,
   autolockSeconds: AUTOLOCK_DEFAULT_SECONDS,
   themeMode: DEFAULT_THEME_MODE,
+  palette: DEFAULT_PALETTE,
   siteIcons: true,
 };
 
@@ -49,10 +56,11 @@ export function parseSettings(raw: string): AppSettings {
   try {
     const v: unknown = JSON.parse(raw);
     if (typeof v !== 'object' || v === null) return DEFAULT_SETTINGS;
-    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; keepLocalCopy?: unknown; localFolderUri?: unknown; siteIcons?: unknown };
+    const s = v as { autolockSeconds?: unknown; themeMode?: unknown; palette?: unknown; keepLocalCopy?: unknown; localFolderUri?: unknown; siteIcons?: unknown };
     return {
       autolockSeconds: clampAutolockSeconds(s.autolockSeconds),
       themeMode: parseThemeMode(s.themeMode),
+      palette: PALETTES.find((p) => p === s.palette) ?? DEFAULT_PALETTE,
       keepLocalCopy: s.keepLocalCopy === true,
       localFolderUri: typeof s.localFolderUri === 'string' && s.localFolderUri !== '' ? s.localFolderUri : null,
       siteIcons: s.siteIcons !== false,
@@ -69,6 +77,7 @@ export interface SettingsState extends AppSettings {
   load(): Promise<void>;
   setAutolockSeconds(seconds: number): Promise<void>;
   setThemeMode(mode: ThemeMode): Promise<void>;
+  setPalette(palette: Palette): Promise<void>;
   setKeepLocalCopy(keep: boolean): Promise<void>;
   setSiteIcons(on: boolean): Promise<void>;
   /** Выбор папки зеркала. 'imported' — приватной копии не было, файл из папки принят; 'invalid' — в папке не файл Sanduq; 'unsupported' — не Android; 'cancelled' — отказ; 'error' — не удалось (всё осталось как было). */
@@ -79,8 +88,8 @@ export interface SettingsState extends AppSettings {
 export function createSettingsStore(fs: VaultFs, folderFs: FolderFs = expoFolderFs, location: VaultLocation = vaultLocation): UseBoundStore<StoreApi<SettingsState>> {
   const path = () => fs.documentDirectory + SETTINGS_FILE_NAME;
   const persist = async (s: AppSettings) => {
-    const { autolockSeconds, themeMode, keepLocalCopy, localFolderUri, siteIcons } = s;
-    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy, ...(siteIcons ? {} : { siteIcons }), ...(localFolderUri ? { localFolderUri } : {}) })); } catch { /* останется до закрытия приложения */ }
+    const { autolockSeconds, themeMode, palette, keepLocalCopy, localFolderUri, siteIcons } = s;
+    try { await fs.write(path(), JSON.stringify({ autolockSeconds, themeMode, keepLocalCopy, ...(palette === DEFAULT_PALETTE ? {} : { palette }), ...(siteIcons ? {} : { siteIcons }), ...(localFolderUri ? { localFolderUri } : {}) })); } catch { /* останется до закрытия приложения */ }
   };
   return create<SettingsState>((set, get) => {
   location.onLost = () => set({ localFolderLost: true });   // приватная копия цела; зеркало обновится, когда папка снова доступна
@@ -103,6 +112,10 @@ export function createSettingsStore(fs: VaultFs, folderFs: FolderFs = expoFolder
     async setThemeMode(themeMode) {
       set({ themeMode });
       await persist({ ...get(), themeMode });
+    },
+    async setPalette(palette) {
+      set({ palette });
+      await persist({ ...get(), palette });
     },
     async setKeepLocalCopy(keepLocalCopy) {
       set({ keepLocalCopy });

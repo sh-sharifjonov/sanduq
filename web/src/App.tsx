@@ -6,7 +6,7 @@ import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createSessionAuth } from './google/desktopAuth';
 import { strings } from './strings';
 import { SettingsDialog } from './SettingsPage';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings, type Theme } from './settings';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Look, type Settings, type Theme } from './settings';
 import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStorage';
 import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
@@ -59,8 +59,8 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [session, setSession] = useState<VaultSession | null>(null);
   const onSettings = useRoute() === '#/settings';
-  const [preview, setPreview] = useState<Theme | null>(null); // theme shown while Settings is open, before «Сохранить»
-  const theme = preview ?? settings.theme;
+  const [preview, setPreview] = useState<Look | null>(null); // look shown while Settings is open, before «Сохранить»
+  const { theme, palette } = preview ?? settings;
 
   useEffect(() => {
     void loadSettings(settingsKv).then(setSettings);
@@ -86,14 +86,15 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
     const root = document.documentElement;
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
-  }, [theme]);
+    root.dataset.palette = palette;
+  }, [theme, palette]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
+    <ThemeContext.Provider value={{ theme, palette, setLook: (l) => change({ ...settings, ...l }) }}>
     <div className="shell">
       <Tooltips />
       <FieldMenu key={session ? 'open' : 'locked'} clearSec={settings.clipboardClearSec} />
-      {isDesktopShell() && <Titlebar theme={theme} />}
+      {isDesktopShell() && <Titlebar theme={`${theme} ${palette}`} />}
       {/* The open vault's main screen has its own header row (brand, menu, search, settings); the outer bar stays on welcome / unlock / create only. */}
       {!isDesktopShell() && session === null && <header className="topbar">
         <Logo size={28} />
@@ -117,7 +118,7 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         <div className="flow-host">
           <VaultFlow deps={deps} settings={settings} onSession={setSession} />
         </div>
-        {onSettings && <SettingsDialog settings={settings} onChange={change} onPreviewTheme={setPreview} auth={deps.auth} local={deps.local} session={session} onClose={() => { window.location.hash = '#/'; }} />}
+        {onSettings && <SettingsDialog settings={settings} onChange={change} onPreviewLook={setPreview} auth={deps.auth} local={deps.local} session={session} onClose={() => { window.location.hash = '#/'; }} />}
       </main>
     </div>
     </ThemeContext.Provider>

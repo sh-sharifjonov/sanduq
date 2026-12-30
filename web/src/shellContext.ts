@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Theme } from './settings';
+import type { Look } from './settings';
 
-/** Theme switch for the native menu of the desktop shell (the page header with the switcher is hidden there). */
-export const ThemeContext = createContext<{ theme: Theme; setTheme: (t: Theme) => void } | null>(null);
+/** Theme and colours switch for the native menu of the desktop shell (the page header with the switcher is hidden there). */
+export const ThemeContext = createContext<(Look & { setLook: (l: Partial<Look>) => void }) | null>(null);

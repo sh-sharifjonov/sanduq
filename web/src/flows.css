@@ -22,8 +22,8 @@
   & .fnote > .fcheck { margin-top: 12px; }
   & .fnote.warn, & .notice { background: var(--warn-soft); color: var(--warn-text); font-weight: 600; }
   & .fnote.warn .fcheck { color: var(--warn-text); }
-  & .fhero { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: var(--r-card); background: #0e0f0c; color: #f2f4ee; text-align: left; }
-  & .fhero svg { width: 52px; height: 52px; padding: 14px; box-sizing: border-box; border-radius: 50%; background: rgba(107, 227, 164, 0.16); color: var(--mint); }
+  & .fhero { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: var(--r-card); background: var(--hero); color: var(--on-hero); text-align: left; }
+  & .fhero svg { width: 52px; height: 52px; padding: 14px; box-sizing: border-box; border-radius: 50%; background: var(--hero-line); color: var(--mint); }
   & .fhero p { margin: 0; font-size: var(--fs-lg); line-height: 1.55; }
 
   /* two-column body of a flow (stacks on narrow windows) */
@@ -98,9 +98,8 @@
 
   /* ---------- first run: brand panel + choices (screen 14) ---------- */
   & .card.welcome { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; padding: 0; align-items: stretch; text-align: left; }
-  & .card.welcome > .hero { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 560px; padding: 56px 56px 48px; border-radius: var(--r-hero); background: var(--mint); color: #0e0f0c; text-align: left; }
-  & .hero::before { content: ''; position: absolute; top: -160px; right: -120px; width: 440px; height: 440px; border-radius: 50%; background: rgba(14, 15, 12, 0.07); }
-  & .hero::after { content: ''; position: absolute; top: -100px; right: -60px; width: 320px; height: 320px; border-radius: 50%; background: var(--mint); }
+  & .card.welcome > .hero { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 560px; padding: 56px 56px 48px; border-radius: var(--r-hero); background: var(--hero); color: var(--on-hero); text-align: left; }
+  & .hero::before { content: ''; position: absolute; top: -160px; right: -120px; width: 440px; height: 440px; border: 60px solid rgba(255, 255, 255, 0.05); border-radius: 50%; }
   & .hero > * { position: relative; z-index: 1; margin: 0; }
   & .hero .logo { margin-bottom: 26px; }
   & .hero .eyebrow { font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.72; }
@@ -149,12 +148,12 @@
 
   /* ---------- emergency kit (screen 33); print styles below stay black on white ---------- */
   & .kit { align-items: start; }
-  & .kit .kit-sheet { margin: 0; padding: 28px 32px; border: 0; border-radius: var(--r-card); background: #0e0f0c; color: #f2f4ee; text-align: left; }
-  & .kit .kit-sheet h3 { margin: 0 0 18px; font-size: var(--fs-md); font-weight: 500; color: #c5c9be; }
-  & .kit .kit-code { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; margin: 0 0 20px; counter-reset: grp; font-family: var(--font-mono); font-size: 34px; font-weight: 600; letter-spacing: 0.2em; line-height: 1.2; color: #f2f4ee; }
+  & .kit .kit-sheet { margin: 0; padding: 28px 32px; border: 0; border-radius: var(--r-card); background: var(--hero); color: var(--on-hero); text-align: left; }
+  & .kit .kit-sheet h3 { margin: 0 0 18px; font-size: var(--fs-md); font-weight: 500; color: var(--hero-mute); }
+  & .kit .kit-code { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; margin: 0 0 20px; counter-reset: grp; font-family: var(--font-mono); font-size: 34px; font-weight: 600; letter-spacing: 0.2em; line-height: 1.2; color: var(--on-hero); }
   & .kit .kit-code span { display: flex; align-items: baseline; gap: 20px; counter-increment: grp; }
-  & .kit .kit-code span::before { content: counter(grp); width: 14px; font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: #9ea39a; }
-  & .kit .kit-note { margin: 4px 0 0; font-size: var(--fs-sm); color: #c5c9be; }
+  & .kit .kit-code span::before { content: counter(grp); width: 14px; font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--hero-mute); }
+  & .kit .kit-note { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--hero-mute); }
   & .kit .kit-print { align-self: stretch; min-height: 52px; border: 0; border-radius: var(--r-pill); background: var(--card); color: var(--text); font-weight: 700; cursor: pointer; }
   & .kit .kit-print:hover { background: var(--chip); }
 

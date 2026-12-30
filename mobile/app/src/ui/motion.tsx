@@ -2,7 +2,7 @@
 // Без системных Modal и нативных formSheet: на iOS они перекрывают друг друга и теряют переходы, на Android — нажатия.
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated, BackHandler, Dimensions, Easing, Keyboard, PanResponder, Platform, Pressable, StyleSheet, View,
+  AccessibilityInfo, Animated, BackHandler, Dimensions, Easing, Keyboard, PanResponder, Platform, Pressable, StyleSheet, View,
   type PanResponderGestureState, type PressableProps, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export const SPRING = { damping: 26, stiffness: 260, mass: 0.9, useNativeDriver: false } as const;
 export const EASE_OUT = { duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false } as const;
 export const EASE_IN = { duration: 180, easing: Easing.in(Easing.cubic), useNativeDriver: false } as const;
+
+/** «Уменьшить движение» в системе: всё сразу на своих местах. */
+let reduced = false;
+void AccessibilityInfo.isReduceMotionEnabled()?.then((v) => { reduced = v; }, () => undefined);
+AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => { reduced = v; });
+const spring = (v: Animated.Value, toValue: number, velocity = 0) =>
+  (reduced ? timing(v, toValue) : Animated.spring(v, { ...SPRING, toValue, velocity }));
+const timing = (v: Animated.Value, toValue: number, ease: typeof EASE_OUT | typeof EASE_IN = EASE_OUT) =>
+  Animated.timing(v, { ...ease, ...(reduced ? { duration: 0 } : {}), toValue });
 
 // ---------- Слой ----------
 type Entry = [id: string, node: React.ReactNode, modal: boolean];
@@ -126,15 +135,15 @@ export function SheetFrame({ visible, onClose, overlay, children }:
   onCloseRef.current = onClose;
   const mounted = usePresence(
     visible,
-    () => Animated.spring(y, { ...SPRING, toValue: 0 }).start(),
-    (done) => Animated.timing(y, { ...EASE_IN, toValue: sheetH.current + 40 }).start(done),
+    () => spring(y, 0).start(),
+    (done) => timing(y, sheetH.current + 40, EASE_IN).start(done),
   );
   const close = () => onCloseRef.current();
   useBack(mounted && visible, close);
   // Лист возвращается на место; если владелец его закрыл (visible=false), анимацию закрытия запустит usePresence поверх этой.
   const release = (g: PanResponderGestureState) => {
     if (g.dy > Math.min(160, sheetH.current * 0.3) || g.vy > 0.9) close();
-    Animated.spring(y, { ...SPRING, toValue: 0, velocity: g.vy }).start();
+    spring(y, 0, g.vy).start();
   };
   const move = (g: PanResponderGestureState) => y.setValue(g.dy > 0 ? g.dy : g.dy / 5);
   const vertical = (g: PanResponderGestureState) => Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
@@ -176,8 +185,8 @@ export function PageFrame({ visible, onBack, background, children }:
   const v = useRef(new Animated.Value(dist)).current;
   const mounted = usePresence(
     visible,
-    () => Animated.spring(v, { ...SPRING, toValue: 0 }).start(),
-    (done) => Animated.timing(v, { ...EASE_IN, toValue: dist }).start(done),
+    () => spring(v, 0).start(),
+    (done) => timing(v, dist, EASE_IN).start(done),
   );
   useBack(mounted && visible && !!onBack, () => onBack?.());
   return usePortal(mounted ? (
@@ -195,8 +204,8 @@ export function DialogFrame({ visible, onClose, overlay, children }:
   const insets = useSafeAreaInsets();
   const mounted = usePresence(
     visible,
-    () => Animated.timing(a, { ...EASE_OUT, toValue: 1 }).start(),
-    (done) => Animated.timing(a, { ...EASE_IN, toValue: 0 }).start(done),
+    () => timing(a, 1).start(),
+    (done) => timing(a, 0, EASE_IN).start(done),
   );
   useBack(mounted && visible, onClose);
   const scale = a.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
@@ -219,14 +228,12 @@ export const barBottom = (inset: number): number => Math.max(inset, 12) + 8;
 export const barTop = (inset: number): number => barBottom(inset) + BAR_HEIGHT;
 
 // ---------- Мелкие анимации ----------
-/** Смена вкладки на месте (как в diram): новое содержимое проявляется и чуть поднимается; первый показ — без анимации. */
+/** Смена вкладки на месте (как в diram): новое содержимое проявляется и чуть поднимается; так же — при открытии хранилища. */
 export function FadeSwitch({ k, children }: { k: string; children: React.ReactNode }) {
-  const a = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
+  const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
     a.setValue(0);
-    Animated.timing(a, { ...EASE_OUT, duration: 200, toValue: 1 }).start();
+    timing(a, 1).start();
   }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
   const ty = a.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
   return <Animated.View style={{ flex: 1, opacity: a, transform: [{ translateY: ty }] }}>{children}</Animated.View>;
@@ -237,7 +244,7 @@ const APressable = Animated.createAnimatedComponent(Pressable);
 export function PressScale({ style, children, scale = 0.93, onPressIn, onPressOut, ...p }:
   Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; children?: React.ReactNode; scale?: number }) {
   const s = useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(s, { toValue: v, damping: 18, stiffness: 420, mass: 0.5, useNativeDriver: Platform.OS !== 'web' }).start();
+  const to = (v: number) => reduced ? undefined : Animated.spring(s, { toValue: v, damping: 18, stiffness: 420, mass: 0.5, useNativeDriver: Platform.OS !== 'web' }).start();
   return (
     <APressable {...p}
       onPressIn={(e) => { to(scale); onPressIn?.(e); }}
@@ -250,6 +257,16 @@ export function PressScale({ style, children, scale = 0.93, onPressIn, onPressOu
 
 export function useAnimatedValue(target: number): Animated.Value {
   const v = useRef(new Animated.Value(target)).current;
-  useEffect(() => { Animated.timing(v, { ...EASE_OUT, toValue: target }).start(); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { timing(v, target).start(); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
+}
+
+/** Сдвиг по X: поле вздрагивает, когда появляется ошибка (перед каждой попыткой её сбрасывают в null). */
+export function useShake(error: string | null): Animated.Value {
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!error || reduced) return;
+    Animated.sequence([-7, 6, -4, 0].map((toValue) => Animated.timing(x, { toValue, duration: 55, useNativeDriver: false }))).start();
+  }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
+  return x;
 }

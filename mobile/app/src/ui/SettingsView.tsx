@@ -7,7 +7,7 @@ import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { DialogHead, RadioRow, RecoverySettings } from './RecoverySettings';
-import { AUTOLOCK_OPTIONS_SECONDS, THEME_MODES, useSettings, type ThemeMode } from '../store/settingsStore';
+import { AUTOLOCK_OPTIONS_SECONDS, PALETTES, THEME_MODES, useSettings, type Palette, type ThemeMode } from '../store/settingsStore';
 import { biometric } from '../services/biometricRuntime';
 import { getSodium } from '../services/sodium';
 import { sensitiveClipboardAvailable } from '../services/clipboard';
@@ -22,6 +22,7 @@ import { radius, useTheme } from './theme';
 // Настройки по дизайну 3.0 (экран «Ещё»): плитки автоблокировки и темы, группы «Синхронизация», «Защита», «Мастер-пароль и код»,
 // листы для выбора и копии на устройстве, «что поддерживается», заблокировать; внизу — нижняя панель.
 const autolockLabel = (s: number) => (s === 0 ? 'Сразу' : s < 60 ? `${s} с` : `${s / 60} мин`);
+const PALETTE_LABELS: Record<Palette, string> = { emerald: 'Изумруд', graphite: 'Графит', aurora: 'Аврора' };
 const themeLabel = (m: ThemeMode) => (m === 'system' ? 'Системная' : m === 'light' ? 'Светлая' : 'Тёмная');
 /** Включение биометрии — только в сессии, открытой мастер-паролем (SECURITY.md §4, срок 7 дней). */
 export const BIO_NEEDS_PASSWORD_TEXT = 'Чтобы включить быструю разблокировку, заблокируйте и войдите мастер-паролем.';
@@ -56,6 +57,8 @@ export function SettingsView() {
   const setSiteIcons = useSettings((s) => s.setSiteIcons);
   const themeMode = useSettings((s) => s.themeMode);
   const setThemeMode = useSettings((s) => s.setThemeMode);
+  const palette = useSettings((s) => s.palette);
+  const setPalette = useSettings((s) => s.setPalette);
   const exportVaultKey = useVaultStore((s) => s.exportVaultKey);
   const passwordEnteredAt = useVaultStore((s) => s.passwordEnteredAt);
   const [bio, setBio] = useState<{ available: boolean; enabled: boolean }>({ available: false, enabled: false });
@@ -95,7 +98,7 @@ export function SettingsView() {
 
         <View style={s.tiles}>
           <QuickTile icon="timer" label="Автоблокировка" value={autolockLabel(autolockSeconds)} onPress={() => setDialog('autolock')} />
-          <QuickTile icon="moon" label="Тема" value={themeLabel(themeMode)} onPress={() => setDialog('theme')} />
+          <QuickTile icon="moon" label="Тема" value={`${themeLabel(themeMode)} · ${PALETTE_LABELS[palette]}`} onPress={() => setDialog('theme')} />
         </View>
 
         <SectionLabel>Синхронизация</SectionLabel>
@@ -167,6 +170,13 @@ export function SettingsView() {
           {THEME_MODES.map((m) => (
             <RadioRow key={m} title={themeLabel(m)} checked={themeMode === m}
               accessibilityLabel={`Тема: ${themeLabel(m)}`} onPress={() => { void setThemeMode(m); }} />
+          ))}
+        </View>
+        <SectionLabel>Цвета</SectionLabel>
+        <View style={[s.box, { backgroundColor: t.sunken }]}>
+          {PALETTES.map((p) => (
+            <RadioRow key={p} title={PALETTE_LABELS[p]} checked={palette === p}
+              accessibilityLabel={`Цвета: ${PALETTE_LABELS[p]}`} onPress={() => { void setPalette(p); }} />
           ))}
         </View>
         <Button title="Готово" accent onPress={close} />

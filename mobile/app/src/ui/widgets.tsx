@@ -23,14 +23,20 @@ export function Chip({ label, active, onPress, onLongPress, accessibilityLabel, 
 }
 
 /** Кнопка-иконка 44×44 (зона нажатия по макету). `soft` — с круглой заливкой sunken, `accent` — мятная (главное действие строки). */
-export function IconButton({ icon, label, onPress, soft = true, accent, disabled }:
-  { icon: IconName; label: string; onPress: () => void; soft?: boolean; accent?: boolean; disabled?: boolean }) {
+export function IconButton({ icon, label, onPress, soft = true, accent, disabled, confirm = icon === 'copy' }:
+  { icon: IconName; label: string; onPress: () => void; soft?: boolean; accent?: boolean; disabled?: boolean; /** После нажатия значок ненадолго становится галочкой. */ confirm?: boolean }) {
   const t = useTheme();
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return undefined;
+    const timer = setTimeout(() => setDone(false), 1200);
+    return () => clearTimeout(timer);
+  }, [done]);
   return (
     <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} hitSlop={4}
-      disabled={disabled} onPress={onPress}
+      disabled={disabled} onPress={() => { onPress(); if (confirm) setDone(true); }}
       style={[w.icon, accent ? { backgroundColor: t.accent } : soft ? { backgroundColor: t.sunken } : null, disabled && { opacity: 0.4 }]}>
-      <Icon name={icon} color={accent ? t.onAccent : t.text} />
+      <Icon name={done ? 'check' : icon} color={accent ? t.onAccent : done ? t.accentText : t.text} />
     </Tap>
   );
 }

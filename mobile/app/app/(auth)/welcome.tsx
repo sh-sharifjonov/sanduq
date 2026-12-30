@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { syncController } from '../../src/sync/runtime';
 import { Tap, Txt } from '../../src/ui/components';
 import { Logo } from '../../src/ui/Brand';
@@ -12,7 +13,7 @@ import { radius, useTheme } from '../../src/ui/theme';
 
 const POINTS = ['Шифрование на устройстве', 'Файл хранится в вашем Google Диске', 'Телефон, компьютер и браузер'];
 
-/** Приветствие по макету 3.0 (экран 05): мятный экран в светлой теме, тёмный — в тёмной; вход через Google или без него. */
+/** Приветствие по макету 3.0 (экран 05): экран цвета тёмной карточки палитры; вход через Google или без него. */
 export default function Welcome() {
   const t = useTheme();
   const [busy, setBusy] = useState(false);
@@ -30,37 +31,38 @@ export default function Welcome() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.brandBg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.hero, backgroundImage: t.heroImage }}>
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={s.content} bounces={false}>
-        <View pointerEvents="none" style={[s.ring, { borderColor: t.brandDeco }]} />
-        <View pointerEvents="none" style={[s.dot, { backgroundColor: t.brandDeco }]} />
+        <View pointerEvents="none" style={[s.ring, { borderColor: t.heroDeco }]} />
+        <View pointerEvents="none" style={[s.dot, { backgroundColor: t.heroDeco }]} />
         <Logo size={84} />
-        <Txt size={13} weight="bold" style={[s.eyebrow, { color: t.onBrandMute }]}>Менеджер паролей</Txt>
+        <Txt size={13} weight="bold" style={[s.eyebrow, { color: t.heroMute }]}>Менеджер паролей</Txt>
         <Txt accessibilityRole="header" weight="bold" size={56} onLongPress={() => router.push('/selfcheck')}
-          style={[s.title, { color: t.onBrand }]}>Sanduq</Txt>
-        <Txt size={18} weight="medium" style={{ color: t.onBrand, lineHeight: 25 }}>Все пароли — в одном сундуке. Ключ только у вас.</Txt>
+          style={[s.title, { color: t.onHero }]}>Sanduq</Txt>
+        <Txt size={18} weight="medium" style={{ color: t.onHero, lineHeight: 25 }}>Все пароли — в одном сундуке. Ключ только у вас.</Txt>
         <View style={s.points}>
           {POINTS.map((p) => (
             <View key={p} style={s.point}>
-              <View style={[s.bullet, { backgroundColor: t.onBrandMute }]} />
-              <Txt size={15} style={{ color: t.onBrandMute, flexShrink: 1 }}>{p}</Txt>
+              <View style={[s.bullet, { backgroundColor: t.heroMute }]} />
+              <Txt size={15} style={{ color: t.heroMute, flexShrink: 1 }}>{p}</Txt>
             </View>
           ))}
         </View>
         <View style={{ flex: 1, minHeight: 24 }} />
-        {message ? <Txt size={14} weight="semibold" style={{ color: t.onBrand, marginBottom: 12 }}>{message}</Txt> : null}
+        {message ? <Txt size={14} weight="semibold" style={{ color: t.onHero, marginBottom: 12 }}>{message}</Txt> : null}
         <PressScale scale={0.98} accessibilityRole="button" accessibilityLabel="Войти через Google" accessibilityState={{ busy, disabled: busy }}
-          disabled={busy} onPress={() => void openFromDrive()} style={[s.google, { backgroundColor: t.primary }]}>
-          <Txt size={17} weight="bold" style={{ color: t.onPrimary }}>Войти через Google</Txt>
-          <View style={[s.arrow, { backgroundColor: t.accent, borderColor: t.onPrimary }]}>
-            {busy ? <ActivityIndicator color={t.onAccent} /> : <Icon name="arrow" color={t.onAccent} size={20} strokeWidth={2.6} />}
+          disabled={busy} onPress={() => void openFromDrive()} style={[s.google, { backgroundColor: t.accent }]}>
+          <Txt size={17} weight="bold" style={{ color: t.onAccent }}>Войти через Google</Txt>
+          <View style={[s.arrow, { backgroundColor: t.onAccent }]}>
+            {busy ? <ActivityIndicator color={t.accent} /> : <Icon name="arrow" color={t.accent} size={20} strokeWidth={2.6} />}
           </View>
         </PressScale>
         <Tap accessibilityRole="button" accessibilityLabel="Начать без Google" disabled={busy} onPress={() => router.push('/create')}
-          style={[s.local, { backgroundColor: t.brandSoft }]}>
-          <Txt size={16} weight="bold" style={{ color: t.onBrand }}>Начать без Google</Txt>
+          style={[s.local, { backgroundColor: t.heroFill }]}>
+          <Txt size={16} weight="bold" style={{ color: t.onHero }}>Начать без Google</Txt>
         </Tap>
-        <Txt size={12} style={[s.foot, { color: t.onBrandMute }]}>Sanduq видит только свой файл на Диске — другие ваши файлы ему недоступны.</Txt>
+        <Txt size={12} style={[s.foot, { color: t.heroMute }]}>Sanduq видит только свой файл на Диске — другие ваши файлы ему недоступны.</Txt>
       </ScrollView>
     </SafeAreaView>
   );
@@ -76,7 +78,7 @@ const s = StyleSheet.create({
   point: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bullet: { width: 7, height: 7, borderRadius: 4 },
   google: { height: 58, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24, paddingRight: 8 },
-  arrow: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   local: { marginTop: 10, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   foot: { marginTop: 12, textAlign: 'center', lineHeight: 17 },
 });

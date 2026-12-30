@@ -96,7 +96,7 @@ export function HomeScreen() {
   const header = (
     <Animated.View style={{ gap: 14, paddingTop: refreshGap }}>
       {!view.searching ? (
-        <View style={[s.hero, { backgroundColor: t.hero }]}>
+        <View style={[s.hero, { backgroundColor: t.hero, backgroundImage: t.heroImage }]}>
           <View style={s.heroTop}>
             <Txt size={14} weight="medium" style={{ color: t.heroMute }}>Моё хранилище</Txt>
             <SyncStatusBadge />
@@ -244,7 +244,7 @@ const EntryRow = React.memo(function EntryRow({ entry, first, last, path, action
             {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
           </View>
         </Tap>
-        <IconButton icon="copy" label={`Копировать пароль: ${entry.title}`} onPress={() => actions.copyPassword(entry)} />
+        <IconButton icon="copy" confirm={entry.password !== ''} label={`Копировать пароль: ${entry.title}`} onPress={() => actions.copyPassword(entry)} />
       </View>
     </SwipeRow>
   );

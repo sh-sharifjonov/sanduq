@@ -126,8 +126,8 @@
 
 /* Title row (Electron, App's Titlebar): the OS draws minimize/maximize/close on the right over it (titleBarOverlay), the page draws the rest.
    Plain screens (welcome, unlock): 40 px on the window background; main window and settings: 52 px on chrome (Main/Settings .dc.html). */
-.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw) + 20px)); /* gap before the window buttons */ background: var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
-.titlebar:has(.tb-slot:not(:empty)) { height: 52px; background: var(--chrome); }
+.titlebar { position: relative; z-index: 35; flex: none; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 14px; padding-right: max(14px, calc(100vw - env(titlebar-area-width, 100vw) + 20px)); /* gap before the window buttons */ background: var(--glow-top) var(--bg); color: var(--text); font-size: 13px; -webkit-app-region: drag; }
+.titlebar:has(.tb-slot:not(:empty)) { height: 52px; }
 [data-platform='darwin'] .titlebar { padding-left: 80px; }
 .titlebar:not(:has(.tb-slot:not(:empty))) .tb-brand { display: none; }
 .tb-brand { display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 600; }
@@ -151,16 +151,9 @@
 /* ===================== «Sanduq 3.0»: main window and its dialogs (docs/design/3.0, screens 12, 13, 16, 39, 40) =====================
    Layout, cards and the dark password card. Control states (hover / active / focus / disabled) come from ../controls.css; this block
    only places things and re-skins the few widgets that live inside cards. Four :root keep it above controls.css, which loads later.
-   --hero…: the dark card of the design (vault card, password card) in both themes, derived from color-scheme so theme.css stays untouched. */
-.vault-screen, .modal-scrim {
-  --hero: light-dark(#0e0f0c, #1c1f19);
-  --on-hero: light-dark(#ffffff, #f2f4ee);
-  --hero-mute: light-dark(#a5aaa0, #9ea39a);
-  --hero-line: light-dark(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.1));
-  --hero-line-hover: light-dark(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.18));
-}
+   --hero…: the dark card (vault card, password card), see theme.css. */
 :root:root:root:root {
-  & .vault-screen { background: var(--bg); font-size: var(--fs-base); }
+  & .vault-screen { background: none; font-size: var(--fs-base); }
 
   /* top bar */
   & .menurow { height: 60px; padding: 0 18px; gap: 10px; background: transparent; border-bottom: 0; }
@@ -252,6 +245,8 @@
   /* the whole pill is one button; the copy icon is a plain hint, hover / press colour the whole pill */
   & .pillbtn { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   & .pillbtn .icon { flex: none; color: var(--muted); }
+  & .kd .copied { flex: none; display: inline-grid; color: var(--ok-text); }
+  & .kd .copied .icon { color: inherit; }
   & .pillv.has-tool .pillbtn { padding-right: 44px; }
   & a.pillbtn { text-decoration: none; }
   & .pillv.site .pillbtn { padding-right: 14px; }
@@ -273,6 +268,7 @@
   /* round mint buttons in the pills: the password eye and the site arrow; only they react to hover/press, the pill does not */
   & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover { background: var(--mint); color: #0e0f0c; }
   & .kd .go { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
+  & .kd .go .icon { color: inherit; }
   & .kd .pillv.site .pillbtn { padding-right: 6px; }
   @media (hover: hover) {
     & .vault-screen .kd .mini[aria-pressed]:hover, & .kd .go:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); }
@@ -455,9 +451,8 @@
 }
 :root:root:root:root { & .gen-bits { display: block; font-size: var(--fs-xs); color: var(--hero-mute); } }
 
-/* Strength label and bars by level (editor / generator). Base (light card): danger / warn-text / ok. On the dark hero card the
-   dark-theme tones are used in both themes: #ff7a66 and #f5b94a keep >= 7:1 on #0e0f0c / #1c1f19 (AA text), mint for «Надёжный». */
-.vault-screen, .modal-scrim { --hero-danger: #ff7a66; --hero-warn: #f5b94a; }
+/* Strength label and bars by level (editor / generator). Base (light card): danger / warn-text / ok. The dark hero card has
+   its own pale tones (--hero-danger, --hero-warn in theme.css; >= 4.5:1, test/theme.test.ts), mint for «Надёжный». */
 .gen-strength[data-level='weak'] p { color: var(--danger); }
 .gen-strength[data-level='medium'] p { color: var(--warn-text); }
 .bars[data-level='weak'] span[data-on='true'] { background: var(--danger); }
@@ -481,6 +476,7 @@
   /* both counters share one row even in the 240 px column; the reset is a small round × at the end of the same row */
   & .vc-chips { flex-wrap: nowrap; }
   & .vc-chips .hclear { flex: none; align-self: stretch; width: auto; min-width: 0; aspect-ratio: 1; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; }
+  & .vc-chips .hchip:not([aria-pressed='true'], :hover, :active) { background: var(--hero-line); color: var(--on-hero); }
   & .vc-chips .hchip:not(.hclear) { flex: 1 1 0; min-width: 0; padding: 0 8px; white-space: nowrap; }
   /* the left column never runs under the status bar: the tree scrolls inside it */
   & .wide .sidebar { min-height: 0; overflow: hidden; }

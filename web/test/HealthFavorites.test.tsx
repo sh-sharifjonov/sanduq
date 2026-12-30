@@ -152,6 +152,21 @@ describe('selection', () => {
 });
 
 describe('detail pills', () => {
+  it('the copy icon turns into a tick only after a successful copy, and back', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    act(() => root.render(<MainScreen vault={fakeVault([entry({ id: 'p', title: 'Сайт', username: 'amy' })], [])} onLock={() => {}} generate={() => 'x'} />));
+    click(container.querySelector('[data-id="p"]')!);
+    const pill = container.querySelector<HTMLButtonElement>(`.kp-detail button[aria-label="${strings.copyLogin}"]`)!;
+    await act(async () => void pill.click());
+    expect(pill.querySelector('.copied')).toBeNull();
+    await act(async () => void pill.click());
+    expect(pill.querySelector('.copied')).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(1300));
+    expect(pill.querySelector('.copied')).toBeNull();
+    vi.useRealTimers();
+  });
   const pw = 'Zq7!kR2#mWv9$Lp4xT';
   it('a click anywhere on the pill copies; the eye toggles without copying; the value is never in an attribute', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
