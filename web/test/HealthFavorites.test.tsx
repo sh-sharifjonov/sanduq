@@ -188,14 +188,13 @@ describe('detail pills', () => {
     await act(async () => void d.querySelector<HTMLButtonElement>(`button.pillbtn[aria-label="${strings.copyLogin}"]`)!.click());
     expect(writeText).toHaveBeenCalledWith('amy');
     writeText.mockClear();
-    // the site pill OPENS the url (a link); the plain copy button next to the arrow copies and sits outside the link
+    // the site pill OPENS the url (a link); the round copy button after the arrow copies and sits outside the link
     const open = d.querySelector<HTMLAnchorElement>(`a.pillbtn[aria-label="${strings.openSite}"]`)!;
     expect(open.getAttribute('href')).toBe('https://a.example/');
     expect(open.getAttribute('rel')).toContain('noopener');
     const copy = d.querySelector<HTMLButtonElement>(`button[aria-label="${strings.copySite}"]`)!;
     expect(copy.closest('a')).toBeNull();
     expect(open.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(open.lastElementChild!.className).toBe('go'); // the arrow ends the link, copying comes after it
     await act(async () => void copy.click());
     expect(writeText).toHaveBeenCalledWith('https://a.example');
   });

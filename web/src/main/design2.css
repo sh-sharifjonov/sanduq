@@ -246,7 +246,7 @@
   & .pillbtn { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   & .pillbtn .icon { flex: none; color: var(--muted); }
   & .kd .copied { flex: none; display: inline-grid; color: var(--ok-text); }
-  & .kd .copied .icon { color: inherit; }
+  & .kd .copied .icon, & .kd .pill-tool .copied { color: inherit; }
   & .pillv.has-tool .pillbtn { padding-right: 44px; }
   & a.pillbtn { text-decoration: none; }
   & .pill-tool { position: absolute; top: 0; right: 6px; bottom: 0; display: flex; align-items: center; }
@@ -262,11 +262,8 @@
   /* field pills copy on click but have no hover/press highlight (owner, 2026-12-17); the generic button hover is switched off here */
   & .vault-screen .kd .pillbtn:hover, & .vault-screen .kd .pillbtn:active { background: transparent; }
   /* the password eye is the one round button: mint circle (owner, 2026-12-17) */
-  /* round mint buttons in the pills: the password eye and the site arrow; only they react to hover/press, the pill does not */
-  & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover { background: var(--mint); color: #0e0f0c; }
-  /* the site copy button is round too, but quiet: the mint arrow stays the main action */
-  & .vault-screen .kd .pill-tool .mini:not([aria-pressed]) { background: var(--chip-press); color: var(--text); }
-  & .vault-screen .kd .pill-tool .mini:not([aria-pressed]):is(:hover, :active) { background: color-mix(in srgb, var(--chip-press) 85%, var(--text)); }
+  /* round mint buttons in the pills: the password eye and the site copy; only they react to hover/press, the pill does not */
+  & .vault-screen .kd :is(.mini[aria-pressed], .pill-tool .mini), & .vault-screen .kd :is(.mini[aria-pressed], .pill-tool .mini):hover { background: var(--mint); color: #0e0f0c; }
   & .kd .go { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
   & .kd .go .icon { color: inherit; }
   & .kd .pillv.codes .pillbtn { padding-right: 6px; }
@@ -276,9 +273,9 @@
   & .bcodes .used .bcode { color: var(--muted); text-decoration: line-through; }
   & .vault-screen .kd .bcodes .mini[aria-pressed='false'] { background: transparent; color: var(--muted); }
   @media (hover: hover) {
-    & .vault-screen .kd .mini[aria-pressed]:hover, & .kd .go:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); }
+    & .vault-screen .kd :is(.mini[aria-pressed], .pill-tool .mini):hover, & .kd .go:hover { background: color-mix(in srgb, var(--mint) 82%, #fff); }
   }
-  & .vault-screen .kd .mini[aria-pressed]:active, & .kd .go:active { background: color-mix(in srgb, var(--mint) 82%, #000); }
+  & .vault-screen .kd :is(.mini[aria-pressed], .pill-tool .mini):active, & .kd .go:active { background: color-mix(in srgb, var(--mint) 82%, #000); }
   @media (hover: hover) {
     & .vault-screen .kd .mini:hover { color: var(--text); }
   }
