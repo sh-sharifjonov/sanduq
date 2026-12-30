@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <title>Sanduq</title>
-  <rect width="1024" height="1024" fill="#6BE3A4"/>
-  <path fill="#0E0F0C" d="M0 378H327.4C347.1 335.5 390.1 306 440 306H584C633.9 306 676.9 335.5 696.6 378H1024V434H708V610C708 678.5 652.5 734 584 734H440C371.5 734 316 678.5 316 610V434H0ZM590 456C590 412.9 555.1 378 512 378C468.9 378 434 412.9 434 456C434 484 448.8 508.6 471 522.4L455 626Q453.5 639.1 459.3 645.6Q465.1 652 478 652H546Q558.9 652 564.7 645.6Q570.5 639.1 569 626L553 522.4C575.2 508.6 590 484 590 456Z"/>
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1024" y2="1024"><stop offset="0" stop-color="#12805A"/><stop offset="1" stop-color="#07432F"/></linearGradient>
+    <linearGradient id="mint" gradientUnits="userSpaceOnUse" x1="256" y1="256" x2="808" y2="484"><stop offset="0" stop-color="#A4F5CB"/><stop offset="1" stop-color="#3FCB86"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#tile)"/>
+  <path fill="url(#mint)" d="M256 456V452A196 196 0 0 1 452 256H732A76 76 0 0 1 808 332V408A76 76 0 0 1 732 484H284A28 28 0 0 1 256 456Z"/>
+  <path fill="#FFFFFF" d="M768 568V572A196 196 0 0 1 572 768H292A76 76 0 0 1 216 692V616A76 76 0 0 1 292 540H740A28 28 0 0 1 768 568Z"/>
 </svg>
