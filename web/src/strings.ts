@@ -256,6 +256,8 @@ export const strings = {
   themeSystem: 'Системная',
   themeLight: 'Светлая',
   themeDark: 'Тёмная',
+  paletteLabel: 'Цвета',
+  palettes: { emerald: 'Изумруд', graphite: 'Графит', aurora: 'Аврора' },
   lockedIdle: (min: number) => `Заблокировано после ${min} мин бездействия`,
   syncEnterPassword: 'Ввести новый пароль',
   syncChoose: 'Что делать…',

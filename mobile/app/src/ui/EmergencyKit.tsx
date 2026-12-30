@@ -35,7 +35,7 @@ export function EmergencyKit() {
       <ScreenHeader title={KIT_TITLE} />
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Txt size={14} tone="muted">Код восстановления. Показываем один раз — перепишите от руки.</Txt>
-        <View style={[s.code, { backgroundColor: t.hero }]}>
+        <View style={[s.code, { backgroundColor: t.hero, backgroundImage: t.heroImage }]}>
           <Txt size={13} style={{ color: t.heroMute }}>Код восстановления</Txt>
           <View accessibilityLabel={`Код восстановления: ${codeGroups(code).join(', ')}`} style={{ gap: 6 }}>
             {codeGroups(code).map((g, i) => (

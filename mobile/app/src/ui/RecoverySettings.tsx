@@ -40,8 +40,8 @@ export function RadioRow({ title, hint, checked, onPress, accessibilityLabel }:
   return (
     <Tap accessibilityRole="radio" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ checked, selected: checked }}
       onPress={onPress} style={s.radio}>
-      <View style={[s.dot, { borderColor: checked ? t.chipOn : t.borderStrong }]}>
-        {checked ? <View style={[s.dotOn, { backgroundColor: t.chipOn }]} /> : null}
+      <View style={[s.dot, { borderColor: checked ? t.accentText : t.borderStrong }]}>
+        {checked ? <View style={[s.dotOn, { backgroundColor: t.accentText }]} /> : null}
       </View>
       <View style={s.radioText}>
         <Txt weight="semibold" size={15}>{title}</Txt>

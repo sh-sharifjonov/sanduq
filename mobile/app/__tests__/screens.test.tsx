@@ -371,5 +371,9 @@ describe('настройки', () => {
     await act(async () => { fireEvent.press(screen.getByLabelText('Тема: Тёмная')); });
     expect(useSettings.getState().themeMode).toBe('dark');
     expect(screen.getByLabelText('Тема: Тёмная').props.accessibilityState.selected).toBe(true);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Цвета: Графит')); });
+    expect(useSettings.getState().palette).toBe('graphite');
+    expect(screen.getByLabelText('Цвета: Графит').props.accessibilityState.selected).toBe(true);
+    await act(async () => { useSettings.setState({ palette: 'emerald' }); });
   });
 });

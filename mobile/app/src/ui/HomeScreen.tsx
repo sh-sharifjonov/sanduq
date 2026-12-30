@@ -96,7 +96,7 @@ export function HomeScreen() {
   const header = (
     <Animated.View style={{ gap: 14, paddingTop: refreshGap }}>
       {!view.searching ? (
-        <View style={[s.hero, { backgroundColor: t.hero }]}>
+        <View style={[s.hero, { backgroundColor: t.hero, backgroundImage: t.heroImage }]}>
           <View style={s.heroTop}>
             <Txt size={14} weight="medium" style={{ color: t.heroMute }}>Моё хранилище</Txt>
             <SyncStatusBadge />

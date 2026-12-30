@@ -4,7 +4,7 @@ import {
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
-import { AVATAR_TINT, SITE_ICON_BG, avatarColor, dark, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
+import { AVATAR_TINT, SITE_ICON_BG, avatarColor, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
 import { TextField } from './TextField';
@@ -54,7 +54,7 @@ export function Screen({ children, bleed }: { children: React.ReactNode;
   const kb = useKeyboardHeight();
   return (
     <SafeAreaView edges={bleed ? BLEED_EDGES : undefined}
-      style={[s.screen, { backgroundColor: t.bg }, bleed && { paddingBottom: 0 }, kb > 0 && { paddingBottom: kb + 14 }]}>{children}</SafeAreaView>
+      style={[s.screen, { backgroundColor: t.bg, backgroundImage: t.bgImage }, bleed && { paddingBottom: 0 }, kb > 0 && { paddingBottom: kb + 14 }]}>{children}</SafeAreaView>
   );
 }
 const BLEED_EDGES: Edge[] = ['top', 'left', 'right'];
@@ -244,20 +244,19 @@ export function Button({ title, onPress, disabled, busy, secondary, compact, ico
 
 /** `hint` — подсказка на месте оценки, пока поле пустое. */
 export function StrengthMeter({ password, onHero, hint = '' }: { password: string; onHero?: boolean; hint?: string }) {
-  const theme = useTheme();
-  const t = onHero ? dark : theme;   // карточка hero тёмная и в светлой теме: берём цвета тёмной
+  const t = useTheme();
   const score = strengthScore(password);
   const level = strengthLevel(password);
-  const color = level === 'strong' ? t.ok : level === 'medium' ? t.warn : t.danger;
+  const color = level === 'strong' ? (onHero ? t.accent : t.ok) : level === 'medium' ? (onHero ? t.heroWarn : t.warn) : onHero ? t.heroDanger : t.danger;
   const label = level === 'strong' ? 'Надёжный' : level === 'medium' ? 'Средний' : level === 'weak' ? 'Слабый' : '';
   return (
     <View style={s.meter} accessibilityLabel={label ? `Надёжность пароля: ${label}` : undefined}>
       <View style={s.segments}>
         {[1, 2, 3, 4].map((i) => (
-          <View key={i} style={[s.segment, { backgroundColor: i <= score && password ? color : t.border }]} />
+          <View key={i} style={[s.segment, { backgroundColor: i <= score && password ? color : onHero ? t.heroFill : t.border }]} />
         ))}
       </View>
-      <Text style={[s.chip, { color: label ? color : t.muted, fontFamily: fontFamily.semibold }]}>{label || hint}</Text>
+      <Text style={[s.chip, { color: label ? color : onHero ? t.heroMute : t.muted, fontFamily: fontFamily.semibold }]}>{label || hint}</Text>
     </View>
   );
 }

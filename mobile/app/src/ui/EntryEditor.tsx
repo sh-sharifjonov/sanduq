@@ -128,7 +128,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
           <Field bare label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />
           <Field bare label="Сайт" value={form.url} onChangeText={(v) => set('url', v)} keyboardType="url" autoCapitalize="none" />
         </Group>
-        <View style={[s.hero, { backgroundColor: t.hero }]}>
+        <View style={[s.hero, { backgroundColor: t.hero, backgroundImage: t.heroImage }]}>
           <View style={s.row}>
             <Txt size={14} weight="medium" style={{ flex: 1, color: t.heroMute }}>Пароль</Txt>
             <HeroButton icon={showPassword ? 'eyeOff' : 'eye'} label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}

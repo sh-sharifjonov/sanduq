@@ -107,6 +107,8 @@ describe('настройка таймаута', () => {
   test('тема: светлая/тёмная/системная, мусор — системная', async () => {
     expect(parseSettings('{"themeMode":"dark"}').themeMode).toBe('dark');
     expect(parseSettings('{"themeMode":"purple"}').themeMode).toBe('system');
+    expect(parseSettings('{"palette":"aurora"}').palette).toBe('aurora');
+    expect(parseSettings('{"palette":"purple"}').palette).toBe('emerald');
     expect(parseSettings('не json').themeMode).toBe('system');
     const fs = memFs();
     const a = createSettingsStore(fs);
@@ -116,5 +118,9 @@ describe('настройка таймаута', () => {
     const b = createSettingsStore(fs);
     await b.getState().load();
     expect(b.getState().themeMode).toBe('dark');
+    await b.getState().setPalette('aurora');
+    const c = createSettingsStore(fs);
+    await c.getState().load();
+    expect([c.getState().themeMode, c.getState().palette]).toEqual(['dark', 'aurora']);
   });
 });

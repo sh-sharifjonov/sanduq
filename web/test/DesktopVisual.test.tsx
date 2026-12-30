@@ -44,9 +44,9 @@ describe('desktop shell: no web header', () => {
     setDesktop({ menu: { setState: (s: NativeMenuState) => states.push(s), onCommand: (cb: (id: string) => void) => { run = cb; return () => {}; } } });
     let run: (id: string) => void = () => {};
     act(() => root.render(<App />));
-    act(() => root.render(<ThemeContext.Provider value={{ theme: 'system', setTheme: () => {} }}><MainScreen vault={fakeVault([entry({ id: 'a', title: 'A' })])} onLock={() => {}} generate={() => 'x'} /></ThemeContext.Provider>));
+    act(() => root.render(<ThemeContext.Provider value={{ theme: 'system', palette: 'emerald', setLook: () => {} }}><MainScreen vault={fakeVault([entry({ id: 'a', title: 'A' })])} onLock={() => {}} generate={() => 'x'} /></ThemeContext.Provider>));
     const ids = states.at(-1)!.flatMap((m) => m.items.map((i) => i.id));
-    expect(ids).toEqual(expect.arrayContaining(['settings', 'theme:system', 'theme:light', 'theme:dark']));
+    expect(ids).toEqual(expect.arrayContaining(['settings', 'theme:system', 'theme:light', 'theme:dark', 'palette:emerald', 'palette:graphite', 'palette:aurora']));
     act(() => run('settings'));
     expect(window.location.hash).toBe('#/settings');
   });

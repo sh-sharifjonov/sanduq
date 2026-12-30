@@ -1,7 +1,7 @@
 import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type DragEvent as ReactDragEvent } from 'react';
 import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
-import type { Theme } from '../settings';
+import { PALETTES, type Theme } from '../settings';
 import { safeUrl, useClipboard } from './useClipboard';
 import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
 import { DetailLine, MASK } from './DetailLine';
@@ -835,7 +835,8 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         },
       })),
       { id: 'viewColsReset', label: strings.colsReset, onSelect: resetCols },
-      ...(shell && themeCtx ? THEMES.map((t, n) => ({ id: `theme:${t.value}`, sep: n === 0, label: `${strings.themeLabel}: ${t.label}`, checked: themeCtx.theme === t.value, onSelect: () => themeCtx.setTheme(t.value) })) : []),
+      ...(shell && themeCtx ? THEMES.map((t, n) => ({ id: `theme:${t.value}`, sep: n === 0, label: `${strings.themeLabel}: ${t.label}`, checked: themeCtx.theme === t.value, onSelect: () => themeCtx.setLook({ theme: t.value }) })) : []),
+      ...(shell && themeCtx ? PALETTES.map((p, n) => ({ id: `palette:${p}`, sep: n === 0, label: `${strings.paletteLabel}: ${strings.palettes[p]}`, checked: themeCtx.palette === p, onSelect: () => themeCtx.setLook({ palette: p }) })) : []),
     ] },
     { label: strings.menuTools, items: [
       { id: 'generator', accel: 'Ctrl+G', label: `${strings.generatorTitle}…`, onSelect: () => openDialog({ kind: 'generator' }), keys: 'Ctrl+G' },
