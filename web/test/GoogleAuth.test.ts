@@ -70,6 +70,18 @@ describe('GoogleAuth', () => {
     expect(stateOf()).not.toBe(first);
   });
 
+  it('signOut() drops the token; the next sign-in asks which account, then it stops asking', async () => {
+    const auth = await signedIn();
+    await auth.signOut();
+    expect(auth.hasToken()).toBe(false);
+    const p = auth.signIn();
+    expect(openedUrl!.searchParams.get('prompt')).toBe('select_account');
+    callback({ state: stateOf(), access_token: FAKE_TOKEN });
+    await p;
+    void auth.signIn().catch(() => {});
+    expect(openedUrl!.searchParams.get('prompt')).toBeNull();
+  });
+
   it('stores the token in memory after a valid callback', async () => {
     const auth = await signedIn();
     expect(auth.hasToken()).toBe(true);

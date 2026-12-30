@@ -1,0 +1,71 @@
+{
+  "password": "v2-пароль-é-🔑",
+  "recoveryCode": "ECK1W-DP4TF-A4MFR-RJN8C-689Z0",
+  "folders": [
+    {
+      "id": "59d00296-3d33-401a-82c5-75e494f3f635",
+      "name": "Работа",
+      "parentId": "",
+      "createdAt": 1765000000000,
+      "updatedAt": 1765000000000,
+      "deleted": false
+    },
+    {
+      "id": "020e1239-7c4d-489a-8e3b-29744c4f78e9",
+      "name": "Разработка",
+      "parentId": "59d00296-3d33-401a-82c5-75e494f3f635",
+      "createdAt": 1765000000001,
+      "updatedAt": 1765000000001,
+      "deleted": false
+    },
+    {
+      "id": "8d2bc065-80b9-4968-9f19-9eff968ac984",
+      "name": "",
+      "parentId": "",
+      "createdAt": 1765000000002,
+      "updatedAt": 1765000000005,
+      "deleted": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "08da5cd4-8b1e-4120-b218-26484c9a362f",
+      "title": "GitHub",
+      "username": "octo",
+      "password": "gh-\"\\\n",
+      "url": "https://github.com",
+      "folderId": "020e1239-7c4d-489a-8e3b-29744c4f78e9",
+      "notes": "",
+      "totp": "otpauth://totp/GitHub:octo?secret=JBSWY3DPEHPK3PXP&issuer=GitHub",
+      "createdAt": 1765000000003,
+      "updatedAt": 1765000000003,
+      "deleted": false
+    },
+    {
+      "id": "a327464a-b729-4f93-beb3-30f120b0f9e6",
+      "title": "Старый сервер",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "8d2bc065-80b9-4968-9f19-9eff968ac984",
+      "notes": "строка 1\nстрока 2",
+      "totp": "",
+      "createdAt": 1765000000004,
+      "updatedAt": 1765000000004,
+      "deleted": false
+    },
+    {
+      "id": "cd425957-b6a1-4ed9-bf53-59701e08a9f6",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "createdAt": 1765000000006,
+      "updatedAt": 1765000000007,
+      "deleted": true
+    }
+  ]
+}

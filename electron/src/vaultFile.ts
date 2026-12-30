@@ -58,6 +58,11 @@ export class VaultFileStore {
     return (this.current = join(this.documents, 'Sanduq', 'vault.sanduq'));
   }
 
+  /** True when a file already sits at `p` (a new vault must not replace it). */
+  async exists(p: string): Promise<boolean> {
+    return (await readOrNull(p)) !== null;
+  }
+
   /** Remembers the chosen file (only the path, no secrets). */
   async setPath(p: string): Promise<void> {
     if (!isSanduqPath(p)) throw new Error('rejected');

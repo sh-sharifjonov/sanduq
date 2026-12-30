@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
+import { Tooltips } from './Tooltips';
+import { FieldMenu } from './FieldMenu';
 import { GoogleDriveRemote } from 'sanduq-sync/src/GoogleDriveRemote';
 import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { createSessionAuth } from './google/desktopAuth';
 import { strings } from './strings';
-import { SettingsPage } from './SettingsPage';
+import { SettingsDialog } from './SettingsPage';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings, type Theme } from './settings';
 import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStorage';
 import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
 import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { Logo } from './Logo';
-import { isDesktopShell } from './desktopSecure';
+import { Titlebar } from './Titlebar';
+import { desktopSecure, isDesktopShell } from './desktopSecure';
 import { ThemeContext } from './shellContext';
 import { VaultFlow, type FlowDeps } from './VaultFlow';
+import type { VaultSession } from './main/Rotation';
 
 // Token lives only in this tab's memory (ADR 0007).
 const googleAuth = createSessionAuth();
@@ -53,17 +57,30 @@ function useRoute(): string {
 
 export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { deps?: FlowDeps; settingsKv?: KeyValue } = {}) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [session, setSession] = useState<VaultSession | null>(null);
   const onSettings = useRoute() === '#/settings';
-  const theme = settings.theme;
+  const [preview, setPreview] = useState<Theme | null>(null); // theme shown while Settings is open, before «Сохранить»
+  const theme = preview ?? settings.theme;
 
   useEffect(() => {
     void loadSettings(settingsKv).then(setSettings);
   }, [settingsKv]);
 
+  useEffect(() => { void desktopSecure()?.setCloseToTray?.(settings.closeToTray); }, [settings.closeToTray]);
+
   function change(s: Settings) {
     setSettings(s);
     void saveSettings(settingsKv, s);
   }
+
+  useEffect(() => {
+    // Ctrl+, / Cmd+, opens the settings dialog (the same route as Сервис → Настройки).
+    const on = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ',') { e.preventDefault(); window.location.hash = '#/settings'; }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -74,7 +91,11 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
   return (
     <ThemeContext.Provider value={{ theme, setTheme: (t) => change({ ...settings, theme: t }) }}>
     <div className="shell">
-      {!isDesktopShell() && <header className="topbar">
+      <Tooltips />
+      <FieldMenu key={session ? 'open' : 'locked'} clearSec={settings.clipboardClearSec} />
+      {isDesktopShell() && <Titlebar theme={theme} />}
+      {/* The open vault's main screen has its own header row (brand, menu, search, settings); the outer bar stays on welcome / unlock / create only. */}
+      {!isDesktopShell() && session === null && <header className="topbar">
         <Logo size={28} />
         <span className="brand">{strings.appName}</span>
         <a className="btn" href="#/settings">{strings.settings}</a>
@@ -92,11 +113,11 @@ export function App({ deps = defaultDeps, settingsKv = defaultSettingsKv }: { de
         </div>
       </header>}
       <main className="empty">
-        {onSettings && <SettingsPage settings={settings} onChange={change} auth={deps.auth} />}
         {/* Stays mounted while settings are open: navigation must not drop the open vault. */}
-        <div hidden={onSettings} className="flow-host">
-          <VaultFlow deps={deps} settings={settings} />
+        <div className="flow-host">
+          <VaultFlow deps={deps} settings={settings} onSession={setSession} />
         </div>
+        {onSettings && <SettingsDialog settings={settings} onChange={change} onPreviewTheme={setPreview} auth={deps.auth} local={deps.local} session={session} onClose={() => { window.location.hash = '#/'; }} />}
       </main>
     </div>
     </ThemeContext.Provider>

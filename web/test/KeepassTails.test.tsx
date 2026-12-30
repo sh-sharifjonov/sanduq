@@ -88,7 +88,7 @@ describe('groups (Группа menu)', () => {
     choose(strings.menuGroup, strings.deleteGroup);
     expect(dialog()!.getAttribute('aria-label')).toBe(strings.deleteGroupTitle('Работа'));
     expect(dialog()!.textContent).toContain(strings.deleteGroupText(1, null));
-    act(() => btn(dialog()!, strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(vault.folderTree).toHaveLength(1);
     choose(strings.menuGroup, strings.deleteGroup);
     act(() => btn(dialog()!, strings.delete).click());
@@ -97,11 +97,61 @@ describe('groups (Группа menu)', () => {
     expect(container.querySelector('[role=treeitem][aria-selected=true]')?.textContent).toContain(strings.allEntries);
   });
 
+  const mountTree = () => {
+    const vault = fakeVault(makeEntries(), [folder('f1', 'Работа'), folder('f2', 'Дом'), { ...folder('f3', 'Серверы'), parentId: 'f1' }, folder('deep', 'Глубоко')]);
+    act(() => root.render(<MainScreen vault={vault} onLock={() => {}} generate={() => 'x'} />));
+    return vault;
+  };
+  const parentOf = (vault: ReturnType<typeof fakeVault>, id: string) => {
+    const walk = (ns: typeof vault.folderTree, p: string): string | undefined => {
+      for (const n of ns) { if (n.folder.id === id) return p; const r = walk(n.children, n.folder.id); if (r !== undefined) return r; }
+      return undefined;
+    };
+    return walk(vault.folderTree, '');
+  };
+  const treeItem = (fid: string) => container.querySelector<HTMLElement>(`[role=treeitem][data-fid="${fid}"]`)!;
+  const allItem = () => [...container.querySelectorAll<HTMLElement>('[role=treeitem]')].find((i) => i.textContent?.includes(strings.allEntries))!;
+  const drag = (from: HTMLElement, to: HTMLElement) => act(() => {
+    for (const [el, type] of [[from, 'dragstart'], [to, 'dragover'], [to, 'drop'], [from, 'dragend']] as const)
+      el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+  });
+
+  it('Переместить группу… offers the top level and other groups, not itself or its subgroups', () => {
+    const vault = mountTree();
+    act(() => treeItem('f1').click());
+    choose(strings.menuGroup, strings.moveGroup);
+    expect(dialog()!.getAttribute('aria-label')).toBe(strings.moveGroupTitle('Работа'));
+    const labels = [...dialog()!.querySelectorAll('.pick-list button')].map((b) => b.textContent);
+    expect(labels).toEqual([strings.topLevel, 'Дом', 'Глубоко']);
+    act(() => btn(dialog()!, 'Дом').click());
+    expect(dialog()).toBeNull();
+    expect(parentOf(vault, 'f1')).toBe('f2');
+    expect(parentOf(vault, 'f3')).toBe('f1'); // the subtree moves along
+  });
+
+  it('a group dragged onto a group nests there; onto «Все записи» goes to the top level', () => {
+    const vault = mountTree();
+    drag(treeItem('f2'), treeItem('f1'));
+    expect(parentOf(vault, 'f2')).toBe('f1');
+    drag(treeItem('f2'), allItem());
+    expect(parentOf(vault, 'f2')).toBe('');
+    drag(treeItem('f1'), treeItem('f1')); // onto itself: nothing happens
+    expect(parentOf(vault, 'f1')).toBe('');
+  });
+
+  it('a move the core refuses leaves the tree as it was and says why', () => {
+    const vault = mountTree();
+    drag(treeItem('f2'), treeItem('deep'));
+    expect(parentOf(vault, 'f2')).toBe('');
+    expect(container.querySelector('[role=alert]')?.textContent).toContain(strings.moveGroupDenied);
+  });
+
   it('edit/delete are disabled with no group selected; Alt+Shift+N opens the add dialog', () => {
     mount();
     act(() => top(strings.menuGroup).click());
     expect(menuItem(strings.editGroup).getAttribute('aria-disabled')).toBe('true');
     expect(menuItem(strings.deleteGroup).getAttribute('aria-disabled')).toBe('true');
+    expect(menuItem(strings.moveGroup).getAttribute('aria-disabled')).toBe('true');
     act(() => top(strings.menuGroup).click()); // close
     key(row('a'), { code: 'KeyN', key: 'N', altKey: true, shiftKey: true });
     expect(dialog()?.getAttribute('aria-label')).toBe(strings.addGroup.replace('…', ''));
@@ -111,7 +161,7 @@ describe('groups (Группа menu)', () => {
     mount();
     const tree = container.querySelector('[role=tree]')!;
     const items = [...tree.querySelectorAll<HTMLElement>('[role=treeitem]')];
-    expect(items.map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1']);
+    expect(items.map((i) => i.getAttribute('aria-level'))).toEqual(['1', '1', '1', '1']);
     act(() => items[0]!.focus());
     key(items[0]!, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[1]);
@@ -143,28 +193,16 @@ describe('Поиск and Справка menus', () => {
   });
 });
 
-describe('«Добавить запись ▼» templates', () => {
-  it('lists the templates; Wi-Fi opens the editor prefilled with v1 fields only', () => {
+describe('«Добавить запись» without templates', () => {
+  it('one button, no ▼ menu; it opens an empty editor', () => {
     mount();
-    act(() => (container.querySelector(`button[aria-label="${strings.templatesLabel}"]`) as HTMLElement).click());
-    const labels = [...container.querySelectorAll('.popup [role=menuitem]')].map((i) => i.textContent);
-    expect(labels.map((l) => l?.replace('Alt+N', ''))).toEqual([strings.tplLogin, strings.tplWifi, strings.tplCard, strings.tplNote]);
-    act(() => [...container.querySelectorAll<HTMLElement>('.popup [role=menuitem]')].find((i) => i.textContent === strings.tplWifi)!.click());
-    expect(container.querySelector('.popup')).toBeNull();
+    const split = container.querySelector('.split')!;
+    expect(split.querySelectorAll('button')).toHaveLength(1);
+    expect(split.querySelector('[aria-haspopup]')).toBeNull();
+    act(() => split.querySelector<HTMLElement>('button')!.click());
     const d = dialog()!;
     expect(d.getAttribute('aria-label')).toBe(strings.newEntry);
-    expect((d.querySelector('textarea') as HTMLTextAreaElement).value).toBe(strings.tplWifiNotes);
-    expect([...d.querySelectorAll<HTMLInputElement>('input')].some((i) => i.value === strings.tplWifi)).toBe(true);
-    expect([...d.querySelectorAll<HTMLInputElement>('input')].some((i) => i.value === strings.tplWifiTag)).toBe(true);
-  });
-
-  it('Esc closes the dropdown and returns focus to the arrow', () => {
-    mount();
-    const arrow = container.querySelector<HTMLElement>(`button[aria-label="${strings.templatesLabel}"]`)!;
-    act(() => { arrow.focus(); arrow.click(); });
-    key(container.querySelector('.popup')!, { key: 'Escape' });
-    expect(container.querySelector('.popup')).toBeNull();
-    expect(document.activeElement).toBe(arrow);
+    expect((d.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
   });
 });
 
@@ -173,18 +211,18 @@ describe('columns (Вид → Колонки)', () => {
 
   it('default set, toggling adds/removes a column and is remembered; the password column stays masked', () => {
     mount();
-    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colUrl, strings.colNotes]);
+    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colUrl, strings.colNotes, strings.colChanged]);
     act(() => top(strings.menuView).click());
-    expect(menuItem(strings.columnItem(strings.colTags)).getAttribute('aria-checked')).toBe('false');
-    act(() => menuItem(strings.columnItem(strings.colTags)).click());
+    expect(menuItem(strings.columnItem(strings.colCreated)).getAttribute('aria-checked')).toBe('false');
+    act(() => menuItem(strings.columnItem(strings.colCreated)).click());
     act(() => top(strings.menuView).click());
     act(() => menuItem(strings.columnItem(strings.colUrl)).click());
-    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colNotes, strings.colTags]);
-    expect(JSON.parse(window.localStorage.getItem('sanduq.columns')!)).toEqual(['password', 'notes', 'tags']);
+    expect(headers()).toEqual([strings.colTitle, strings.colLogin, strings.colPassword, strings.colNotes, strings.colCreated, strings.colChanged]);
+    expect(JSON.parse(window.localStorage.getItem('sanduq.columns')!)).toEqual(['password', 'notes', 'createdAt', 'updatedAt']);
     expect(container.querySelector('.kgrid')!.textContent).not.toContain('pw-');
     act(() => root.render(<div />));
     mount();
-    expect(headers()).toContain(strings.colTags); // remembered
+    expect(headers()).toContain(strings.colCreated); // remembered
     expect(headers()).not.toContain(strings.colUrl);
   });
 
@@ -196,7 +234,7 @@ describe('columns (Вид → Колонки)', () => {
 });
 
 describe('double click and row context menu', () => {
-  it('login / password / URL cells copy; the title cell opens the editor', async () => {
+  it('login / password / URL cells copy their value; the title cell copies the password and does not open the editor', async () => {
     mount();
     dblclick(cell('a', 1));
     await flush();
@@ -208,8 +246,11 @@ describe('double click and row context menu', () => {
     await flush();
     expect(writeText).toHaveBeenLastCalledWith('https://a.example');
     expect(dialog()).toBeNull();
+    writeText.mockClear();
     dblclick(cell('a', 0));
-    expect(dialog()?.getAttribute('aria-label')).toBe(strings.editEntry);
+    await flush();
+    expect(writeText).toHaveBeenLastCalledWith('pw-mail');
+    expect(dialog()).toBeNull();
   });
 
   it('right click opens the row menu with the Edit-menu actions; an action runs and focus returns to the row', async () => {
@@ -255,12 +296,12 @@ describe('details panel separator', () => {
   it('keyboard resizes within 80 px … 50% and the height is remembered', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 600, bottom: 700, top: 100 } as DOMRect);
     mount();
-    expect(sep().getAttribute('aria-valuenow')).toBe('150');
+    expect(sep().getAttribute('aria-valuenow')).toBe('210');
     expect(sep().getAttribute('aria-valuemin')).toBe('80');
     expect(sep().getAttribute('aria-valuemax')).toBe('300');
     key(sep(), { key: 'ArrowUp' });
-    expect(sep().getAttribute('aria-valuenow')).toBe('166');
-    expect(panel().style.height).toBe('166px');
+    expect(sep().getAttribute('aria-valuenow')).toBe('226');
+    expect(panel().style.height).toBe('226px');
     key(sep(), { key: 'End' });
     expect(sep().getAttribute('aria-valuenow')).toBe('300');
     key(sep(), { key: 'ArrowUp' });

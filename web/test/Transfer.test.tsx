@@ -87,7 +87,7 @@ describe('import CSV', () => {
     const { vault } = mount();
     menu(strings.importCsv);
     await chooseFile('name,url,username,password\nA,,u,fake\n');
-    act(() => btn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(vault.entriesList).toHaveLength(1);
     expect(document.querySelector('[role=dialog]')).toBeNull();
   });

@@ -1,2 +1,2 @@
-import { HomeScreen } from '../../src/ui/HomeScreen';
-export default function VaultHome() { return <HomeScreen />; }
+import { VaultTabs } from '../../src/ui/VaultTabs';
+export default function VaultHome() { return <VaultTabs />; }

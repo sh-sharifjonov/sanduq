@@ -90,7 +90,7 @@ describe('KeePass-style main screen', () => {
     const dlg = () => container.querySelector('[role=alertdialog]');
     expect(dlg()?.getAttribute('aria-label')).toBe(strings.deleteTitle('Git'));
     const bt = (t: string) => [...dlg()!.querySelectorAll('button')].find((b) => b.textContent === t)!;
-    act(() => bt(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(vault.find('b')).toBeDefined();
     key(row('b'), { key: 'Delete' });
     act(() => bt(strings.delete).click());

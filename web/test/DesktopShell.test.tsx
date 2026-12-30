@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault, entry } from './fakeVault';
+import { fakeVault, entry, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { normalize } from '../src/settings';
 import { MainScreen } from '../src/main/MainScreen';
@@ -18,7 +18,7 @@ import { fakeEngine, memoryKv, memoryLocal } from './syncFakes';
 const info: RemoteFileInfo = { fileId: 'f1', version: 1, modifiedTime: Date.UTC(2026, 10, 26) };
 const remote: RemoteVaultStorage = { getInfo: async () => info, download: async () => ({ json: 'file', info }), upload: async () => info };
 const vault = fakeVault([entry({ id: 'a', title: 'Почта', username: 'me@example.com', password: 'pw-mail', url: 'https://mail.example.org' })]) as unknown as Vault;
-const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault };
+const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault, ...rotationStubs };
 const deps = (): FlowDeps => ({
   auth: { signIn: () => Promise.resolve(), cancel: () => {} }, remote, vaults,
   local: memoryLocal(), engine: fakeEngine(), generate: () => 'x',
@@ -47,6 +47,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   act(() => root.unmount());
   container.remove();
   delete (window as unknown as { sanduqDesktop?: unknown }).sanduqDesktop;
@@ -126,6 +127,70 @@ describe('Electron: lock events from the main process', () => {
     expect(text()).toContain(strings.lockedMinimize);
   });
 
+  it('screen lock and sleep keep the vault open when «Блокировать при сне» is off; the tray item still locks', async () => {
+    const kv = memoryKv();
+    kv.data.set('settings', JSON.stringify({ lockOnSleep: false }));
+    await openVault(kv);
+    act(() => lockCb!('screen'));
+    act(() => lockCb!('sleep'));
+    await settle();
+    expect(locked()).toBe(false);
+    act(() => lockCb!('tray'));
+    await settle();
+    expect(locked()).toBe(true);
+    expect(vault.lock).toHaveBeenCalled();
+  });
+
+  it('«Только при перезапуске» (autoLockMin 0): no inactivity lock and no countdown', async () => {
+    const kv = memoryKv();
+    kv.data.set('settings', JSON.stringify({ autoLockMin: 0 }));
+    await openVault(kv);
+    expect(text()).not.toContain(strings.lockIn(300).slice(0, 15));
+    const later = Date.now() + 3 * 3600_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await settle();
+    vi.restoreAllMocks();
+    expect(locked()).toBe(false);
+  });
+
+  it('Settings: start at login and close-to-tray go to main on «Сохранить»', async () => {
+    secure.autostart = vi.fn().mockResolvedValue(false);
+    secure.setCloseToTray = vi.fn().mockResolvedValue(undefined);
+    try {
+      window.location.hash = '#/settings';
+      act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+      await settle();
+      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(true); // on by default
+      const sw = (label: string) => container.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement;
+      act(() => sw(strings.settingsAutostart).click());
+      act(() => sw(strings.settingsCloseToTray).click());
+      expect(secure.autostart).not.toHaveBeenCalledWith(true);
+      act(() => button(strings.save).click());
+      await settle();
+      expect(secure.autostart).toHaveBeenCalledWith(true);
+      expect(secure.setCloseToTray).toHaveBeenLastCalledWith(false);
+    } finally {
+      delete secure.autostart;
+      delete secure.setCloseToTray;
+    }
+  });
+
+  it('after a lock the password field has the focus, and gets it back when the window returns', async () => {
+    await openVault();
+    act(() => lockCb!('screen'));
+    await settle();
+    const field = container.querySelector('input[type=password]') as HTMLInputElement;
+    expect(document.activeElement).toBe(field);
+    act(() => field.blur());
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    expect(document.activeElement).toBe(field);
+    const forgot = button(strings.forgotPassword); // a focused control keeps the focus
+    act(() => forgot.focus());
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    expect(document.activeElement).toBe(forgot);
+  });
+
   it('unknown reasons are ignored', async () => {
     await openVault();
     act(() => lockCb!('whatever'));
@@ -166,7 +231,7 @@ describe('Electron: close with an unsaved draft', () => {
     expect(text()).toContain(strings.closeDraftTitle);
     expect(secure.closePending).toHaveBeenCalled();
     expect(vault.lock).not.toHaveBeenCalled();
-    act(() => button(strings.closeStay).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     await settle();
     expect(secure.closeCancel).toHaveBeenCalled();
     expect(text()).not.toContain(strings.closeDraftTitle);
@@ -205,9 +270,50 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(text()).toContain('45');
   });
 
+  const mockAbout = (res: Response | Error) => vi.stubGlobal('fetch', vi.fn(async () => { if (res instanceof Error) throw res; return res; }));
+
+  it('Settings, not signed in (Electron, local file): «Google Drive не подключён» and «Подключить Google Drive», no sign-out, no persistence line', async () => {
+    (window as unknown as { sanduqDesktop: { platform?: string } }).sanduqDesktop.platform = 'win32';
+    const signIn = vi.fn(() => Promise.resolve());
+    const d = { ...deps(), auth: { signIn, cancel: () => {}, signOut: vi.fn(), getAccessToken: () => Promise.reject(new Error('sanduq-auth:needs-user-gesture')) } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.googleNotConnected);
+    expect(button(strings.settingsSignOutGoogle)).toBeUndefined();
+    expect(text()).not.toContain(strings.persistUnknown);
+    await act(async () => { button(strings.connectGoogle).click(); });
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('Settings, signed in: the e-mail from Drive about (Bearer token, emailAddress only) and «Выйти из Google»', async () => {
+    mockAbout(new Response(JSON.stringify({ user: { emailAddress: 'me@example.com' } })));
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), getAccessToken: () => Promise.resolve('tok') } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain('me@example.com');
+    expect(button(strings.settingsSignOutGoogle)).toBeDefined();
+    const [url, init] = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[0]!;
+    expect(url).toBe('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+    expect(JSON.stringify([...Object.entries(window.localStorage)])).not.toContain('me@example.com');
+  });
+
+  it('Settings, signed in but about is refused: «Google Drive подключён» without an e-mail', async () => {
+    mockAbout(new Response('{}', { status: 403 }));
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn(), getAccessToken: () => Promise.resolve('tok') } };
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.googleConnected);
+    expect(button(strings.settingsSignOutGoogle)).toBeDefined();
+  });
+
   it('Settings: sign-out calls auth.signOut; the warning shows only when persistent === false', async () => {
+    mockAbout(new Error('offline'));
     const signOut = vi.fn().mockResolvedValue(undefined);
-    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut, persistent: false } };
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut, persistent: false, getAccessToken: () => Promise.resolve('t') } };
     window.location.hash = '#/settings';
     act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
     await settle();
@@ -218,6 +324,16 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(text()).not.toContain(strings.googleNotPersistent);
   });
 
+  it('Settings → «Что поддерживается» shows the desktop table for the OS, not the browser one', async () => {
+    (window as unknown as { sanduqDesktop: { platform?: string } }).sanduqDesktop.platform = 'linux';
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    expect(text()).toContain(strings.supportedApp);
+    expect(text()).toContain('только KDE Klipper и совместимые');
+    expect(text()).not.toContain('только пока вкладка открыта'); // browser row
+  });
+
   it('web (no signOut): no Google section; the delay setting is clamped to 10-300', async () => {
     window.location.hash = '#/settings';
     act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
@@ -226,10 +342,16 @@ describe('Electron: clipboard delay and Google session', () => {
     expect(normalize({ clipboardClearSec: 5 }).clipboardClearSec).toBe(10);
     expect(normalize({ clipboardClearSec: 999 }).clipboardClearSec).toBe(300);
     expect(normalize({}).clipboardClearSec).toBe(30);
+    expect(normalize({}).lockOnSleep).toBe(true);
+    expect(normalize({}).closeToTray).toBe(true);
+    expect(normalize({ closeToTray: false }).closeToTray).toBe(false);
+    expect(normalize({ autoLockMin: 0 }).autoLockMin).toBe(0);
+    expect(normalize({ autoLockMin: -5 }).autoLockMin).toBe(1); // garbage never turns the lock off
   });
 
   it('an open vault shows the not-saved notice; signing out in Settings returns sync to the reconnect state', async () => {
-    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), persistent: false } };
+    mockAbout(new Error('offline'));
+    const d = { ...deps(), auth: { signIn: () => Promise.resolve(), cancel: () => {}, signOut: vi.fn().mockResolvedValue(undefined), persistent: false, getAccessToken: () => Promise.resolve('t') } };
     act(() => root.render(<App deps={d} settingsKv={memoryKv()} />));
     await settle();
     act(() => button(strings.signIn).click());

@@ -11,6 +11,10 @@
 1. https://console.cloud.google.com → New project → `sanduq`.
 2. APIs & Services → Library → **Google Drive API** → Enable.
 
+> **Расширение для браузера** (ADR 0011) использует веб-клиент и его redirect URI сайта; отдельный клиент не нужен.
+> Для сборки: `web/extension/.env.local` с `VITE_GOOGLE_CLIENT_ID=<веб-клиент>`; для релиза — переменная репозитория
+> `GOOGLE_WEB_CLIENT_ID` (Settings → Secrets and variables → Actions → Variables). Без неё релиз выйдет без расширения.
+
 ## 2. OAuth consent screen
 - User type: **External**.
 - App name: Sanduq, support email — ваш.
@@ -18,16 +22,40 @@
   Google «Non-sensitive scopes»), поэтому верификация приложения Google для него не требуется; экран
   «Google hasn't verified this app» связан со sensitive/restricted scope и для `drive.file` не ожидается
   (источник: https://developers.google.com/identity/protocols/oauth2/scopes#drive, прочитано 2026-12-10; *проверить живым тестом*).
-  Не добавляйте `drive` / `drive.file`: они sensitive/restricted.
+  Не добавляйте `drive` / `drive.readonly`: они restricted.
 - Статус публикации:
   - **Testing** — refresh-токен живёт ~7 дней, придётся периодически входить заново; нужно добавить себя в Test users.
   - **In production** без верификации — для личного использования (до ~100 пользователей) с экраном
     «Google hasn't verified this app» → «Продолжить». Рекомендуется для ежедневного использования.
 
+## 2a. Перевод в «In production» и проверка бренда (R1, решение владельца 2026-12-17)
+
+Что уже есть в репозитории: главная страница https://sanduq.pages.dev (экран «Открыть хранилище» без входа, ссылки
+«Как это устроено · Исходный код · Конфиденциальность»), политика конфиденциальности
+https://sanduq.pages.dev/privacy.html (`web/public/privacy.html`, RU + EN, заявление Limited Use; тест `web/test/privacy.test.ts`).
+
+Шаги владельца (Google Cloud Console → Google Auth Platform):
+1. **Search Console** (https://search.google.com/search-console) → «Добавить ресурс» → **Ресурс с префиксом в URL**
+   `https://sanduq.pages.dev/` → способ **HTML-файл**. Скачать файл `google….html` и передать его в PR в `web/public/`
+   (DNS-способ недоступен: зона `pages.dev` не наша). После выкладки — «Подтвердить». Аккаунт Search Console должен быть
+   владельцем или редактором проекта Google Cloud.
+2. **Branding**: App name «Sanduq»; User support email; **App home page** `https://sanduq.pages.dev`; **Privacy policy**
+   `https://sanduq.pages.dev/privacy.html`; **Authorized domains** `sanduq.pages.dev` (`pages.dev` в Public Suffix List,
+   поэтому домен верхнего уровня для Google — `sanduq.pages.dev`); Developer contact email. Логотип не загружать: без
+   него проверка проще, а экран согласия покажет имя приложения.
+3. **Audience** → **Publish app** → статус **In production**. Refresh-токены перестают истекать через 7 дней, лимит
+   тестовых пользователей снимается.
+4. **Verification Center** → отправить на **проверку бренда**. Для non-sensitive scope `drive.file` нужна только она
+   (без security assessment); обычно несколько рабочих дней. До её завершения экран согласия может показывать
+   предупреждение — «Продолжить».
+5. Если Google не примет `*.pages.dev` (домен или Search Console), нужен свой домен — ROADMAP W1, новая origin.
+
+Клиенты Desktop и Android используют тот же экран согласия: отдельно публиковать их не нужно.
+
 ## 3. OAuth-клиенты
 | Клиент | Тип | Для чего |
 |---|---|---|
-| Desktop | **Desktop app** | `Sanduq.App`, `Sanduq.Cli` — один клиент для Windows, macOS, Linux |
+| Desktop | **Desktop app** | Electron (`electron/`) — один клиент для Windows, macOS, Linux (§4a) |
 | Android debug | **Android**: package `tj.sanduq` + SHA-1 debug-ключа | dev build |
 | Android release | **Android**: тот же package + SHA-1 release-ключа | релиз |
 | iOS | **iOS**: bundle ID `tj.sanduq` | iOS-приложение; из клиента берётся `REVERSED_CLIENT_ID` для URL scheme |
@@ -68,7 +96,7 @@ Google в Chrome, Firefox, Safari; (2) закрывается ли callback-ок
 Desktop-клиентов проекта.
 
 ## 4. Где хранить идентификаторы (не в git)
-- Desktop: `desktop/src/Sanduq.App/sanduq.oauth.json` и `desktop/tools/Sanduq.Cli/sanduq.oauth.json`
+- Desktop (Electron): `sanduq.oauth.json` в корне репозитория (разработка) или в userData — §4a
   (один и тот же файл; копируется в выходную папку при сборке), пример — `sanduq.oauth.example.json`:
   ```json
   { "installed": { "client_id": "….apps.googleusercontent.com", "client_secret": "…",
@@ -116,6 +144,12 @@ Client secret desktop-клиента секретом не является (Goo
   (2) `refresh_token` приходит при каждом входе с `prompt=consent`; (3) нет предупреждения о неверифицированном
   приложении для `drive.file`; (4) refresh-токен в статусе Testing живёт 7 дней; (5) доступ `drive.file` к одному файлу у Desktop-
   и Web-клиентов проекта; (6) redirect на `http://127.0.0.1:{port}` не блокируют прокси/антивирус.
+- **Живой тест 2026-12-14** (Windows 11, `npm start -w electron`, проект в статусе Testing, «Взять из Google Drive»):
+  (1) обмен кода с PKCE + `client_secret` проходит (без секрета не пробовали); (2) refresh-токен пришёл и сохранён
+  (`google-refresh-token.bin`, `safeStorage`), после перезапуска вход не нужен — браузер не открывается;
+  (3) **предупреждение «Google hasn't verified this app» показывается** — уйдёт только после проверки бренда (R1);
+  (6) loopback на `127.0.0.1` работает. Не проверено: (4) срок 7 дней — повторить вход после 2026-12-21;
+  (5) общий файл Desktop- и Web-клиентов — в Drive пока нет `Sanduq/vault.sanduq` (ответ «нет хранилища» верный).
 
 ## 5. Android-клиент
 1. Console → APIs & Services → Credentials → Create credentials → OAuth client ID → **Android**.
@@ -144,6 +178,8 @@ Client secret desktop-клиента секретом не является (Goo
 
 ## Релизы (GitHub Actions)
 Workflow `.github/workflows/release.yml` собирает Desktop по тегу `v*` и создаёт GitHub Release.
+Сначала — PR с новой версией: `npm version X.Y.Z -w web -w electron --no-git-tag-version` и ссылки в README. Её показывает
+«О программе» на сайте и в Desktop; если версия в `package.json` не равна тегу, релиз не собирается.
 OAuth-клиент «Desktop app» в репозиторий не попадает: положите содержимое скачанного JSON
 (`{"installed": {...}}`) в секрет **`SANDUQ_OAUTH_JSON`** окружения **`release`**
 (`gh secret set SANDUQ_OAUTH_JSON --env release < sanduq.oauth.json`). Без секрета сборка падает с ошибкой.

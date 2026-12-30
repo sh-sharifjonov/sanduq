@@ -19,6 +19,7 @@ function fakeSdk(over: Partial<GoogleSignInSdk> = {}): MockedSdk {
     getTokens: jest.fn(async () => ({ accessToken: 'access-1' })),
     clearCachedAccessToken: jest.fn(async () => null),
     hasPlayServices: jest.fn(async () => true),
+    getCurrentUser: jest.fn(() => ({ user: { email: 'me@example.com' } })),
     statusCodes: CODES,
     ...over,
   };
@@ -72,6 +73,16 @@ describe('GoogleAccount', () => {
     expect(a.isSignedIn()).toBe(false);
   });
 
+  test('email: почта из кэша SDK только после входа; сбой SDK — null', async () => {
+    const sdk = fakeSdk();
+    const a = account(sdk);
+    expect(a.email()).toBeNull();
+    await a.signIn();
+    expect(a.email()).toBe('me@example.com');
+    sdk.getCurrentUser.mockImplementation(() => { throw new Error('x'); });
+    expect(a.email()).toBeNull();
+  });
+
   test('restore: тихий вход; нет сохранённого — не вошли', async () => {
     const a = account(fakeSdk());
     expect(await a.restore()).toBe(true);
@@ -80,6 +91,15 @@ describe('GoogleAccount', () => {
     expect(await b.restore()).toBe(false);
     const c = account(fakeSdk({ signInSilently: jest.fn(async () => { throw new Error('x'); }) }));
     expect(await c.restore()).toBe(false);
+  });
+
+  test('после выхода кнопкой тихого входа нет, пока пользователь не войдёт сам', async () => {
+    const a = account(fakeSdk());
+    await a.signIn();
+    await a.signOut();
+    expect(await a.restore()).toBe(false);
+    expect((await a.signIn()).ok).toBe(true);
+    expect(a.isSignedIn()).toBe(true);
   });
 
   test('getAccessToken: токен из getTokens; без входа — unauthorized', async () => {

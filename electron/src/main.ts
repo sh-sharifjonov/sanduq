@@ -6,6 +6,7 @@ import { registerGoogleSignIn } from './googleSignIn.js';
 import { registerVaultFile } from './vaultFileIpc.js';
 import { VaultFileStore } from './vaultFile.js';
 import { installAppMenu } from './appMenu.js';
+import { WINDOW_MIN, isDark, registerTitleBar, titleBarOptions } from './titleBar.js';
 import { APP_HOST, APP_SCHEME, isAppUrl, isSafeExternalUrl, parseHeaders, resolveAppPath } from './policy.js';
 
 // Built web/ (`npm run build -w web`); packaged: electron-builder copies it into the ASAR as web/dist.
@@ -17,8 +18,14 @@ const webRoot = app.isPackaged
 const windowIcon = app.isPackaged ? undefined : join(import.meta.dirname, '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-512.png');
 
 import { attachSecureShell, setupSecureShell } from './secureShell.js';
+import { showWindow } from './tray.js';
 
-setupSecureShell();
+// Tray icon: packaged, electron-builder copies it into the ASAR (`files`, icons/).
+const trayIcon = app.isPackaged
+  ? join(import.meta.dirname, '..', 'icons', 'sanduq-32.png')
+  : join(import.meta.dirname, '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-32.png');
+
+setupSecureShell(trayIcon);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -32,7 +39,9 @@ function createWindow(): void {
   const win = new BrowserWindow({
     width: 1100,
     height: 720,
+    ...WINDOW_MIN,
     icon: windowIcon,
+    ...titleBarOptions(process.platform, isDark()),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -79,10 +88,12 @@ void app.whenReady().then(() => {
 
   registerGoogleSignIn();
   registerVaultFile(new VaultFileStore(app.getPath('userData'), app.getPath('documents')));
-  installAppMenu();
+  installAppMenu(); // kept for accelerators; the visible menu is drawn by the page in its title row
+  registerTitleBar();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    else showWindow(); // hidden into the tray
   });
 });
 

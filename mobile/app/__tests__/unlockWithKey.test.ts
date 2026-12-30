@@ -17,17 +17,18 @@ async function lockedWithKey() {
   const store = createVaultStore(deps);
   await store.getState().createVault(GOOD, GOOD, true);
   const key = store.getState().exportVaultKey()!;
+  const keyId = store.getState().vault!.keyId;
   store.getState().lock();
-  return { deps, store, sodium, key };
+  return { deps, store, sodium, key, keyId };
 }
 
 describe('биометрическая разблокировка ключом', () => {
   test('ключ открывает хранилище, буфер ключа затирается, мастер-пароль не «вводился»', async () => {
-    const { deps, store, key } = await lockedWithKey();
+    const { deps, store, key, keyId } = await lockedWithKey();
     const entered = jest.fn();
     deps.onMasterPasswordEntered = entered;
     expect(store.getState().exportVaultKey()).toBeNull();
-    expect(await store.getState().unlockWithKey(key)).toEqual({ ok: true });
+    expect(await store.getState().unlockWithKey(key, keyId)).toEqual({ ok: true });
     expect(store.getState().vault).not.toBeNull();
     expect(key.every((b) => b === 0)).toBe(true);
     expect(entered).not.toHaveBeenCalled();
@@ -42,9 +43,9 @@ describe('биометрическая разблокировка ключом',
   });
 
   test('чужой ключ — corrupted, хранилище закрыто, буфер затёрт', async () => {
-    const { store, sodium } = await lockedWithKey();
+    const { store, sodium, keyId } = await lockedWithKey();
     const bad = sodium.randombytes_buf(32);
-    expect(await store.getState().unlockWithKey(bad)).toEqual({ ok: false, error: 'corrupted' });
+    expect(await store.getState().unlockWithKey(bad, keyId)).toEqual({ ok: false, error: 'corrupted' });
     expect(store.getState().vault).toBeNull();
     expect(bad.every((b) => b === 0)).toBe(true);
   });
@@ -55,20 +56,20 @@ describe('unlockWithBiometric', () => {
   test('ключ уходит в хранилище и затирается', async () => {
     const key = new Uint8Array([1, 2, 3]);
     const unlockWithKey = jest.fn(async () => ({ ok: true as const }));
-    const r = await unlockWithBiometric({ unlock: async () => ({ ok: true, key }) }, unlockWithKey, sodium);
+    const r = await unlockWithBiometric({ unlock: async () => ({ ok: true, key, keyId: 'k' }), disable: async () => undefined }, unlockWithKey, sodium);
     expect(r).toBe('ok');
-    expect(unlockWithKey).toHaveBeenCalledWith(key);
+    expect(unlockWithKey).toHaveBeenCalledWith(key, 'k');
     expect([...key]).toEqual([0, 0, 0]);
   });
   test('отказ биометрии пробрасывается без обращения к хранилищу', async () => {
     const unlockWithKey = jest.fn();
-    const r = await unlockWithBiometric({ unlock: async () => ({ ok: false, reason: 'expired' }) }, unlockWithKey, sodium);
+    const r = await unlockWithBiometric({ unlock: async () => ({ ok: false, reason: 'expired' }), disable: async () => undefined }, unlockWithKey, sodium);
     expect(r).toBe('expired');
     expect(unlockWithKey).not.toHaveBeenCalled();
   });
   test('хранилище не приняло ключ — failed, ключ затёрт', async () => {
     const key = new Uint8Array([9]);
-    const r = await unlockWithBiometric({ unlock: async () => ({ ok: true, key }) }, async () => ({ ok: false, error: 'corrupted' }), sodium);
+    const r = await unlockWithBiometric({ unlock: async () => ({ ok: true, key, keyId: 'k' }), disable: async () => undefined }, async () => ({ ok: false, error: 'corrupted' }), sodium);
     expect(r).toBe('failed');
     expect(key[0]).toBe(0);
   });

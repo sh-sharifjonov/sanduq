@@ -1,18 +1,24 @@
 // Non-secret settings in IndexedDB (SECURITY.md §4.2). Values are clamped on read: the store is not protected.
 import type { KeyValue } from './sync/kvLocalStorage';
+import { desktopPlatform } from './desktopSecure';
 
 export type Theme = 'system' | 'light' | 'dark';
 export interface Settings {
+  /** Minutes of inactivity; 0 = never (desktop only: «Только при перезапуске»). */
   autoLockMin: number;
   hiddenLockSec: number;
   theme: Theme;
   /** Electron only: lock when the window is minimised (UI.md §5.12). */
   lockOnMinimize: boolean;
+  /** Electron only: lock when the screen locks or the computer sleeps (on by default). */
+  lockOnSleep: boolean;
+  /** Electron only: the window button hides into the tray. Off by default on Linux: GNOME shows no tray icon to come back from. */
+  closeToTray: boolean;
   /** Seconds until a copied password is wiped from the clipboard (UI.md §5.9, 10–300). */
   clipboardClearSec: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { autoLockMin: 5, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, clipboardClearSec: 30 };
+export const DEFAULT_SETTINGS: Settings = { autoLockMin: 5, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, lockOnSleep: true, closeToTray: desktopPlatform() !== 'linux', clipboardClearSec: 30 };
 const KEY = 'settings';
 
 const int = (v: unknown, min: number, max: number, def: number) =>
@@ -21,10 +27,12 @@ const int = (v: unknown, min: number, max: number, def: number) =>
 export function normalize(o: Partial<Record<keyof Settings, unknown>>): Settings {
   const d = DEFAULT_SETTINGS;
   return {
-    autoLockMin: int(o.autoLockMin, 1, 60, d.autoLockMin),
+    autoLockMin: o.autoLockMin === 0 ? 0 : int(o.autoLockMin, 1, 60, d.autoLockMin), // only an explicit 0 means never
     hiddenLockSec: int(o.hiddenLockSec, 0, 300, d.hiddenLockSec),
     theme: o.theme === 'light' || o.theme === 'dark' ? o.theme : 'system',
     lockOnMinimize: o.lockOnMinimize === true,
+    lockOnSleep: o.lockOnSleep !== false,
+    closeToTray: typeof o.closeToTray === 'boolean' ? o.closeToTray : d.closeToTray,
     clipboardClearSec: int(o.clipboardClearSec, 10, 300, d.clipboardClearSec),
   };
 }

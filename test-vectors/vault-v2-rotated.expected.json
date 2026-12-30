@@ -1,0 +1,20 @@
+{
+  "password": "v2-новый-Ёж",
+  "oldPassword": "v2-старый",
+  "folders": [],
+  "entries": [
+    {
+      "id": "54f1db1c-0105-4169-b6a8-830d51eb2fe1",
+      "title": "Mail",
+      "username": "me@example.com",
+      "password": "m@il",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "createdAt": 1765000000008,
+      "updatedAt": 1765000000008,
+      "deleted": false
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
@@ -20,7 +20,7 @@ const PASSWORD = 'correct horse battery';
 const FILE = 'drive-file';
 const stubVault = fakeVault([]) as unknown as Vault;
 const vaults = (open = vi.fn(async (_j: string, p: string) => { if (p !== PASSWORD) throw new VaultOpenError('wrong-password'); return stubVault; })): VaultService & { open: typeof open } =>
-  ({ create: async () => ({ json: FILE, vault: stubVault }), open });
+  ({ create: async () => ({ json: FILE, vault: stubVault }), open, ...rotationStubs });
 
 function remoteWith(file: string | null, over: Partial<RemoteVaultStorage> = {}): RemoteVaultStorage & { uploaded: string[] } {
   const info: RemoteFileInfo = { fileId: 'f1', version: 1, modifiedTime: Date.UTC(2026, 10, 26) };
@@ -82,7 +82,7 @@ describe('web is Drive-only', () => {
     await start({ remote, vaults: vaults(), local });
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault).click());
     await flush();
     await flush();
@@ -98,7 +98,7 @@ describe('web is Drive-only', () => {
     await start({ remote, vaults: vaults(), local });
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault).click());
     await flush();
     await flush();
@@ -191,5 +191,118 @@ describe('storage choice', () => {
     await local.deleteVault();
     expect(await local.read()).toBeNull();
     expect((await local.readState()).remoteFileId).toBe('f');
+  });
+});
+
+describe('Google sign-in while waiting (owner report: the button did not react)', () => {
+  it('stays clickable; a second click starts a fresh attempt and the first one\'s late rejection is ignored', async () => {
+    const attempts: { reject: (e: unknown) => void; resolve: () => void }[] = [];
+    const signIn = vi.fn(() => new Promise<void>((resolve, reject) => { attempts.push({ resolve, reject }); }));
+    const v = vaults();
+    act(() => root.render(<App deps={{ auth: { signIn, cancel: () => {} }, remote: remoteWith(FILE), vaults: v, local: memoryLocal(), engine: fakeEngine(), generate: () => 'x', driveOnly: true }} />));
+    act(() => button(strings.signIn).click());
+    expect(text()).toContain(strings.signInWaiting);
+    expect(button(strings.signIn).disabled).toBe(false);
+    act(() => button(strings.signIn).click());
+    expect(signIn).toHaveBeenCalledTimes(2);
+    await act(async () => { attempts[0]!.reject(new Error('superseded')); });
+    expect(text()).toContain(strings.signInWaiting); // the old attempt does not overwrite the new one
+    await act(async () => { attempts[1]!.resolve(); });
+    await flush();
+    await flush();
+    expect(field(0)).not.toBeNull(); // the new attempt went on to the unlock screen
+  });
+});
+
+describe('lock screen «Сменить» in the browser: another Google account', () => {
+  const setup = async (local = memoryLocal()) => {
+    const signIn = vi.fn(() => Promise.resolve());
+    const forget = vi.fn();
+    const engine = fakeEngine();
+    engine.downloadRemote.mockResolvedValue(FILE);
+    act(() => root.render(<App deps={{ auth: { signIn, cancel: () => {}, forget }, remote: remoteWith(FILE), vaults: vaults(), local, engine, generate: () => 'x', driveOnly: true }} />));
+    act(() => button(strings.signIn).click());
+    await flush();
+    return { signIn, forget };
+  };
+  it('forgets the account and the next sign-in shows the account picker', async () => {
+    const { signIn, forget } = await setup();
+    act(() => button(strings.plateSwitch).click());
+    await flush();
+    expect(forget).toHaveBeenCalledTimes(1);
+    act(() => button(strings.signIn).click());
+    expect(signIn).toHaveBeenLastCalledWith('select_account');
+  });
+  it('refuses while the browser copy holds unsent edits and says why', async () => {
+    const local = memoryLocal();
+    const { forget } = await setup(local);
+    await act(async () => { await local.write('unsent-encrypted-copy'); });
+    act(() => button(strings.plateSwitch).click());
+    await flush();
+    expect(forget).not.toHaveBeenCalled();
+    expect(text()).toContain(strings.switchUnsent);
+    expect(field(0)).not.toBeNull(); // still on the lock screen
+  });
+});
+
+describe('browser: the Google account on the lock screen and «Выйти» on the main screen', () => {
+  const about = (email: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ user: { emailAddress: email } }))));
+  afterEach(() => vi.unstubAllGlobals());
+  const setup = async (local = memoryLocal()) => {
+    about('me@example.com');
+    const signIn = vi.fn(() => Promise.resolve());
+    const signOut = vi.fn(() => Promise.resolve());
+    const engine = fakeEngine();
+    engine.downloadRemote.mockResolvedValue(FILE);
+    act(() => root.render(<App deps={{ auth: { signIn, cancel: () => {}, signOut, getAccessToken: () => Promise.resolve('tok') }, remote: remoteWith(FILE), vaults: vaults(), local, engine, generate: () => 'x', driveOnly: true }} />));
+    act(() => button(strings.signIn).click());
+    await flush();
+    await flush();
+    return { signIn, signOut };
+  };
+  const signOutButton = () => container.querySelector<HTMLButtonElement>(`button[aria-label="${strings.signOut}"]`);
+
+  it('the lock screen names the account the Drive copy belongs to', async () => {
+    await setup();
+    expect(text()).toContain('me@example.com');
+  });
+
+  it('«Выйти» locks, signs out and the next sign-in asks which account', async () => {
+    const { signIn, signOut } = await setup();
+    await unlock();
+    act(() => signOutButton()!.click());
+    await flush();
+    await flush();
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(button(strings.signIn)).toBeDefined(); // the sign-in screen, not the lock screen
+    act(() => button(strings.signIn).click());
+    expect(signIn).toHaveBeenLastCalledWith('select_account');
+  });
+
+  it('with unsent edits «Выйти» only locks and says why', async () => {
+    const local = memoryLocal();
+    const { signOut } = await setup(local);
+    await unlock();
+    await act(async () => { await local.write('unsent-encrypted-copy'); });
+    act(() => signOutButton()!.click());
+    await flush();
+    await flush();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(text()).toContain(strings.signOutUnsent);
+    expect(field(0)).not.toBeNull();
+  });
+});
+
+describe('lock screen eye', () => {
+  it('shows the crossed-out eye while the master password is visible', async () => {
+    await start({ remote: remoteWith(FILE), vaults: vaults() });
+    const eye = () => container.querySelector<HTMLButtonElement>('button.eye')!;
+    const crossed = () => eye().innerHTML.includes('M4 4l16 16');
+    expect(crossed()).toBe(false);
+    act(() => eye().click());
+    expect(eye().getAttribute('aria-label')).toBe(strings.hidePassword);
+    expect(crossed()).toBe(true);
+    act(() => eye().click());
+    expect(crossed()).toBe(false);
   });
 });

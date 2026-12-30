@@ -10,6 +10,8 @@ npm test           # _headers, сборка без внешних источни
 npm run build      # dist/ — то, что выкладывается
 ```
 
+- `extension/` — расширение Chrome/Edge (ADR 0011): `npm run build:extension` → `dist-extension/`, затем
+  `chrome://extensions` → «Режим разработчика» → «Загрузить распакованное расширение».
 - `public/_headers` — CSP и прочие заголовки Cloudflare Pages; каждая директива объяснена в комментарии в файле.
   Меняется вместе с `test/headers.test.ts`.
 - Никаких CDN, веб-шрифтов, аналитики и сторонних скриптов: всё в бандле. `test/build.test.ts` проверяет это на

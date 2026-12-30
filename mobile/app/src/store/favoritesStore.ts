@@ -1,4 +1,4 @@
-// Избранное: ТОЛЬКО идентификаторы записей в локальном файле приложения (как «недавние»).
+// Избранное: ТОЛЬКО идентификаторы записей в локальном файле приложения.
 // Названия, логины, пароли здесь не хранятся.
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import { expoVaultFs, type VaultFs } from '../sync/LocalVaultStore';

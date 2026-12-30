@@ -3,7 +3,7 @@
 // Содержимое файла и токены в сообщения исключений не попадают. Сеть — только www.googleapis.com.
 import {
   RemoteStorageError, SyncAbortError, isAbortError,
-  type RemoteFileInfo, type RemoteVaultStorage,
+  type RemoteFileInfo, type RemoteRevision, type RemoteVaultStorage,
 } from './syncTypes';
 
 export const FILE_NAME = 'vault.sanduq';
@@ -85,6 +85,34 @@ export class GoogleDriveRemote implements RemoteVaultStorage {
   async deleteDuplicate(fileId: string, signal?: AbortSignal): Promise<void> {
     try {
       await this.request(`${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}`, { method: 'DELETE' }, signal);
+    } catch (e) {
+      if (e instanceof RemoteStorageError && e.cause instanceof HttpStatusError && e.cause.status === 404) return;
+      throw e;
+    }
+  }
+
+  /** Все ревизии файла (все страницы), старые первыми; последняя — текущая. */
+  async listRevisions(fileId: string, signal?: AbortSignal): Promise<RemoteRevision[]> {
+    const out: RemoteRevision[] = [];
+    let pageToken: string | undefined;
+    do {
+      let url = `${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}/revisions` +
+        `?fields=${encodeURIComponent('nextPageToken,revisions(id,modifiedTime)')}&pageSize=200`;
+      if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
+      const page = await readJson(await this.request(url, { method: 'GET' }, signal)) as
+        { revisions?: Array<{ id?: string; modifiedTime?: string }>; nextPageToken?: string };
+      for (const r of page.revisions ?? []) {
+        const t = r.modifiedTime ? Date.parse(r.modifiedTime) : NaN;
+        if (r.id && !Number.isNaN(t)) out.push({ id: r.id, modifiedTime: t });
+      }
+      pageToken = page.nextPageToken || undefined;
+    } while (pageToken);
+    return out.sort((a, b) => a.modifiedTime - b.modifiedTime);
+  }
+
+  async deleteRevision(fileId: string, revisionId: string, signal?: AbortSignal): Promise<void> {
+    try {
+      await this.request(`${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}/revisions/${encodeURIComponent(revisionId)}`, { method: 'DELETE' }, signal);
     } catch (e) {
       if (e instanceof RemoteStorageError && e.cause instanceof HttpStatusError && e.cause.status === 404) return;
       throw e;

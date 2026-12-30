@@ -20,6 +20,12 @@ describe('electron-builder config', () => {
   it('builds an NSIS installer for x64 and arm64', () => {
     expect(config.win.target).toEqual([{ target: 'nsis', arch: ['x64', 'arm64'] }]);
   });
+  it('Linux: .deb (AppArmor profile for the sandbox on Ubuntu 24+) and AppImage, x64 and arm64', () => {
+    expect(config.linux.target).toEqual([{ target: 'deb', arch: ['x64', 'arm64'] }, { target: 'AppImage', arch: ['x64', 'arm64'] }]);  });
+  it('macOS: .dmg for arm64 and x64, ad-hoc signed without hardened runtime (no Apple Developer ID yet)', () => {
+    expect(config.mac.target).toEqual([{ target: 'dmg', arch: ['arm64', 'x64'] }]);
+    expect(config.mac).toMatchObject({ identity: '-', hardenedRuntime: false, notarize: false });
+  });
   it('uses the new brand icon: a PNG of at least 256 px (builder makes the .ico from it)', () => {
     const file = resolve(import.meta.dirname, '..', config.icon as string);
     const png = readFileSync(file);

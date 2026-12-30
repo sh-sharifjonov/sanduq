@@ -13,6 +13,10 @@ export interface DesktopVaultFile {
   open(): Promise<boolean>;
   /** Main shows the save dialog, writes the current file there and switches to it; false when cancelled. */
   saveAs(): Promise<boolean>;
+  /** New vault: main shows the save dialog and remembers the path (no file yet); 'exists' when a file is already there. */
+  chooseNew?(): Promise<boolean | 'exists'>;
+  /** Shows the current file in the system file manager. */
+  reveal?(): Promise<void>;
   path(): Promise<string | null>;
 }
 

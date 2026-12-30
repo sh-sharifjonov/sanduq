@@ -6,7 +6,7 @@ import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import type { Vault } from '../../../../packages/core/src/sanduq';
 import type { SignInOutcome } from './GoogleAuth';
 import type { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
-import { isAbortError, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from '../../../../packages/sync/src/syncTypes';
+import { isAbortError, type OldRevisions, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from '../../../../packages/sync/src/syncTypes';
 
 export const SAVE_DEBOUNCE_MS = 2_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;
@@ -55,7 +55,7 @@ export interface AppStateLike {
 }
 
 export interface SyncControllerDeps {
-  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'>;
+  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'saveRotated' | 'oldRevisions' | 'deleteOldRevisions' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'>;
   remote: Pick<RemoteVaultStorage, 'getInfo'>;
   account: {
     isConfigured(): boolean;
@@ -69,6 +69,8 @@ export interface SyncControllerDeps {
   keepCopy?: () => boolean;
   /** Unix ms. */
   now?: () => number;
+  /** Принята ротация с другого устройства (пароль введён): vault key сменился — заменить копии на устройстве (биометрия). */
+  onKeyChanged?: (vault: Vault) => void;
 }
 
 export type ProbeResult =
@@ -117,8 +119,6 @@ export class SyncController {
         if (gen === this.generation && st.lastSyncedAt) this.setUi({ lastSyncedAt: Date.parse(st.lastSyncedAt) || null });
         if (gen === this.generation && !this.keepCopy()) this.setUi({ pending: st.dirty });
       } catch { /* состояние не прочитано — индикатор без времени */ }
-      if (gen !== this.generation) return;
-      if (this.deps.account.isConfigured() && !this.deps.account.isSignedIn()) await this.deps.account.restore();
       if (gen === this.generation) await this.run();
     })();
   }
@@ -147,6 +147,22 @@ export class SyncController {
   /** Любая правка: локально (dirty) всегда, даже без входа в Google; синк — через 2 с после последней. */
   async saveLocal(vault: Vault): Promise<void> {
     await this.deps.engine.saveLocal(vault);
+    this.scheduleSync();
+  }
+
+  /** Ротация vault key: запись + отметка ротации (`purge` — удалить прежние ревизии Drive после загрузки), затем синк. */
+  async saveRotated(vault: Vault, purge: boolean): Promise<void> {
+    await this.deps.engine.saveRotated(vault, purge);
+    this.scheduleSync();
+  }
+
+  /** Ревизии Drive старше ротации (Настройки); null — нет. Бросает, если Drive недоступен. */
+  oldRevisions(): Promise<OldRevisions | null> { return this.deps.engine.oldRevisions(); }
+
+  /** «Удалить сейчас». Бросает, если Drive недоступен. */
+  deleteOldRevisions(): Promise<void> { return this.deps.engine.deleteOldRevisions(); }
+
+  private scheduleSync(): void {
     if (!this.started) return;
     if (!this.keepCopy()) this.setUi({ pending: true });
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
@@ -197,6 +213,7 @@ export class SyncController {
     const remoteJson = this.pendingRemoteJson;
     if (!vault || remoteJson === null) return null;
     const gen = this.generation;
+    const keyBefore = vault.keyId;
     this.setUi({ passwordBusy: true, passwordWrong: false });
     let result: SyncResult;
     try {
@@ -211,6 +228,7 @@ export class SyncController {
     if (result.status === 'differentVault') this.ignoredRemoteJson = remoteJson;
     this.pendingRemoteJson = null;
     this.setUi({ passwordPrompt: false, passwordWrong: false });
+    if (!vault.isLocked && vault.keyId !== keyBefore) this.deps.onKeyChanged?.(vault);
     this.apply(result);
     return result;
   }
@@ -260,9 +278,14 @@ export class SyncController {
     if (!vault || vault.isLocked) return null;
     const { account, engine } = this.deps;
     if (!account.isConfigured()) { this.setUi({ indicator: 'notConfigured' }); return null; }
-    if (!account.isSignedIn()) { this.setUi({ indicator: 'signedOut' }); return null; }
-    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     const gen = this.generation;
+    // Не только при старте: разблокировали без сети — вход восстановится при следующем прогоне, а не после блокировки.
+    if (!account.isSignedIn()) {
+      const ok = await account.restore();
+      if (gen !== this.generation) return null;
+      if (!ok) { this.setUi({ indicator: 'signedOut' }); return null; }
+    }
+    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     this.setUi({ indicator: 'syncing', retryInMs: null });
     return this.finish(gen, () => engine.sync(vault, this.abort?.signal));
   }

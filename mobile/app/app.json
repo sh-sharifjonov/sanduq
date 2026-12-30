@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sanduq",
     "slug": "sanduq",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "scheme": "sanduq",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -27,7 +27,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#3B3BD6"
+          "backgroundColor": "#6BE3A4"
         }
       ]
     ],
@@ -45,11 +45,11 @@
     },
     "android": {
       "package": "tj.sanduq",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon-monochrome.png",
-        "backgroundColor": "#3B3BD6"
+        "backgroundColor": "#6BE3A4"
       }
     },
     "icon": "./assets/icon.png"

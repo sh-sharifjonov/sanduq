@@ -36,16 +36,23 @@ export interface SecretClipboard {
   copy(text: string): Promise<void>;
   /** Блокировка: очистить буфер сразу, но только если там всё ещё наш текст; таймер снимается. */
   clearIfOurs(): Promise<void>;
+  /** Приложение снова на экране: повторить очистку, которая в фоне не удалась (Android не даёт читать буфер). */
+  retryClear(): Promise<void>;
 }
 
 export function createSecretClipboard(api: ClipboardApi, delayMs = CLIPBOARD_CLEAR_MS): SecretClipboard {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let last: string | null = null;   // то, что мы положили последним и ещё не очистили
+  let uncleared: string | null = null;   // срок вышел, но буфер прочитать не дали
   const clearIfOurs = async (text: string) => {
+    uncleared = text;
     try {
-      if ((await api.get()) === text) await api.set('');
+      const now = await api.get();
+      if (now === text) await api.set('');
+      // Пустой ответ — либо буфер пуст, либо ОС не дала его читать в фоне: повторим при возврате (retryClear).
+      if (now !== '' && uncleared === text) uncleared = null;
     } catch {
-      // буфер недоступен (например, приложение в фоне) — тихо пропускаем, содержимое не логируем
+      // буфер недоступен (например, приложение в фоне) — повторим при возврате, содержимое не логируем
     }
   };
   return {
@@ -53,6 +60,7 @@ export function createSecretClipboard(api: ClipboardApi, delayMs = CLIPBOARD_CLE
       if (timer !== null) { clearTimeout(timer); timer = null; }
       await api.set(text);
       last = text;
+      uncleared = null;
       timer = setTimeout(() => {
         timer = null;
         const mine = last;
@@ -65,6 +73,9 @@ export function createSecretClipboard(api: ClipboardApi, delayMs = CLIPBOARD_CLE
       const mine = last;
       last = null;
       if (mine !== null) await clearIfOurs(mine);
+    },
+    async retryClear() {
+      if (uncleared !== null) await clearIfOurs(uncleared);
     },
   };
 }

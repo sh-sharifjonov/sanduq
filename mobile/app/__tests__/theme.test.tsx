@@ -7,13 +7,15 @@ import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
-import { useRecents } from '../src/store/recentsStore';
+import { VaultTabs } from '../src/ui/VaultTabs';
 import { EntryView } from '../src/ui/EntryView';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { BottomBar } from '../src/ui/BottomBar';
 import { Toast, PromptModal } from '../src/ui/widgets';
+import { StrengthMeter } from '../src/ui/components';
+import { barBottom, barTop } from '../src/ui/motion';
 import { avatarColor, dark, initialOf, light, resolveTheme, useTheme, AVATAR_COLORS } from '../src/ui/theme';
 import { useSettings } from '../src/store/settingsStore';
 import Unlock from '../app/(auth)/unlock';
@@ -34,15 +36,14 @@ let entryId = '';
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  useRecents.setState({ ids: [], loaded: true });
   useSettings.setState({ themeMode: 'system', loaded: true });
   const sodium = await testSodium();
   (jest.requireMock('../src/services/sodium') as { getSodium: jest.Mock }).getSodium.mockResolvedValue(sodium);
   defaultDeps.files = new LocalVaultStore(new MemFs());
   const vault = Vault.create(sodium, 'correct horse battery staple', KDF);
   const work = vault.addFolder('Работа');
-  entryId = vault.add({ title: 'GitHub', username: 'user1', password: 'pw-one', url: 'https://example.org', folderId: work.id, tags: ['dev'] }).id;
-  vault.add({ title: 'Банк', username: 'user2', password: 'pw-two', tags: [] });
+  entryId = vault.add({ title: 'GitHub', username: 'user1', password: 'pw-one', url: 'https://example.org', folderId: work.id }).id;
+  vault.add({ title: 'Банк', username: 'user2', password: 'pw-two' });
   act(() => { useVaultStore.setState({ vault, rev: 1 }); });
 });
 
@@ -72,20 +73,17 @@ describe('тема', () => {
     expect(screen.getByTestId('bg').props.children).toBe(light.bg);
   });
 
-  test('токены UI.md: палитра индиго, accentText ≠ accent, оба набора с одинаковыми ключами', () => {
+  test('токены Sanduq 3.0: мятный акцент, оба набора с одинаковыми ключами', () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-    expect(light.accent).toBe('#3B3BD6');
-    expect(dark.accent).toBe('#8E8EFF');
-    expect(light.accentText).toBe('#3434C2');
-    expect(light.accentText).not.toBe(light.accent);
-    expect(dark.accentSoft).toBe('rgba(142,142,255,0.16)');
-    expect(light.chrome).toBe('#F6F6FB');
-    expect(dark.chrome).toBe('#121224');
+    expect([light.bg, dark.bg]).toEqual(['#F3F4F1', '#0B0C0A']);
+    expect([light.accent, dark.accent]).toEqual(['#6BE3A4', '#6BE3A4']);
+    expect([light.onAccent, dark.onAccent]).toEqual(['#0E0F0C', '#0E0F0C']);
+    expect([light.nav, dark.nav]).toEqual(['#0E0F0C', '#1C1F19']);
   });
 
-  test('исправления контраста UI.md §6.3: ok, danger, borderField, warnSoft', () => {
-    expect([light.ok, light.danger, light.borderField, light.warnSoft]).toEqual(['#147A3A', '#C81E1E', '#8686A3', '#FEF5E7']);
-    expect([dark.ok, dark.danger, dark.borderField, dark.warnSoft]).toEqual(['#4ADE80', '#F87171', '#6464A0', 'rgba(251,191,36,0.14)']);
+  test('цвета состояний 3.0: danger, warn', () => {
+    expect([light.danger, light.warn]).toEqual(['#C93A2B', '#B26A00']);
+    expect([dark.danger, dark.warn]).toEqual(['#FF7A66', '#F5B94A']);
   });
 
   test('аватар: цвет стабилен по названию, из палитры; инициал — первая буква заглавной', () => {
@@ -111,43 +109,48 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
   const t = scheme === 'dark' ? dark : light;
   beforeEach(() => { setScheme(scheme); });
 
-  test('список: логотип, группы с буквой, плитки-аватары, фон темы', () => {
+  test('список 3.0: сводка, раздел «Все по алфавиту», плитки-аватары, фон темы', () => {
+    render(<VaultTabs />);
+    expect(screen.getByText('Записи')).toBeTruthy();   // подпись вкладки в нижней панели
+    screen.unmount();
     const { toJSON } = render(<HomeScreen />);
-    expect(screen.getByText('sanduq')).toBeTruthy();
-    expect(screen.getByText('Б')).toBeTruthy();          // буква группы
-    expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(2);   // буква группы + плитка (скрыта от скринридера)
+    expect(screen.getByText('Все по алфавиту')).toBeTruthy();
+    expect(screen.getByText(/^\d+ (запись|записи|записей)$/)).toBeTruthy();   // сводка «N записей», чипы не подходят
+    expect(screen.getAllByText('Б', { includeHiddenElements: true }).length).toBe(1);   // плитка-аватар (скрыта от скринридера)
     expect(screen.getByLabelText('Папка Работа, записей: 1')).toBeTruthy();   // чип папки
     expect(screen.getByLabelText('Копировать пароль: Банк')).toBeTruthy();
     expect(bgOf((toJSON() as { props: { style?: unknown } }))).toBe(t.bg);
   });
 
-  test('запись: кнопка «Копировать пароль», пароль скрыт', () => {
-    const { toJSON } = render(<EntryView id={entryId} />);
-    expect(screen.getByText('Копировать пароль')).toBeTruthy();
+  test('запись (лист, макет 02): копирование пароля в строке, пароль скрыт, «Удалить» и «Изменить»', () => {
+    render(<EntryView id={entryId} />);
+    expect(screen.getByLabelText('Копировать пароль')).toBeTruthy();
     expect(screen.getByTestId('password-value').props.children).toMatch(/^•+$/);
-    expect(bgOf(toJSON() as never)).toBe(t.bg);
+    expect(screen.getByText('Удалить')).toBeTruthy();
+    expect(screen.getByText('Изменить')).toBeTruthy();
   });
 
   test('редактор', () => {
     render(<EntryEditor />);
     expect(screen.getByText('Новая запись')).toBeTruthy();
     expect(screen.getByLabelText('Название *')).toBeTruthy();
-    expect(screen.getByText('Сгенерировать заново')).toBeTruthy();
+    expect(screen.getByText('Новый')).toBeTruthy();   // генератор на карточке пароля (макет 03)
+    expect(screen.getByText('Скопировать')).toBeTruthy();
   });
 
   test('разблокировка: поле мастер-пароля — основное действие; биометрии нет', () => {
     const { toJSON } = render(<Unlock />);
-    expect(screen.getByText('С возвращением')).toBeTruthy();
+    expect(screen.getByText('Хранилище заблокировано')).toBeTruthy();
     expect(screen.getByLabelText('Мастер-пароль').props.secureTextEntry).toBe(true);
-    expect(screen.getByText('Открыть')).toBeTruthy();
+    expect(screen.getByLabelText('Открыть')).toBeTruthy();
     expect(screen.queryByText(/Face ID|Отпечаток/)).toBeNull();
     expect(bgOf(toJSON() as never)).toBe(t.bg);
   });
 
   test('Welcome, создание, настройки, генератор, папки', () => {
     render(<Welcome />);
-    expect(screen.getByText('sanduq')).toBeTruthy();
-    expect(screen.getByText('Создать хранилище')).toBeTruthy();
+    expect(screen.getByText('Sanduq')).toBeTruthy();
+    expect(screen.getByLabelText('Начать без Google')).toBeTruthy();
     render(<Create />);
     expect(screen.getByText('Новое хранилище')).toBeTruthy();
     render(<SettingsView />);
@@ -164,5 +167,20 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     expect(screen.getByText('Логин скопирован')).toBeTruthy();
     render(<PromptModal visible title="Новая папка" confirmLabel="Создать" onSubmit={jest.fn()} onCancel={jest.fn()} />);
     expect(screen.getByText('Новая папка')).toBeTruthy();
+  });
+});
+
+describe('отступы', () => {
+  test('тост стоит выше нижней панели при любой безопасной зоне', () => {
+    for (const inset of [0, 20, 34]) expect(barTop(inset)).toBe(barBottom(inset) + 68);
+    render(<Toast text="Скопировано" />);
+    expect(StyleSheet.flatten(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' }).props.style).bottom).toBeGreaterThan(barTop(0));
+  });
+  test('у пустого поля нового пароля видно требование к длине, потом — оценка', () => {
+    const { rerender } = render(<StrengthMeter password="" hint="от 12 символов" />);
+    expect(screen.getByText('от 12 символов')).toBeTruthy();
+    rerender(<StrengthMeter password="abc" hint="от 12 символов" />);
+    expect(screen.queryByText('от 12 символов')).toBeNull();
+    expect(screen.getByText('Слабый')).toBeTruthy();
   });
 });

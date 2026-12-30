@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<title>Проверка паролей</title>
+<script src="b3d07cdd-0041-434c-91ec-d3308d360f54"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button,input,textarea{font:inherit;border:0;color:inherit;background:none}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:44px;background:var(--bg);color:var(--ink);font-family:Onest,Inter,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.light{--bg:#F3F4F1;--sheet:#FFFFFF;--surf:#FFFFFF;--surf2:#ECEEE9;--ink:#0E0F0C;--ink2:#5D615A;--line:#E3E5DF;--hero:#0E0F0C;--onHero:#FFFFFF;--heroMute:#A5AAA0;--heroLine:rgba(255,255,255,.14);--chipOn:#0E0F0C;--onChipOn:#FFFFFF;--nav:#0E0F0C;--navIcon:#8A8F86;--danger:#C93A2B;--dangerSoft:#FBE6E3;--swOff:#D5D8D1;--swOn:#0E0F0C;--knobOn:var(--acc);--warn:#B26A00;--warnSoft:#FFF1D6;--ghost:#FFFFFF}
+.dark{--bg:#0B0C0A;--sheet:#161814;--surf:#161814;--surf2:#22251F;--ink:#F2F4EE;--ink2:#9EA39A;--line:#2A2D27;--hero:#1C1F19;--onHero:#F2F4EE;--heroMute:#9EA39A;--heroLine:rgba(255,255,255,.08);--chipOn:var(--acc);--onChipOn:#0E0F0C;--nav:#1C1F19;--navIcon:#8A8F86;--danger:#FF7A66;--dangerSoft:rgba(255,122,102,.14);--swOff:#33372F;--swOn:var(--acc);--knobOn:#0E0F0C;--warn:#F5B94A;--warnSoft:rgba(245,185,74,.14);--ghost:#161814}
+.mute{color:var(--ink2)}
+.ib{width:44px;height:44px;border-radius:22px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+.surf{background:var(--surf);border-radius:24px}
+.hero{background:var(--hero);color:var(--onHero);border-radius:28px}
+.nav{position:absolute;left:16px;right:16px;bottom:24px;height:68px;border-radius:34px;background:var(--nav);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 6px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.nt{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--navIcon)}
+.nt.on{color:var(--acc)}
+.plus{width:54px;height:54px;border-radius:27px;background:var(--acc);color:#0E0F0C;display:flex;align-items:center;justify-content:center;justify-self:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px}
+.chip{flex:none;height:38px;padding:0 16px;border-radius:19px;font-size:14px;font-weight:600;background:var(--surf);color:var(--ink);white-space:nowrap}
+.chip.on{background:var(--chipOn);color:var(--onChipOn)}
+.tag{flex:none;height:20px;padding:0 8px;border-radius:10px;background:var(--surf2);color:var(--ink2);font-size:12px;font-weight:600;line-height:20px}
+.cico{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:800}
+.ci{width:40px;height:40px;border-radius:20px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;width:100%;text-align:left;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:68px;right:14px;height:1px;background:var(--line)}
+.ir{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 8px 8px 16px;position:relative;font-size:15px}
+.ir + .ir::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.h2{margin:22px 6px 10px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
+.sw{width:50px;height:30px;border-radius:15px;padding:3px;display:flex;background:var(--swOff);justify-content:flex-start;flex:none}
+.sw.on{background:var(--swOn);justify-content:flex-end}
+.sw span{width:24px;height:24px;border-radius:12px;background:#FFFFFF}
+.sw.on span{background:var(--knobOn)}
+.btn{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+.sb{width:38px;height:38px;border-radius:19px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:108px;height:40px;padding:0 16px;border-radius:20px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+</style>
+</helmet>
+<div style="width: 860px; height: 844px; display: flex; gap: 80px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div class="ph {{th.cls}}" style="--acc: {{acc}}">
+<div style="height: 844px; overflow-y: auto; padding: 56px 16px 120px; scrollbar-width: none">
+<h1 style="margin: 6px 6px 0; font-size: 30px; font-weight: 800; letter-spacing: -0.8px">Проверка</h1>
+<p class="mute" style="margin: 6px 6px 16px; font-size: 14px">Проверяется на устройстве, без отправки в сеть.</p>
+<section class="hero" style="padding: 20px">
+<div style="display: flex; align-items: center; gap: 18px">
+<div style="position: relative; width: 104px; height: 104px; flex: none">
+<svg width="104" height="104" sc-camel-view-box="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="44" fill="none" stroke="var(--heroLine)" stroke-width="12"></circle><circle cx="52" cy="52" r="44" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="238 277" transform="rotate(-90 52 52)"></circle></svg>
+<span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800">86</span>
+</div>
+<div>
+<div style="font-size: 20px; font-weight: 800">Хорошо</div>
+<div style="margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--heroMute)">6 паролей стоит заменить, остальные 122 в порядке.</div>
+</div>
+</div>
+</section>
+<div class="chips">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" class="{{t.cls}}" aria-pressed="{{t.on}}" sc-camel-on-click="{{t.pick}}">{{t.label}}</button></sc-for>
+</div>
+<div class="surf" style="margin-top: 14px; padding: 4px 0">
+<sc-for list="{{items}}" as="r" hint-placeholder-count="4">
+<a href="Entry.dc.html" class="row">
+<span class="cico" style="background: {{r.tint}}; color: {{r.color}}">{{r.initial}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">{{r.title}}</span><span style="font-size: 13px; font-weight: 600; color: {{r.why}}">{{r.reason}}</span></span>
+<span style="height: 32px; padding: 0 12px; border-radius: 16px; background: var(--chipOn); color: var(--onChipOn); display: flex; align-items: center; font-size: 13px; font-weight: 700">Сменить</span>
+</a>
+</sc-for>
+</div>
+</div>
+<nav class="nav" aria-label="Разделы">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<sc-if value="{{n.isTab}}" hint-placeholder-val="{{ true }}"><a href="{{n.href}}" class="{{n.cls}}"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg><span>{{n.label}}</span></a></sc-if>
+<sc-if value="{{n.isPlus}}" hint-placeholder-val="{{ false }}"><a href="Editor.dc.html" class="plus" aria-label="Новая запись"><svg width="26" height="26" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a></sc-if>
+</sc-for>
+</nav>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;acc&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#6BE3A4&quot;,&quot;options&quot;:[&quot;#6BE3A4&quot;,&quot;#C8F169&quot;,&quot;#7CE0C3&quot;,&quot;#FFB547&quot;]},&quot;$preview&quot;:{&quot;width&quot;:860,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'all' }; }
+  renderVals() {
+    const D = [
+      { title: 'Сервер prod', reason: 'Слабый · 8 символов', kind: 'weak', color: '#C93A2B' },
+      { title: 'Камера подъезда', reason: 'Заводской пароль', kind: 'weak', color: '#636366' },
+      { title: 'Jira', reason: 'Совпадает с GitLab', kind: 'reused', color: '#7A6CF0' },
+      { title: 'GitLab', reason: 'Совпадает с Jira', kind: 'reused', color: '#F08A24' },
+      { title: 'Wi-Fi дома', reason: 'Не меняли 3 года', kind: 'old', color: '#D9A400' },
+      { title: 'Налоговый кабинет', reason: 'Слабый · только цифры', kind: 'weak', color: '#A27A55' },
+    ];
+    const t = this.state.tab;
+    const why = { weak: 'var(--danger)', reused: 'var(--warn)', old: 'var(--ink2)' };
+    return {
+      acc: this.props.acc ?? '#6BE3A4', themes: [{ cls: 'light' }, { cls: 'dark' }],
+      tabs: [['all', 'Все · 6'], ['weak', 'Слабые · 3'], ['reused', 'Повторы · 2'], ['old', 'Старые · 1']].map(([id, label]) => ({ label, on: String(t === id), cls: t === id ? 'chip on' : 'chip', pick: () => this.setState({ tab: id }) })),
+      items: D.filter((r) => t === 'all' || r.kind === t).map((r) => ({ ...r, initial: r.title.charAt(0), tint: r.color + '24', why: why[r.kind] })),
+      nav: [["Main.dc.html", "Записи", "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"], ["Generator.dc.html", "Генератор", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"], null, ["Health.dc.html", "Проверка", "M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"], ["Settings.dc.html", "Ещё", "M5 12h.01M12 12h.01M19 12h.01"]].map((n, i) => n ? { isTab: true, isPlus: false, href: n[0], label: n[1], d: n[2], cls: i === 3 ? 'nt on' : 'nt' } : { isTab: false, isPlus: true }),
+    };
+  }
+}
+</script>
+
+
+</body></html>

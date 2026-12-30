@@ -42,11 +42,14 @@ describe('native menu bridge', () => {
     expect(container.querySelector('[role=menubar]')).not.toBeNull();
   });
 
-  it('with it the page menu bar is hidden and the state (ids and flags only) is sent', () => {
+  it('with it the state (ids and flags only) is sent and the page menu bar is drawn in the title row slot', () => {
+    const slot = document.body.appendChild(document.createElement('div'));
+    slot.id = 'tb-slot';
     window.sanduqDesktop = { menu: bridge };
     mount();
-    expect(container.querySelector('[role=menubar]')).toBeNull();
-    expect(container.querySelector('.menurow')).toBeNull(); // native menu: no page header either
+    expect(slot.querySelector('[role=menubar]')).not.toBeNull(); // hidden title bar: the page draws the menu, the native one only keeps accelerators
+    expect(container.querySelector('.menurow')).toBeNull();
+    slot.remove();
     const s = states.at(-1)!;
     expect(s.map((m) => m.label)).toEqual([strings.menuFile, strings.menuGroup, strings.menuEntry, strings.menuSearch, strings.menuView, strings.menuTools, strings.menuHelp]);
     const it = items(s);

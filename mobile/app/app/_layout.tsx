@@ -6,6 +6,7 @@ import { installAutolock, installSync } from '../src/sync/runtime';
 import { screenGuard } from '../src/services/screenGuard';
 import { useSettings } from '../src/store/settingsStore';
 import { PrivacyCover } from '../src/ui/PrivacyCover';
+import { PortalHost } from '../src/ui/motion';
 import { fontFiles, useTheme } from '../src/ui/theme';
 
 installSync();   // сохранения идут через движок синка, разблокировка запускает синк, блокировка — гасит
@@ -24,7 +25,10 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+      {/* Слои (листы, страницы, диалоги) — над экранами; заглушка конфиденциальности — над слоями. */}
+      <PortalHost>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+      </PortalHost>
       <PrivacyCover />
     </>
   );

@@ -34,7 +34,7 @@ test('same header: merges without password, entries and folders', () => {
 test('password changed elsewhere: nothing changes, then mergeFrom with password', () => {
   const { desktop, phone } = twoDevices();
   phone.add({ title: 'Wi-Fi' });
-  phone.changePassword('пароль-2');
+  phone.rotate('пароль-2', null);
   const phoneJson = phone.save();
   const before = desktop.allEntries;
   assert.equal(desktop.tryMergeFrom(phoneJson), 'passwordChangedElsewhere');
@@ -47,7 +47,7 @@ test('password changed elsewhere: nothing changes, then mergeFrom with password'
 
 test('password changed here: remote with old header merges, new password kept', () => {
   const { desktop, phone } = twoDevices();
-  desktop.changePassword('пароль-2');
+  desktop.rotate('пароль-2', null);
   phone.add({ title: 'Wi-Fi' });
   assert.equal(desktop.tryMergeFrom(phone.save()), 'merged');
   const merged = desktop.save();
@@ -58,7 +58,7 @@ test('password changed here: remote with old header merges, new password kept', 
 test('after mergeFrom with password: own old header still merges without password', () => {
   const { desktop, phone } = twoDevices();
   const stale = desktop.save();
-  phone.changePassword('пароль-2');
+  phone.rotate('пароль-2', null);
   desktop.mergeFrom(phone.save(), 'пароль-2');
   assert.equal(desktop.tryMergeFrom(stale), 'merged');
   Vault.open(s, desktop.save(), 'пароль-2');
@@ -83,23 +83,20 @@ test('tampered data with same header: throws, nothing changes', () => {
   assert.deepEqual(desktop.allEntries, before);
 });
 
-test('unknown envelope fields (not covered by AEAD) are not adopted or re-saved', () => {
+test('unknown envelope fields (not covered by AEAD) are refused (ADR 0008 §6)', () => {
   const { desktop, phone } = twoDevices();
-  const env = JSON.parse(phone.save());
-  env.injected = 'top-level-marker';
-  env.kdf.injected = 'kdf-marker';
-  env.data.injected = 'data-marker';
-  const tampered = JSON.stringify(env);
-  const hasMarker = (json: string) => /injected|marker/.test(json);
-
-  const opened = Vault.open(s, tampered, PW);
-  assert.equal(opened.entriesList.length, 1);
-  assert.ok(!hasMarker(opened.save()));
-
-  assert.equal(desktop.tryMergeFrom(tampered), 'merged');
-  assert.ok(!hasMarker(desktop.save()));
-  desktop.mergeFrom(tampered, PW);
-  assert.ok(!hasMarker(desktop.save()));
+  for (const inject of [
+    (e: any) => { e.injected = 'top'; },
+    (e: any) => { e.slots[0].kdf.injected = 'kdf'; },
+    (e: any) => { e.data.injected = 'data'; },
+  ]) {
+    const env = JSON.parse(phone.save());
+    inject(env);
+    const tampered = JSON.stringify(env);
+    assert.throws(() => Vault.open(s, tampered, PW), VaultFormatError);
+    assert.throws(() => desktop.tryMergeFrom(tampered), VaultFormatError);
+    assert.throws(() => desktop.mergeFrom(tampered, PW), VaultFormatError);
+  }
 });
 
 test('garbage and locked vault throw', () => {

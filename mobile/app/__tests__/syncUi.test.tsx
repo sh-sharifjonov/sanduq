@@ -1,12 +1,12 @@
 import React from 'react';
-import { Alert } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { FlatList, RefreshControl } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SyncDialogs, SyncStatusBadge, onSyncStatusPress } from '../src/ui/SyncStatus';
+import { DialogHost } from '../src/ui/Dialogs';
 import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, agoText, syncStatusText } from '../src/ui/syncText';
 import { syncController, useSyncStatus } from '../src/sync/runtime';
 import { HomeScreen } from '../src/ui/HomeScreen';
-import { useRecents } from '../src/store/recentsStore';
-import { SettingsView } from '../src/ui/SettingsView';
+import { SettingsView, oldRevisionsText } from '../src/ui/SettingsView';
 import { useVaultStore } from '../src/store/vaultStore';
 import { Vault } from '../../../packages/core/src/sanduq';
 import { router } from 'expo-router';
@@ -27,7 +27,6 @@ const setUi = (patch: Partial<ReturnType<typeof useSyncStatus.getState>>) => act
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  useRecents.setState({ ids: [], loaded: true });
   act(() => { useSyncStatus.setState({
     indicator: 'idle', lastSyncedAt: null, passwordPrompt: false, passwordWrong: false, passwordBusy: false,
     missingPrompt: false, retryInMs: null,
@@ -72,9 +71,10 @@ describe('индикатор в шапке', () => {
   });
 
   test('тап по «не выполнен вход» предлагает войти', () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    onSyncStatusPress('signedOut');
-    expect(alert).toHaveBeenCalledWith('Google Drive', expect.any(String), expect.arrayContaining([expect.objectContaining({ text: 'Войти в Google' })]));
+    render(<DialogHost />);
+    act(() => { onSyncStatusPress('signedOut'); });
+    expect(screen.getByText('Google Drive')).toBeTruthy();
+    expect(screen.getByLabelText('Войти в Google')).toBeTruthy();
   });
 
   test('тап по «синхронизировано» запускает синк', () => {
@@ -107,11 +107,9 @@ describe('диалоги', () => {
 
   test('«файл пропал из Drive»: подтверждение → recreateRemote', () => {
     const recreate = jest.spyOn(syncController, 'recreateRemote').mockResolvedValue(null);
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<SyncDialogs />);
+    render(<><SyncDialogs /><DialogHost /></>);
     setUi({ missingPrompt: true });
-    const buttons = alert.mock.calls[0][2]!;
-    buttons.find((b) => b.text === 'Загрузить заново')!.onPress!();
+    fireEvent.press(screen.getByLabelText('Загрузить заново'));
     expect(recreate).toHaveBeenCalled();
   });
 });
@@ -119,22 +117,19 @@ describe('диалоги', () => {
 describe('differentVault и подсказка про корзину', () => {
   test('тап по «Другое хранилище» → предложение заменить → danger-подтверждение → overwriteRemote', () => {
     const overwrite = jest.spyOn(syncController, 'overwriteRemote').mockResolvedValue(null);
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    onSyncStatusPress('differentVault');
-    alert.mock.calls[0][2]!.find((b) => b.text === OVERWRITE_LABEL)!.onPress!();
+    render(<DialogHost />);
+    act(() => { onSyncStatusPress('differentVault'); });
+    fireEvent.press(screen.getByLabelText(OVERWRITE_LABEL));
     expect(overwrite).not.toHaveBeenCalled();           // сначала подтверждение
-    expect(alert.mock.calls[1][1]).toBe(OVERWRITE_CONFIRM);
-    const confirm = alert.mock.calls[1][2]!.find((b) => b.text === 'Заменить')!;
-    expect(confirm.style).toBe('destructive');
-    confirm.onPress!();
+    expect(screen.getByText(OVERWRITE_CONFIRM)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Заменить'));
     expect(overwrite).toHaveBeenCalledTimes(1);
   });
 
   test('«файл пропал» показывает подсказку про корзину Drive', () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    render(<SyncDialogs />);
+    render(<><SyncDialogs /><DialogHost /></>);
     setUi({ missingPrompt: true });
-    expect(alert.mock.calls[0][1]).toContain(MISSING_TRASH_HINT);
+    expect(screen.getByText(new RegExp(MISSING_TRASH_HINT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
   });
 });
 
@@ -150,8 +145,17 @@ describe('экраны', () => {
     setUi({ indicator: 'synced', lastSyncedAt: Date.now() });
     render(<HomeScreen />);
     expect(screen.getByText(/Синхронизировано/)).toBeTruthy();
-    await act(async () => { screen.UNSAFE_getByProps({ refreshing: false }).props.onRefresh(); });
+    await act(async () => { screen.UNSAFE_getByType(RefreshControl).props.onRefresh(); });
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('обновление — внутри списка: поиск закреплён над ним, карточка-сводка под индикатором', async () => {
+    await unlocked();
+    render(<HomeScreen />);
+    const list = within(screen.UNSAFE_getByType(FlatList));
+    expect(screen.getByLabelText('Поиск')).toBeTruthy();
+    expect(list.queryByLabelText('Поиск')).toBeNull();
+    expect(list.getByText('Моё хранилище')).toBeTruthy();
   });
 
   test('настройки: вход в Google, когда не выполнен; выход, когда выполнен', () => {
@@ -163,11 +167,29 @@ describe('экраны', () => {
     render(<SettingsView />);
     expect(screen.getByText('Выйти из Google')).toBeTruthy();
     expect(screen.getByText('Синхронизировать')).toBeTruthy();
+    expect(screen.getByLabelText('Подключён')).toBeTruthy();   // значок вместо слова: адресу нужна ширина
+  });
+
+  test('настройки: старые версии в Drive после ротации — счёт, срок и «Удалить сейчас»', async () => {
+    const until = new Date(2027, 0, 13).getTime();
+    jest.spyOn(syncController, 'oldRevisions').mockResolvedValue({ count: 3, until });
+    const del = jest.spyOn(syncController, 'deleteOldRevisions').mockResolvedValue(undefined);
+    setUi({ indicator: 'synced', lastSyncedAt: Date.now() });
+    render(<SettingsView />);
+    expect(await screen.findByText(/В Drive 3 версии до смены пароля, Google удалит их сам до 13\.01\.2027/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('Удалить сейчас')); });
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Удалить сейчас')).toBeNull();
+  });
+
+  test('склонение «версия/версии/версий»', () => {
+    const t = (count: number) => oldRevisionsText({ count, until: 0 }).split(' ').slice(2, 4).join(' ');
+    expect([1, 2, 5, 11, 21, 22, 25].map(t)).toEqual(['1 версия', '2 версии', '5 версий', '11 версий', '21 версия', '22 версии', '25 версий']);
   });
 });
 
-describe('Welcome: «Войти в Google и открыть хранилище из Drive»', () => {
-  const OPEN = 'Войти в Google и открыть хранилище из Drive';
+describe('Welcome: «Войти через Google» открывает хранилище из Drive', () => {
+  const OPEN = 'Войти через Google';
   beforeEach(() => mockRouter.push.mockClear());
 
   test('в Drive есть файл → экран пароля', async () => {
@@ -201,10 +223,10 @@ describe('Welcome: «Войти в Google и открыть хранилище �
     act(() => { useVaultStore.setState({ openFromDrive }); });
     render(<OpenRemote />);
     fireEvent.changeText(screen.getByLabelText('Мастер-пароль'), 'pw');
-    await act(async () => { fireEvent.press(screen.getByText('Открыть')); });
+    await act(async () => { fireEvent.press(screen.getByText('Открыть это хранилище')); });
     expect(screen.getByText('Неверный мастер-пароль.')).toBeTruthy();
     openFromDrive.mockResolvedValue({ ok: true } as never);
-    await act(async () => { fireEvent.press(screen.getByText('Открыть')); });
+    await act(async () => { fireEvent.press(screen.getByText('Открыть это хранилище')); });
     expect(mockRouter.replace).toHaveBeenCalledWith('/vault');
   });
 });

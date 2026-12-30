@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { loadSettings } from '../src/settings';
 import { strings } from '../src/strings';
@@ -18,7 +18,7 @@ import { fakeEngine, memoryKv, memoryLocal } from './syncFakes';
 const info: RemoteFileInfo = { fileId: 'f1', version: 1, modifiedTime: Date.UTC(2026, 10, 26) };
 const remote: RemoteVaultStorage = { getInfo: async () => info, download: async () => ({ json: 'file', info }), upload: async () => info };
 const vault = fakeVault([]) as unknown as Vault;
-const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault };
+const vaults: VaultService = { create: async () => ({ json: 'file', vault }), open: async () => vault, ...rotationStubs };
 const deps = (): FlowDeps => ({
   auth: { signIn: () => Promise.resolve(), cancel: () => {} }, remote, vaults,
   local: memoryLocal(), engine: fakeEngine(), generate: () => 'x',
@@ -66,6 +66,26 @@ async function openVault(settingsKv = memoryKv()) {
   expect(text()).toContain(strings.emptyVaultTitle);
 }
 const locked = () => text().includes(strings.masterPassword) && !text().includes(strings.emptyVaultTitle);
+
+describe('one header row (browser)', () => {
+  it('the outer topbar is on the sign-in screen only; the open vault has just its own header row', async () => {
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    expect(container.querySelector('header.topbar')).not.toBeNull();
+    act(() => button(strings.signIn).click());
+    await settle();
+    expect(container.querySelector('header.topbar')).not.toBeNull(); // unlock screen has no header of its own
+    const input = container.querySelector('input[type=password]') as HTMLInputElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'correct horse battery');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => button(strings.open).click());
+    await settle();
+    expect(container.querySelector('header.topbar')).toBeNull();
+    expect(container.querySelector('.menurow')).not.toBeNull();
+  });
+});
 
 describe('auto-lock', () => {
   it('locks after 5 min of inactivity, shows the reason, wipes the key; activity postpones it', async () => {
@@ -162,21 +182,56 @@ describe('settings page', () => {
     await settle();
     expect(text()).toContain(strings.supportedTitle);
     expect(text()).toContain('только пока вкладка открыта');
-    const [auto] = container.querySelectorAll<HTMLInputElement>('input[type=number]');
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(auto, '500');
-      auto.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    const dlg = container.querySelector('[role=dialog]')!;
+    expect(dlg.getAttribute('aria-modal')).toBe('true');
+    // themed Select: open the list, then click the option
+    const pick = (label: string, v: string) => {
+      act(() => [...container.querySelectorAll<HTMLElement>('[role=combobox]')].find((s) => s.getAttribute('aria-label') === label)!.click());
+      act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value="' + v + '"]')!.click());
+    };
+    pick(strings.settingsAutoLockShort, '60');
+    pick(strings.themeLabel, 'light');
     await settle();
-    expect((await loadSettings(kv)).autoLockMin).toBe(60);
-    act(() => button(strings.themeLight).click());
+    expect((await loadSettings(kv)).autoLockMin).toBe(5); // a draft until «Сохранить»
+    expect(document.documentElement.dataset.theme).toBe('light'); // live preview
+    act(() => button(strings.save).click());
     await settle();
     expect(await loadSettings(kv)).toMatchObject({ autoLockMin: 60, theme: 'light' });
+  });
+
+  it('× discards the draft and reverts the theme preview', async () => {
+    const kv = memoryKv();
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={kv} />));
+    await settle();
+    act(() => [...container.querySelectorAll<HTMLElement>('[role=combobox]')].find((s) => s.getAttribute('aria-label') === strings.themeLabel)!.click());
+    act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value="dark"]')!.click());
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    act(() => container.querySelector<HTMLElement>('.sdlg .dlg-x')!.click());
+    await settle();
+    expect(container.querySelector('[role=dialog]')).toBeNull();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect((await loadSettings(kv)).theme).toBe('system');
+  });
+
+  it('Esc and «Сохранить» close the dialog (the route goes back to the vault)', async () => {
+    window.location.hash = '#/settings';
+    act(() => root.render(<App deps={deps()} settingsKv={memoryKv()} />));
+    await settle();
+    act(() => void container.querySelector('[role=dialog]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await settle();
+    expect(container.querySelector('[role=dialog]')).toBeNull();
+    expect(window.location.hash).toBe('#/');
+    window.location.hash = '#/settings';
+    await settle();
+    act(() => button(strings.save).click());
+    await settle();
+    expect(container.querySelector('[role=dialog]')).toBeNull();
   });
 
   it('ignores garbage in the store', async () => {
     const kv = memoryKv();
     kv.data.set('settings', '{"autoLockMin":-5,"hiddenLockSec":"x","theme":"neon"}');
-    expect(await loadSettings(kv)).toEqual({ autoLockMin: 1, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, clipboardClearSec: 30 });
+    expect(await loadSettings(kv)).toEqual({ autoLockMin: 1, hiddenLockSec: 30, theme: 'system', lockOnMinimize: false, lockOnSleep: true, closeToTray: true, clipboardClearSec: 30 });
   });
 });

@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { strings } from '../src/strings';
 import type { FlowDeps } from '../src/VaultFlow';
@@ -17,6 +17,7 @@ import { fakeEngine, memoryLocal } from './syncFakes';
 const PASSWORD = 'correct horse battery';
 const stubVault = fakeVault([]) as unknown as Vault;
 const vaults = (): VaultService => ({
+  ...rotationStubs,
   create: async () => ({ json: 'NEW-FILE', vault: stubVault }),
   open: vi.fn(async (_j: string, p: string) => { if (p !== PASSWORD) throw new VaultOpenError('wrong-password'); return stubVault; }),
 });
@@ -69,7 +70,7 @@ describe('Electron offline-first start', () => {
     act(() => button(strings.createLocal)?.click());
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault)?.click());
     await flush();
     await flush();
@@ -89,6 +90,25 @@ describe('Electron offline-first start', () => {
     expect(open).toHaveBeenCalled();
     expect(field(0)).not.toBeNull();
     expect(text()).toContain(strings.unlockFileTitle);
+  });
+
+  it('unlock plate: shows the local file and «Сменить» goes through the existing open-file dialog (no network, no e-mail)', async () => {
+    const local = memoryLocal();
+    await local.write('FILE');
+    const open = vi.fn(async () => { await local.write('OTHER'); return true; });
+    const path = vi.fn(async () => 'C:\\Users\\me\\Documents\\Sanduq\\my.sanduq');
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { open, path } };
+    const remote = remoteWith(null);
+    await start({ remote }, local);
+    const plate = container.querySelector('.plate')!;
+    expect(plate.querySelector('b')!.textContent).toBe('my.sanduq');
+    expect(plate.textContent).toContain('C:\\Users\\me\\Documents\\Sanduq\\my.sanduq');
+    expect(plate.textContent).not.toContain('@');
+    act(() => button(strings.plateSwitch)?.click());
+    await flush();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(remote.getInfo).not.toHaveBeenCalled();
+    expect(container.querySelector('.plate')).not.toBeNull(); // the other file is now at the unlock screen
   });
 
   it('take from Drive: shows what was found and downloads only after confirmation', async () => {
@@ -157,5 +177,32 @@ describe('Electron offline-first start', () => {
     await flush();
     expect(button(strings.connectGoogle)).toBeTruthy();
     expect(text()).toContain(strings.bannerConnect);
+  });
+});
+
+describe('Electron: where a new vault goes', () => {
+  const opt = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.opt-btn')].find((b) => b.textContent === label)!;
+  it('«Создать хранилище» asks for the place first, then the create screen names the file', async () => {
+    const chooseNew = vi.fn(async () => true as const);
+    const path = vi.fn(async () => 'D:\\Vaults\\family.sanduq');
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { open: vi.fn(), chooseNew, path } };
+    await start({ remote: remoteWith(null) });
+    act(() => opt(strings.createLocal).click());
+    await flush();
+    expect(chooseNew).toHaveBeenCalledTimes(1);
+    expect(text()).toContain(strings.createWhere('D:\\Vaults\\family.sanduq'));
+  });
+  it('cancelled dialog: stays on the start screen; an existing file is never replaced — the user is told to open it', async () => {
+    const chooseNew = vi.fn<() => Promise<boolean | 'exists'>>(async () => false);
+    (window as { sanduqDesktop?: unknown }).sanduqDesktop = { vaultFile: { open: vi.fn(), chooseNew, path: vi.fn(async () => null) } };
+    await start({ remote: remoteWith(null) });
+    act(() => opt(strings.createLocal).click());
+    await flush();
+    expect(text()).not.toContain(strings.createTitle);
+    chooseNew.mockResolvedValueOnce('exists');
+    act(() => opt(strings.createLocal).click());
+    await flush();
+    expect(text()).toContain(strings.createFileExists);
+    expect(text()).not.toContain(strings.createTitle);
   });
 });

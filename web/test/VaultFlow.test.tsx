@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Vault } from 'sanduq-core/src/sanduq';
 import type { RemoteFileInfo, RemoteVaultStorage } from 'sanduq-sync/src/syncTypes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeVault } from './fakeVault';
+import { fakeVault, rotationStubs } from './fakeVault';
 import { App } from '../src/App';
 import { GoogleAuthError } from '../src/google/GoogleAuth';
 import { strings } from '../src/strings';
@@ -21,6 +21,7 @@ const FILE = 'encrypted-file';
 const stubVault = fakeVault([]) as unknown as Vault;
 function fakeVaults(): VaultService {
   return {
+    ...rotationStubs,
     create: async () => ({ json: FILE, vault: stubVault }),
     open: async (_json, password) => {
       if (password !== PASSWORD) throw new VaultOpenError('wrong-password');
@@ -140,7 +141,7 @@ describe('vault flow', () => {
     expect(text()).toContain(strings.passwordMismatch);
     type(field(1), PASSWORD);
     expect(submit().disabled).toBe(true); // checkbox not ticked
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     expect(submit().disabled).toBe(false);
     act(() => submit().click());
     await flush();
@@ -149,6 +150,17 @@ describe('vault flow', () => {
     expect(remote.uploaded).toHaveLength(1);
     expect(remote.uploaded[0]).not.toContain(PASSWORD);
     expect(remote.uploaded[0]).toBe(FILE);
+  });
+
+  it('create with the emergency kit: the kit gets the wide flow page, not the narrow card', async () => {
+    await signIn(flowDeps({ auth: okAuth(), remote: fakeRemote(null), vaults: fakeVaults() }));
+    type(field(0), PASSWORD);
+    type(field(1), PASSWORD);
+    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click()); // understood on, kit stays on
+    act(() => button(strings.createVault).click());
+    await flush();
+    await flush();
+    expect(container.querySelector('section.card.flow-page [data-testid=kit-code]')).not.toBeNull();
   });
 
   it('master password fields: the browser must not offer to save them (unlock and create)', async () => {
@@ -208,7 +220,7 @@ describe('browser copy and sync wiring', () => {
     await signIn(d);
     type(field(0), PASSWORD);
     type(field(1), PASSWORD);
-    act(() => (container.querySelector('input[type=checkbox]') as HTMLInputElement).click());
+    act(() => container.querySelectorAll('input[type=checkbox]').forEach((c) => (c as HTMLInputElement).click())); // understood on, emergency kit off
     act(() => button(strings.createVault).click());
     await flush();
     await flush();
@@ -272,7 +284,8 @@ describe('browser copy and sync wiring', () => {
     expect(engine.calls).toEqual(['sync', 'saveLocal']);
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(engine.calls).toEqual(['sync', 'saveLocal', 'sync']);
-    expect(container.querySelector('.statusbar')?.textContent).toContain('Синхронизировано');
+    expect(container.querySelector('.statusbar')?.textContent).toContain(strings.syncSynced(0));
+    expect(container.querySelector('.statusbar')?.textContent).not.toContain('Sanduq/'); // the user may move the file in Drive
   });
 
   it('Google session over after unlock: banner + «Переподключить Google» calls signIn from the click', async () => {

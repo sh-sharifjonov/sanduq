@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<title>Папки</title>
+<script src="f06df571-e8bd-4af1-89f9-de8e0c891cb5"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button,input,textarea{font:inherit;border:0;color:inherit;background:none}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;border-radius:44px;background:var(--bg);color:var(--ink);font-family:Onest,Inter,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.light{--bg:#F3F4F1;--sheet:#FFFFFF;--surf:#FFFFFF;--surf2:#ECEEE9;--ink:#0E0F0C;--ink2:#5D615A;--line:#E3E5DF;--hero:#0E0F0C;--onHero:#FFFFFF;--heroMute:#A5AAA0;--heroLine:rgba(255,255,255,.14);--chipOn:#0E0F0C;--onChipOn:#FFFFFF;--nav:#0E0F0C;--navIcon:#8A8F86;--danger:#C93A2B;--dangerSoft:#FBE6E3;--swOff:#D5D8D1;--swOn:#0E0F0C;--knobOn:var(--acc);--warn:#B26A00;--warnSoft:#FFF1D6;--ghost:#FFFFFF}
+.dark{--bg:#0B0C0A;--sheet:#161814;--surf:#161814;--surf2:#22251F;--ink:#F2F4EE;--ink2:#9EA39A;--line:#2A2D27;--hero:#1C1F19;--onHero:#F2F4EE;--heroMute:#9EA39A;--heroLine:rgba(255,255,255,.08);--chipOn:var(--acc);--onChipOn:#0E0F0C;--nav:#1C1F19;--navIcon:#8A8F86;--danger:#FF7A66;--dangerSoft:rgba(255,122,102,.14);--swOff:#33372F;--swOn:var(--acc);--knobOn:#0E0F0C;--warn:#F5B94A;--warnSoft:rgba(245,185,74,.14);--ghost:#161814}
+.mute{color:var(--ink2)}
+.ib{width:44px;height:44px;border-radius:22px;background:var(--surf);display:flex;align-items:center;justify-content:center;flex:none}
+.surf{background:var(--surf);border-radius:24px}
+.hero{background:var(--hero);color:var(--onHero);border-radius:28px}
+.nav{position:absolute;left:16px;right:16px;bottom:24px;height:68px;border-radius:34px;background:var(--nav);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 6px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.nt{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--navIcon)}
+.nt.on{color:var(--acc)}
+.plus{width:54px;height:54px;border-radius:27px;background:var(--acc);color:#0E0F0C;display:flex;align-items:center;justify-content:center;justify-self:center}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px}
+.chip{flex:none;height:38px;padding:0 16px;border-radius:19px;font-size:14px;font-weight:600;background:var(--surf);color:var(--ink);white-space:nowrap}
+.chip.on{background:var(--chipOn);color:var(--onChipOn)}
+.tag{flex:none;height:20px;padding:0 8px;border-radius:10px;background:var(--surf2);color:var(--ink2);font-size:12px;font-weight:600;line-height:20px}
+.cico{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none;font-size:17px;font-weight:800}
+.ci{width:40px;height:40px;border-radius:20px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;width:100%;text-align:left;position:relative}
+.row + .row::before{content:"";position:absolute;top:0;left:68px;right:14px;height:1px;background:var(--line)}
+.ir{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 8px 8px 16px;position:relative;font-size:15px}
+.ir + .ir::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.h2{margin:22px 6px 10px;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
+.sw{width:50px;height:30px;border-radius:15px;padding:3px;display:flex;background:var(--swOff);justify-content:flex-start;flex:none}
+.sw.on{background:var(--swOn);justify-content:flex-end}
+.sw span{width:24px;height:24px;border-radius:12px;background:#FFFFFF}
+.sw.on span{background:var(--knobOn)}
+.btn{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+.sb{width:38px;height:38px;border-radius:19px;background:var(--surf2);display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:108px;height:40px;padding:0 16px;border-radius:20px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:24px;background:var(--surf)}
+.seg button{height:38px;border-radius:19px;font-size:14px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:var(--chipOn);color:var(--onChipOn)}</style>
+</helmet>
+<div style="width: 860px; height: 844px; display: flex; gap: 80px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+<div class="ph {{th.cls}}" style="--acc: {{acc}}">
+<div style="height: 844px; overflow-y: auto; padding: 56px 16px 40px; scrollbar-width: none">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Settings.dc.html" class="ib" aria-label="Назад"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<h1 style="flex: 1; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px">Папки</h1>
+</div>
+
+<div class="surf" style="margin-top: 14px; padding: 4px 0">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="5"><a href="Main.dc.html" class="row"><span class="ci" style="background: {{f.tint}}; color: {{f.color}}"><svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">{{f.name}}</span><span class="mute" style="font-size: 13px">{{f.sub}}</span></span><svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mute"><path d="M9 6l6 6-6 6"></path></svg></a></sc-for>
+</div>
+<p class="mute" style="margin: 8px 6px 0; font-size: 12px; line-height: 17px">Запись лежит в одной папке. Папки могут быть вложенными.</p>
+<button type="button" class="btn" style="width: 100%; margin-top: 18px; background: var(--chipOn); color: var(--onChipOn)"><svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Новая папка</button>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;acc&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#6BE3A4&quot;,&quot;options&quot;:[&quot;#6BE3A4&quot;,&quot;#C8F169&quot;,&quot;#7CE0C3&quot;,&quot;#FFB547&quot;]},&quot;$preview&quot;:{&quot;width&quot;:860,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'f' }; }
+  renderVals() {
+    const t = this.state.tab;
+    const F = [['Работа', '42 записи', '#3D7EF0', 'Разработка · Серверы'], ['Личное', '51 запись', '#E5487A', ''], ['Финансы', '18 записей', '#2FA855', ''], ['Дом', '9 записей', '#D9A400', ''], ['Без папки', '8 записей', '#8A8F86', '']];
+    return { acc: this.props.acc ?? '#6BE3A4', themes: [{ cls: 'light' }, { cls: 'dark' }],
+      folders: F.map(([name, n, color, sub]) => ({ name, n, color, tint: color + '24', sub: sub ? n + ' · ' + sub : n })) };
+  }
+}
+</script>
+
+
+</body></html>

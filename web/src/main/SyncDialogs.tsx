@@ -2,6 +2,7 @@
 // Passwords live only in the input; the field is cleared after each attempt and nothing is stored.
 import { useState, type FormEvent } from 'react';
 import { strings } from '../strings';
+import { icons } from '../Welcome';
 import { Confirm, Dialog } from './Editor';
 
 export type SyncDialogKind = 'password' | 'differentVault' | 'remoteMissing';
@@ -35,27 +36,32 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
     setError(err);
   }
   return (
-    <Dialog title={props.title} onEscape={props.onClose}>
-      <form onSubmit={(e) => void onSubmit(e)}>
-        <p>{props.hint}</p>
-        <label>{strings.masterPassword}
-          <input type="password" {...pwProps} value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <div className="modal-acts">
-          <button type="button" onClick={props.onClose} disabled={busy}>{strings.cancel}</button>
-          <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : props.submitLabel}</button>
+    <Dialog title={props.title} size="wide" onEscape={props.onClose}>
+      <form className="fcols" onSubmit={(e) => void onSubmit(e)}>
+        <div className="fcol">
+          <div className="fhero">{icons.lock}<p>{props.hint}</p></div>
+        </div>
+        <div className="fcol">
+          <div className="fcard">
+            <label>{strings.masterPassword}
+              <input type="password" {...pwProps} value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <div className="modal-acts">
+              <button type="submit" className="primary" disabled={busy}>{busy ? strings.opening : props.submitLabel}</button>
+            </div>
+          </div>
         </div>
       </form>
     </Dialog>
   );
 }
 
-export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; actions: SyncActions; onClose: () => void }) {
+export function SyncDialog({ kind, actions, sameVault = false, onClose }: { kind: SyncDialogKind; actions: SyncActions; /** needsPassword: the Drive file is this vault (password changed elsewhere), not another one. */ sameVault?: boolean; onClose: () => void }) {
   const [step, setStep] = useState<'choose' | 'confirm' | 'overwrite' | 'password'>('choose');
   if (kind === 'password') {
     return (
-      <PasswordDialog title={strings.syncPwTitle} hint={strings.syncPwHint} submitLabel={strings.syncPwSubmit} onClose={onClose}
+      <PasswordDialog title={strings.syncPwTitle} hint={`${sameVault ? strings.syncPwSame : strings.syncPwOther}. ${strings.syncPwHint}`} submitLabel={strings.syncPwSubmit} onClose={onClose}
         submit={async (pw) => {
           const r = await actions.submitPassword(pw);
           return r === 'ok' || r === 'differentVault' ? null : r === 'wrongPassword' ? strings.wrongPassword : strings.openFailed;
@@ -64,7 +70,7 @@ export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; a
   }
   if (kind === 'remoteMissing') {
     return (
-      <Confirm title={strings.syncMissingTitle} text={strings.syncMissingText} yes={strings.syncMissingYes} no={strings.cancel}
+      <Confirm title={strings.syncMissingTitle} text={strings.syncMissingText} yes={strings.syncMissingYes}
         onNo={onClose} onYes={() => { void actions.recreateRemote(); onClose(); }} />
     );
   }
@@ -73,7 +79,6 @@ export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; a
       <Dialog title={strings.syncDifferentTitle} onEscape={onClose}>
         <p>{strings.syncDifferentText}</p>
         <div className="modal-acts">
-          <button type="button" onClick={onClose}>{strings.cancel}</button>
           <button type="button" onClick={() => setStep('overwrite')}>{strings.syncOverwriteDrive}</button>
           <button type="button" className="primary" onClick={() => setStep('confirm')}>{strings.syncOpenFromDrive}</button>
         </div>
@@ -81,11 +86,11 @@ export function SyncDialog({ kind, actions, onClose }: { kind: SyncDialogKind; a
     );
   }
   if (step === 'overwrite') {
-    return <Confirm title={strings.syncOverwriteDrive} text={strings.syncOverwriteWarning} yes={strings.syncOverwriteYes} no={strings.cancel} danger
+    return <Confirm title={strings.syncOverwriteDrive} text={strings.syncOverwriteWarning} yes={strings.syncOverwriteYes} danger
       onNo={onClose} onYes={() => { void actions.overwriteRemote(); onClose(); }} />;
   }
   if (step === 'confirm') {
-    return <Confirm title={strings.syncOpenFromDrive} text={strings.syncReplaceLocalWarning} yes={strings.syncReplaceLocalYes} no={strings.cancel} danger
+    return <Confirm title={strings.syncOpenFromDrive} text={strings.syncReplaceLocalWarning} yes={strings.syncReplaceLocalYes} danger
       onNo={onClose} onYes={() => setStep('password')} />;
   }
   return (

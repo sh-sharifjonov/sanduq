@@ -90,10 +90,18 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] Mobile: недавние записи — хранить локально (только id, не данные) в настройках приложения
 - [x] Аудит UI по `UI.md`: Mobile — Е/Ё-разделы, избранное, чипы темы, «Ввод мастер-пароль», «Сайт», тексты Drive;
   Desktop — `Del`/`Enter`/type-to-search/`F2`, CanExecute, мультивыбор-копирование, `Cmd+G` в NativeMenu, «Выход», плитки-буквы
-- [ ] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
+- [x] **Новый логотип** (сундук с навесным замком, светлый и тёмный — `assets/brand/`, холст «Логотип»):
   пересобрать `.ico`/`.icns`/Linux PNG/трей/`mobile/app/assets/*` из `sanduq-icon-light/-fullbleed/-glyph-*`,
   iOS dark icon из `sanduq-icon-fullbleed-dark.svg`; обновить знак в UI (`mobile/app/src/ui/Brand.tsx`, Desktop)
+  - **Sanduq 2.0 (владелец, 2026-12-11; `docs/design/2.0`, UI.md §1): web + Electron переведены — изумрудная палитра, Inter/JetBrains Mono (самохост), новая иконка A (`sanduq-icon-v2.svg`, PNG 16–512, favicon, знак в UI).** Осталось: mobile, C#-desktop, `.ico`/`.icns`, трей
   - Electron сделано: `icon` в `electron-builder.config.mjs` (`sanduq-512.png` → .ico exe/установщика) и `BrowserWindow.icon` в dev; не сделано: знак в UI веба (`favicon.svg`), трей
+  - 2026-12-22: знак 3.1 (`docs/design/3.1`) — Windows/macOS/Linux, трей, favicon, Android (adaptive, monochrome), iOS, заставка, знак в UI
+  - закрыто 2026-12-14: web, Electron (`.ico`) и mobile (`icon`/`adaptive-icon`, PR #51) на иконке v2. Перенесено: `.icns` и Linux PNG — в L1, iOS dark icon — в I1; трея нет (`UI.md` §5.12); C#-desktop не переделываем (уходит в L1)
+- [ ] **Sanduq 3.0 — Mobile по раскладке макета** (`docs/design/3.0/screens`, `UI.md` §3): токены уже 3.0;
+  [x] все экраны mobile (главная, запись, редактор, вход и восстановление, «Ещё», папки, листы диалогов);
+  [x] слои в одном окне по образцу diram-mobile (`src/ui/motion.tsx`): листы со смахиванием, страницы, диалоги, тост; карточка
+  записи, редактор и выбор папки — слои вместо formSheet/modal; панель над безопасной зоной;
+  [ ] проверить на устройстве Android и на симуляторе iOS (жесты листа, клавиатура в листах и диалогах, VoiceOver/TalkBack под слоем)
 - [ ] ~~Desktop в духе KeePass 2~~ — перенесено в W1 «Главный экран в стиле KeePass 2»: C#-desktop заменяется TS-desktop на UI веба (ADR 0007), в `Sanduq.App` не переделываем
 
 ## T0 — Общие TS-пакеты (ADR 0007)
@@ -105,19 +113,22 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 
 ## W1 — Веб-хранилище (`web/`, как vault.bitwarden.com)
 - [x] Каркас Vite + React + TS; CSP и заголовки по ADR 0007 в `web/public/_headers`, никаких сторонних скриптов; CI: typecheck, тесты, сборка
-- [ ] Cloudflare Pages: проект, свой домен, HSTS; аналитика и скрипты Cloudflare выключены
+- [x] Cloudflare Pages: проект на бесплатном адресе `*.pages.dev` — `https://sanduq.pages.dev` (2026-12-15, заголовки проверены) (решение владельца 2026-12-15: свой домен не обязателен;
+  GitHub Pages отклонён — нет своих заголовков, `frame-ancestors` не задать, общий origin `<user>.github.io`), HSTS
+  (зона `.dev` целиком в HSTS preload); аналитика и скрипты Cloudflare выключены. Свой домен — по желанию и лучше сразу:
+  смена адреса = новый origin (повторный вход Google, локальная копия в браузере не переезжает, правка origins в OAuth)
 - [x] Google OAuth: свой popup-поток без gsi-скрипта (клиент «Web application» в том же проекте); тихого обновления нет — popup по клику (`web/src/google/`, `docs/GOOGLE_SETUP.md` §3a); живой тест — после создания клиента владельцем
 - [x] Создание и открытие хранилища из Drive; Argon2 в Web Worker (UI не замирает)
 - [x] Главный экран: папки, теги, список, поиск, просмотр, редактор, генератор (`UI.md`)
   - просмотр — PR #18; редактор, генератор, удаление — следующий PR. Хвост: создание, переименование и удаление папок в UI
 - [x] **Главный экран в стиле KeePass 2 (`UI.md` §5.5) — переделка** (решение владельца 2026-12-10: классический KeePass 2, не KeePassXC; та же раскладка в Electron):
   - [x] строка меню внутри страницы: Файл · Группа · Запись · Поиск · Вид · Сервис · Справка (`menubar` ARIA, клавиатура, `Alt+M`)
-  - [x] панель инструментов: «Добавить запись ▼» с шаблонами, порядок кнопок как в `UI.md` §5.5, «Быстрый поиск» справа
+  - [x] панель инструментов: «Добавить запись» (шаблоны были, удалены 2026-12-14), порядок кнопок как в `UI.md` §5.5, «Быстрый поиск» справа
   - [x] таблица: сетка, колонки Пароль (`••••••••`) и «Заметки», «Вид → Колонки» (флажки, запоминаются локально), двойной клик по Логин/Пароль/URL копирует, контекстное меню строки
   - [x] панель сведений под таблицей сплошным текстом, кликабельные логин и пароль, разделитель высоты, скрытие в «Вид»
   - [x] строка статуса «Выбрано N из M · Готово» + синхронизация и автоблокировка справа
   - [x] клавиши из `UI.md` §5.10 (`Alt+N`, `Alt+R`, `Alt+K`, `Alt+Shift+N`, `Ctrl+Shift+U`, `Ctrl+A`…); < 768 px остаётся моделью Mobile (§5.5)
-  - сделано в PR «feat/w1-web-keepass-main» (≥ 768 px): меню Файл/Правка/Вид/Сервис (только рабочие пункты), панель инструментов, таблица с сортировкой, панель сведений 150 px (скрывается в «Вид», запоминается), строка статуса, `Del` с подтверждением. «Избранное» не делаем (решение владельца)
+  - сделано в PR «feat/w1-web-keepass-main» (≥ 768 px): меню Файл/Правка/Вид/Сервис (только рабочие пункты), панель инструментов, таблица с сортировкой, панель сведений 150 px (скрывается в «Вид», запоминается), строка статуса, `Del` с подтверждением. «Избранное» не делали (решение владельца), добавлено в redesign 3.0 (локально, только id)
   - сделано в PR «feat/w1-web-keepass-tails» (≥ 768 px): меню Группа (создать, изменить, удалить; `F2`, `Alt+Shift+N`), Поиск, Справка (горячие клавиши, о программе), «Добавить запись ▼» с шаблонами (Логин, Wi-Fi, Банковская карта, Заметка — полями формата v1), «Вид → Колонки», двойной клик и контекстное меню строки (`Shift+F10`), разделитель высоты панели, `role=tree` у групп, `Alt+R`, `Alt+M`, `Ctrl+Shift+U`. Мультивыбор, `Alt+K`, «Переместить в…», сворачивание групп, «По тегу…» и «Недавно изменённые» — PR «feat/w1-keepass-tails-2». Хвост: клавиши проверить в Chrome, Firefox, Safari, Edge
 - [x] Синхронизация через `packages/sync` (открытие, сохранение, фокус вкладки, таймер); зашифрованная копия в IndexedDB
   - сделано в PR «feat/w1-web-sync-dialogs»: диалоги `needsPassword` (`mergeWithPassword`), `remoteMissing` (`recreateRemote`), `differentVault` («Открыть хранилище из Drive» через `openRemote`, с подтверждением и советом сделать экспорт). Кнопка «Заменить файл в Drive моим» при `differentVault` — сделано в PR «feat/sync-overwrite-remote» (`SyncEngine.overwriteRemote`, веб). Такая же кнопка в mobile — сделано в PR «feat/m-sync-overwrite» (`remoteChanged` → обычный синк; подсказка про корзину Drive при `remoteMissing`, ADR 0009); на устройстве не проверялось
@@ -134,66 +145,96 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
 - [x] Видимый файл Drive по ADR 0009: `GoogleDriveRemote` (папка `Sanduq`, `appProperties`), scope `drive.file` на web, Electron, Android; документы и правило scope в `CLAUDE.md`
 
 ## D1 — Desktop на TS: Windows
-- [ ] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
+- [x] Electron-каркас по ADR 0007: UI веба из ASAR (`app://`), `contextIsolation`/`sandbox`, узкий IPC, запрет навигации, Fuses, без автообновления
   - [x] `electron/`: `app://` из `web/dist`, жёсткое окно, узкий preload, запреты навигации/окон/разрешений, скрипт Fuses, тесты, CI
   - [x] Упаковка в ASAR (electron-builder, NSIS) и Fuses через `electronFuses`; без автообновления
-  - [ ] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
+  - [x] Вход Google в Electron (Desktop-клиент, loopback + PKCE, `GOOGLE_SETUP.md` §4a):
     - [x] платформонезависимый модуль `packages/sync/src/GoogleInstalledAuth.ts` + тесты
     - [x] loopback-сервер, `shell.openExternal`, `RefreshTokenStore` на `safeStorage`, IPC access token (`electron/src/googleSignIn.ts`, `loopback.ts`, `refreshTokenStore.ts`); веб берёт `window.sanduqDesktop.auth` вместо popup (`web/src/google/desktopAuth.ts`); сборка `electron` теперь через esbuild (бандл включает `packages/sync`)
       - [x] хвост (PR #35): показать в UI предупреждение «вход придётся повторять» при `DesktopAuth.persistent === false`; выход (`auth.signOut`) в настройках; в живом Electron не запускалось
-    - [ ] живой тест (список в `GOOGLE_SETUP.md` §4a)
-- [x] Desktop offline-first: старт без файла — «Создать» / «Открыть файл…» / «Взять из Google Drive» (с подтверждением), локальное хранилище открывается без Google, Google подключается позже (PR «feat/d1-offline-start»; в живом Electron не запускалось)
-- [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); в живом Electron не запускалось
-- [ ] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
+    - [x] живой тест 2026-12-14 (результаты — `GOOGLE_SETUP.md` §4a): вход, refresh-токен, повторный старт без входа — ок; предупреждение о неверифицированном приложении есть (→ R1)
+    - [ ] после 2026-12-21: вход ещё жив или просит повторный вход (Testing — 7 дней); файл из веба/Android виден Desktop-клиенту
+- [x] Desktop offline-first: старт без файла — «Создать» / «Открыть файл…» / «Взять из Google Drive» (с подтверждением), локальное хранилище открывается без Google, Google подключается позже (PR «feat/d1-offline-start»; живой запуск Windows 11 2026-12-14: «Создать хранилище» → главное окно без Google, разблокировка после перезапуска — ок; «Открыть файл…» и «Взять из Google Drive» вживую не проверялись)
+- [x] Локальная база — файл `.sanduq` на диске (путь у main, атомарная запись, «Открыть файл…»/«Сохранить как…», разовая миграция из IndexedDB); вживую 2026-12-14: файл создаётся и перечитывается; «Сохранить как…» и миграция вживую не проверялись
+- [x] Хранилище секретов, блокировка, буфер (`ARCHITECTURE.md` §2.3)
   - [x] хранилище секретов (`safeStorage`; при `basic_text` или без шифрования — только в памяти) — `electron/src/refreshTokenStore.ts`
   - [x] блокировка при блокировке экрана и сне (`powerMonitor`), закрытие окна = блокировка и выход, «блокировать при сворачивании», один экземпляр — `electron/src/secureShell.ts`
-  - [x] буфер с маркерами Windows одной атомарной записью (`clipboard.write([ClipboardItem])`), очистка через 30 с только своего текста; веб идёт через `window.sanduqDesktop.secure`. Проверить на живой Windows 11: Win+V, облачный буфер
+  - [x] буфер с маркерами Windows одной атомарной записью (`clipboard.write([ClipboardItem])`), очистка через 30 с только своего текста; веб идёт через `window.sanduqDesktop.secure`. Вживую на Windows 11 (2026-12-14): после «Копировать пароль» в буфере все три маркера; осталось руками: Win+V не показывает пароль, облачный буфер, очистка через 30 с
 - [x] Меню: Electron добавляет нативное `Menu` (с акселераторами `Ctrl+…` из `UI.md` §5.10) вместо строки меню внутри страницы — те же пункты и порядок (`UI.md` §5.1, §5.5); в окне Electron страничное меню скрыто, на macOS — системное
   - спецификация: `UI.md` §5.12 (дерево меню, окно, блокировка, буфер, паритет); перед реализацией — переименовать «Правка» → «Запись» в вебе, preload-флаг `sanduqShell` скрывает `MenuBar`, закрытие окна = блокировка и выход, без трея
-- [ ] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки (осталось: перенос группы на группу — нужна смена `parentId` в `packages/core`; блокировка при сне и маркеры буфера сделаны в PR #32, настройки — `localStorage`)
+- [x] Паритет с `Sanduq.App` на Windows: горячие клавиши, таблица, автоблокировка, настройки (перенос группы — меню и перетаскивание в дереве, `moveFolder` в `packages/core`; блокировка при сне и маркеры буфера сделаны в PR #32, настройки — `localStorage`)
 - [ ] Сборка `win-x64`/`win-arm64` и подпись (Azure Trusted Signing или сертификат — иначе SmartScreen)
   - [x] `npm run dist -w electron`: установщик без подписи, CI-артефакт x64 (`.github/workflows/electron.yml`)
-  - [ ] подпись, релизный workflow
+  - [x] arm64: `--win nsis:arm64` собирается на x64-Windows (2026-12-14, `Sanduq.exe` — PE `0xAA64`, установщик ~111 МБ); в CI на PR не гоняем (удвоит время), соберёт релизный workflow; на ARM-устройстве не запускалось
+  - [x] релизный workflow (`.github/workflows/release.yml`, тег `v*`): установщики Electron x64 + arm64 с `SANDUQ_OAUTH_JSON` из окружения `release`, версия из тега; C# — только Linux/macOS до L1; APK — если есть ключ подписи
+  - [ ] подпись (Azure Trusted Signing или сертификат) — делает владелец (решение 2026-12-17)
 
 ## A1 — Android
 - [x] Мобильный: база только в Drive (копия — по настройке «Хранить копию на устройстве», по умолчанию выкл; `SYNC.md`, `UI.md` §3)
 - [x] Мобильный: зеркало локальной копии в выбранной папке (Android — SAF, iOS — «Файлы»; по умолчанию закрытая папка; `SYNC.md`, `UI.md` §3)
   - ответы синка как в вебе: `remoteChanged` → повторный синк, «Заменить файл в Drive моим» при `differentVault`, подсказка про корзину Drive при `remoteMissing` (PR «feat/m-sync-overwrite»)
-- [ ] Перевести на `packages/sync`; общий с вебом стор и логика экранов, где возможно
-- [ ] Release-сборка: подпись, SHA-1 release в Google Cloud
+- [x] Перевести на `packages/sync` (`mobile/app/src/sync/runtime.ts`: `SyncEngine`, `GoogleDriveRemote`, `syncTypes`)
+- [ ] Общий с вебом стор и логика экранов, где возможно (низкий приоритет)
+- [ ] Release-сборка: подпись, SHA-1 release в Google Cloud — подписывает владелец (решение 2026-12-17; ключ уже подключён в `release.yml`)
 
 ## L1 — Linux и macOS (TS-desktop)
 - [ ] Linux: AppImage x64/arm64, libsecret + запасной вариант (`SECURITY.md` §4.1), блокировка сессии
-- [ ] macOS: arm64/x64, нативное меню, `codesign` + нотаризация, `.dmg`
-- [ ] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md`
+  - [x] сборка: `.deb` (ставит профиль AppArmor — песочница Chromium на Ubuntu 24+) и AppImage (другие дистрибутивы; без `--no-sandbox`), x64 + arm64; CI на PR — x64, релиз — обе архитектуры
+  - [x] секреты: `safeStorage` (libsecret/KWallet), без связки ключей (`basic_text`) — токен только в памяти (было в D1)
+  - [x] блокировка экрана: опрос `powerMonitor.getSystemIdleState` = `locked` раз в 3 с (в Electron нет `lock-screen` на Linux), сон — `suspend`; буфер — `x-kde-passwordManagerHint: secret`; Настройки → «Что поддерживается» — таблица для приложения по ОС
+  - [ ] живая проверка на Ubuntu 24.04 (GNOME) и KDE: запуск из `.deb` с песочницей, блокировка экрана, Klipper, вход Google
+- [ ] macOS: arm64/x64, нативное меню, ~~`codesign` + нотаризация~~ (платно — не делаем, решение владельца 2026-12-17; только ad-hoc ниже), `.dmg`, иконка `.icns` из `sanduq-icon-v2.svg` (Linux — PNG оттуда же)
+  - [x] без Apple Developer (решение владельца 2026-12-14): `.dmg` arm64 + x64, подпись ad-hoc (`identity: '-'`, без hardened runtime), без нотаризации — при первом запуске «Открыть всё равно»; CI на PR — arm64: `codesign --verify` и пробный запуск 20 с; релиз — обе архитектуры
+  - [x] меню: на macOS меню приложения (⌘Q) и «Правка» с ролями (⌘C/⌘V/⌘A в полях, в том числе на экране входа), «Выход» из «Файла» убран
+  - [ ] подпись Developer ID + нотаризация (нужен аккаунт Apple Developer, 99 $/год); живая проверка на Mac; `.icns` из 1024 px
+- [x] Удалить `desktop/` (C#), VectorGen и crosscheck; CI без .NET; обновить `CLAUDE.md`, `ARCHITECTURE.md` (решение владельца 2026-12-14, до живой проверки Linux/macOS: C# хранил файл в `appDataFolder` и не синхронизировался с остальными). `crosscheck.ts` остался — проверяет замороженные C#-векторы; тесты `packages/core` — отдельная задача CI на трёх ОС
 
 ## F2 — Формат v2 (до публичного выпуска, пока нет пользователей) — `adr/0008-format-v2.md`
-- [ ] ADR 0008 принят владельцем (сейчас «предложено», вопросы — в конце ADR): код восстановления — второй слот vault key
+- [x] ADR 0008 принят владельцем 2026-12-14 (решения — в конце ADR; 6: удаление старых ревизий Drive галочкой, по умолчанию вкл.; 9: теги удаляются): код восстановления — второй слот vault key
   (сброс через Google невозможен — `SECURITY.md` §1.1), новый vault key при любом изменении слотов + `keyring`,
   `vaultId`/`kid`, AAD `data` на весь конверт, TOTP (`schema: 2`), `version: 2` с чтением v1, строгий разбор конверта
-- [ ] `VAULT_FORMAT.md` v2 и `packages/core` по ADR 0008 §1–§6; эталонные векторы v2, v1 → v2, испорченный слот;
-  TOTP — RFC 6238, HMAC — зависимость из ADR 0008 §4
-- [ ] `packages/sync`: слияние по `kid`/keyring, принятие ротации и `DifferentVault` (ADR 0008 §1), тесты на fake remote;
-  биометрия и локальные секреты при ротации (§3)
-- [ ] UI на всех клиентах: «аварийный набор», восстановление по коду, смена пароля с кодом, TOTP-коды
-- [ ] ADR 0010 иконки сайтов (`adr/0010-site-icons.md`): принят владельцем (сейчас «предложено»)
-- [ ] иконки: клиенты (desktop, mobile, web — показ): загрузка через Google favicon, перекодирование в PNG 32×32, поля `icon`/`iconFetchedAt`, переключатель «Загружать иконки сайтов»
+- [x] Убрать теги из UI (веб, Electron, mobile) и поиска (ADR 0008, решение 9; CSV тегов не касался)
+- [x] `VAULT_FORMAT.md` v2 (§7) и `packages/core` по ADR 0008 §1–§3, §5–§6: конверт v2, слоты, keyring до 32, `rotate`,
+  код восстановления (`generateRecoveryCode`, `openWithRecoveryCode`, `checkRecoveryCode`), чтение v1, строгий разбор,
+  слияние по `kid` (`tryMergeFrom` / `mergeFrom`), `schema: 2` без `tags` и с `totp` в ключе ничьей; векторы `vault-v2*`
+  (код, две ротации) + тесты `test/v2.ts`; `packages/sync` пишет/ждёт `version: 2` (`updateRequired` — с 3)
+- [x] TOTP: вычисление кода RFC 6238, HMAC — `@noble/hashes` (ADR 0008 §4, решение 8), векторы RFC 6238 приложение B
+- [x] Ротация на клиентах: биометрия mobile хранит `{kid, key}` и сверяет с файлом (PR #68); удаление старых ревизий Drive
+  после ротации — галочка и «Удалить сейчас» в вебе/Electron, `packages/sync` (PR #69); подсказка `sameVault`
+  «пароль сменили» vs «другое хранилище» (PR #69). `google-token.bin` (§3) не нужен: был у C#-desktop на Linux,
+  Electron хранит токен через `safeStorage`, не vault key
+- [x] UI на веб/Electron (PR #69) и Android (PR #68): «аварийный набор», «Забыли пароль?», смена пароля с кодом,
+  код в Настройках (создать/новый/удалить), TOTP-поле и живой код; ревью — исправлены 2 ошибки в #69 и 1 в #68
+- [x] Android: галочка «Удалить старые версии из Google Drive» при ротации и восстановлении по коду (видна при входе
+  в Google / на устройстве, связанном с Drive), `LocalVaultStore` хранит отметку `rotation`, строка «Старые версии
+  в Drive» с «Удалить сейчас» в Настройках
+- [ ] Живая проверка F2: смена пароля на одном устройстве → новый пароль на другом, вход по коду, удаление ревизий
+  в настоящем Drive, печать «аварийного набора», отпечаток после ротации
 
 ## I1 — iOS
+> Публикация в App Store / TestFlight требует платного Apple Developer — не делаем (решение владельца 2026-12-17). Код iOS
+> остаётся в Expo-проекте, но релизной сборки нет.
+
 - [ ] `react-native-libsodium`: самопроверка векторов на устройстве; замер Argon2id 64 MiB (цель < 1,5 с)
 - [ ] Google Sign-In: iOS-клиент (`REVERSED_CLIENT_ID`), обновление токена
-- [ ] Release: EAS, bundle ID, TestFlight
+- [ ] ~~Release: EAS, bundle ID, TestFlight~~ (платно — не делаем, 2026-12-17); тёмная иконка iOS из `sanduq-icon-fullbleed-dark.svg`
 
-## R1 — v1.0, публичный выпуск
-- [ ] Лицензия открытого кода (`LICENSE`, вероятно GPL/AGPL как у Bitwarden), публикация репозитория
+## R1 — v2.0, публичный выпуск (номер версии — решение владельца 2026-12-17; v1.4.0 остался тегом без релиза)
+- [x] Лицензия открытого кода — **GPL-3.0-or-later** (`LICENSE`, 2026-12-17; выбор поручен владельцем): копилефт, как у клиентов Bitwarden; AGPL не нужна — сервера нет. Шрифты — OFL (`assets/fonts/licenses`, `docs/design/3.0/fonts`). Репозиторий уже публичный
 - [ ] Google OAuth: «In production» (в «Testing» — до 100 пользователей, refresh-токен на 7 дней), проверка бренда:
-  политика конфиденциальности, сайт, домен; scope — только `drive.file`
+  - [x] политика конфиденциальности `/privacy.html` (RU + EN, Limited Use), ссылка на главной, шаги владельца — `GOOGLE_SETUP.md` §2a (2026-12-17)
+  - [ ] владелец: Search Console (HTML-файл → PR), Branding, Publish, проверка бренда
+  политика конфиденциальности, сайт, домен (проверить, примет ли Google `*.pages.dev` в Search Console; иначе — свой домен);
+  scope — только `drive.file`
 - [ ] E2E: правка на любом клиенте (веб, Windows, Linux, macOS, Android, iOS) видна на остальных
 - [ ] Ручной QA по чек-листу `SECURITY.md` §8 на всех платформах
-- [ ] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC
+- [x] README: установка на каждой платформе, первичная настройка, чем Sanduq отличается от Bitwarden и KeePassXC (2026-12-15: описание для пользователя, веб sanduq.pages.dev; iOS — дописать, когда появится)
 
 ## После v1.0
-- Расширение для браузера — на UI и пакетах веба (Manifest V3, Chrome/Edge, Firefox)
+- [x] Расширение для Chrome и Edge с автозаполнением (ADR 0011, `web/extension/`, 2026-12-24): в Edge 159 пройдены вход, разблокировка, заполнение, блокировка на подменённых Google и сайтах
+  - [ ] владелец: живой вход в Google и несколько настоящих сайтов; Chrome Web Store (нужен аккаунт разработчика)
+  - [x] сохранение и обновление паролей со страницы, генератор (2026-12-24)
+  - [ ] Firefox — по запросу
 - Автозаполнение: Android Autofill Service, iOS Credential Provider (ADR: как ядро доступно нативному коду; лимит памяти iOS-расширения)
 - Восстановление из ревизии Drive (список ревизий, открыть, слить)
 - Passkeys

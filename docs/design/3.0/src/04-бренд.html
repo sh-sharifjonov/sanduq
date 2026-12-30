@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<title>Бренд</title>
+<script src="a144cf13-bf16-4b82-a07c-6f5395e5953e"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+<style>body{margin:0}*{box-sizing:border-box}.lbl{font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#5D615A}</style>
+</helmet>
+<div style="width: 1280px; height: 940px; padding: 56px; background: #F3F4F1; color: #0E0F0C; font-family: Onest, Inter, system-ui, sans-serif; display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="height: 300px; border-radius: 36px; background: {{acc}}; display: flex; align-items: center; justify-content: center"><dc-import name="Mark" size="{{ 180 }}" color="#0E0F0C" hint-size="180px,180px"></dc-import></div>
+<div style="height: 300px; border-radius: 36px; background: #0E0F0C; display: flex; align-items: center; justify-content: center"><dc-import name="Mark" size="{{ 180 }}" color="{{acc}}" hint-size="180px,180px"></dc-import></div>
+</div>
+<div style="border-radius: 36px; background: #FFFFFF; padding: 30px 34px; display: flex; align-items: center; gap: 22px">
+<dc-import name="Mark" size="{{ 92 }}" tile="{{ true }}" bg="#0E0F0C" color="{{acc}}" hint-size="92px,92px"></dc-import>
+<div><div style="font-size: 64px; line-height: 64px; font-weight: 800; letter-spacing: -3px">Sanduq</div><div style="margin-top: 8px; font-size: 17px; font-weight: 500; color: #5D615A">Все пароли — в одном сундуке</div></div>
+</div>
+<div>
+<div class="lbl">Значок приложения</div>
+<div style="display: flex; align-items: flex-end; gap: 22px; margin-top: 14px">
+<dc-import name="Mark" size="{{ 120 }}" tile="{{ true }}" bg="{{acc}}" color="#0E0F0C" hint-size="120px,120px"></dc-import>
+<dc-import name="Mark" size="{{ 120 }}" tile="{{ true }}" bg="#0E0F0C" color="{{acc}}" hint-size="120px,120px"></dc-import>
+<dc-import name="Mark" size="{{ 64 }}" tile="{{ true }}" bg="{{acc}}" color="#0E0F0C" hint-size="64px,64px"></dc-import>
+<dc-import name="Mark" size="{{ 40 }}" tile="{{ true }}" bg="{{acc}}" color="#0E0F0C" hint-size="40px,40px"></dc-import>
+<dc-import name="Mark" size="{{ 24 }}" tile="{{ true }}" bg="{{acc}}" color="#0E0F0C" hint-size="24px,24px"></dc-import>
+<dc-import name="Mark" size="{{ 24 }}" color="#0E0F0C" hint-size="24px,24px"></dc-import>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div>
+<div class="lbl">Цвета</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px">
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="6">
+<div style="border-radius: 24px; padding: 16px; height: 116px; display: flex; flex-direction: column; justify-content: flex-end; background: {{c.hex}}; color: {{c.fg}}; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06)"><span style="font-size: 16px; font-weight: 700">{{c.name}}</span><span style="font-size: 13px; opacity: .75">{{c.hex}} · {{c.use}}</span></div>
+</sc-for>
+</div>
+</div>
+<div style="border-radius: 28px; background: #FFFFFF; padding: 24px">
+<div class="lbl">Шрифты</div>
+<div style="margin-top: 10px; font-size: 34px; font-weight: 800; letter-spacing: -1px">Onest — интерфейс</div>
+<div style="margin-top: 4px; font-size: 15px; color: #5D615A">Тот же шрифт, что в Дираме: кириллица и латиница</div>
+<div style="margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600">vR7#qT2!mKx9 — пароли</div>
+<div style="margin-top: 4px; font-size: 15px; color: #5D615A">Моноширинный: различимы I l 1 O 0</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;acc&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#6BE3A4&quot;,&quot;options&quot;:[&quot;#6BE3A4&quot;,&quot;#C8F169&quot;,&quot;#7CE0C3&quot;,&quot;#FFB547&quot;]},&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:940}}">
+class Component extends DCLogic {
+  renderVals() {
+    const acc = this.props.acc ?? '#6BE3A4';
+    return { acc, colors: [
+      { name: 'Акцент', hex: acc, fg: '#0E0F0C', use: 'действие, выбор' },
+      { name: 'Чернила', hex: '#0E0F0C', fg: '#FFFFFF', use: 'текст, карточка' },
+      { name: 'Бумага', hex: '#F3F4F1', fg: '#0E0F0C', use: 'фон' },
+      { name: 'Поверхность', hex: '#FFFFFF', fg: '#0E0F0C', use: 'карточки' },
+      { name: 'Ночь', hex: '#0B0C0A', fg: '#F2F4EE', use: 'тёмный фон' },
+      { name: 'Опасность', hex: '#C93A2B', fg: '#FFFFFF', use: 'удаление, слабые' },
+    ] };
+  }
+}
+</script>
+
+
+</body></html>

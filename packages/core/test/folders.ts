@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import _sodium from 'libsodium-wrappers-sumo';
 import {
-  Vault, MAX_FOLDER_DEPTH, mergeEntries, mergeFolders, normalizeTags, resolveFolders,
+  Vault, MAX_FOLDER_DEPTH, mergeEntries, mergeFolders, resolveFolders,
   type Sodium, type VaultEntry, type VaultFolder,
 } from '../src/sanduq';
 
@@ -32,9 +32,6 @@ for (const c of vectors.resolve) {
     assert.deepEqual(sortedObj(resolveFolders([...c.folders].reverse()).parents), sortedObj(r.parents));
   });
 }
-test('vector: tags', () => {
-  for (const c of vectors.tags) assert.deepEqual(normalizeTags(c.input), c.expect);
-});
 
 // ---- операции ----
 test('addFolder: id, timestamps, trimmed name, parent', () => {
@@ -100,7 +97,7 @@ test('entries: folder validation on add/update/move, tombstone clears folderId',
   const v = newVault();
   assert.throws(() => v.add({ folderId: 'nope' }));
   const f = v.addFolder('f');
-  const e = v.add({ title: 'x', folderId: f.id, tags: ['a'] });
+  const e = v.add({ title: 'x', folderId: f.id, totp: 'otpauth://totp/x?secret=AAAA' });
   v.deleteFolder(f.id);
   const u = v.update({ ...e, title: 'y' });            // висячая ссылка от синхронизации — можно
   assert.equal(u.folderId, f.id);
@@ -112,7 +109,7 @@ test('entries: folder validation on add/update/move, tombstone clears folderId',
   assert.equal(moved.updatedAt, u.updatedAt + 1);
   v.delete(e.id);
   const tomb = v.allEntries.find(x => x.id === e.id)!;
-  assert.deepEqual([tomb.folderId, tomb.tags], ['', []]);
+  assert.deepEqual([tomb.folderId, tomb.totp], ['', '']); // tombstone clears totp
 });
 
 test('entriesIn: direct and recursive', () => {
@@ -141,18 +138,6 @@ test('folderTree: sorted by name, counts', () => {
   assert.deepEqual(v.pathOf('nope'), []);
 });
 
-test('tags: normalized on add/update, too long rejected, counts', () => {
-  const v = newVault();
-  const e = v.add({ tags: [' Dev', 'dev', '', '2FA'] });
-  assert.deepEqual(e.tags, ['dev', '2fa']);
-  assert.deepEqual(v.update({ ...e, tags: ['ВАЖНОЕ '] }).tags, ['важное']);
-  assert.throws(() => v.add({ tags: ['t'.repeat(33)] }), RangeError);
-  v.add({ tags: ['web', 'важное'] });
-  v.add({ tags: ['bank'] });
-  v.delete(v.add({ tags: ['bank', 'old'] }).id);
-  assert.deepEqual(v.tags, [{ tag: 'важное', count: 2 }, { tag: 'bank', count: 1 }, { tag: 'web', count: 1 }]);
-});
-
 // ---- слияние (§5.1, §5.2) — те же случаи, что FolderTests в C# ----
 const F = (id: string, updatedAt: number, name = 'f', parentId = '', deleted = false): VaultFolder =>
   ({ id, name, parentId, createdAt: 1, updatedAt, deleted });
@@ -174,7 +159,7 @@ test('mergeFolders: commutative, tie-break by name then parentId', () => {
 });
 
 test('mergeEntries: tie-break includes folderId', () => {
-  const a: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: 'f1', notes: '', tags: [], createdAt: 1, updatedAt: 5, deleted: false };
+  const a: VaultEntry = { id: 'e', title: 't', username: '', password: '', url: '', folderId: 'f1', notes: '', totp: '', createdAt: 1, updatedAt: 5, deleted: false };
   const b = { ...a, folderId: 'f2' };
   assert.equal(mergeEntries([a], [b])[0].folderId, 'f2');
   assert.equal(mergeEntries([b], [a])[0].folderId, 'f2');
@@ -195,23 +180,25 @@ test('mergeFrom: folder deleted on one device, entry added on other — not lost
   assert.equal(desktop.folderTree[0].totalEntryCount, 1);
 });
 
-test('payload without folders/folderId reads as root', () => {
-  // Файл в старой форме v1: без folders и folderId.
-  const v = newVault();
-  v.add({ title: 'x' });
-  const env = JSON.parse(v.save());
-  const nonce = s.randombytes_buf(24);
-  const ad = s.from_string(`sanduq/1/argon2id13/${env.kdf.ops}/${env.kdf.mem}/${env.kdf.salt}/data`);
+test('payload without folders/folderId reads as root; v1 tags are dropped', () => {
+  // Файл v1 старой формы (без folders и folderId), собранный вручную тем же libsodium.
+  const b64 = (b: Uint8Array) => s.to_base64(b, s.base64_variants.ORIGINAL);
+  const salt = s.randombytes_buf(16), key = s.randombytes_buf(32);
+  const kdf = { alg: 'argon2id13', ops: FAST_KDF.ops, mem: FAST_KDF.mem, salt: b64(salt) };
+  const header = `sanduq/1/argon2id13/${kdf.ops}/${kdf.mem}/${kdf.salt}`;
+  const kek = s.crypto_pwhash(32, s.from_string('pw'), salt, kdf.ops, kdf.mem, s.crypto_pwhash_ALG_ARGON2ID13);
+  const box = (plain: Uint8Array, aad: string, k: Uint8Array) => {
+    const nonce = s.randombytes_buf(24);
+    return { nonce: b64(nonce), ct: b64(s.crypto_aead_xchacha20poly1305_ietf_encrypt(plain, s.from_string(aad), null, nonce, k)) };
+  };
   const plain = s.from_string(JSON.stringify({ schema: 1, entries: [{ id: 'A1', title: 'x', tags: [' X ', 'x'], createdAt: 1, updatedAt: 1 }] }));
-  // Ключ хранилища недоступен снаружи — шифруем тем же ключом через приватное поле (только в тесте).
-  const key = (v as unknown as { vaultKey: Uint8Array }).vaultKey;
-  env.data = { nonce: s.to_base64(nonce, s.base64_variants.ORIGINAL),
-    ct: s.to_base64(s.crypto_aead_xchacha20poly1305_ietf_encrypt(plain, ad, null, nonce, key), s.base64_variants.ORIGINAL) };
-  const opened = Vault.open(s, JSON.stringify(env), 'pw');
+  const v1 = { format: 'sanduq', version: 1, kdf, key: box(key, header + '/key', kek), data: box(plain, header + '/data', key) };
+  const opened = Vault.open(s, JSON.stringify(v1), 'pw');
   assert.deepEqual(opened.allFolders, []);
   const e = opened.entriesList[0];
-  assert.deepEqual([e.id, e.folderId, e.tags], ['a1', '', ['x']]);
+  assert.deepEqual([e.id, e.folderId, e.totp, 'tags' in e], ['a1', '', '', false]);
   assert.deepEqual(opened.folderTree, []);
+  assert.equal(JSON.parse(opened.save()).version, 2);
 });
 
 async function main() {

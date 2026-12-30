@@ -17,7 +17,7 @@ const fakeSodium = {
 } as unknown as Sodium;
 const generate = (o: Parameters<typeof generatePassword>[1]) => generatePassword(fakeSodium, o);
 
-const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1', tags: ['2fa'] })];
+const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1' })];
 const folders = [folder('f1', 'Личное'), folder('f2', 'Работа')];
 
 let container: HTMLDivElement;
@@ -47,7 +47,7 @@ const setValue = (el: Element, v: string) => act(() => {
 });
 const field = (label: string) =>
   [...container.querySelectorAll<HTMLElement>('[role=dialog] label')]
-    .find((l) => l.firstChild?.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input, textarea, select')!;
+    .find((l) => l.firstChild?.textContent?.trim() === label)!.querySelector<HTMLInputElement>('input, textarea, [role=combobox]')!;
 const selectRow = () => {
   const row = container.querySelector<HTMLElement>('[data-id=a]')!;
   act(() => { row.click(); row.focus(); });
@@ -82,16 +82,13 @@ describe('editor', () => {
     expect(pw.hasAttribute('data-1p-ignore')).toBe(true);
   });
 
-  it('validation: the title is required, a too long tag is refused; nothing is saved', () => {
+  it('validation: the title is required; nothing is saved; there is no tags field', () => {
     const onSaved = vi.fn();
     const vault = render(undefined, { onSaved });
     key({ key: 'n', code: 'KeyN', altKey: true });
     act(() => btn(strings.save).click());
     expect(dialog()?.querySelector('[role=alert]')?.textContent).toBe(strings.titleRequired);
-    setValue(field(strings.fieldTitle), 'Сайт');
-    setValue(field(strings.fieldTags), 'x'.repeat(33));
-    act(() => btn(strings.save).click());
-    expect(dialog()?.textContent).toContain(strings.tagTooLong(32));
+    expect(dialog()?.textContent).not.toContain('Теги');
     expect(vault.entriesList).toHaveLength(1);
     expect(onSaved).not.toHaveBeenCalled();
   });
@@ -102,13 +99,13 @@ describe('editor', () => {
     key({ key: 'n', code: 'KeyN', altKey: true });
     setValue(field(strings.fieldTitle), 'Банк');
     setValue(field(strings.fieldLogin), 'user');
-    setValue(field(strings.fieldTags), 'Fin, 2fa');
-    act(() => { const s = field(strings.fieldFolder); s.value = 'f2'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    act(() => field(strings.fieldFolder).click());
+    act(() => document.querySelector<HTMLElement>('[role=listbox] [data-value=f2]')!.click());
     act(() => btn(strings.save).click());
     await flush();
     expect(dialog()).toBeNull();
     const added = vault.entriesList.find((e) => e.title === 'Банк')!;
-    expect(added).toMatchObject({ username: 'user', folderId: 'f2', tags: ['Fin', '2fa'] });
+    expect(added).toMatchObject({ username: 'user', folderId: 'f2' });
     expect(added.password).toHaveLength(20);
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(rowIds()).toContain(added.id);
@@ -137,7 +134,7 @@ describe('editor', () => {
     setValue(field(strings.fieldTitle), 'другое');
     key({ key: 'Escape' });
     expect(alertDialog()?.textContent).toContain(strings.discardText);
-    act(() => btn(strings.keepEditing).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(alertDialog()).toBeNull();
     expect(field(strings.fieldTitle).value).toBe('другое');
     key({ key: 'Escape' });
@@ -163,7 +160,7 @@ describe('editor', () => {
     key({ key: 'e', code: 'KeyE', ctrlKey: true });
     act(() => btn(strings.delete).click());
     expect(alertDialog()?.getAttribute('aria-label')).toBe(strings.deleteTitle('Почта'));
-    act(() => abtn(strings.cancel).click());
+    act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(alertDialog()).toBeNull();
     expect(vault.find('a')).toBeDefined();
     expect(onSaved).not.toHaveBeenCalled();
@@ -193,10 +190,20 @@ describe('generator', () => {
     act(() => check(strings.genExcludeSimilar).click());
     setValue(container.querySelector('[role=dialog] input[type=range]')!, '30');
     for (let i = 0; i < 20; i++) {
-      act(() => btn(strings.regenerate).click());
+      act(() => btn(strings.genNew).click());
       expect(out()).toMatch(/^[a-km-z]{30}$/); // lowercase only, no «l» (similar)
     }
     expect(container.querySelector('[data-testid=entropy]')?.textContent).toBe(strings.genEntropy(30 * Math.log2(25)));
+  });
+
+  it('strength bars describe the shown password, not the generator settings', () => {
+    render(fakeVault([entry({ id: 'a', title: 'Почта', password: 'pw-mail' })]));
+    selectRow(); // existing password «pw-mail»
+    key({ key: 'e', code: 'KeyE', ctrlKey: true });
+    const on = () => dialog()!.querySelectorAll('.bars span[data-on=true]').length;
+    expect(on()).toBeLessThan(4);
+    expect(dialog()!.querySelector('[data-testid=strength]')!.textContent).toContain(strings.strength.weak);
+    expect(dialog()!.querySelector('[data-testid=entropy]')!.textContent).toContain('Новый пароль');
   });
 
   it('the last character set cannot be switched off', () => {
@@ -212,7 +219,7 @@ describe('generator', () => {
     render();
     open();
     const shown = out();
-    act(() => btn(strings.copyPassword).click());
+    act(() => btn(strings.genCopy).click());
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(shown);
     key({ key: 'Escape' });
     expect(dialog()).toBeNull();
@@ -257,7 +264,7 @@ describe('sync banners in the main screen', () => {
   it('popup blocked: the banner says so; needsPassword: banner only', () => {
     render(undefined, { sync: view({ indicator: 'authRequired', popupBlocked: true }) });
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerPopupBlocked);
-    act(() => root.render(<MainScreen vault={fakeVault([])} onLock={() => {}} generate={generate} sync={view({ indicator: 'needsPassword' })} />));
+    act(() => root.render(<MainScreen vault={fakeVault([])} onLock={() => {}} generate={generate} sync={view({ indicator: 'needsPassword', sameVault: true })} />));
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
     expect(container.querySelector('.statusbar')?.textContent).toContain(strings.syncNeedsPassword);
   });

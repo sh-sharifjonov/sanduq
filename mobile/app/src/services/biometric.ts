@@ -1,4 +1,5 @@
-// Биометрическая разблокировка (SECURITY.md §4). В защищённом хранилище ОС лежит vault key (НЕ мастер-пароль),
+// Биометрическая разблокировка (SECURITY.md §4). В защищённом хранилище ОС лежит {kid, key} — vault key и id его
+// версии (ADR 0008 §3; НЕ мастер-пароль),
 // чтение требует биометрии (`requireAuthentication`), iOS — WhenPasscodeSetThisDeviceOnly.
 // Сбрасывается: при смене биометрии (ключ инвалидирован — чтение даёт null/ошибку) и через 7 дней
 // после последнего ввода мастер-пароля. Ключ — Uint8Array, затирается после использования, нигде не логируется.
@@ -35,7 +36,7 @@ export interface BiometricDeps {
 }
 
 export type BiometricUnlockResult =
-  | { ok: true; key: Uint8Array }
+  | { ok: true; key: Uint8Array; keyId: string }
   | { ok: false; reason: 'off' | 'expired' | 'canceled' | 'invalidated' | 'failed' };
 
 export interface Biometric {
@@ -48,7 +49,12 @@ export interface Biometric {
    * `passwordEnteredAt` — когда пароль был введён (сессия хранилища); срок 7 дней считается от него, а не от «сейчас»,
    * иначе выключение/включение в сессии, открытой биометрией, продлевало бы срок без пароля.
    */
-  enable(key: Uint8Array, passwordEnteredAt: number): Promise<boolean>;
+  enable(key: Uint8Array, keyId: string, passwordEnteredAt: number): Promise<boolean>;
+  /**
+   * Ротация ключа (смена пароля здесь или принятие чужой ротации с паролем): заменить сохранённый ключ новым.
+   * Ничего не делает, если биометрия не включена. Пароль только что введён — срок 7 дней отсчитывается заново.
+   */
+  replaceKey(key: Uint8Array, keyId: string): Promise<void>;
   /** Запросить биометрию и прочитать ключ. Вызывающий обязан затереть `key`. */
   unlock(promptMessage: string): Promise<BiometricUnlockResult>;
   /** Мастер-пароль только что введён: срок 7 дней отсчитывается заново. */
@@ -75,6 +81,22 @@ export function createBiometric(deps: BiometricDeps): Biometric {
   };
   const writeMeta = (at: number) => secure.setItemAsync(BIOMETRIC_META_NAME, JSON.stringify({ lastPasswordAt: at }));
 
+  const store = async (key: Uint8Array, keyId: string, at: number): Promise<boolean> => {
+    const s = await deps.sodium();
+    try {
+      const b64 = s.to_base64(key, s.base64_variants.ORIGINAL);
+      await secure.setItemAsync(BIOMETRIC_KEY_NAME, JSON.stringify({ kid: keyId, key: b64 }), {
+        requireAuthentication: true,
+        keychainAccessible: secure.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
+      });
+      await writeMeta(at);
+      return true;
+    } catch {
+      await api.disable();
+      return false;
+    }
+  };
+
   const api: Biometric = {
     async isAvailable() {
       try { return (await auth.hasHardwareAsync()) && (await auth.isEnrolledAsync()); } catch { return false; }
@@ -91,23 +113,15 @@ export function createBiometric(deps: BiometricDeps): Biometric {
       return true;
     },
 
-    async enable(key, passwordEnteredAt) {
+    async enable(key, keyId, passwordEnteredAt) {
       const age = deps.now() - passwordEnteredAt;
       if (!Number.isFinite(age) || age < 0 || age >= BIOMETRIC_MAX_AGE_MS) return false;
       if (!(await api.isAvailable())) return false;
-      const s = await deps.sodium();
-      try {
-        const b64 = s.to_base64(key, s.base64_variants.ORIGINAL);
-        await secure.setItemAsync(BIOMETRIC_KEY_NAME, b64, {
-          requireAuthentication: true,
-          keychainAccessible: secure.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
-        });
-        await writeMeta(passwordEnteredAt);
-        return true;
-      } catch {
-        await api.disable();
-        return false;
-      }
+      return store(key, keyId, passwordEnteredAt);
+    },
+
+    async replaceKey(key, keyId) {
+      if (await readMeta()) await store(key, keyId, deps.now());
     },
 
     async unlock(promptMessage) {
@@ -126,8 +140,11 @@ export function createBiometric(deps: BiometricDeps): Biometric {
       if (stored === null) { await api.disable(); return { ok: false, reason: 'invalidated' }; }   // биометрия сменилась
       const s = await deps.sodium();
       try {
-        const key = s.from_base64(stored, s.base64_variants.ORIGINAL);
-        return { ok: true, key };
+        // Старый формат (голый base64 ключа, до F2) не разбирается как JSON → сбрасываем, пароль спросим один раз.
+        const v = JSON.parse(stored) as { kid?: unknown; key?: unknown };
+        if (typeof v.kid !== 'string' || typeof v.key !== 'string') throw new Error('format');
+        const key = s.from_base64(v.key, s.base64_variants.ORIGINAL);
+        return { ok: true, key, keyId: v.kid };
       } catch {
         await api.disable();
         return { ok: false, reason: 'failed' };

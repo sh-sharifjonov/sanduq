@@ -1,0 +1,11 @@
+/* privacy.html: a plain document page, same fonts as the app would be overkill; system UI font, readable width. CSP style-src 'self'. */
+:root { color-scheme: light dark; --bg: #f3f3f1; --text: #0e0f0c; --muted: #5d6058; --link: #0e6b45; --code: #e6e7e2; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e0f0c; --text: #f3f3f1; --muted: #a3a69d; --link: #6be3a4; --code: #22241f; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 24px 0 4px; font-size: 28px; line-height: 1.2; }
+h2 { margin: 28px 0 8px; font-size: 19px; }
+.date, .back { color: var(--muted); font-size: 14px; }
+a { color: var(--link); }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font-size: 0.9em; overflow-wrap: anywhere; }
+hr { margin: 48px 0; border: 0; border-top: 1px solid var(--code); }

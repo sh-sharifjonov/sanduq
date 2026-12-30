@@ -6,7 +6,6 @@
 .toolbar .lock { margin-left: auto; }
 .menu-btn { display: none !important; }
 .vault-screen button, .vault-screen .btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-.vault-screen button:hover, .vault-screen .btn:hover { background: var(--accent-soft); }
 .vault-screen button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .vault-screen :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .skip { position: absolute; left: 8px; top: -48px; background: var(--panel); padding: 6px 10px; border-radius: 6px; z-index: 30; }
@@ -17,7 +16,6 @@
 .sidebar .nav-item[aria-current='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .nav-h { color: var(--muted); font-size: 12px; margin: 16px 8px 6px; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
 .vault-screen .chip { border-radius: 999px; min-height: 26px; padding: 0 10px; background: var(--panel); }
 .vault-screen .chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
 .list { overflow: auto; background: var(--panel); min-width: 0; }
@@ -27,7 +25,6 @@
 .cols { position: sticky; top: 0; background: var(--chrome); border-block: 1px solid var(--border); }
 .vault-screen .cols button { border: 0; background: none; color: var(--muted); font-weight: 600; justify-content: flex-start; }
 .row { min-height: 32px; font-size: 13px; }
-.row:hover { background: var(--sunken); }
 .row .c { padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .row .name small { display: none; color: var(--muted); }
@@ -59,9 +56,9 @@
 .statusbar .msg { flex: 1; color: var(--text); }
 .page { flex: 1; overflow: auto; padding: 16px; background: var(--panel); }
 .scrim { display: none; }
-@media (max-width: 1199px) {
+@media (max-width: 959px) {
   .vault-body { grid-template-columns: minmax(0, 1fr) 340px; }
-  .vault-screen .menu-btn { display: inline-flex !important; }
+  .vault-screen .menu-btn, .titlebar .menu-btn { display: inline-flex !important; } /* Electron portals ☰ into the titlebar */
   .sidebar { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: 280px; transform: translateX(-105%); transition: transform 0.2s; }
   .sidebar[data-open='true'] { transform: none; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.4); }
@@ -74,7 +71,7 @@
   .vault-body { grid-template-columns: minmax(0, 1fr); }
   .detail { display: none; }
   .row { min-height: 52px; font-size: 15px; }
-  .row .icon { min-width: 44px; min-height: 44px; }
+  .row button.icon { min-width: 44px; min-height: 44px; }
   .toolbar .search { flex: 1; }
   .toolbar .lock { margin-left: 0; }
 }
@@ -89,7 +86,6 @@
 .vault-screen .menubar-top[aria-expanded='true'] { background: var(--accent-soft); }
 .menu { position: absolute; top: 100%; z-index: 30; min-width: 240px; padding: 4px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); display: grid; }
 .vault-screen .menu button { justify-content: flex-start; gap: 8px; border-color: transparent; background: none; min-height: 28px; text-align: left; }
-.vault-screen .menu button:hover, .vault-screen .menu button:focus-visible { background: var(--accent-soft); }
 .menu button[aria-disabled='true'] { color: var(--muted); cursor: default; }
 .menu .mark { width: 14px; }
 .menu .keys { margin-left: auto; padding-left: 24px; color: var(--muted); }
@@ -112,7 +108,6 @@
 .krow > * { border-right: 1px solid var(--border); min-height: 28px; display: flex; align-items: center; }
 .krow .c { padding: 0 8px; overflow: hidden; white-space: nowrap; display: block; line-height: 28px; text-overflow: ellipsis; }
 .krow:nth-child(even):not(.khead) { background: var(--sunken); }
-.krow:not(.khead):hover { background: var(--accent-soft); }
 .krow[aria-selected='true'] { background: var(--sel); color: var(--sel-text); }
 .krow:focus { outline: none; }
 .krow:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
@@ -120,7 +115,7 @@
 .khead { position: sticky; top: 0; z-index: 1; background: var(--chrome); border-block: 1px solid var(--border); font-weight: 600; }
 .khead > [role=columnheader] { padding: 0 8px; }
 .vault-screen .khead button { border: 0; background: none; color: var(--text); font-weight: 600; padding: 0; width: 100%; justify-content: flex-start; }
-@media (max-width: 1199px) {
+@media (max-width: 959px) {
   .wide .vault-body.kp { grid-template-columns: minmax(0, 1fr); }
   .wide .toolbar .search { flex-basis: 160px; }
 }
@@ -149,6 +144,12 @@
 .field-error { color: var(--danger, inherit); margin: 0; }
 .modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .modal-acts .spacer { flex: 1; }
+/* Dialog forms other than the entry editor (password, rotation, export): the label sits above its field. */
+.modal form:not(.editor) { display: grid; gap: 10px; }
+.modal form:not(.editor) p { margin: 0; }
+.modal form:not(.editor) label:not(.inline) { display: grid; gap: 4px; }
+.modal form:not(.editor) input:not([type=checkbox]):not([type=radio]) { min-height: 34px; padding: 4px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--border-field); border-radius: 6px; font: inherit; }
+.modal fieldset { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .modal button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--sunken); color: var(--text); font: inherit; cursor: pointer; }
 .modal button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .modal button.danger { background: var(--danger, #c81e1e); color: #fff; border-color: transparent; }
@@ -157,19 +158,19 @@
 @media (max-width: 767px) { .modal-scrim { place-items: stretch; } .modal { width: 100%; height: 100%; border-radius: 0; } }
 .drawer-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-strong); }
 
-/* KeePass-style tails (UI.md §5.5): split «Добавить запись ▼», popup menus, height separator, tree focus, help dialogs. */
+/* KeePass-style tails (UI.md §5.5): «Добавить запись», popup menus, height separator, tree focus, help dialogs. */
 .split { display: inline-flex; }
 .vault-screen .split button:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .vault-screen .split button:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 1px; padding: 0 8px; }
-.menu.popup { z-index: 50; }
-.menu.popup button { display: flex; align-items: center; }
+.menu.popup { z-index: 50; width: max-content; max-width: calc(100vw - 16px); }
+.menu.popup button { display: flex; align-items: center; white-space: nowrap; }
 .kp-sep { flex: none; height: 6px; cursor: row-resize; background: var(--border-strong); touch-action: none; }
-.kp-sep:hover { background: var(--accent); }
 .kp-sep:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--accent); }
 .kp-detail { max-height: 50%; }
 .sidebar .nav-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .g-field { display: grid; gap: 4px; }
 .shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.shortcuts.dl2 { grid-template-columns: max-content 1fr max-content 1fr; gap: 10px 16px; }
 .shortcuts dt, .shortcuts dd { margin: 0; }
 .nav-row { display: flex; align-items: center; }
 .nav-row .nav-item { flex: 1; min-width: 0; }
@@ -193,9 +194,7 @@
 .wide .toolbar { gap: 6px; }
 .badge { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 11px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .vault-screen .chip[aria-pressed='true'] .badge { background: var(--panel); color: var(--accent-text); }
-.tags .chip { display: inline-flex; align-items: center; }
 /* Selected rows must beat zebra (nth-child) and hover: sel/sel-text is >= 4.5:1 in both themes (UI.md contrast table). */
-.kgrid .krow[aria-selected='true']:not(.khead), .kgrid .krow[aria-selected='true']:not(.khead):hover { background: var(--sel); color: var(--sel-text); }
 .list { overflow-x: auto; overflow-y: auto; }
 
 /* Design pass (Main.dc.html): KeePass-style desktop window. System font stack (the canvas uses Inter via Google Fonts: not allowed by CSP 'self'). */
@@ -205,11 +204,9 @@
 .grow { flex: 1; }
 .wide .toolbar { gap: 2px; padding: 6px 10px; flex-wrap: wrap; }
 .vault-screen .toolbar .ibtn { width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--icon); }
-.vault-screen .toolbar .ibtn:hover:not(:disabled) { background: var(--accent-soft); }
 .wide .split { margin-right: 6px; }
 .vault-screen .split .primary { height: 34px; min-height: 34px; border: 0; background: var(--sel); color: var(--sel-text); font-weight: 600; border-radius: 7px 0 0 7px; padding: 0 10px; }
 .vault-screen .split .primary:last-child { margin-left: 0; border-left: 1px solid var(--split-line); border-radius: 0 7px 7px 0; padding: 0 9px; font-size: 10px; }
-.vault-screen .split .primary:hover { filter: brightness(1.08); background: var(--sel); }
 .tb-sep { width: 1px; height: 24px; margin: 0 6px; background: var(--border); }
 .searchbox { display: flex; align-items: center; gap: 8px; width: 300px; max-width: 100%; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--panel); border: 1px solid var(--border-strong); color: var(--muted); }
 .searchbox:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
@@ -222,7 +219,6 @@
 .nav-item .icon { color: var(--folder); }
 .n { font-size: 11px; }
 .nav-row { border-radius: 5px; }
-.nav-row:hover { background: var(--accent-soft); }
 .nav-row:has(> .nav-item[aria-current='true']) { background: var(--sel); color: var(--sel-text); }
 .sidebar .nav-item[aria-current='true'] { background: none; color: inherit; font-weight: 600; }
 .nav-row:has(> .nav-item[aria-current='true']) .icon, .nav-row:has(> .nav-item[aria-current='true']) .n, .nav-row:has(> .nav-item[aria-current='true']) .twisty { color: inherit; }
@@ -252,8 +248,6 @@
 /* splitter and details */
 .kp-sep { height: 5px; display: grid; place-items: center; background: var(--chrome); border-block: 1px solid var(--border); }
 .kp-sep::after { content: ''; width: 36px; height: 2px; border-radius: 1px; background: var(--border-strong); }
-.kp-sep:hover { background: var(--chrome); }
-.kp-sep:hover::after, .kp-sep:focus-visible::after { background: var(--accent); }
 .kp-detail { padding: 12px 16px 16px; border-top: 0; }
 .kd { display: flex; gap: 14px; align-items: flex-start; }
 .kav { line-height: 1; width: 36px; height: 36px; margin-top: 2px; border-radius: 9px; font-size: 16px; }
@@ -263,10 +257,15 @@
 .kline a { color: var(--accent-text); }
 .vault-screen .chipbtn { min-height: 0; height: auto; padding: 0 4px; border: 0; border-radius: 4px; background: var(--chip); color: var(--text); gap: 0; display: inline; vertical-align: baseline; }
 .vault-screen .eyebtn { min-height: 22px; width: 22px; padding: 0; border: 0; background: transparent; color: var(--muted); vertical-align: middle; margin-left: 2px; }
-.kline .tagtxt { color: var(--accent-text); }
 .kd .notes { margin: 6px 0 0; }
 /* status bar */
 .statusbar { min-height: 26px; gap: 14px; padding: 0 12px; }
 .statusbar .msg { flex: 1; color: var(--muted); }
 .vsep { width: 1px; height: 14px; background: var(--border); }
 .khead > [role=columnheader]:last-child .rsz { right: 0; }
+
+/* Emergency kit: the code is for paper; selecting it is off and only the sheet prints. */
+.kit-sheet { border: 1px dashed var(--border); border-radius: 8px; padding: 12px 16px; margin: 8px 0; }
+.kit-sheet h3 { margin: 0 0 8px; }
+.kit-code { display: flex; flex-wrap: wrap; gap: 12px; font: 600 1.25rem/1.4 ui-monospace, monospace; letter-spacing: 0.08em; user-select: none; }
+.kit-note { margin: 6px 0 0; font-size: 0.85em; }

@@ -114,3 +114,12 @@ describe('saveAs', () => {
     await expect(store.saveAs(join(dir, 'x.txt'))).rejects.toThrow();
   });
 });
+
+describe('exists (a new vault never replaces a file)', () => {
+  it('is true only when a file is at the path', async () => {
+    const p = join(dir, 'x.sanduq');
+    expect(await store.exists(p)).toBe(false);
+    await writeFile(p, '{}');
+    expect(await store.exists(p)).toBe(true);
+  });
+});

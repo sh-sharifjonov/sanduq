@@ -10,6 +10,9 @@ export interface Toast {
   left?: number;
 }
 
+/** Who wrote last: the open vault and the field menu each have a hook; an older pending wipe must not erase the other's newer copy. */
+let lastWriter: object | null = null;
+
 /**
  * Copy with auto-clear. The password is wiped `clearSec` (30 by default) after copying, measured by a deadline (hidden tabs throttle
  * timers), and on unmount (lock) / pagehide (SECURITY.md §4.2). A wipe stays pending until writeText('') succeeds:
@@ -21,6 +24,7 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const deadline = useRef(0);
   const pending = useRef(false);
+  const label = useRef<string>(strings.passwordCopied);
 
   const stopTimer = () => {
     if (timer.current !== null) clearInterval(timer.current);
@@ -32,6 +36,7 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
   };
   const wipe = useCallback(() => {
     if (!pending.current) return;
+    if (lastWriter !== pending) return cancel();
     Promise.resolve(desktopSecure()?.clear() ?? navigator.clipboard?.writeText('')).then(
       () => {
         pending.current = false;
@@ -42,11 +47,15 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
   }, []);
   const tick = useCallback(() => {
     if (!pending.current) return;
+    if (lastWriter !== pending) {
+      setToast(null);
+      return cancel();
+    }
     const left = Math.ceil((deadline.current - Date.now()) / 1000);
     if (left <= 0) {
       setToast(null);
       wipe();
-    } else setToast({ text: strings.passwordCopied, left });
+    } else setToast({ text: label.current, left });
   }, [wipe]);
 
   useEffect(() => {
@@ -73,6 +82,7 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
       const secure = desktopSecure(); // Electron: main-process clipboard (the page has no clipboard permission there)
       if (secure) await secure.copy(value, kind, clearSec);
       else await navigator.clipboard.writeText(value);
+      lastWriter = pending;
       return true;
     } catch {
       setToast({ text: strings.copyFailed });
@@ -92,16 +102,21 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
     setToast({ text: strings.urlCopied });
   }
 
-  async function copyPassword(password: string) {
-    if (!(await write(password, 'password'))) return;
+  async function copyPassword(password: string, text: string = strings.passwordCopied): Promise<boolean> {
+    if (!(await write(password, 'password'))) return false;
+    label.current = text;
     stopTimer();
     pending.current = true;
     deadline.current = Date.now() + clearSec * 1000;
-    setToast({ text: strings.passwordCopied, left: clearSec });
+    setToast({ text, left: clearSec });
     timer.current = setInterval(tick, 1000);
+    return true;
   }
 
-  return { toast, copyLogin, copyUrl, copyPassword, wipe };
+  /** A one-time code is a secret too: same clipboard path and auto-clear as the password. */
+  const copyTotp = (code: string) => copyPassword(code, strings.totpCopied);
+
+  return { toast, copyLogin, copyUrl, copyPassword, copyTotp, wipe };
 }
 
 /** Only http(s) links may be opened (SECURITY.md §4.2); returns the normalised href or null. */

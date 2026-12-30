@@ -1,12 +1,16 @@
-// Эталонные файлы из test-vectors/ открываются как есть (без генерации C#): содержимое == *.expected.json.
-// Запускается первым в `npm test`, до crosscheck (тот перезаписывает js-векторы).
+// Эталонные файлы из test-vectors/ открываются как есть: содержимое == *.expected.json.
+// v1 (vault-from-csharp*, vault-from-js*) заморожены; v2 (vault-v2*) записаны genV2Vectors.ts.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import _sodium from 'libsodium-wrappers-sumo';
-import { Vault, WrongPasswordError, type Sodium } from '../src/sanduq';
+import { Vault, WrongPasswordError, type Sodium, type VaultEntry } from '../src/sanduq';
 
 const dir = join(__dirname, '..', '..', '..', 'test-vectors');
+
+/** Ожидание v1 (с tags) в виде записи schema 2: тегов нет, totp пустой. Ожидания v2 — как есть. */
+const asV2 = (entries: (VaultEntry & { tags?: unknown })[]) =>
+  entries.map((e) => { if (!('tags' in e)) return e; const { tags: _drop, ...rest } = e; return { ...rest, totp: '' }; });
 
 async function main() {
   await _sodium.ready;
@@ -18,9 +22,14 @@ async function main() {
     const exp = JSON.parse(readFileSync(join(dir, `${name}.expected.json`), 'utf8'));
     const file = readFileSync(join(dir, `${name}.json`), 'utf8');
     const v = Vault.open(s, file, exp.password);
-    assert.deepEqual(v.allEntries, exp.entries, name);
+    assert.deepEqual(v.allEntries, asV2(exp.entries), name);
     assert.deepEqual(v.allFolders, exp.folders, name);
+    assert.equal(JSON.parse(v.save()).version, 2, `${name}: the v2 core writes v2`);
     if (exp.oldPassword) assert.throws(() => Vault.open(s, file, exp.oldPassword), WrongPasswordError, name);
+    if (exp.recoveryCode) {
+      const r = Vault.openWithRecoveryCode(s, file, exp.recoveryCode);
+      assert.deepEqual(r.allEntries, exp.entries, `${name}: recovery code`);
+    }
     console.log(`vector ${name}: OK`);
   }
 }

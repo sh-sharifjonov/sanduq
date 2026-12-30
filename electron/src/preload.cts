@@ -24,6 +24,9 @@ const secure = Object.freeze({
   quit: (): Promise<void> => ipcRenderer.invoke('sanduq:quit'),
   closePending: (): Promise<void> => ipcRenderer.invoke('sanduq:close-pending'),
   closeCancel: (): Promise<void> => ipcRenderer.invoke('sanduq:close-cancel'),
+  edit: (cmd: string): Promise<void> => ipcRenderer.invoke('sanduq:edit', cmd),
+  setCloseToTray: (on: boolean): Promise<void> => ipcRenderer.invoke('sanduq:close-to-tray', on),
+  autostart: (on?: boolean): Promise<boolean> => ipcRenderer.invoke('sanduq:autostart', on),
   onLock(cb: (reason: string) => void): () => void {
     const h = (_e: unknown, reason: unknown) => { if (typeof reason === 'string') cb(reason); };
     ipcRenderer.on('sanduq:lock', h);
@@ -39,8 +42,14 @@ const vaultFile = Object.freeze({
   writeState: (json: string): Promise<void> => call('write-state', json),
   open: (): Promise<boolean> => call('open'),
   saveAs: (): Promise<boolean> => call('save-as'),
+  chooseNew: (): Promise<boolean | 'exists'> => call('choose-new'),
+  reveal: (): Promise<void> => call('reveal'),
   path: (): Promise<string | null> => call('path'),
+});
+// Title-bar overlay colours (hidden title bar): main validates and applies them.
+const chrome = Object.freeze({
+  setOverlay: (o: { color: string; symbolColor: string; height: number }): void => ipcRenderer.send('sanduq:chrome:overlay', o),
 });
 const prefix = '--sanduq-version=';
 const version = process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length) ?? '';
-contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile }));
+contextBridge.exposeInMainWorld('sanduqDesktop', Object.freeze({ platform: process.platform, version, auth, menu, secure, vaultFile, chrome }));

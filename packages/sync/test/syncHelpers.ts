@@ -5,7 +5,7 @@ import { SyncEngine } from '../src/SyncEngine';
 import { FOLDER_MIME, FOLDER_QUERY, LIST_QUERY } from '../src/GoogleDriveRemote';
 import {
   EMPTY_SYNC_STATE,
-  type LocalVaultStorage, type RemoteFileInfo, type RemoteVaultStorage, type SyncResult, type SyncState,
+  RemoteStorageError, type LocalVaultStorage, type RemoteFileInfo, type RemoteRevision, type RemoteVaultStorage, type SyncResult, type SyncState,
 } from '../src/syncTypes';
 
 async function testSodium(): Promise<Sodium> {
@@ -29,8 +29,26 @@ export class FakeRemoteStorage implements RemoteVaultStorage {
   /** Выполнить перед операцией (паузы, вмешательство другого устройства), одноразово. */
   before = new Map<string, () => Promise<void>>();
 
+  /** Ревизии как в Drive: каждая загрузка — новая; текущую (последнюю) удалить нельзя. */
+  revisions: RemoteRevision[] = [];
+  revisionCalls = { list: 0, delete: 0 };
+
   /** «Другое устройство» записало файл в обход SyncEngine. */
-  writeExternally(json: string) { this.json = json; this.version++; }
+  writeExternally(json: string) { this.json = json; this.version++; this.addRevision(); }
+  private addRevision() { this.revisions.push({ id: 'rev-' + this.version, modifiedTime: this.version * 1000 }); }
+
+  async listRevisions(fileId: string, signal?: AbortSignal) {
+    await this.enter('listRevisions', signal);
+    try { this.revisionCalls.list++; return fileId === this.fileId ? [...this.revisions] : []; } finally { this.concurrent--; }
+  }
+  async deleteRevision(fileId: string, revisionId: string, signal?: AbortSignal) {
+    await this.enter('deleteRevision', signal);
+    try {
+      this.revisionCalls.delete++;
+      if (this.revisions[this.revisions.length - 1]?.id === revisionId) throw new RemoteStorageError('forbidden', 'Cannot delete the head revision.');
+      this.revisions = this.revisions.filter((r) => r.id !== revisionId);
+    } finally { this.concurrent--; }
+  }
 
   private get info(): RemoteFileInfo { return { fileId: this.fileId, version: this.version, modifiedTime: this.version * 1000 }; }
 
@@ -66,6 +84,7 @@ export class FakeRemoteStorage implements RemoteVaultStorage {
       } else if (existing.fileId !== this.fileId || this.json === null) throw new Error('404: no such file');
       this.json = json;
       this.version++;
+      this.addRevision();
       return this.info;
     } finally { this.concurrent--; }
   }
@@ -138,6 +157,8 @@ export class FakeDrive {
   failNext: Array<{ status: number; reason?: string | null }> = [];
   /** Исключение транспорта для следующего запроса (нет сети). */
   throwNext: unknown = null;
+  /** Ревизии по id файла: старые первыми, последняя — текущая. */
+  revisions = new Map<string, Array<{ id: string; modified: number }>>();
   requests: Array<{ method: string; url: string; headers: Record<string, string>; body?: string }> = [];
   private nextId = 100;
 
@@ -166,6 +187,26 @@ export class FakeDrive {
       const folder: FakeDriveItem = { id: 'folder-' + this.nextId++, name: m.name, version: 1, created: Date.now(), modified: Date.now(), trashed: false, parent: 'root', content: '', mimeType: m.mimeType, props: m.appProperties };
       this.files.push(folder);
       return this.json(200, { id: folder.id });
+    }
+    const rev = /^\/drive\/v3\/files\/([^/]+)\/revisions(?:\/([^/]+))?$/.exec(path);
+    if (rev) {
+      const list = this.revisions.get(decodeURIComponent(rev[1])) ?? [];
+      if (!this.files.some((f) => f.id === decodeURIComponent(rev[1]))) return this.error(404, 'notFound');
+      if (method === 'GET' && !rev[2]) {
+        const start = q.get('pageToken') ? Number(q.get('pageToken')) : 0;
+        const size = Math.min(Number(q.get('pageSize') ?? 200), this.serverPageSize);
+        const page = list.slice(start, start + size);
+        const body: { revisions: unknown[]; nextPageToken?: string } = { revisions: page.map((r) => ({ id: r.id, modifiedTime: new Date(r.modified).toISOString() })) };
+        if (start + page.length < list.length) body.nextPageToken = String(start + page.length);
+        return this.json(200, body);
+      }
+      if (method === 'DELETE' && rev[2]) {
+        const id = decodeURIComponent(rev[2]);
+        if (list[list.length - 1]?.id === id) return this.error(403, 'cannotDeleteLastRevision');
+        if (!list.some((r) => r.id === id)) return this.error(404, 'revisionNotFound');
+        this.revisions.set(decodeURIComponent(rev[1]), list.filter((r) => r.id !== id));
+        return new Response(null, { status: 204 });
+      }
     }
     const media = /^\/drive\/v3\/files\/([^/]+)$/.exec(path);
     if (media) {
@@ -224,6 +265,7 @@ export class FakeDrive {
       found.modified = Date.now();
       file = found;
     }
+    this.revisions.set(file.id, [...(this.revisions.get(file.id) ?? []), { id: 'r' + this.nextId++, modified: file.modified }]);
     return this.json(200, meta(file));
   }
 

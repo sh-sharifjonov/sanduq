@@ -34,11 +34,13 @@ async function main() {
   assert.throws(() => Vault.openWithKey(s, json, s.randombytes_buf(KEY_BYTES)), VaultFormatError);
   assert.throws(() => Vault.openWithKey(s, json, new Uint8Array(5)), VaultFormatError);
 
-  // Смена пароля не меняет vault key: ключ, сохранённый до неё, открывает новый файл.
+  // v2: смена пароля = ротация (ADR 0008 §1) — новый ключ и keyId; ключ, сохранённый до неё, новый файл не открывает.
   const k2 = v.exportVaultKey();
-  v.changePassword('new-pw', FAST_KDF);
-  const reopened = Vault.openWithKey(s, v.save(), k2);
-  assert.equal(reopened.entriesList.length, 1);
+  const kid = v.keyId;
+  v.rotate('new-pw', null, FAST_KDF);
+  assert.notEqual(v.keyId, kid);
+  assert.throws(() => Vault.openWithKey(s, v.save(), k2), VaultFormatError);
+  assert.equal(Vault.openWithKey(s, v.save(), v.exportVaultKey()).entriesList.length, 1);
   s.memzero(k2);
 
   // Заблокированный vault ключ не отдаёт.

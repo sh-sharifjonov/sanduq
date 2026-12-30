@@ -5,7 +5,11 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "types": ["jest", "node"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      // packages/core lies outside the app: its deps resolve from the app's node_modules (as in metro/jest config)
+      "@noble/hashes/*": ["./node_modules/@noble/hashes/*"]
+    }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "exclude": ["node_modules", "android", "ios"]

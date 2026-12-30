@@ -1,14 +1,20 @@
 // Entry editor, generator block and generator dialog (UI.md §5.6). The vault itself is changed by the caller.
+import { useDialogDrag } from '../dialogDrag';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
-  DEFAULT_PASSWORD_OPTIONS, MAX_TAG_LENGTH, PASSWORD_LIMITS, passwordEntropyBits,
+  DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
   type PasswordOptions, type VaultEntry,
 } from 'sanduq-core/src/sanduq';
+import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { strings } from '../strings';
+import { Select } from '../Select';
+import { avatarColor } from './avatar';
+import { Icon } from './Icon';
+import { strengthLevel, strengthScore } from '../passwordStrength';
 
 export type Generate = (options: Partial<PasswordOptions>) => string;
 export interface FolderOption { id: string; name: string; depth: number }
-export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'tags'>;
+export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'totp'>;
 
 /** Same attributes as the secret in the detail view, plus new-password so the browser never fills in its own value. */
 const secretProps = {
@@ -19,12 +25,16 @@ const secretProps = {
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** Modal: focus moves in, Tab stays inside, Esc → onEscape. All keys stop here so the main screen's shortcuts stay quiet. */
-export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev: ReactKeyboardEvent) => void; children: ReactNode; role?: 'dialog' | 'alertdialog' }) {
+export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev: ReactKeyboardEvent) => void; children: ReactNode; role?: 'dialog' | 'alertdialog'; lead?: ReactNode; subtitle?: string;
+  /** 3.0 dialog: modal width (wide = two cards, mid = one card). Every dialog has the round × in the header (same as Esc) and drags by its title; there is no «Отмена» button. */
+  size?: 'wide' | 'mid' }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>('input:not([type=range]), select, textarea, button');
+    // A field first (tabs and buttons come before it in the DOM), otherwise the first button.
+    const first = ref.current?.querySelector<HTMLElement>('input:not([type=range]), select, textarea') ?? ref.current?.querySelector<HTMLElement>('button');
     first?.focus();
   }, []);
+  const onHeadDown = useDialogDrag(ref);
   function onKeyDown(ev: ReactKeyboardEvent) {
     ev.stopPropagation();
     if (ev.key === 'Escape') return void (ev.preventDefault(), props.onEscape());
@@ -39,28 +49,33 @@ export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev
   }
   return (
     <div className="modal-scrim">
-      <div ref={ref} className="modal" role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.title} onKeyDown={onKeyDown}>
-        <h2>{props.title}</h2>
+      <div ref={ref} className={props.size ? `modal ${props.size}` : 'modal'} role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.title} onKeyDown={onKeyDown}>
+        <header className="dlg-head dlg-drag" onPointerDown={onHeadDown}>
+          {props.lead}
+          <div className="dlg-titles"><h2>{props.title}</h2>{props.subtitle && <span className="dlg-sub">{props.subtitle}</span>}</div>
+          <button type="button" className="dlg-x" aria-label={strings.close} title={strings.close} onClick={props.onEscape}><Icon name="close" size={16} /></button>
+        </header>
         {props.children}
       </div>
     </div>
   );
 }
 
-export function Confirm(props: { title: string; text: string; yes: string; no: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
+export function Confirm(props: { title: string; text: string; yes: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
   return (
     <Dialog title={props.title} role="alertdialog" onEscape={props.onNo}>
       <p>{props.text}</p>
       <div className="modal-acts">
-        <button type="button" onClick={props.onNo}>{props.no}</button>
         <button type="button" className={props.danger ? 'danger' : 'primary'} onClick={props.onYes}>{props.yes}</button>
       </div>
     </Dialog>
   );
 }
 
-/** Length, sets, «без похожих», entropy. Shared by the editor and the standalone generator. */
-export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o: PasswordOptions) => void; onRegenerate: () => void }) {
+/** Length, sets, «без похожих», entropy, «Новый» / «Копировать». Shared by the editor and the standalone generator; lives on the dark password card. */
+export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o: PasswordOptions) => void; onRegenerate: () => void; onCopy?: () => void;
+  /** The password shown above: the bars and the label describe it, not the generator settings. */
+  password: string }) {
   const o = props.options;
   const [warn, setWarn] = useState(false);
   const toggle = (key: 'lowercase' | 'uppercase' | 'digits' | 'symbols') => {
@@ -70,25 +85,37 @@ export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o:
     setWarn(false);
     props.onOptions(next);
   };
+  const setLen = (n: number) => props.onOptions({ ...o, length: Math.min(PASSWORD_LIMITS.maxLength, Math.max(PASSWORD_LIMITS.minLength, n)) });
+  const bits = passwordEntropyBits(o);
+  const level = strengthScore(props.password); // the shown password itself, same meter as the master password
   const set = (key: 'lowercase' | 'uppercase' | 'digits' | 'symbols', label: string) => (
-    <label className="inline"><input type="checkbox" checked={o[key]} onChange={() => toggle(key)} /> {label}</label>
+    <label className="inline chipset"><input type="checkbox" checked={o[key]} onChange={() => toggle(key)} /> <span>{label}</span></label>
   );
   return (
     <div className="gen">
-      <label>
-        {strings.genLength}: <output>{o.length}</output>
-        <input type="range" min={PASSWORD_LIMITS.minLength} max={PASSWORD_LIMITS.maxLength} value={o.length}
-          onChange={(e) => props.onOptions({ ...o, length: Number(e.target.value) })} />
-      </label>
+      <div className="gen-strength" data-level={strengthLevel(props.password)}>
+        <span className="bars" aria-hidden="true" data-level={strengthLevel(props.password)}>{[1, 2, 3, 4].map((n) => <span key={n} data-on={n <= level} />)}</span>
+        <p className="muted" data-testid="strength">{props.password === '' ? strings.strength.none : strings.strength[strengthLevel(props.password)]}{props.password !== '' && ` · ${[...props.password].length} симв.`}</p>
+      </div>
+      <div className="gen-len">
+        <span>{strings.genLength}<small className="gen-bits" data-testid="entropy">{strings.genEntropy(bits)}</small></span>
+        <button type="button" className="step" aria-label={strings.genShorter} onClick={() => setLen(o.length - 1)}>−</button>
+        <output>{o.length}</output>
+        <button type="button" className="step" aria-label={strings.genLonger} onClick={() => setLen(o.length + 1)}>+</button>
+      </div>
+      <input type="range" className="gen-range" aria-label={strings.genLength} min={PASSWORD_LIMITS.minLength} max={PASSWORD_LIMITS.maxLength} value={o.length}
+        onChange={(e) => setLen(Number(e.target.value))} />
       <div className="gen-sets">
         {set('uppercase', strings.genUpper)}{set('lowercase', strings.genLower)}{set('digits', strings.genDigits)}{set('symbols', strings.genSymbols)}
       </div>
-      <label className="inline">
+      <label className="inline gen-similar">
         <input type="checkbox" checked={o.excludeSimilar} onChange={() => props.onOptions({ ...o, excludeSimilar: !o.excludeSimilar })} /> {strings.genExcludeSimilar}
       </label>
       {warn && <p role="alert" className="field-error">{strings.genOneSet}</p>}
-      <p className="muted" data-testid="entropy">{strings.genEntropy(passwordEntropyBits(o))}</p>
-      <button type="button" onClick={props.onRegenerate} title="Ctrl+G">{strings.regenerate}</button>
+      <div className="gen-btns">
+        <button type="button" className="gen-new" onClick={props.onRegenerate} title={`${strings.regenerate} (Ctrl+G)`}><Icon name="sync" size={16} />{strings.genNew}</button>
+        {props.onCopy && <button type="button" className="gen-copy" onClick={props.onCopy}><Icon name="copy" size={16} />{strings.genCopy}</button>}
+      </div>
     </div>
   );
 }
@@ -98,47 +125,63 @@ export function GeneratorDialog(props: { generate: Generate; onCopy: (password: 
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
   const [password, setPassword] = useState(() => props.generate(DEFAULT_PASSWORD_OPTIONS));
   return (
-    <Dialog title={strings.generatorTitle} onEscape={props.onClose}
+    <Dialog title={strings.generatorTitle} subtitle="Ctrl G" size="mid" onEscape={props.onClose}
       onKey={(ev) => { if (ev.ctrlKey && ev.code === 'KeyG') { ev.preventDefault(); setPassword(props.generate(options)); } }}>
-      <output className="gen-out secret" translate="no" data-testid="generated">{password}</output>
-      <GeneratorBlock options={options} onRegenerate={() => setPassword(props.generate(options))}
-        onOptions={(o) => { setOptions(o); setPassword(props.generate(o)); }} />
-      <div className="modal-acts">
-        <button type="button" onClick={props.onClose}>{strings.close}</button>
-        <button type="button" className="primary" onClick={() => props.onCopy(password)}>{strings.copyPassword}</button>
+      <div className="pw-card">
+        <span className="pw-cap">{strings.genNewPassword}</span>
+        <output className="gen-out secret" translate="no" data-testid="generated">{password}</output>
+        <GeneratorBlock password={password} options={options} onRegenerate={() => setPassword(props.generate(options))} onCopy={() => props.onCopy(password)}
+          onOptions={(o) => { setOptions(o); setPassword(props.generate(o)); }} />
       </div>
     </Dialog>
   );
 }
 
-const splitTags = (text: string) => text.split(',').map((t) => t.trim()).filter((t) => t !== '');
+type Tab = 'main' | 'more' | 'props';
+const TABS: [Tab, string][] = [['main', strings.tabMain], ['more', strings.tabMore], ['props', strings.tabProps]];
+const fmtDate = (t: number, short = false): string => {
+  if (!t) return strings.propNone;
+  const d = new Date(t);
+  const date = d.toLocaleDateString('ru-RU');
+  return short ? date : `${date} ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+};
+/** «Работа › Разработка» for the selected group (folders come as a depth-first list). */
+function pathOf(folders: FolderOption[], id: string): string {
+  const i = folders.findIndex((x) => x.id === id);
+  if (i < 0) return '';
+  const names = [folders[i]!.name];
+  for (let j = i - 1, d = folders[i]!.depth; j >= 0 && d > 0; j--) if (folders[j]!.depth < d) { names.unshift(folders[j]!.name); d = folders[j]!.depth; }
+  return names.join(' › ');
+}
+
 
 export function EntryEditor(props: {
   entry: VaultEntry | null;
-  /** Prefill for a new entry («Добавить запись ▼»): only fields of format v1. */
-  template?: Partial<Pick<EntryDraft, 'title' | 'notes' | 'tags'>>;
   defaultFolderId: string;
   folders: FolderOption[];
   generate: Generate;
   onSave: (draft: EntryDraft) => void;
   onDelete?: () => void;
+  /** Puts the shown password on the clipboard (the screen's wiping clipboard); without it there is no «Копировать». */
+  onCopyPassword?: (password: string) => void;
   onClose: () => void;
   /** Reports whether the form has unsaved changes (the lock needs it to tell the user the draft is gone). */
   onDirty?: (dirty: boolean) => void;
 }) {
   const { entry } = props;
   const [initial] = useState(() => ({
-    title: entry?.title ?? props.template?.title ?? '', username: entry?.username ?? '',
+    title: entry?.title ?? '', username: entry?.username ?? '',
     // A new entry gets a generated password at once (UI.md §5.6).
     password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
-    tags: (entry?.tags ?? props.template?.tags ?? []).join(', '), notes: entry?.notes ?? props.template?.notes ?? '',
+    notes: entry?.notes ?? '', totp: entry?.totp ?? '',
   }));
   const [f, setF] = useState(initial);
   const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
-  const [showGen, setShowGen] = useState(entry === null);
   const [shown, setShown] = useState(false);
-  const [errors, setErrors] = useState<{ title?: string; tags?: string; form?: string }>({});
+  const [totpShown, setTotpShown] = useState(false);
+  const [tab, setTab] = useState<Tab>('main');
+  const [errors, setErrors] = useState<{ title?: string; totp?: string; form?: string }>({});
   const [confirm, setConfirm] = useState<'discard' | 'delete' | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
@@ -158,78 +201,112 @@ export function EntryEditor(props: {
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    const tags = splitTags(f.tags);
     const next: typeof errors = {};
     if (f.title.trim() === '') next.title = strings.titleRequired;
-    if (tags.some((t) => t.length > MAX_TAG_LENGTH)) next.tags = strings.tagTooLong(MAX_TAG_LENGTH);
+    // An untouched stored value is kept as is (even if unrecognised): only what the user typed is validated and normalised.
+    let totp = f.totp;
+    if (totp !== initial.totp) {
+      try { totp = normalizeTotpInput(totp); }
+      catch (err) { next.totp = err instanceof TotpError ? err.message : strings.totpInvalid; }
+    }
     setErrors(next);
-    if (next.title || next.tags) return;
+    if (next.title || next.totp) { setTab('main'); return; }
     try {
-      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, tags });
+      props.onSave({ title: f.title.trim(), username: f.username, password: f.password, url: f.url.trim(), folderId: f.folderId, notes: f.notes, totp });
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : String(err) });
     }
   }
 
+  const onTabKey = (ev: ReactKeyboardEvent) => {
+    const at = TABS.findIndex(([id]) => id === tab);
+    const to = ev.key === 'ArrowRight' ? at + 1 : ev.key === 'ArrowLeft' ? at - 1 : null;
+    if (to === null) return;
+    ev.preventDefault();
+    const next = TABS[(to + TABS.length) % TABS.length]![0];
+    setTab(next);
+    queueMicrotask(() => document.getElementById(`tab-${next}`)?.focus());
+  };
   const escape = () => (dirty ? setConfirm('discard') : props.onClose());
   const title = entry ? strings.editEntry : strings.newEntry;
   return (
     <>
-      <Dialog title={title} onEscape={escape}
+      <Dialog title={title} onEscape={escape} lead={<span className="av-lg" aria-hidden="true" style={{ background: avatarColor(entry?.id ?? 'new') }}>{(f.title || '?').slice(0, 1).toUpperCase()}</span>} subtitle={pathOf(props.folders, f.folderId)} size="wide"
         onKey={(ev) => {
           const mod = ev.ctrlKey || ev.metaKey;
           if (mod && ev.code === 'KeyS') return void (ev.preventDefault(), submit());
-          if (mod && ev.code === 'KeyG') return void (ev.preventDefault(), setShowGen(true), regenerate());
+          if (mod && ev.code === 'KeyG') return void (ev.preventDefault(), regenerate());
         }}>
         <form ref={formRef} onSubmit={submit} className="editor" noValidate>
-          <label>{strings.fieldTitle}
-            <input value={f.title} onChange={set('title')} aria-invalid={errors.title ? true : undefined} autoComplete="off" />
-          </label>
-          {errors.title && <p role="alert" className="field-error">{errors.title}</p>}
-          <label>{strings.fieldLogin}
-            <input value={f.username} onChange={set('username')} autoComplete="off" spellCheck={false} translate="no" />
-          </label>
-          <label>{strings.fieldPassword}
-            <span className="pw-row">
-              <input type={shown ? 'text' : 'password'} value={f.password} onChange={set('password')} {...secretProps} />
-              <button type="button" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}>👁</button>
-              <button type="button" aria-expanded={showGen} onClick={() => setShowGen(!showGen)} title={strings.generatorHint}>{strings.generatorTitle}</button>
-            </span>
-          </label>
-          {showGen && <GeneratorBlock options={options} onRegenerate={() => regenerate()}
-            onOptions={(o) => { setOptions(o); regenerate(o); }} />}
-          <label>{strings.fieldSite}
-            <input value={f.url} onChange={set('url')} autoComplete="off" spellCheck={false} translate="no" inputMode="url" />
-          </label>
-          <label>{strings.fieldFolder}
-            <select value={f.folderId} onChange={set('folderId')}>
-              <option value="">{strings.noFolder}</option>
-              {props.folders.map((o) => <option key={o.id} value={o.id}>{'  '.repeat(o.depth)}{o.name}</option>)}
-            </select>
-          </label>
-          <label>{strings.fieldTags} <small className="muted">({strings.tagsHint})</small>
-            <input value={f.tags} onChange={set('tags')} autoComplete="off" aria-invalid={errors.tags ? true : undefined} />
-          </label>
-          {errors.tags && <p role="alert" className="field-error">{errors.tags}</p>}
-          <label>{strings.fieldNotes}
-            <textarea rows={4} value={f.notes} onChange={set('notes')} />
-          </label>
-          {errors.form && <p role="alert" className="field-error">{errors.form}</p>}
-          <div className="modal-acts">
-            {entry && props.onDelete && <button type="button" className="danger-text" onClick={() => setConfirm('delete')}>{strings.delete}</button>}
-            <span className="spacer" />
-            <button type="button" onClick={escape}>{strings.cancel}</button>
+          <div className="dlg-acts">
             <button type="submit" className="primary" title="Ctrl+S">{strings.save}</button>
+          </div>
+          <div className="editor-cols">
+            <div className="editor-card">
+              <div className="tabs" role="tablist" onKeyDown={onTabKey}>
+                {TABS.map(([id, label]) => (
+                  <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{label}</button>
+                ))}
+              </div>
+              <div role="tabpanel" id="panel-main" aria-labelledby="tab-main" className="editor-panel" hidden={tab !== 'main'}>
+                <label>{strings.fieldTitle}
+                  <input value={f.title} onChange={set('title')} aria-invalid={errors.title ? true : undefined} autoComplete="off" />
+                </label>
+                {errors.title && <p role="alert" className="field-error">{errors.title}</p>}
+                <label>{strings.fieldLogin}
+                  <input value={f.username} onChange={set('username')} autoComplete="off" spellCheck={false} translate="no" />
+                </label>
+                <label>{strings.fieldSite}
+                  <input value={f.url} onChange={set('url')} autoComplete="off" spellCheck={false} translate="no" inputMode="url" />
+                </label>
+                <label>{strings.fieldTotp}
+                  <span className="pw-row">
+                    <input type={totpShown ? 'text' : 'password'} value={f.totp} onChange={set('totp')} aria-invalid={errors.totp ? true : undefined} aria-describedby="totp-hint" {...secretProps} />
+                    <button type="button" className="sq" aria-pressed={totpShown} aria-label={totpShown ? strings.hide : strings.showTotp} onClick={() => setTotpShown(!totpShown)}><Icon name={totpShown ? 'eyeOff' : 'eye'} size={16} /></button>
+                  </span>
+                </label>
+                <p id="totp-hint" className="hint">{strings.totpHint}</p>
+                {errors.totp && <p role="alert" className="field-error">{errors.totp}</p>}
+                <label>{strings.fieldFolder}
+                  <Select value={f.folderId} onChange={(v) => setF({ ...f, folderId: v })} options={[{ value: '', label: strings.noFolder }, ...props.folders.map((o) => ({ value: o.id, label: o.name, depth: o.depth }))]} />
+                </label>
+              </div>
+              <div role="tabpanel" id="panel-more" aria-labelledby="tab-more" className="editor-panel" hidden={tab !== 'more'}>
+                <label>{strings.fieldNotes}
+                  <textarea rows={4} value={f.notes} onChange={set('notes')} />
+                </label>
+              </div>
+              <dl role="tabpanel" id="panel-props" aria-labelledby="tab-props" className="editor-panel props" hidden={tab !== 'props'}>
+                <dt>{strings.propCreated}</dt><dd>{entry ? fmtDate(entry.createdAt) : strings.propNone}</dd>
+                <dt>{strings.propModified}</dt><dd>{entry ? fmtDate(entry.updatedAt) : strings.propNone}</dd>
+                <dt>{strings.propId}</dt><dd className="secret">{entry?.id ?? strings.propNone}</dd>
+              </dl>
+              {errors.form && <p role="alert" className="field-error">{errors.form}</p>}
+              <div className="editor-foot">
+                {entry && props.onDelete && <button type="button" className="danger-text" onClick={() => setConfirm('delete')}>{strings.delete}</button>}
+                {entry && <span className="meta-note">{strings.createdModified(fmtDate(entry.createdAt, true), fmtDate(entry.updatedAt, true))}</span>}
+              </div>
+            </div>
+            <div className="pw-card">
+              <label className="pw-cap">{strings.fieldPassword}
+                <span className="pw-row">
+                  <input type={shown ? 'text' : 'password'} value={f.password} onChange={set('password')} {...secretProps} />
+                  <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name={shown ? 'eyeOff' : 'eye'} size={16} /></button>
+                </span>
+              </label>
+              <GeneratorBlock password={f.password} options={options} onRegenerate={() => regenerate()} onCopy={props.onCopyPassword ? () => props.onCopyPassword?.(f.password) : undefined}
+                onOptions={(o) => { setOptions(o); regenerate(o); }} />
+            </div>
           </div>
         </form>
       </Dialog>
       {confirm === 'discard' && (
-        <Confirm title={strings.discardTitle} text={strings.discardText} yes={strings.discard} no={strings.keepEditing}
+        <Confirm title={strings.discardTitle} text={strings.discardText} yes={strings.discard}
           onYes={props.onClose} onNo={() => setConfirm(null)} />
       )}
       {confirm === 'delete' && entry && (
         <Confirm danger title={strings.deleteTitle(entry.title || strings.untitled)} text={strings.deleteText}
-          yes={strings.delete} no={strings.cancel} onYes={() => props.onDelete?.()} onNo={() => setConfirm(null)} />
+          yes={strings.delete} onYes={() => props.onDelete?.()} onNo={() => setConfirm(null)} />
       )}
     </>
   );

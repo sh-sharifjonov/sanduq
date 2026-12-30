@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { strings } from '../strings';
 import { isDesktopShell } from '../desktopSecure';
+import { Icon } from './Icon';
 import type { SyncUiState } from '../sync/SyncController';
 import { SyncDialog, type SyncActions, type SyncDialogKind } from './SyncDialogs';
 
@@ -49,7 +50,7 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
   if (text === '') return null;
   return (
     <span className="sync-status" data-sync={s.indicator}>
-      <span aria-hidden="true">{ICON[s.indicator]}</span> {text}
+      <span aria-hidden="true" className={ICON[s.indicator] === '●' ? 'dot' : undefined}>{ICON[s.indicator] === '●' ? '' : ICON[s.indicator]}</span> {text}
       {s.indicator === 'offline' && <button type="button" onClick={sync.retry}>{strings.syncRetry}</button>}
     </span>
   );
@@ -61,7 +62,7 @@ function bannerFor(s: SyncUiState, offlineFirst = false): Banner | null {
   switch (s.indicator) {
     case 'authRequired': return { text: offlineFirst ? strings.bannerConnect : isDesktopShell() ? strings.bannerAuthDesktop : s.popupBlocked ? strings.bannerPopupBlocked : strings.bannerAuth, action: 'reconnect' };
     case 'accessRevoked': return { text: strings.bannerRevoked, action: 'signInAgain' };
-    case 'needsPassword': return { text: strings.bannerNeedsPassword, dialog: 'password' };
+    case 'needsPassword': return { text: s.sameVault ? strings.bannerNeedsPassword : strings.bannerOtherVaultPassword, dialog: 'password' };
     case 'problem':
       switch (s.problem) {
         case 'differentVault': return { text: strings.bannerDifferentVault, dialog: 'differentVault' };
@@ -82,7 +83,7 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
   const [open, setOpen] = useState<SyncDialogKind | null>(null);
   // The dialog follows the state: when sync resolves the problem the banner and the dialog go away together.
   const dialog = sync.actions && b?.dialog && open === b.dialog
-    ? <SyncDialog kind={b.dialog} actions={sync.actions} onClose={() => setOpen(null)} /> : null;
+    ? <SyncDialog kind={b.dialog} actions={sync.actions} sameVault={sync.state.sameVault} onClose={() => setOpen(null)} /> : null;
   if (!b || (closed === key && !dialog)) return null;
   return (
     <>
@@ -95,7 +96,7 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
           {b.dialog === 'password' ? strings.syncEnterPassword : b.dialog === 'remoteMissing' ? strings.syncUploadToDrive : strings.syncChoose}
         </button>
       )}
-      <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}>×</button>
+      <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}><Icon name="close" size={14} /></button>
     </div>
     {dialog}
     </>

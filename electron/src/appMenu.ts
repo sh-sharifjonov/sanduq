@@ -47,11 +47,29 @@ export function parseMenuState(raw: unknown): NativeMenu[] | null {
   return out;
 }
 
+/**
+ * macOS: the app menu (About, Hide, Quit ⌘Q) and Edit — text fields get ⌘C/⌘V/⌘A only through Edit roles, also on
+ * the unlock screen before the page sends its menu. Chromium gives web content the key first, so the page's own ⌘C
+ * (copy password in the list) still wins there.
+ */
+export const MAC_BASE_MENU: MenuItemConstructorOptions[] = [
+  { role: 'appMenu' },
+  {
+    label: 'Правка',
+    submenu: [
+      { role: 'undo', label: 'Отменить' }, { role: 'redo', label: 'Повторить' }, { type: 'separator' },
+      { role: 'cut', label: 'Вырезать' }, { role: 'copy', label: 'Копировать' }, { role: 'paste', label: 'Вставить' },
+      { role: 'selectAll', label: 'Выбрать всё' },
+    ],
+  },
+];
+
 /** Pure: state -> Electron menu template. `run` receives the id of a clicked command. */
-export function buildTemplate(state: NativeMenu[], run: (id: string) => void): MenuItemConstructorOptions[] {
-  return state.map((m) => ({
+export function buildTemplate(state: NativeMenu[], run: (id: string) => void, platform: string = process.platform): MenuItemConstructorOptions[] {
+  const mac = platform === 'darwin';
+  const menus = state.map((m) => ({
     label: m.label,
-    submenu: m.items.flatMap((i): MenuItemConstructorOptions[] => {
+    submenu: m.items.filter((i) => !(mac && i.id === 'exit')).flatMap((i): MenuItemConstructorOptions[] => {
       const item: MenuItemConstructorOptions = i.id === 'exit'
         ? { label: i.label, role: 'quit', enabled: i.enabled, accelerator: 'Alt+F4', registerAccelerator: false }
         : {
@@ -63,10 +81,12 @@ export function buildTemplate(state: NativeMenu[], run: (id: string) => void): M
       return i.sep ? [{ type: 'separator' }, item] : [item];
     }),
   }));
+  return mac ? [...MAC_BASE_MENU, ...menus] : menus; // on macOS Quit lives in the app menu, not in File
 }
 
 export function installAppMenu(): void {
-  Menu.setApplicationMenu(null); // until the vault screen sends its state: no default Electron menu
+  // Until the vault screen sends its state: no default Electron menu (macOS: app menu + Edit only).
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate(MAC_BASE_MENU) : null);
   ipcMain.on(MENU_STATE_CHANNEL, (event, raw: unknown) => {
     if (!event.senderFrame || !isAppUrl(event.senderFrame.url)) return;
     const state = parseMenuState(raw);

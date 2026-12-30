@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sanduq — бренд</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1400px; min-height: 980px; display: flex; flex-direction: column; gap: 40px; padding: 56px 60px; box-sizing: border-box; background: #FFFFFF; color: #1D1D1F; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 14px">
+
+  <section style="display: flex; flex-direction: column; gap: 18px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #6E6E73">Иконка · три варианта</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <sc-for list="{{variants}}" as="v" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 16px; padding: 26px; border-radius: 18px; background: #F5F5F7; border: 2px solid {{v.border}}">
+          <div style="display: flex; align-items: flex-end; gap: 18px">
+            <dc-import name="AppIcon" variant="{{v.id}}" mode="icon" size="{{ 132 }}" hint-size="132px,132px"></dc-import>
+            <dc-import name="AppIcon" variant="{{v.id}}" mode="icon" size="{{ 64 }}" hint-size="64px,64px"></dc-import>
+            <dc-import name="AppIcon" variant="{{v.id}}" mode="icon" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+            <span style="padding: 8px; border-radius: 10px; background: #1C1C1E"><dc-import name="AppIcon" variant="{{v.id}}" mode="glyph" color="#30D158" cut="#1C1C1E" size="{{ 40 }}" hint-size="40px,40px"></dc-import></span>
+          </div>
+          <span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600">{{v.name}}<sc-if value="{{v.main}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 6px; background: #047857; color: #FFFFFF; font-size: 11px; font-weight: 600">основной</span></sc-if></span>
+          <span style="line-height: 1.5; color: #6E6E73">{{v.note}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px">
+    <div style="display: flex; align-items: center; gap: 18px; padding: 30px; border-radius: 18px; background: #F5F5F7">
+      <dc-import name="AppIcon" variant="a" mode="icon" size="{{ 72 }}" hint-size="72px,72px"></dc-import>
+      <span style="font-size: 52px; font-weight: 800; letter-spacing: -0.04em">Sanduq</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 18px; padding: 30px; border-radius: 18px; background: #111113; color: #F5F5F7">
+      <dc-import name="AppIcon" variant="a" mode="icon" size="{{ 72 }}" hint-size="72px,72px"></dc-import>
+      <span style="display: flex; flex-direction: column"><span style="font-size: 52px; font-weight: 800; letter-spacing: -0.04em; line-height: 1">Sanduq</span><span style="margin-top: 8px; color: #98989D">сундук для паролей — только у вас</span></span>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 18px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #6E6E73">Палитра</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <sc-for list="{{palettes}}" as="p" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 18px; background: {{p.bg}}; color: {{p.fg}}; border: 1px solid #E5E5EA">
+          <span style="font-weight: 600">{{p.name}}</span>
+          <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+            <sc-for list="{{p.swatches}}" as="s" hint-placeholder-count="5">
+              <span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 64px; border-radius: 12px; background: {{s.hex}}; border: 1px solid rgba(128,128,128,0.25)"></span><span style="font-size: 12px; font-weight: 500">{{s.label}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; opacity: 0.7">{{s.hex}}</span></span>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px">
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 18px; background: #F5F5F7">
+      <span style="font-size: 13px; font-weight: 600; color: #6E6E73">Шрифты</span>
+      <span style="font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Inter — интерфейс</span>
+      <span style="color: #3A3A3C">На macOS и iOS — системный SF Pro, на Windows, Linux и Android — Inter.</span>
+      <span style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 20px">vR7#qT2!mKx9 — пароли</span>
+      <span style="color: #3A3A3C">JetBrains Mono: различимы I l 1 O 0.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 18px; background: #F5F5F7; line-height: 1.5">
+      <span style="font-size: 13px; font-weight: 600; color: #6E6E73">Принципы</span>
+      <span><b>Desktop — KeePass 2.</b> Меню, панель инструментов, дерево групп, таблица с колонками, панель сведений, строка статуса. Современный вид — от macOS: светофор, сегменты, скругления, вибранси.</span>
+      <span><b>Изумруд — только для действия.</b> Основная кнопка, выделение, фокус. Всё остальное — нейтральные серые.</span>
+      <span><b>Mobile — одной рукой.</b> Поиск и «+» внизу, у большого пальца; карточка записи — нижний лист.</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const variants = [
+      { id: 'a', name: 'A — Сундук-контур', main: true, border: '#047857', note: 'По вашему эскизу: контур сундука, крышка и корпус разделены, по центру кольцо замка со скважиной. Градиентная линия.' },
+      { id: 'b', name: 'B — Силуэт', main: false, border: 'transparent', note: 'Минимум деталей: купол и щель замка. Для значков в строке меню и трее.' },
+      { id: 'c', name: 'C — Контур', main: false, border: 'transparent', note: 'Линейный, в духе SF Symbols. Для документации и сайта.' },
+    ];
+    const palettes = [
+      { name: 'Светлая', bg: '#FFFFFF', fg: '#1D1D1F', swatches: [
+        { label: 'Акцент', hex: '#047857' }, { label: 'Выделение', hex: '#D9EFE5' }, { label: 'Текст', hex: '#1D1D1F' }, { label: 'Вторичный', hex: '#6E6E73' }, { label: 'Фон', hex: '#F5F5F7' } ] },
+      { name: 'Тёмная', bg: '#1C1C1E', fg: '#F5F5F7', swatches: [
+        { label: 'Акцент', hex: '#30D158' }, { label: 'Выделение', hex: '#0F8A5F' }, { label: 'Текст', hex: '#F5F5F7' }, { label: 'Вторичный', hex: '#98989D' }, { label: 'Окно', hex: '#1E1E20' } ] },
+    ];
+    return { variants, palettes };
+  }
+}
+</script>
+</body>
+</html>

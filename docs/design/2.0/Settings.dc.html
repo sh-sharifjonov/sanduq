@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sanduq — настройки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; position: relative; display: flex; justify-content: center; padding: 0 16px; box-sizing: border-box; background: #E9E9EC; color: #1D1D1F; font-family: Inter, -apple-system, system-ui, sans-serif; font-size: 13px">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column; background: #FFFFFF">
+    <span style="height: 52px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2"></span>
+    <span style="height: 46px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2"></span>
+    <span style="flex: 1; display: flex"><span style="width: 244px; background: #F0F1F0; border-right: 1px solid #DEDEE2"></span><span style="flex: 1"></span></span>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(29, 29, 31, 0.28)"></div>
+<div role="dialog" aria-modal="true" aria-label="Настройки" style="position: relative; margin: 72px 0 40px; width: 100%; max-width: 920px; height: 740px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: 0 30px 80px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.06)">
+  <header style="display: flex; height: 52px; background: #F6F6F7; border-bottom: 1px solid #DEDEE2">
+    <span style="flex: 1 1 220px; max-width: 244px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #F0F1F0; border-right: 1px solid #DEDEE2">
+    <span style="font-weight: 700; font-size: 15px">Настройки</span>
+    
+    
+    </span>
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 16px">
+    
+    <span style="flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{title}}</span>
+    <button type="button" title="Закрыть (Esc)" style="flex: none; height: 30px; padding: 0 18px; border: 0; border-radius: 7px; background: #047857; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Готово</button>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <nav aria-label="Разделы настроек" style="flex: 1 1 220px; max-width: 244px; display: flex; flex-direction: column; gap: 1px; padding: 12px 10px; background: #F0F1F0; border-right: 1px solid #DEDEE2">
+      <sc-for list="{{sections}}" as="s" hint-placeholder-count="7">
+        <button onClick="{{s.pick}}" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border: 0; border-radius: 7px; background: {{s.bg}}; color: {{s.fg}}; font: inherit; font-weight: {{s.weight}}; text-align: left; cursor: pointer">
+          <span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: {{s.tint}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{s.icon}}"></path></svg></span>
+          {{s.label}}
+        </button>
+      </sc-for>
+    </nav>
+    <main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px 40px; background: #F5F5F7; overflow-y: auto">
+      <div style="max-width: 680px; display: flex; flex-direction: column; gap: 22px">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+          <section style="display: flex; flex-direction: column; gap: 8px">
+            <h2 style="margin: 0 0 0 12px; font-size: 12px; font-weight: 600; color: #6E6E73">{{g.title}}</h2>
+            <div style="border-radius: 12px; background: #FFFFFF; border: 1px solid #E5E5EA; overflow: hidden">
+              <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 16px; border-top: 1px solid {{r.line}}">
+                  <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-weight: 500">{{r.label}}</span><span style="font-size: 12px; color: #6E6E73">{{r.hint}}</span></span>
+                  <sc-if value="{{r.isToggle}}" hint-placeholder-val="{{ true }}">
+                    <button role="switch" aria-checked="{{r.on}}" aria-label="{{r.label}}" onClick="{{r.flip}}" style="width: 40px; height: 24px; padding: 2px; border: 0; border-radius: 12px; background: {{r.track}}; display: flex; justify-content: {{r.align}}; cursor: pointer"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25)"></span></button>
+                  </sc-if>
+                  <sc-if value="{{r.isValue}}" hint-placeholder-val="{{ false }}">
+                    <span style="display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 7px; background: #F0F0F3; color: #1D1D1F">{{r.value}}<span aria-hidden="true" style="font-size: 9px; color: #6E6E73">▼</span></span>
+                  </sc-if>
+                  <sc-if value="{{r.isButton}}" hint-placeholder-val="{{ false }}">
+                    <button style="height: 28px; padding: 0 14px; border: 1px solid {{r.btnBorder}}; border-radius: 7px; background: #FFFFFF; color: {{r.btnColor}}; font: inherit; font-weight: 500; cursor: pointer">{{r.value}}</button>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+    </main>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { section: 'sec', on: { bio: true, clip: true, lockSleep: true, sync: true, start: false, tray: true } };
+  }
+  renderVals() {
+    const s = this.state;
+    const defs = [
+      ['gen', 'Основные', '#8E8E93', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],
+      ['sec', 'Безопасность', '#047857', 'M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z'],
+      ['sync', 'Синхронизация', '#0A84FF', 'M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M21 4v5h-5M3 20v-5h5'],
+      ['look', 'Внешний вид', '#BF5AF2', 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1-1-1.4-1-2.5 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z'],
+      ['gen2', 'Генератор', '#FF9F0A', 'M15 4V2M15 16v-2M8 9h2M20 9h2M3 21l9-9'],
+      ['io', 'Импорт и экспорт', '#5E5CE6', 'M12 3v12M7 10l5 5 5-5M5 21h14'],
+      ['sup', 'Что поддерживается', '#636366', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-4M12 8h.01'],
+    ];
+    const sections = defs.map(([id, label, tint, icon]) => {
+      const on = s.section === id;
+      return { label, tint, icon, bg: on ? '#D9EFE5' : 'transparent', fg: on ? '#065F46' : '#1D1D1F', weight: on ? 600 : 400, pick: () => this.setState({ section: id }) };
+    });
+    const tg = (key, label, hint) => { const v = s.on[key]; return { isToggle: true, isValue: false, isButton: false, label, hint, on: String(v),
+      track: v ? '#047857' : '#D2D2D7', align: v ? 'flex-end' : 'flex-start', flip: () => this.setState({ on: { ...s.on, [key]: !v } }) }; };
+    const val = (label, hint, value) => ({ isToggle: false, isValue: true, isButton: false, label, hint, value });
+    const btn = (label, hint, value, danger) => ({ isToggle: false, isValue: false, isButton: true, label, hint, value, btnColor: danger ? '#D70015' : '#047857', btnBorder: danger ? '#F5C2C7' : '#BFE3D2' });
+    const pages = {
+      sec: [
+        { title: 'Блокировка', rows: [val('Автоблокировка', 'После бездействия хранилище закрывается, ключ стирается из памяти', '5 минут'),
+          tg('lockSleep', 'Блокировать при сне и блокировке экрана', 'Рекомендуется'), tg('bio', 'Touch ID / Windows Hello', 'Быстрая разблокировка; мастер-пароль нужен раз в 14 дней')] },
+        { title: 'Буфер обмена', rows: [tg('clip', 'Очищать буфер обмена', 'Пароль стирается из буфера автоматически'), val('Через', 'Только если в буфере всё ещё наш пароль', '30 секунд')] },
+        { title: 'Мастер-пароль', rows: [btn('Сменить мастер-пароль', 'Хранилище перешифруется на всех устройствах при следующей синхронизации', 'Сменить…'),
+          val('Стойкость ключа (Argon2id)', '64 МиБ памяти · 3 прохода — около 1 с на этом Mac', 'Стандарт'), btn('Код восстановления', 'Распечатайте и храните отдельно от устройства', 'Показать…')] },
+      ],
+      sync: [
+        { title: 'Google Drive', rows: [btn('shuhrat@gmail.com', 'Подключено · доступ только к файлу Sanduq/vault.sanduq', 'Отключить', true), tg('sync', 'Синхронизировать автоматически', 'При открытии, после изменений и раз в 5 минут'), btn('Последняя синхронизация', '1 мин назад · конфликтов нет', 'Сейчас')] },
+        { title: 'Локальная копия', rows: [val('Расположение', '~/Library/Application Support/Sanduq', 'Изменить'), btn('Резервная копия', 'Зашифрованный файл .sanduq — тот же формат', 'Сохранить…')] },
+      ],
+      gen: [
+        { title: 'Запуск', rows: [tg('start', 'Открывать при входе в систему', ''), tg('tray', 'Значок в строке меню', 'Быстрый поиск и копирование без главного окна'), val('Язык', '', 'Русский')] },
+      ],
+      look: [ { title: 'Тема', rows: [val('Оформление', '', 'Как в системе'), val('Плотность таблицы', '', 'Обычная')] } ],
+      gen2: [ { title: 'По умолчанию', rows: [val('Длина', '', '20 символов'), val('Набор символов', '', 'A–Z a–z 0–9 !@#')] } ],
+      io: [ { title: 'Импорт', rows: [btn('KeePass 2 (.kdbx, XML)', 'Группы станут папками', 'Импорт…'), btn('Bitwarden (.json)', '', 'Импорт…'), btn('Chrome / Firefox (.csv)', '', 'Импорт…')] },
+            { title: 'Экспорт', rows: [btn('Незашифрованный CSV', 'Пароли будут видны в открытом виде', 'Экспорт…', true)] } ],
+      sup: [ { title: 'На этом устройстве (macOS)', rows: [val('Touch ID', 'Поддерживается', 'Да'), val('Автозаполнение в браузере', 'Пока нет — копирование и URL', 'Нет'), val('Строка меню', 'Поддерживается', 'Да')] } ],
+    };
+    const groups = (pages[s.section] || []).map((g) => ({ ...g, rows: g.rows.map((r, i) => ({ ...r, line: i ? '#EFEFF2' : 'transparent' })) }));
+    const title = defs.find((d) => d[0] === s.section)[1];
+    return { sections, groups, title };
+  }
+}
+</script>
+</body>
+</html>
