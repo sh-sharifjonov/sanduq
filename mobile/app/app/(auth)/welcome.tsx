@@ -34,7 +34,7 @@ export default function Welcome() {
       <ScrollView contentContainerStyle={s.content} bounces={false}>
         <View pointerEvents="none" style={[s.ring, { borderColor: t.brandDeco }]} />
         <View pointerEvents="none" style={[s.dot, { backgroundColor: t.brandDeco }]} />
-        <Logo size={84} inverted />
+        <Logo size={84} />
         <Txt size={13} weight="bold" style={[s.eyebrow, { color: t.onBrandMute }]}>Менеджер паролей</Txt>
         <Txt accessibilityRole="header" weight="bold" size={56} onLongPress={() => router.push('/selfcheck')}
           style={[s.title, { color: t.onBrand }]}>Sanduq</Txt>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Sanduq</title>
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="171" y1="171" x2="853" y2="853"><stop offset="0" stop-color="#12805A"/><stop offset="1" stop-color="#07432F"/></linearGradient>
+  </defs>
+  <!-- Градиент плитки приходится на видимые 72 из 108 dp -->
+  <rect width="1024" height="1024" fill="url(#tile)"/>
+</svg>

@@ -19,12 +19,12 @@ export function PrivacyCover({ guard = platformGuard }: { guard?: ScreenGuard })
   if (!guard.coversWhenInactive || !inactive) return null;
   return (
     <View testID="privacy-cover" style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: MARK_BG }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Logo size={96} bare />
+      <Logo size={150} bare />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Как заставка: мятный фон (MARK_BG) и сундук без плитки.
+  // Как заставка: тёмно-зелёный фон (MARK_BG) и знак без плитки.
   cover: { alignItems: 'center', justifyContent: 'center', zIndex: 1000, elevation: 1000 },
 });
