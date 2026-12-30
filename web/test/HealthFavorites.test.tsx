@@ -102,6 +102,7 @@ describe('favorites', () => {
     expect(container.querySelector('[data-id="c"] .fav-mark')).not.toBeNull();
     click(node());
     expect(ids()).toEqual(['c']);
+    click(container.querySelector('[data-id="c"]')!); // choosing a section drops the selection
     click(star());
     expect(ids()).toEqual([]);
     expect(container.querySelector('.empty-state h2')!.textContent).toBe(strings.emptyFavorites);
@@ -128,6 +129,25 @@ describe('selection', () => {
     expect(container.querySelector('.kp-detail h2')!.textContent).toBe('Git');
     click(container.querySelector('main.list')!);
     expect(container.querySelector('.kp-detail')!.textContent).toBe(strings.selectEntry);
+  });
+  it.each(['.sidebar', '.vault-card', '.toolbar', '.statusbar', 'input.search', '[role=treeitem]'])('a click on %s clears it', (at) => {
+    mount();
+    click(container.querySelector('[data-id="b"]')!);
+    click(container.querySelector(at)!);
+    expect(container.querySelector('.krow[aria-selected=true]')).toBeNull();
+  });
+  it.each(['.kp-detail', '.toolbar .ibtn:not(:disabled)', '[role=menubar] > button'])('a click on %s keeps it', (at) => {
+    mount();
+    click(container.querySelector('[data-id="b"]')!);
+    click(container.querySelector(at)!);
+    expect(container.querySelector('[data-id="b"]')!.getAttribute('aria-selected')).toBe('true');
+  });
+  it('a resize that ends over an empty spot keeps it', () => {
+    mount();
+    click(container.querySelector('[data-id="b"]')!);
+    act(() => void container.querySelector('.kp-sep')!.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    click(container.querySelector('.kp-main')!);
+    expect(container.querySelector('[data-id="b"]')!.getAttribute('aria-selected')).toBe('true');
   });
 });
 
