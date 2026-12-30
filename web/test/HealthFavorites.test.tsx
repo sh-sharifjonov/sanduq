@@ -194,6 +194,8 @@ describe('detail pills', () => {
     expect(open.getAttribute('rel')).toContain('noopener');
     const copy = d.querySelector<HTMLButtonElement>(`button[aria-label="${strings.copySite}"]`)!;
     expect(copy.closest('a')).toBeNull();
+    expect(open.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(open.lastElementChild!.className).toBe('go'); // the arrow ends the link, copying comes after it
     await act(async () => void copy.click());
     expect(writeText).toHaveBeenCalledWith('https://a.example');
   });
