@@ -33,7 +33,7 @@ export default function Welcome() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.hero, backgroundImage: t.heroImage }}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={s.content} bounces={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content} bounces={false}>
         <View pointerEvents="none" style={[s.ring, { borderColor: t.heroDeco }]} />
         <View pointerEvents="none" style={[s.dot, { backgroundColor: t.heroDeco }]} />
         <Logo size={84} />

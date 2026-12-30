@@ -102,7 +102,7 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
   return (
     <DialogFrame visible={visible} onClose={onCancel} overlay={t.scrim}>
         <View style={[w.dialog, { backgroundColor: t.sheet, borderColor: t.border }]}>
-        <ScrollView style={w.dialogScroll} contentContainerStyle={w.dialogBody} keyboardShouldPersistTaps="handled" bounces={false}>
+        <ScrollView showsVerticalScrollIndicator={false} style={w.dialogScroll} contentContainerStyle={w.dialogBody} keyboardShouldPersistTaps="handled" bounces={false}>
           <Txt weight="bold" size={18} accessibilityRole="header">{title}</Txt>
           {hint ? <Txt size={14} tone="muted">{hint}</Txt> : null}
           {secure ? (

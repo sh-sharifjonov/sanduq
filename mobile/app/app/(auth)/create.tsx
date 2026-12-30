@@ -27,7 +27,7 @@ export default function Create() {
   return (
     <Screen bleed>
       <ScreenHeader title="Новое хранилище" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Body muted>Придумайте мастер-пароль — единственный ключ к хранилищу. Его не знает никто, даже Sanduq.</Body>
         <MasterPasswordField label={`Мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
           placeholder="Мастер-пароль" value={password} onChangeText={setPassword} editable={!busy} textContentType="newPassword" />

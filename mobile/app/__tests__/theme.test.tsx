@@ -124,15 +124,22 @@ describe('тема', () => {
     expect(initialOf('')).toBe('?');
   });
 
+  const root = path.resolve(__dirname, '..');
+  const files = ['src/ui', 'app'].flatMap((d) => {
+    const walk = (p: string): string[] => fs.readdirSync(p, { withFileTypes: true })
+      .flatMap((e) => (e.isDirectory() ? walk(path.join(p, e.name)) : [path.join(p, e.name)]));
+    return walk(path.join(root, d));
+  }).filter((f) => /\.tsx?$/.test(f) && !/theme\.ts$|Brand\.tsx$/.test(f));
+
   test('в экранах и компонентах нет захардкоженных цветов (только theme.ts и знак бренда)', () => {
-    const root = path.resolve(__dirname, '..');
-    const files = ['src/ui', 'app'].flatMap((d) => {
-      const walk = (p: string): string[] => fs.readdirSync(p, { withFileTypes: true })
-        .flatMap((e) => (e.isDirectory() ? walk(path.join(p, e.name)) : [path.join(p, e.name)]));
-      return walk(path.join(root, d));
-    }).filter((f) => /\.tsx?$/.test(f) && !/theme\.ts$|Brand\.tsx$/.test(f));
     const offenders = files.filter((f) => /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(fs.readFileSync(f, 'utf8')));
     expect(offenders.map((f) => path.relative(root, f))).toEqual([]);
+  });
+
+  test('полосы прокрутки нет ни на одном экране (UI.md §3)', () => {
+    const bars = files.flatMap((f) => (fs.readFileSync(f, 'utf8').match(/<(ScrollView|FlatList|SectionList) .*/g) ?? [])
+      .filter((tag) => !/shows(Vertical|Horizontal)ScrollIndicator=\{false\}/.test(tag)).map((tag) => `${path.relative(root, f)}: ${tag}`));
+    expect(bars).toEqual([]);
   });
 });
 
