@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { normalizeRecoveryCode, type Vault } from 'sanduq-core/src/sanduq';
 import type { OldRevisions } from 'sanduq-sync/src/syncTypes';
-import { NewPasswordFields, newPasswordOk, noSaveProps } from '../PasswordFields';
+import { NewPasswordFields, newPasswordOk, noSaveProps, useRefocus } from '../PasswordFields';
 import { strings } from '../strings';
 import { VaultOpenError, type RotateRequest } from '../vault/vaultService';
 import { Dialog } from './Editor';
@@ -41,6 +41,7 @@ export function RotationDialog({ mode, session, onClose }: { mode: RotationMode;
   const [purge, setPurge] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const first = useRefocus(error);
   // The rotated vault waits for the kit to be confirmed: only then it is persisted (a closed tab loses nothing).
   const [kit, setKit] = useState<{ next: Vault; code: string } | null>(null);
 
@@ -103,7 +104,7 @@ export function RotationDialog({ mode, session, onClose }: { mode: RotationMode;
           <div className="fcard">
             {change && <h2>{strings.flowPasswordTitle}</h2>}
             <label>{strings.rotCurrentPassword}
-              <input type="password" {...noSaveProps} value={current} disabled={busy} onChange={(e) => setCurrent(e.target.value)} />
+              <input ref={first} type="password" {...noSaveProps} value={current} disabled={busy} onChange={(e) => setCurrent(e.target.value)} />
             </label>
             {change && <NewPasswordFields label={strings.rotNewPassword} password={password} repeat={repeat} disabled={busy} onPassword={setPassword} onRepeat={setRepeat} />}
           </div>
