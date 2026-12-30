@@ -238,6 +238,7 @@ M0–M6.5 — история (C#-desktop на Avalonia и Expo-mobile работ
   - [ ] Firefox — по запросу
 - [x] Иконки сайтов (ADR 0010, 2026-12-30): загрузка через Google в Electron и mobile, показ везде, поля `icon` / `iconFetchedAt`, переключатель
   - [ ] живая проверка на телефоне
+- [x] Резервные коды 2FA в записи (ADR 0012, 2026-12-30): поле `backupCodes`, `version: 3` только при наличии кодов, веб, Electron и mobile
 - Автозаполнение: Android Autofill Service, iOS Credential Provider (ADR: как ядро доступно нативному коду; лимит памяти iOS-расширения)
 - Восстановление из ревизии Drive (список ревизий, открыть, слить)
 - Passkeys

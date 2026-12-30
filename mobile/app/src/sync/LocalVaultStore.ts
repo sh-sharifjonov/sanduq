@@ -98,7 +98,7 @@ export class LocalVaultStore implements LocalVaultStorage {
     try {
       const f: unknown = JSON.parse(json);
       if (typeof f !== 'object' || f === null || (f as { format?: unknown }).format !== 'sanduq' ||
-          ![1, 2].includes((f as { version?: unknown }).version as number)) return 'invalid';
+          ![1, 2, 3].includes((f as { version?: unknown }).version as number)) return 'invalid';
     } catch { return 'invalid'; }
     await this.writeAtomic(this.path, this.tmpPath, json);
     return 'imported';

@@ -45,10 +45,13 @@ export interface KeySlot extends Box { type: 'password' | 'recovery'; kdf: KdfFi
 /** Прежний vault key, обёрнутый текущим. */
 export interface KeyringItem extends Box { kid: string }
 
-/** Конверт v2 (ADR 0008): пишется всегда. */
+/** Последняя версия формата. v3 = v2 + резервные коды в нагрузке (ADR 0012). */
+export const FORMAT_VERSION = 3;
+
+/** Конверт v2 и v3 (ADR 0008, 0012): v3 пишется, только если в хранилище есть резервные коды. */
 export interface VaultEnvelope {
   format: 'sanduq';
-  version: 2;
+  version: 2 | 3;
   vaultId: string;
   kid: string;
   slots: KeySlot[];
@@ -58,6 +61,9 @@ export interface VaultEnvelope {
 
 /** Конверт v1: только чтение. */
 interface VaultEnvelopeV1 { format: 'sanduq'; version: 1; kdf: KdfField; key: Box; data: Box }
+
+/** Резервный код 2FA (ADR 0012): секрет, как password. */
+export interface BackupCode { code: string; used: boolean }
 
 export interface VaultEntry {
   id: string;
@@ -70,6 +76,8 @@ export interface VaultEntry {
   notes: string;
   /** `otpauth://totp/…` или '' (нет TOTP). Секрет, как password. Тегов в schema 2 нет (ADR 0008, решение 9). */
   totp: string;
+  /** Резервные коды 2FA в порядке ввода; [] — нет. Есть хотя бы у одной записи — файл пишется как version 3. */
+  backupCodes: BackupCode[];
   /** Иконка сайта: base64 PNG до 64×64 и 4 КБ или '' (ADR 0010). Восстановимый кэш, не правка пользователя. */
   icon: string;
   /** Unix-мс последней загрузки иконки (в том числе «иконки нет»), 0 — не загружалась. */
@@ -184,6 +192,8 @@ function normalizeEntry(e: Partial<VaultEntry>): VaultEntry {
     title: e.title ?? '', username: e.username ?? '', password: e.password ?? '',
     url: e.url ?? '', folderId: String(e.folderId ?? '').toLowerCase(), notes: e.notes ?? '',
     totp: typeof e.totp === 'string' ? e.totp : '',
+    backupCodes: (Array.isArray(e.backupCodes) ? e.backupCodes : [])
+      .filter(c => typeof c?.code === 'string' && c.code !== '').map(c => ({ code: c.code, used: c.used === true })),
     icon: isSiteIcon(e.icon) ? e.icon : '', iconFetchedAt: Number.isSafeInteger(e.iconFetchedAt) ? e.iconFetchedAt! : 0,
     createdAt: e.createdAt ?? 0, updatedAt: e.updatedAt ?? 0, deleted: e.deleted === true,
   };
@@ -308,7 +318,8 @@ export function resolveFolders(folders: readonly Partial<VaultFolder>[]): Resolv
 
 // ---------- слияние (раздел 5) ----------
 // schema 2: totp в ключе ничьей, иначе версии, различающиеся только totp, «равны» и каждое устройство оставит свою.
-const tieKey = (e: VaultEntry) => [e.title, e.username, e.password, e.url, e.notes, e.folderId, e.totp].join('\u0000');
+const tieKey = (e: VaultEntry) => [e.title, e.username, e.password, e.url, e.notes, e.folderId, e.totp,
+  ...e.backupCodes.map(c => (c.used ? '1' : '0') + c.code)].join('\u0000');
 const folderTieKey = (f: VaultFolder) => [f.name, f.parentId].join('\u0000');
 
 function pickVersion(a: VaultEntry, b: VaultEntry): VaultEntry {
@@ -510,7 +521,7 @@ export class Vault {
     let e: any;
     try { e = JSON.parse(json); } catch { throw new VaultFormatError('Invalid JSON.'); }
     if (e?.format !== 'sanduq') throw new VaultFormatError('Not a sanduq file.');
-    if (e.version === 2) return { v: 2, env: Vault.parseV2(s, e) };
+    if (e.version === 2 || e.version === 3) return { v: 2, env: Vault.parseV2(s, e, e.version) };
     if (e.version === 1) return { v: 1, env: Vault.parseV1(s, e) };
     throw new VaultFormatError(`Unsupported version ${e.version}.`);
   }
@@ -533,7 +544,7 @@ export class Vault {
   }
 
   /** ADR 0008 §6: конверт строится только из известных полей; неизвестное поле, слот или лишний ключ — отказ. */
-  private static parseV2(s: Sodium, root: unknown): VaultEnvelope {
+  private static parseV2(s: Sodium, root: unknown, version: VaultEnvelope['version']): VaultEnvelope {
     const str = (v: unknown, len?: number): string => {
       if (typeof v !== 'string') throw new VaultFormatError('Bad field type.');
       Vault.unb64(s, v, len);
@@ -565,11 +576,11 @@ export class Vault {
     const d = fields(r.data, ['nonce', 'ct'], 'data');
     const data = { nonce: str(d.nonce, NONCE_BYTES), ct: str(d.ct) };
     if (Vault.unb64(s, data.ct).length < TAG_BYTES) throw new VaultFormatError('Bad data ciphertext.');
-    return { format: 'sanduq', version: 2, vaultId, kid, slots, keyring, data };
+    return { format: 'sanduq', version, vaultId, kid, slots, keyring, data };
   }
 
-  /** Нагрузка: null — AEAD не сошёлся; schema должна соответствовать версии конверта (v1 ⇔ 1, v2 ⇔ 2). */
-  private static tryPayload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2): Payload | null {
+  /** Нагрузка: null — AEAD не сошёлся; schema должна совпадать с version конверта: она под AEAD и не даёт подменить version. */
+  private static tryPayload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2 | 3): Payload | null {
     const plain = Vault.unseal(s, box, aad, key);
     if (!plain) return null;
     let payload: any;
@@ -584,7 +595,7 @@ export class Vault {
     return { entries, folders };
   }
 
-  private static payload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2): Payload {
+  private static payload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2 | 3): Payload {
     const p = Vault.tryPayload(s, box, aad, key, schema);
     if (!p) throw new VaultFormatError('Vault data is corrupted or was tampered with.');
     return p;
@@ -606,7 +617,7 @@ export class Vault {
   /** Открыть v2 известным ключом; ключ переходит во владение Vault (при ошибке затирается). */
   private static fromKey(s: Sodium, env: VaultEnvelope, key: Uint8Array, now: () => number): Vault {
     try {
-      const { entries, folders } = Vault.payload(s, env.data, dataAad(env), key, 2); // проверяет и слоты, и keyring
+      const { entries, folders } = Vault.payload(s, env.data, dataAad(env), key, env.version); // проверяет и слоты, и keyring
       return new Vault(s, key, env, Vault.unsealKeyring(s, env, key), entries, folders, now);
     } catch (e) { s.memzero(key); throw e; }
   }
@@ -870,9 +881,12 @@ export class Vault {
   save(): string {
     this.assertUnlocked();
     const s = this.sodium;
-    const plain = s.from_string(JSON.stringify({ schema: 2, folders: this.allFolders, entries: this.allEntries }));
+    const entries = this.allEntries;
+    // ADR 0012: прежний клиент потерял бы коды при перезаписи — v3 он не откроет и не перезапишет. Кодов нет — файл прежний.
+    const version = entries.some(e => e.backupCodes.length > 0) ? 3 : 2;
+    const plain = s.from_string(JSON.stringify({ schema: version, folders: this.allFolders, entries }));
     try {
-      this.envelope = { ...this.envelope, data: Vault.seal(s, plain, dataAad(this.envelope), this.vaultKey) };
+      this.envelope = { ...this.envelope, version, data: Vault.seal(s, plain, dataAad(this.envelope), this.vaultKey) };
       return JSON.stringify(this.envelope, null, 2);
     } finally { s.memzero(plain); }
   }
@@ -964,12 +978,12 @@ export class Vault {
     const env = p.env;
     const known = keys.find(k => k.kid === env.kid);
     if (known) {
-      const data = Vault.payload(s, env.data, dataAad(env), known.key, 2);
+      const data = Vault.payload(s, env.data, dataAad(env), known.key, env.version);
       this.mergeData(data.entries, data.folders);
       return 'merged';
     }
     for (const k of keys) {
-      const data = Vault.tryPayload(s, env.data, dataAad(env), k.key, 2);
+      const data = Vault.tryPayload(s, env.data, dataAad(env), k.key, env.version);
       if (!data) continue;
       const adopt = k.key === this.vaultKey && ordinal(env.kid, this.envelope.kid) > 0;
       const ring = adopt ? Vault.unsealKeyring(s, env, this.vaultKey) : null;

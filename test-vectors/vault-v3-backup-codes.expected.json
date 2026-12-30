@@ -1,0 +1,63 @@
+{
+  "password": "v3-коды",
+  "folders": [],
+  "entries": [
+    {
+      "id": "4374568b-ebd4-4b16-bd1d-1828b9a1dc59",
+      "title": "С кодами",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP",
+      "backupCodes": [
+        {
+          "code": "1234 5678",
+          "used": true
+        },
+        {
+          "code": "a1b2c-3d4e5",
+          "used": false
+        }
+      ],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000014,
+      "updatedAt": 1765000000014,
+      "deleted": false
+    },
+    {
+      "id": "80eea6c3-9b0e-4fc0-a722-707d90a06274",
+      "title": "Без кодов",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "backupCodes": [],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000015,
+      "updatedAt": 1765000000015,
+      "deleted": false
+    },
+    {
+      "id": "fc1ef9a1-5412-4df7-85de-a9ca9844edca",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "backupCodes": [],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000016,
+      "updatedAt": 1765000000017,
+      "deleted": true
+    }
+  ]
+}

@@ -24,7 +24,7 @@ test('siteHost: vectors', () => { for (const [url, host] of vectors.hosts) asser
 test('isSiteIcon: vectors', () => { for (const v of vectors.icons) assert.equal(isSiteIcon(v.icon), v.ok, v.name); });
 test('merge: vectors, both directions', () => {
   const full = (e: Partial<VaultEntry>): VaultEntry =>
-    ({ id: 'e', title: 't', username: '', password: '', url: '', folderId: '', notes: '', totp: '', icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 1, deleted: false, ...e });
+    ({ id: 'e', title: 't', username: '', password: '', url: '', folderId: '', notes: '', totp: '', backupCodes: [], icon: '', iconFetchedAt: 0, createdAt: 1, updatedAt: 1, deleted: false, ...e });
   for (const v of vectors.merge) {
     const ab = mergeEntries([full(v.a)], [full(v.b)]);
     assert.deepEqual(ab, mergeEntries([full(v.b)], [full(v.a)]), v.name);

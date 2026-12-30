@@ -3,8 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { pathLabel } from '../services/vaultView';
+import { backupCodesText } from '../../../../packages/core/src/backupCodes';
 import {
-  canSave, emptyForm, formFromEntry, isDirty, toDraft, totpError, type EntryForm,
+  canSave, emptyForm, formCodes, formFromEntry, isDirty, toDraft, totpError, type EntryForm,
 } from '../services/entryForm';
 import type { PasswordOptions } from '../../../../packages/core/src/sanduq';
 import { secretClipboard, COPIED_TEXT } from '../services/clipboard';
@@ -46,6 +47,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   const [form, setForm] = useState<EntryForm>(() => initial.current ?? emptyForm());
   const [showPassword, setShowPassword] = useState(false);
   const [showTotp, setShowTotp] = useState(false);
+  const [showCodes, setShowCodes] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [options, setOptions] = useState<PasswordOptions>(initialOptions);   // 20 символов, все наборы
@@ -89,6 +91,8 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
   }
 
   const set = <K extends keyof EntryForm>(k: K, v: EntryForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const codes = formCodes(form);
 
   const save = async () => {
     if (!canSave(form) || saving) return;
@@ -186,6 +190,25 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
         </Group>
         {totpError(form) ? <Body danger>{totpError(form)}</Body> : null}
         <Group>
+          {form.codesOrig.length > 0 && !showCodes ? (
+            // Многострочное поле нельзя скрыть точками (secureTextEntry): сохранённые коды открывает «глаз».
+            <View style={s.codesHidden}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Txt size={12} tone="muted">Резервные коды</Txt>
+                <Txt size={15} weight="semibold">{`•••••••• · ${codes.length}`}</Txt>
+              </View>
+              <IconButton icon="eye" label="Показать резервные коды" onPress={() => setShowCodes(true)} />
+            </View>
+          ) : (
+            <Field bare label="Резервные коды" value={form.codes} onChangeText={(v) => set('codes', v)}
+              onBlur={() => set('codes', backupCodesText(codes))} placeholder="Вставьте список целиком" multiline
+              style={{ fontFamily: monoFamily, minHeight: 44, textAlignVertical: 'top' }} />
+          )}
+        </Group>
+        {codes.length > 0 && form.codesOrig.length === 0 ? (
+          <Body muted>{`Кодов: ${codes.length}. Обновите Sanduq на всех устройствах: старые версии не откроют хранилище с резервными кодами.`}</Body>
+        ) : null}
+        <Group>
           <Tap accessibilityRole="button" accessibilityLabel={pathLabel(vault, form.folderId)} onPress={pickFolder} style={s.folderRow}>
             <Txt size={15} style={{ flex: 1 }}>Папка</Txt>
             <Txt size={15} tone="muted" numberOfLines={1} style={{ maxWidth: '60%' }}>{pathLabel(vault, form.folderId)}</Txt>
@@ -214,5 +237,6 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   opt: { height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   totpRow: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
+  codesHidden: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60, paddingLeft: 16, paddingRight: 6 },
   folderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: 16 },
 });

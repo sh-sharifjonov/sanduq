@@ -554,4 +554,17 @@ export const strings = {
   copyTotp: 'Копировать одноразовый код',
   totpCopied: 'Одноразовый код скопирован',
   showTotp: 'Показать код',
+  // Backup codes (ADR 0012)
+  fieldBackupCodes: 'Резервные коды',
+  backupCodesHint: (n: number) => (n === 0 ? 'Вставьте список целиком — Sanduq разделит его на коды.' : `Кодов: ${n}. По одному в строке.`),
+  backupCodesUpdate: 'Обновите Sanduq на всех устройствах: старые версии не откроют хранилище с резервными кодами.',
+  backupCodesLeft: (left: number, all: number) => `${left} из ${all}`,
+  backupCodesLeftTitle: 'Осталось неиспользованных',
+  showBackupCodes: 'Показать резервные коды',
+  hideBackupCodes: 'Скрыть резервные коды',
+  copyBackupCode: (n: number, used: boolean) => `Копировать резервный код ${n}${used ? ' (использован)' : ''}`,
+  backupCodeUsed: (n: number) => `Код ${n} использован`,
+  backupCodeMark: 'Отметить использованным',
+  backupCodeUnmark: 'Снять отметку «использован»',
+  backupCodeCopied: 'Резервный код скопирован',
 } as const;

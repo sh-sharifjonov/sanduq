@@ -52,6 +52,14 @@ async function main() {
   i.setIcon('sanduq.pages.dev', readFileSync(join(__dirname, '..', '..', '..', 'assets', 'brand', 'export', 'linux', 'sanduq-16.png')));
   i.setIcon('example.org', null);
   write('vault-v2-icons', i, { password: 'v2-иконки' });
+
+  // 4. Резервные коды (ADR 0012): один использован, удалённая запись без кодов.
+  const b = Vault.create(s, 'v3-коды', KDF, now);
+  const backupCodes = [{ code: '1234 5678', used: true }, { code: 'a1b2c-3d4e5', used: false }];
+  b.add({ title: 'С кодами', totp: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP', backupCodes });
+  b.add({ title: 'Без кодов' });
+  b.delete(b.add({ title: 'temp', backupCodes }).id);
+  write('vault-v3-backup-codes', b, { password: 'v3-коды' });
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

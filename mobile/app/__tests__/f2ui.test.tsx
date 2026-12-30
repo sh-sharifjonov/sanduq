@@ -98,6 +98,40 @@ describe('TOTP на карточке записи', () => {
   });
 });
 
+describe('Резервные коды (ADR 0012)', () => {
+  const codes = [{ code: '1234 5678', used: true }, { code: 'a1b2c-3d4e5', used: false }];
+
+  test('карточка: скрыты до «глаза»; касание копирует через защищённый буфер; галочка отмечает и сохраняет в файл v3', async () => {
+    const e = vault.add({ title: 'GitHub', backupCodes: codes });
+    await openStoreWith(vault);
+    render(<EntryView id={e.id} />);
+    expect(screen.getByText('Осталось 1 из 2')).toBeTruthy();
+    expect(screen.queryByText('a1b2c-3d4e5')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Показать резервные коды'));
+    fireEvent.press(screen.getByLabelText('Копировать резервный код 2'));
+    expect(mockClipboard).toHaveBeenCalledWith('a1b2c-3d4e5');
+    fireEvent.press(screen.getByLabelText('Код 2: отметить использованным'));
+    await waitFor(() => expect(screen.getByText('Осталось 0 из 2')).toBeTruthy());
+    expect(JSON.parse((await files.read())!).version).toBe(3);
+  });
+
+  test('редактор: вставленный список делится на коды; сохранённые скрыты, отметки остаются', async () => {
+    const e = vault.add({ title: 'GitHub', backupCodes: codes });
+    await openStoreWith(vault);
+    render(<EntryEditor id={e.id} />);
+    expect(screen.queryByLabelText('Резервные коды')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Показать резервные коды'));
+    const field = screen.getByLabelText('Резервные коды');
+    expect(field.props.value).toBe('1234 5678\na1b2c-3d4e5');
+    fireEvent.changeText(field, '1. 1234 5678\t2. 2345 6789');
+    fireEvent(field, 'blur');
+    expect(screen.getByLabelText('Резервные коды').props.value).toBe('1234 5678\n2345 6789');
+    await act(async () => { fireEvent.press(screen.getByText('Сохранить')); });
+    await waitFor(() => expect(vault.find(e.id)!.backupCodes)
+      .toEqual([{ code: '1234 5678', used: true }, { code: '2345 6789', used: false }]));
+  });
+});
+
 describe('TOTP в редакторе', () => {
   test('поле скрыто как пароль; мусор → ошибка и «Сохранить» недоступно; секрет нормализуется и сохраняется', async () => {
     await openStoreWith(vault);
