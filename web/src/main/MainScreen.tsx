@@ -616,7 +616,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
     const es = ids ? all.filter((e) => ids.includes(e.id)) : [];
     if (es.some((e) => e.folderId !== fid)) moveTo(es, fid); // same group = no-op
   }
-  const copyOn = (copy: () => Promise<void>) => (ev: { stopPropagation: () => void }) => (ev.stopPropagation(), void copy());
+  const copyOn = (copy: () => Promise<unknown>) => (ev: { stopPropagation: () => void }) => (ev.stopPropagation(), void copy());
   const date = (t: number) => new Date(t).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
   function optCell(e: VaultEntry, c: OptCol) {
     // The password column is always the mask: the secret never reaches the table DOM.

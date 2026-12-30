@@ -244,7 +244,7 @@ const EntryRow = React.memo(function EntryRow({ entry, first, last, path, action
             {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
           </View>
         </Tap>
-        <IconButton icon="copy" label={`Копировать пароль: ${entry.title}`} onPress={() => actions.copyPassword(entry)} />
+        <IconButton icon="copy" confirm={entry.password !== ''} label={`Копировать пароль: ${entry.title}`} onPress={() => actions.copyPassword(entry)} />
       </View>
     </SwipeRow>
   );

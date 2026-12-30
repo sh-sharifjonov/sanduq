@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
-import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Tap, Body, Screen, Txt } from '../../src/ui/components';
 import { Icon } from '../../src/ui/Icon';
 import { fontFamily, radius, useTheme } from '../../src/ui/theme';
+import { useShake } from '../../src/ui/motion';
 import { Logo } from '../../src/ui/Brand';
 import { authErrorText } from '../../src/ui/messages';
 import { biometric } from '../../src/services/biometricRuntime';
@@ -28,6 +29,7 @@ export default function Unlock() {
   const unlockWithKey = useVaultStore((s) => s.unlockWithKey);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const shake = useShake(error);
   const [bioReady, setBioReady] = useState(false);
   const passwordRef = useRef<{ focus: () => void } | null>(null);
 
@@ -67,7 +69,7 @@ export default function Unlock() {
           style={{ marginTop: 22, letterSpacing: -0.6, lineHeight: 36 }}>Хранилище заблокировано</Txt>
       </View>
       <View style={{ marginTop: 28, gap: 10 }}>
-        <View style={[s.row, { backgroundColor: t.panel, borderColor: t.border }]}>
+        <Animated.View style={[s.row, { backgroundColor: t.panel, borderColor: t.border, transform: [{ translateX: shake }] }]}>
           <TextField
             ref={passwordRef as never} accessibilityLabel="Мастер-пароль" placeholder="Мастер-пароль" placeholderTextColor={t.muted}
             selectionColor={t.accentText} autoFocus value={password} onChangeText={setPassword}
@@ -83,7 +85,7 @@ export default function Unlock() {
             style={[s.go, { backgroundColor: t.accent }]}>
             <Icon name="arrow" color={t.onAccent} size={20} strokeWidth={2.4} />
           </Tap>
-        </View>
+        </Animated.View>
         <Txt size={13} tone="muted" style={{ paddingHorizontal: 6 }}>
           Ключ вычисляется на телефоне. Мастер-пароль никуда не отправляется.
         </Txt>

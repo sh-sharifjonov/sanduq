@@ -8,16 +8,32 @@ import { safeUrl, type useClipboard } from './useClipboard';
 
 export const MASK = '••••••••'; // fixed: the real password length is not leaked
 
+/** The copy icon becomes a tick for a moment once the value is really in the clipboard. */
+function useCopied(copy: () => Promise<boolean>): [ReactNode, () => void] {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 1200);
+    return () => clearTimeout(t);
+  }, [done]);
+  return [done ? <span className="copied" key="done"><Icon name="check" size={14} /></span> : <Icon name="copy" size={14} />, () => void copy().then(setDone)];
+}
+function CopyButton({ label, title, onCopy }: { label: string; title: string; onCopy: () => Promise<boolean> }) {
+  const [icon, run] = useCopied(onCopy);
+  return <button type="button" className="eyebtn mini" aria-label={label} title={title} onClick={run}>{icon}</button>;
+}
+
 /**
  * A field pill: the whole pill is one real button that copies the value (the label never contains the value); the copy icon is a plain hint.
  * `tool` (eye, open-URL arrow) is a sibling laid over the pill's right end, so there is no button inside a button and a click on it never copies.
  */
-function Pill({ label, onCopy, tool, children }: { label: string; onCopy: () => void; tool?: ReactNode; children: ReactNode }) {
+function Pill({ label, onCopy, tool, children }: { label: string; onCopy: () => Promise<boolean>; tool?: ReactNode; children: ReactNode }) {
+  const [icon, run] = useCopied(onCopy);
   return (
     <span className={tool ? 'pillv has-tool' : 'pillv'}>
-      <button type="button" className="pillbtn" aria-label={label} onClick={onCopy}>
+      <button type="button" className="pillbtn" aria-label={label} onClick={run}>
         {children}
-        <Icon name="copy" size={14} />
+        {icon}
       </button>
       {tool && <span className="pill-tool">{tool}</span>}
     </span>
@@ -36,7 +52,7 @@ function TotpField({ stored, clip }: { stored: string; clip: ReturnType<typeof u
   const c = totpCodeFor(parsed.params, now);
   const half = Math.ceil(c.code.length / 2);
   return (
-    <Pill label={strings.copyTotp} onCopy={() => void clip.copyTotp(c.code)}>
+    <Pill label={strings.copyTotp} onCopy={() => clip.copyTotp(c.code)}>
       <span className="pv secret totp" translate="no" spellCheck={false} data-testid="totp-code">{c.code.slice(0, half)} {c.code.slice(half)}</span>
       <span className="muted num" data-testid="totp-left" title={strings.totpSecondsLeft(c.secondsRemaining)}>{strings.totpSecondsLeft(c.secondsRemaining)}</span>
     </Pill>
@@ -61,15 +77,15 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: 
         <div className="kd-grid">
           <div className="kv"><b>{strings.fieldLogin}</b>
             {e.username === '' ? <span className="pillv"><span className="pv">{none}</span></span> : (
-              <Pill label={strings.copyLogin} onCopy={() => void clip.copyLogin(e.username)}><span className="pv" translate="no" spellCheck={false}>{e.username}</span></Pill>
+              <Pill label={strings.copyLogin} onCopy={() => clip.copyLogin(e.username)}><span className="pv" translate="no" spellCheck={false}>{e.username}</span></Pill>
             )}
           </div>
           <div className="kv"><b>{strings.fieldPassword}</b>
             {e.password === '' ? <span className="pillv"><span className="pv">{none}</span></span> : (
-              <Pill label={strings.copyPassword} onCopy={() => void clip.copyPassword(e.password)}
+              <Pill label={strings.copyPassword} onCopy={() => clip.copyPassword(e.password)}
                 tool={<button type="button" className="eyebtn mini" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} title={shown ? strings.hide : strings.show} onClick={() => setShown(!shown)}>
                   <Icon name={shown ? 'eyeOff' : 'eye'} size={14} /></button>}>
-                <span className="pv secret" translate="no" spellCheck={false} data-testid="password">{shown ? e.password : MASK}</span>
+                <span className={shown ? 'pv secret shown' : 'pv secret'} translate="no" spellCheck={false} data-testid="password">{shown ? e.password : MASK}</span>
               </Pill>
             )}
           </div>
@@ -83,10 +99,10 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav }: { entry: 
                     <span className="pill-gap" aria-hidden="true" />
                     <span className="go" aria-hidden="true"><Icon name="arrow" size={14} /></span>
                   </a>
-                  <span className="pill-tool"><button type="button" className="eyebtn mini" aria-label={strings.copySite} title={strings.copyUrl} onClick={() => void clip.copyUrl(e.url)}><Icon name="copy" size={14} /></button></span>
+                  <span className="pill-tool"><CopyButton label={strings.copySite} title={strings.copyUrl} onCopy={() => clip.copyUrl(e.url)} /></span>
                 </span>
               ) : (
-                <Pill label={strings.copySite} onCopy={() => void clip.copyUrl(e.url)}><span className="pv" translate="no">{e.url}</span></Pill>
+                <Pill label={strings.copySite} onCopy={() => clip.copyUrl(e.url)}><span className="pv" translate="no">{e.url}</span></Pill>
               )}
             </div>
           )}

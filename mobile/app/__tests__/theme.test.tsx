@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { LocalVaultStore } from '../src/sync/LocalVaultStore';
@@ -13,7 +13,8 @@ import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { BottomBar } from '../src/ui/BottomBar';
-import { Toast, PromptModal } from '../src/ui/widgets';
+import { IconButton, Toast, PromptModal } from '../src/ui/widgets';
+import { Icon } from '../src/ui/Icon';
 import { StrengthMeter } from '../src/ui/components';
 import { barBottom, barTop } from '../src/ui/motion';
 import { avatarColor, dark, initialOf, light, resolveTheme, useTheme, AVATAR_COLORS, THEMES } from '../src/ui/theme';
@@ -197,6 +198,20 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
     expect(screen.getByText('Логин скопирован')).toBeTruthy();
     render(<PromptModal visible title="Новая папка" confirmLabel="Создать" onSubmit={jest.fn()} onCancel={jest.fn()} />);
     expect(screen.getByText('Новая папка')).toBeTruthy();
+  });
+});
+
+describe('анимации', () => {
+  test('значок копирования после нажатия становится галочкой и возвращается; без копирования — нет', () => {
+    jest.useFakeTimers();
+    render(<><IconButton icon="copy" label="есть" onPress={jest.fn()} /><IconButton icon="copy" confirm={false} label="пусто" onPress={jest.fn()} /></>);
+    const icons = () => screen.UNSAFE_getAllByType(Icon).map((i) => i.props.name);
+    fireEvent.press(screen.getByLabelText('пусто'));
+    fireEvent.press(screen.getByLabelText('есть'));
+    expect(icons()).toEqual(['check', 'copy']);
+    act(() => { jest.advanceTimersByTime(1300); });
+    expect(icons()).toEqual(['copy', 'copy']);
+    jest.useRealTimers();
   });
 });
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator, Image, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, Animated, Image, Pressable, StyleSheet, Text, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { AVATAR_TINT, SITE_ICON_BG, avatarColor, fontFamily, initialOf, radius, 
 import { Icon, type IconName } from './Icon';
 import { strengthLevel, strengthScore } from '../services/passwordStrength';
 import { TextField } from './TextField';
-import { useKeyboardHeight } from './motion';
+import { useAnimatedValue, useKeyboardHeight } from './motion';
 
 /**
  * Нажимаемая область по дизайну 3.0: состояние нажатия (затемнение + лёгкое сжатие), кольцо фокуса для клавиатуры/TalkBack,
@@ -37,11 +37,12 @@ export function Tap({ style, disabled, onFocus, onBlur, children, ...rest }: Omi
 export function Toggle({ value, onValueChange, disabled, accessibilityLabel, testID }:
   { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean; accessibilityLabel?: string; testID?: string }) {
   const t = useTheme();
+  const x = useAnimatedValue(value ? 20 : 0);
   return (
     <Tap accessibilityRole="switch" accessibilityState={{ checked: value, disabled: !!disabled }} accessibilityLabel={accessibilityLabel}
       testID={testID} disabled={disabled} hitSlop={{ top: 9, bottom: 9, left: 4, right: 4 }} onPress={() => onValueChange(!value)}
-      style={[s.track, { backgroundColor: value ? t.swOn : t.swOff, justifyContent: value ? 'flex-end' : 'flex-start' }]}>
-      <View style={[s.knob, { backgroundColor: value ? t.knobOn : t.knobOff }]} />
+      style={[s.track, { backgroundColor: value ? t.swOn : t.swOff }]}>
+      <Animated.View style={[s.knob, { backgroundColor: value ? t.knobOn : t.knobOff, transform: [{ translateX: x }] }]} />
     </Tap>
   );
 }
@@ -242,6 +243,12 @@ export function Button({ title, onPress, disabled, busy, secondary, compact, ico
   );
 }
 
+/** Деление шкалы: цвет проявляется поверх пустого. */
+function Segment({ on, color, off }: { on: boolean; color: string; off: string }) {
+  const opacity = useAnimatedValue(on ? 1 : 0);
+  return <View style={[s.segment, { backgroundColor: off }]}><Animated.View style={[s.segmentFill, { backgroundColor: color, opacity }]} /></View>;
+}
+
 /** `hint` — подсказка на месте оценки, пока поле пустое. */
 export function StrengthMeter({ password, onHero, hint = '' }: { password: string; onHero?: boolean; hint?: string }) {
   const t = useTheme();
@@ -253,7 +260,7 @@ export function StrengthMeter({ password, onHero, hint = '' }: { password: strin
     <View style={s.meter} accessibilityLabel={label ? `Надёжность пароля: ${label}` : undefined}>
       <View style={s.segments}>
         {[1, 2, 3, 4].map((i) => (
-          <View key={i} style={[s.segment, { backgroundColor: i <= score && password ? color : onHero ? t.heroFill : t.border }]} />
+          <Segment key={i} on={i <= score && password !== ''} color={color} off={onHero ? t.heroFill : t.border} />
         ))}
       </View>
       <Text style={[s.chip, { color: label ? color : onHero ? t.heroMute : t.muted, fontFamily: fontFamily.semibold }]}>{label || hint}</Text>
@@ -265,6 +272,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 14 },
   track: { width: 50, height: 30, borderRadius: 15, padding: 3, flexDirection: 'row' },
   knob: { width: 24, height: 24, borderRadius: 12 },
+  segmentFill: { flex: 1, borderRadius: 3 },
   title: { letterSpacing: -0.4 },
   body: { lineHeight: 22 },
   card: { borderRadius: radius.card },

@@ -90,16 +90,18 @@ export function useClipboard(clearSec: number = CLIPBOARD_CLEAR_S) {
     }
   }
 
-  async function copyLogin(login: string) {
-    if (!(await write(login, 'login'))) return;
+  async function copyLogin(login: string): Promise<boolean> {
+    if (!(await write(login, 'login'))) return false;
     cancel(); // the clipboard now holds the login; a pending wipe would only destroy it
     setToast({ text: strings.loginCopied });
+    return true;
   }
 
-  async function copyUrl(url: string) {
-    if (!(await write(url, 'url'))) return;
+  async function copyUrl(url: string): Promise<boolean> {
+    if (!(await write(url, 'url'))) return false;
     cancel();
     setToast({ text: strings.urlCopied });
+    return true;
   }
 
   async function copyPassword(password: string, text: string = strings.passwordCopied): Promise<boolean> {

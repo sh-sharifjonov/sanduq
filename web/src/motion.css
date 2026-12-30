@@ -1,0 +1,37 @@
+/* Motion (docs/UI.md «Анимации»): short, once, CSS only. controls.css makes everything instant under prefers-reduced-motion.
+   Appearing only: nothing waits for an animation to end. .vault-screen fades without transform: a transform would re-anchor its fixed dialogs and menus. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes reveal { from { opacity: 0; filter: blur(5px); } }
+@keyframes tick-in { from { opacity: 0; transform: scale(0.4); } }
+@keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+
+:root:root:root {
+  & .vault-screen { animation: fade-in 0.25s ease-out; }
+  & .card { animation: rise-in 0.25s var(--ease); }
+  & .krow:not(.khead):nth-child(-n + 30), & .row:nth-child(-n + 30) { animation: fade-in 0.2s ease-out backwards; }
+  & .kd { animation: rise-in 0.2s var(--ease); }
+  & .menu, & .select-list { animation: pop-in 0.14s var(--ease); transform-origin: top; }
+  & .banner { animation: pop-in 0.2s var(--ease); }
+  & .spane:not([hidden]) { animation: rise-in 0.2s var(--ease); }
+  & .secret.shown { animation: reveal 0.2s ease-out; }
+  & .copied { color: var(--ok-text); animation: tick-in 0.2s var(--ease); }
+  & .bars > * { transition: background-color 0.25s var(--ease); }
+  & .vc-meter > i { transition: width 0.25s var(--ease); }
+  /* a wrong master password: the message mounts anew after every attempt, so the field shakes every time */
+  & form:has(> [role='alert']) > .pw-field:has(.go) { animation: shake 0.25s ease-out; }
+
+  /* the selected section, tab or theme: one pill that slides. Browsers without anchor positioning keep the plain background. */
+  @supports (anchor-scope: --picked) and (top: anchor(top)) {
+    & :is(.wide .sidebar > [role='tree'], .snav, .tabs, .theme-switch) { position: relative; isolation: isolate; anchor-scope: --picked; }
+    & :is(.wide .sidebar > [role='tree'], .snav, .tabs, .theme-switch)::before {
+      content: ''; position: absolute; z-index: -1; position-anchor: --picked; top: anchor(top); right: anchor(right); bottom: anchor(bottom); left: anchor(left);
+      border-radius: var(--r-pill); background: var(--sel); pointer-events: none;
+      transition: top 0.22s var(--ease), right 0.22s var(--ease), bottom 0.22s var(--ease), left 0.22s var(--ease);
+    }
+    & .wide .sidebar .nav-row.nav-row:has(> .nav-item[aria-current='true']), & .snav.snav button[aria-selected='true'], & .tabs.tabs button[aria-selected='true'], & .theme-switch.theme-switch button[aria-pressed='true'] {
+      anchor-name: --picked; background: transparent;
+    }
+  }
+}
