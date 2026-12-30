@@ -26,6 +26,8 @@ export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'fo
 type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' } | { kind: 'fav' } | { kind: 'weak' } | { kind: 'reused' };
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 
+/** Clicks that keep the selected rows: the rows, their details, and the buttons, menus and dialogs that act on them. Choosing another section does not. */
+const KEEPS_SELECTION = '[role=row], .kp-detail, .kp-sep, button:not([role=treeitem], .hchip), a, [role=menu], [role=listbox], .modal-scrim';
 const RECENT_MS = 30 * 24 * 3600 * 1000;
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'system', label: strings.themeSystem }, { value: 'light', label: strings.themeLight }, { value: 'dark', label: strings.themeDark },
@@ -243,6 +245,20 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   const markedIds = new Set(marked.map((e) => e.id));
   const current = pageEntry ?? selected;
   const targets = (e: VaultEntry) => (marked.length > 1 && markedIds.has(e.id) ? marked : [e]);
+  // A click anywhere else drops the row selection. Both ends of the press count: a column or panel resize may end over an empty spot.
+  useEffect(() => {
+    if (narrow) return;
+    let down: EventTarget | null = null;
+    const press = (ev: Event) => { down = ev.target; };
+    const release = (ev: Event) => {
+      const keep = [down, ev.target].some((t) => t instanceof Element && t.closest(KEEPS_SELECTION));
+      down = null;
+      if (!keep) { setSelectedId(null); setSel(new Set()); }
+    };
+    document.addEventListener('pointerdown', press);
+    document.addEventListener('click', release);
+    return () => { document.removeEventListener('pointerdown', press); document.removeEventListener('click', release); };
+  }, [narrow]);
   useEffect(() => {
     const id = pendingFocus.current;
     if (id === null) return;
@@ -935,9 +951,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
             </>
           ) : (
             <div className="kp-main" ref={kpMain}>
-              {/* a click on the empty area below the rows clears the selection (the details panel asks to pick an entry) */}
               <main id="entries" className="list" aria-label={strings.entriesLabel}
-                onClick={(ev) => { if (!(ev.target as HTMLElement).closest('[role=row]')) { setSelectedId(null); setSel(new Set()); } }}
                 onContextMenu={(ev) => { if (ev.defaultPrevented || (ev.target as HTMLElement).closest('[role=row]')) return; ev.preventDefault(); setPopup({ x: ev.clientX, y: ev.clientY, label: strings.listMenu, items: groupItems(curFolder).slice(0, 2) }); }}>{body}</main>
               {details && (
                 <div role="separator" aria-orientation="horizontal" className="kp-sep" tabIndex={0} aria-label={strings.resizeDetails}
