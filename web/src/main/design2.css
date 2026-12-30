@@ -264,6 +264,9 @@
   /* the password eye is the one round button: mint circle (owner, 2026-12-17) */
   /* round mint buttons in the pills: the password eye and the site arrow; only they react to hover/press, the pill does not */
   & .vault-screen .kd .mini[aria-pressed], & .vault-screen .kd .mini[aria-pressed]:hover { background: var(--mint); color: #0e0f0c; }
+  /* the site copy button is round too, but quiet: the mint arrow stays the main action */
+  & .vault-screen .kd .pill-tool .mini:not([aria-pressed]) { background: var(--chip-press); color: var(--text); }
+  & .vault-screen .kd .pill-tool .mini:not([aria-pressed]):is(:hover, :active) { background: color-mix(in srgb, var(--chip-press) 85%, var(--text)); }
   & .kd .go { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint); color: #0e0f0c; }
   & .kd .go .icon { color: inherit; }
   & .kd .pillv.codes .pillbtn { padding-right: 6px; }
