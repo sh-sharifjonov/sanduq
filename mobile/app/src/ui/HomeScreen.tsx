@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
@@ -12,7 +12,7 @@ import { Button, Tap, Avatar, Body, Screen, Txt, useScrollPad } from './componen
 import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { SwipeRow } from './SwipeRow';
-import { useAnimatedValue } from './motion';
+import { RefreshList } from './RefreshList';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
@@ -20,8 +20,6 @@ import { syncDetailText } from './syncText';
 import { TextField } from './TextField';
 
 export const LOGIN_COPIED_TEXT = 'Логин скопирован';
-/** Android: место под кружок обновления между поиском и карточкой; на iOS его раздвигает сама система. */
-const REFRESH_GAP = Platform.OS === 'android' ? 56 : 0;
 
 type Prompt = { kind: 'new'; parentId: string } | { kind: 'rename'; id: string; name: string } | null;
 
@@ -37,9 +35,7 @@ export function HomeScreen() {
   const [prompt, setPrompt] = useState<Prompt>(null);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [toast, showToast] = useToast();
-  const [refreshing, setRefreshing] = useState(false);
   const scrollPad = useScrollPad(110);
-  const refreshGap = useAnimatedValue(refreshing ? REFRESH_GAP : 0);
 
   // «+» на нижней панели (VaultTabs) создаёт запись в папке, выбранной здесь.
   useEffect(() => {
@@ -64,12 +60,9 @@ export function HomeScreen() {
   if (!vault || !view) return <Screen><Body muted>Хранилище заблокировано.</Body></Screen>;
 
   const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await syncController.refresh();
-      const { indicator } = useSyncStatus.getState();
-      if (indicator === 'notConfigured' || indicator === 'signedOut') showToast(syncDetailText[indicator]!);
-    } finally { setRefreshing(false); }
+    await syncController.refresh();
+    const { indicator } = useSyncStatus.getState();
+    if (indicator === 'notConfigured' || indicator === 'signedOut') showToast(syncDetailText[indicator]!);
   };
 
   const submitPrompt = async (name: string) => {
@@ -94,7 +87,7 @@ export function HomeScreen() {
   const addEntry = () => useUiStore.getState().openEditor(view.folderId ? { folder: view.folderId } : {});
 
   const header = (
-    <Animated.View style={{ gap: 14, paddingTop: refreshGap }}>
+    <View style={{ gap: 14 }}>
       {!view.searching ? (
         <View style={[s.hero, { backgroundColor: t.hero, backgroundImage: t.heroImage }]}>
           <View style={s.heroTop}>
@@ -149,7 +142,7 @@ export function HomeScreen() {
           <Txt weight="semibold" size={13} tone="muted">{String(count)}</Txt>
         </View>
       ) : null}
-    </Animated.View>
+    </View>
   );
 
   return (
@@ -166,17 +159,11 @@ export function HomeScreen() {
         <IconButton icon="lock" label="Заблокировать"
           onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }} />
       </View>
-      <FlatList
-        style={{ flex: 1 }}
+      <RefreshList
+        header={header}
+        onRefresh={onRefresh}
         data={view.entries}
         keyExtractor={(e) => e.id}
-        ListHeaderComponent={header}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          // −16: кружок Android встаёт по центру раздвинутого места (REFRESH_GAP).
-          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} progressViewOffset={-16}
-            colors={[t.accentText]} progressBackgroundColor={t.panel} tintColor={t.accentText} />
-        }
         contentContainerStyle={{ paddingBottom: scrollPad }}
         ListEmptyComponent={view.total === 0 && !view.searching ? undefined : <Body muted>{view.searching || favoritesOnly || folderId !== '' ? 'Ничего не найдено.' : 'Записей пока нет.'}</Body>}
         renderItem={renderItem}
