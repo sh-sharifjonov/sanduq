@@ -41,12 +41,13 @@ docs/                      дизайн
 npm ci && npm run typecheck -w packages/core && npm test -w packages/core   # корень: workspaces
 npm run typecheck -w packages/sync && npm test -w packages/sync
 (cd mobile/app && npm ci && npm run typecheck && npm test)
+(cd mobile/app && npm run test:e2e)   # e2e веб ↔ Android без сети; нужен и `npm ci` в корне, и Chromium (docs/SYNC.md, «Тесты»)
 npm run typecheck -w web && npm test -w web && npm run build -w web
 npm run build:extension -w web   # расширение; нужен web/extension/.env.local с VITE_GOOGLE_CLIENT_ID
 npm run typecheck -w electron && npm test -w electron   # запуск: build -w web, затем npm start -w electron
 npm run dist -w electron   # установщики для текущей ОС в electron/release, без подписи
 ```
-Полный набор проверок = то, что делают `.github/workflows/ci.yml`, `web.yml` и `electron.yml`. Перед коммитом — всё зелёное.
+Полный набор проверок = то, что делают `.github/workflows/ci.yml`, `web.yml`, `electron.yml` и `e2e.yml`. Перед коммитом — всё зелёное.
 
 ## Неприкосновенные правила
 

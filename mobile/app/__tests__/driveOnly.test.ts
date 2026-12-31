@@ -26,7 +26,12 @@ class FakeDrive implements RemoteVaultStorage {
   private check() { if (this.offline) throw new TypeError('Network request failed'); }
   async getInfo() { this.check(); return this.json === null ? null : this.info(); }
   async download() { this.check(); return { json: this.json!, info: this.info() }; }
-  async upload(json: string) { this.check(); this.uploads++; this.json = json; this.version++; return this.info(); }
+  /** Все записанные версии: ревизия `r<version>`. */
+  history: Array<{ id: string; json: string }> = [];
+  async upload(json: string) { this.check(); this.uploads++; this.put(json); return this.info(); }
+  put(json: string) { this.json = json; this.version++; this.history.push({ id: 'r' + this.version, json }); }
+  async listRevisions() { this.check(); return this.history.map((r, i) => ({ id: r.id, modifiedTime: i + 1 })); }
+  async downloadRevision(_f: string, id: string) { this.check(); return this.history.find((r) => r.id === id)?.json ?? null; }
 }
 
 /** Устройство: своя «файловая система», движок и хранилище; Drive общий. */
@@ -45,6 +50,7 @@ async function device(drive: FakeDrive, keepCopy = false) {
   const deps: VaultStoreDeps = {
     sodium: async () => sodium, files, kdf: KDF, yieldToUi: async () => undefined,
     saveLocal: (v: Vault) => ctl.saveLocal(v),
+    adoptVersion: (v, version) => engine.adoptVersion(v, version),
     driveOnly: () => !setting.keepCopy,
     fetchRemoteJson: () => engine.downloadRemote(),
   };
@@ -227,6 +233,36 @@ describe('переключатель «Хранить копию на устро
     drive.offline = false;
     await b.ctl.refresh();
     await until(() => !b.fs.files.has(VAULT_URI));
+    b.ctl.stop();
+  });
+});
+
+describe('файл в Drive повреждён, копии на устройстве нет', () => {
+  test('прежняя версия паролем → неотправленная копия; Drive меняется только после «Исправить»', async () => {
+    const { drive } = await seededDrive();
+    drive.put('{"format":"sanduq","version":2}');
+    const broken = drive.json;
+    const b = await device(drive);
+    expect(await b.store.getState().unlock(GOOD)).toEqual({ ok: false, error: 'corrupted' });
+    expect(await b.store.getState().onlyInDrive()).toBe(true);
+
+    const list = await b.ctl.listVersions();
+    const old = list.status === 'ok' ? list.versions![1]! : null;
+    expect(await b.ctl.openVersion(old!)).toEqual({ status: 'needsPassword' });
+    const r = await b.ctl.openVersion(old!, GOOD);
+    if (r.status !== 'opened') throw new Error(r.status);
+    expect(await b.store.getState().adoptVersion(old!, r.vault)).toEqual({ ok: true });
+    expect(b.fs.files.has(VAULT_URI)).toBe(true);
+    expect(await b.store.getState().onlyInDrive()).toBe(false);
+
+    b.ctl.start(r.vault, () => undefined);
+    await until(() => b.ctl.useStatus.getState().indicator === 'remoteCorrupted');
+    expect(drive.json).toBe(broken);
+    expect(b.fs.files.has(VAULT_URI)).toBe(true);
+    expect((await b.ctl.repairRemote())?.status).toBe('merged');
+    await until(() => !b.fs.files.has(VAULT_URI));
+    expect(b.ctl.useStatus.getState().indicator).toBe('synced');
+    expect(drive.json).not.toBe(broken);
     b.ctl.stop();
   });
 });

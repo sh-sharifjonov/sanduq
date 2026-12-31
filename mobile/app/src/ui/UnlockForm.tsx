@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useVaultStore } from '../store/vaultStore';
 import { Animated, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Tap, Body, Screen, Txt } from './components';
+import { Tap, Body, Button, Screen, Txt } from './components';
 import { Icon } from './Icon';
 import { fontFamily, radius, useTheme } from './theme';
 import { useShake } from './motion';
 import { Logo } from './Brand';
 import { authErrorText } from './messages';
+import { PICK_VERSION } from './versionsText';
 import { biometric } from '../services/biometricRuntime';
 import { biometricOutcomeText, unlockWithBiometric } from '../services/biometricFlow';
 import { getSodium } from '../services/sodium';
@@ -30,12 +31,14 @@ export interface UnlockFormProps {
   /** Без него ссылки «Забыли пароль?» нет: восстановление — только в самом приложении. */
   onForgot?: () => void;
   onSelfCheck?: () => void;
+  /** Файл в Drive повреждён, другой копии нет: выбрать прошлую версию. Без него кнопки нет — это только в самом приложении. */
+  onPickVersion?: () => void;
 }
 
 const always = () => true;
 
 /** Форма разблокировки: экран приложения (`app/(auth)/unlock.tsx`) и окно автозаполнения (`src/autofill/AutofillApp.tsx`). */
-export function UnlockForm({ onUnlocked, autoPrompt = always, note, onForgot, onSelfCheck }: UnlockFormProps) {
+export function UnlockForm({ onUnlocked, autoPrompt = always, note, onForgot, onSelfCheck, onPickVersion }: UnlockFormProps) {
   const t = useTheme();
   const [shown, setShown] = useState(false);
   const busy = useVaultStore((s) => s.busy);
@@ -43,6 +46,7 @@ export function UnlockForm({ onUnlocked, autoPrompt = always, note, onForgot, on
   const unlockWithKey = useVaultStore((s) => s.unlockWithKey);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);   // повреждён файл в Drive, а другой копии нет
   const shake = useShake(error);
   const [bioReady, setBioReady] = useState(false);
   const passwordRef = useRef<{ focus: () => void } | null>(null);
@@ -50,7 +54,9 @@ export function UnlockForm({ onUnlocked, autoPrompt = always, note, onForgot, on
   const submit = async () => {
     setError(null);
     const r = await unlock(password);
-    if (r.ok) { setPassword(''); onUnlocked(); } else setError(authErrorText[r.error]);
+    if (r.ok) { setPassword(''); onUnlocked(); return; }
+    setError(authErrorText[r.error]);
+    setBroken(r.error === 'corrupted' && await useVaultStore.getState().onlyInDrive());
   };
 
   const tryBiometric = useCallback(async () => {
@@ -105,6 +111,7 @@ export function UnlockForm({ onUnlocked, autoPrompt = always, note, onForgot, on
           Ключ вычисляется на телефоне. Мастер-пароль никуда не отправляется.
         </Txt>
         {error && <Body danger>{error}</Body>}
+        {broken && onPickVersion ? <Button title={PICK_VERSION} secondary disabled={busy} onPress={onPickVersion} /> : null}
         {busy && <Body muted>Проверка пароля…</Body>}
         {onForgot ? <Tap accessibilityRole="button" accessibilityLabel="Забыли пароль?" disabled={busy} hitSlop={8}
           onPress={onForgot} style={{ alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 8 }}>

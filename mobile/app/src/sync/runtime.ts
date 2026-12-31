@@ -58,6 +58,7 @@ export function installSync(): void {
   defaultDeps.saveRotated = (vault, purge) => syncController.saveRotated(vault, purge);
   defaultDeps.driveLinked = async () => (await local.readState()).remoteFileId !== null;
   defaultDeps.openRemote = (password) => syncEngine.openRemote(password, undefined, undefined, useSettings.getState().keepLocalCopy);
+  defaultDeps.adoptVersion = (vault, version) => syncEngine.adoptVersion(vault, version);
   defaultDeps.driveOnly = () => !useSettings.getState().keepLocalCopy;
   defaultDeps.fetchRemoteJson = async () => {
     if (!googleAccount.isSignedIn()) await googleAccount.restore();   // разблокировка идёт раньше start()

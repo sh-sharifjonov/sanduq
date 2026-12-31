@@ -3,6 +3,8 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { WORDLIST_ATTRIBUTION } from '../../../../packages/core/src/passphrase';
 import { useVaultStore } from '../store/vaultStore';
+import { useUiStore } from '../store/uiStore';
+import { VERSIONS_HINT, VERSIONS_TITLE } from './versionsText';
 import { googleAccount, syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap, Toggle, Txt, useScrollPad } from './components';
 import { Icon, type IconName } from './Icon';
@@ -111,6 +113,7 @@ export function SettingsView() {
             onPress={signedIn ? undefined : () => { void signInWithMessage().then(setMessage); }}
             right={signedIn ? <View accessible accessibilityLabel="Подключён" style={[s.badge, { backgroundColor: t.accent }]}><Icon name="check" color={t.onAccent} size={16} strokeWidth={2.6} /></View> : null} />
           {signedIn ? <Row icon="sync" title="Синхронизировать" onPress={() => { void syncController.refresh(); }} /> : null}
+          {signedIn ? <Row icon="timer" title={VERSIONS_TITLE} subtitle={VERSIONS_HINT} onPress={() => useUiStore.getState().setVersions(true)} right={chevron} /> : null}
           {signedIn ? <Row icon="external" title="Выйти из Google" onPress={() => { void syncController.signOut(); }} /> : null}
           <Row icon="download" title="Копия на телефоне"
             subtitle={keepLocalCopy ? 'Вкл · открывается без сети' : 'Выкл · без сети не открыть'}

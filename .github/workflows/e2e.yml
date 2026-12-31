@@ -1,0 +1,41 @@
+name: E2E
+
+# Web build in Chromium and the Android app's sync code against one fake Google Drive (docs/SYNC.md, «Тесты»).
+# No network, secrets or emulator. Not a required check, so a path filter is safe.
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '!web/extension/**', 'mobile/app/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/e2e.yml']
+  pull_request:
+    paths: ['web/**', '!web/extension/**', 'mobile/app/**', 'packages/**', 'package.json', 'package-lock.json', '.github/workflows/e2e.yml']
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  web-android:
+    name: E2E web ↔ Android (fake Drive)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/app/package-lock.json
+
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile/app
+      # The browser build belongs to the playwright-core version pinned in mobile/app/package.json.
+      - run: npx playwright-core install --with-deps --only-shell chromium
+        working-directory: mobile/app
+      - run: npm run test:e2e
+        working-directory: mobile/app
