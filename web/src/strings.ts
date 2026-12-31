@@ -462,6 +462,8 @@ export const strings = {
   aboutTitle: 'О программе',
   aboutVersion: (v: string) => `Sanduq ${v}`,
   aboutText: 'Бесплатный менеджер паролей: зашифрованное хранилище лежит в вашем Google Drive, расшифровка — только в этой вкладке.',
+  aboutBuildHash: 'Хэш сборки',
+  aboutBuildHashHint: 'Сравните с хэшем в описании релиза на GitHub. Подменённый сайт может показать и чужой хэш — надёжна только проверка скриптом из репозитория.',
   aboutRepo: 'Исходный код на GitHub',
   colsReset: 'Колонки: сбросить',
   columnItem: (name: string) => `Колонка: ${name}`,
