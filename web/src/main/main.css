@@ -141,6 +141,7 @@
 .gen { display: grid; gap: 8px; padding: 10px; background: var(--sunken); border-radius: 8px; }
 .gen-out { display: block; padding: 10px; background: var(--sunken); border-radius: 8px; overflow-wrap: anywhere; margin-bottom: 8px; }
 .muted { color: var(--muted); margin: 0; }
+.build-hash { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .field-error { color: var(--danger, inherit); margin: 0; }
 .modal-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .modal-acts .spacer { flex: 1; }

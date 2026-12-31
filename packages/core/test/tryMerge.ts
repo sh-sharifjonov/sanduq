@@ -64,6 +64,58 @@ test('after mergeFrom with password: own old header still merges without passwor
   Vault.open(s, desktop.save(), 'пароль-2');
 });
 
+test('sameContent: re-encrypted file is the same, any change of data or envelope is not', () => {
+  const { desktop, phone } = twoDevices();
+  const base = desktop.save();
+  assert.notEqual(desktop.save(), base);
+  assert.equal(desktop.sameContent(desktop.save(), base), true);
+  assert.equal(phone.tryMergeFrom(base), 'merged');
+  assert.equal(phone.sameContent(phone.save(), base), true);
+
+  const id = desktop.entriesList[0]!.id;
+  const changes: ((v: Vault) => void)[] = [
+    v => v.update({ ...v.find(id)!, notes: 'x' }),
+    v => v.update({ ...v.find(id)!, backupCodes: [{ code: '1', used: false }] }),
+    v => v.delete(id),
+    v => v.addFolder('Работа'),
+    v => v.rotate(PW, null),
+  ];
+  for (const change of changes) {
+    const v = Vault.open(s, base, PW);
+    change(v);
+    assert.equal(v.sameContent(v.save(), base), false);
+    assert.equal(v.sameContent(v.save(), v.save()), true);
+  }
+});
+
+test('sameContent: a payload field this version does not know counts as a difference', () => {
+  const { desktop } = twoDevices();
+  const json = desktop.save();
+  const env = JSON.parse(json), slot = env.slots[0], key = desktop.exportVaultKey();
+  const aad = s.from_string(`sanduq/2/${env.vaultId}/${env.kid}/data/password/${slot.kdf.ops}/${slot.kdf.mem}/${slot.kdf.salt}/${slot.nonce}/${slot.ct}`);
+  const b64 = s.base64_variants.ORIGINAL;
+  const reseal = (extra: object) => {
+    const nonce = s.from_base64(env.data.nonce, b64);
+    const plain = JSON.parse(s.to_string(s.crypto_aead_xchacha20poly1305_ietf_decrypt(null, s.from_base64(env.data.ct, b64), aad, nonce, key)));
+    Object.assign(plain.entries[0], extra);
+    const n = s.randombytes_buf(24);
+    return JSON.stringify({ ...env, data: { nonce: s.to_base64(n, b64),
+      ct: s.to_base64(s.crypto_aead_xchacha20poly1305_ietf_encrypt(s.from_string(JSON.stringify(plain)), aad, null, n, key), b64) } });
+  };
+  assert.equal(desktop.sameContent(json, reseal({})), true);
+  assert.equal(desktop.sameContent(json, reseal({ future: 1 })), false);
+});
+
+test('sameContent: tampered data is not the same, an unreadable file throws', () => {
+  const { desktop } = twoDevices();
+  const json = desktop.save(), env = JSON.parse(json);
+  const ct = s.from_base64(env.data.ct, s.base64_variants.ORIGINAL);
+  ct[0] ^= 1;
+  env.data.ct = s.to_base64(ct, s.base64_variants.ORIGINAL);
+  assert.equal(desktop.sameContent(json, JSON.stringify(env)), false);
+  assert.throws(() => desktop.sameContent(json, '{nope'), VaultFormatError);
+});
+
 test('foreign vault: passwordChangedElsewhere, mergeFrom rejects it', () => {
   const a = Vault.create(s, PW, FAST_KDF), b = Vault.create(s, PW, FAST_KDF);
   const foreign = b.save();

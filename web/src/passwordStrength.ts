@@ -30,16 +30,17 @@ function bits(pw: string): number {
   return Math.max(0, effective) * Math.log2(Math.max(pool, 1));
 }
 
+/** Segments of the indicator (1–4) for a known number of bits: the same scale for an estimate and for a generated passphrase. */
+export const scoreOfBits = (b: number): number => (b < 40 ? 1 : b < 60 ? 2 : b < 80 ? 3 : 4);
+export const levelOfScore = (s: number): StrengthLevel => (s <= 2 ? 'weak' : s === 3 ? 'medium' : 'strong');
+
 /** Segments of the indicator, 0–4. */
 export function strengthScore(pw: string): number {
-  if (!pw) return 0;
-  const b = bits(pw);
-  return b < 40 ? 1 : b < 60 ? 2 : b < 80 ? 3 : 4;
+  return pw ? scoreOfBits(bits(pw)) : 0;
 }
 
 export function strengthLevel(pw: string): StrengthLevel {
   if (!pw) return 'none';
   if ([...pw].length < MIN_LENGTH) return 'weak';
-  const s = strengthScore(pw);
-  return s <= 2 ? 'weak' : s === 3 ? 'medium' : 'strong';
+  return levelOfScore(strengthScore(pw));
 }

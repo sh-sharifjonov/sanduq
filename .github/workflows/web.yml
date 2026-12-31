@@ -31,6 +31,15 @@ jobs:
       - run: npm run typecheck -w web
       - run: npm test -w web
       - run: npm run build -w web
+      # The release publishes the hash of this build (release.yml): a second build in another directory must be identical.
+      - name: The build is reproducible
+        run: |
+          cp -a . "$RUNNER_TEMP/copy"
+          node web/scripts/build-hash.mjs web/dist > "$RUNNER_TEMP/first.txt"
+          cd "$RUNNER_TEMP/copy"
+          rm -rf web/dist
+          npm run build -w web
+          node web/scripts/build-hash.mjs web/dist | diff "$RUNNER_TEMP/first.txt" -
       - run: npm run build:extension -w web
         env:
           VITE_GOOGLE_CLIENT_ID: ci-build-only
