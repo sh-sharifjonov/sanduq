@@ -110,6 +110,15 @@ export class GoogleDriveRemote implements RemoteVaultStorage {
     return out.sort((a, b) => a.modifiedTime - b.modifiedTime);
   }
 
+  async downloadRevision(fileId: string, revisionId: string, signal?: AbortSignal): Promise<string | null> {
+    try {
+      return await this.fetchText(`${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}/revisions/${encodeURIComponent(revisionId)}?alt=media`, signal);
+    } catch (e) {
+      if (e instanceof RemoteStorageError && e.cause instanceof HttpStatusError && e.cause.status === 404) return null;
+      throw e;
+    }
+  }
+
   async deleteRevision(fileId: string, revisionId: string, signal?: AbortSignal): Promise<void> {
     try {
       await this.request(`${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}/revisions/${encodeURIComponent(revisionId)}`, { method: 'DELETE' }, signal);
@@ -159,8 +168,12 @@ export class GoogleDriveRemote implements RemoteVaultStorage {
     return files.map((f) => f.info);
   }
 
-  private async downloadContent(fileId: string, signal?: AbortSignal): Promise<string> {
-    const res = await this.request(`${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, { method: 'GET' }, signal);
+  private downloadContent(fileId: string, signal?: AbortSignal): Promise<string> {
+    return this.fetchText(`${DRIVE_ORIGIN}/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, signal);
+  }
+
+  private async fetchText(url: string, signal?: AbortSignal): Promise<string> {
+    const res = await this.request(url, { method: 'GET' }, signal);
     try { return await res.text(); }
     catch (e) { throw mapTransport(e, signal); }
   }

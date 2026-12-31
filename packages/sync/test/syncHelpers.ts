@@ -32,10 +32,21 @@ export class FakeRemoteStorage implements RemoteVaultStorage {
   /** Ревизии как в Drive: каждая загрузка — новая; текущую (последнюю) удалить нельзя. */
   revisions: RemoteRevision[] = [];
   revisionCalls = { list: 0, delete: 0 };
+  /** Содержимое ревизий по id. */
+  revisionJson = new Map<string, string>();
 
   /** «Другое устройство» записало файл в обход SyncEngine. */
   writeExternally(json: string) { this.json = json; this.version++; this.addRevision(); }
-  private addRevision() { this.revisions.push({ id: 'rev-' + this.version, modifiedTime: this.version * 1000 }); }
+  private addRevision() {
+    this.revisions.push({ id: 'rev-' + this.version, modifiedTime: this.version * 1000 });
+    this.revisionJson.set('rev-' + this.version, this.json!);
+  }
+  async downloadRevision(fileId: string, revisionId: string, signal?: AbortSignal) {
+    await this.enter('downloadRevision', signal);
+    try {
+      return fileId === this.fileId && this.revisions.some((r) => r.id === revisionId) ? this.revisionJson.get(revisionId) ?? null : null;
+    } finally { this.concurrent--; }
+  }
 
   async listRevisions(fileId: string, signal?: AbortSignal) {
     await this.enter('listRevisions', signal);
@@ -158,7 +169,7 @@ export class FakeDrive {
   /** Исключение транспорта для следующего запроса (нет сети). */
   throwNext: unknown = null;
   /** Ревизии по id файла: старые первыми, последняя — текущая. */
-  revisions = new Map<string, Array<{ id: string; modified: number }>>();
+  revisions = new Map<string, Array<{ id: string; modified: number; content?: string }>>();
   requests: Array<{ method: string; url: string; headers: Record<string, string>; body?: string }> = [];
   private nextId = 100;
 
@@ -199,6 +210,11 @@ export class FakeDrive {
         const body: { revisions: unknown[]; nextPageToken?: string } = { revisions: page.map((r) => ({ id: r.id, modifiedTime: new Date(r.modified).toISOString() })) };
         if (start + page.length < list.length) body.nextPageToken = String(start + page.length);
         return this.json(200, body);
+      }
+      if (method === 'GET' && rev[2]) {
+        const found = list.find((r) => r.id === decodeURIComponent(rev[2]));
+        if (!found) return this.error(404, 'revisionNotFound');
+        return q.get('alt') === 'media' ? new Response(found.content ?? '', { status: 200 }) : this.json(200, { id: found.id });
       }
       if (method === 'DELETE' && rev[2]) {
         const id = decodeURIComponent(rev[2]);
@@ -265,7 +281,7 @@ export class FakeDrive {
       found.modified = Date.now();
       file = found;
     }
-    this.revisions.set(file.id, [...(this.revisions.get(file.id) ?? []), { id: 'r' + this.nextId++, modified: file.modified }]);
+    this.revisions.set(file.id, [...(this.revisions.get(file.id) ?? []), { id: 'r' + this.nextId++, modified: file.modified, content: file.content }]);
     return this.json(200, meta(file));
   }
 
