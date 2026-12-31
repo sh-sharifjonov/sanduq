@@ -49,6 +49,17 @@ test('заблокировано — повторно не блокируем', 
   expect(a.env.locks).toBe(0);
 });
 
+test('check: срок вышел — блокируем до события active (окно автозаполнения); не вышел — отсчёт продолжается', () => {
+  const a = setup(30);
+  a.al.check();
+  a.emit('background'); a.env.t += 29_999; a.al.check();
+  expect(a.env.locks).toBe(0);
+  a.env.t += 1; a.al.check();
+  expect(a.env.locks).toBe(1);
+  a.emit('active');
+  expect(a.env.locks).toBe(1);
+});
+
 test('таймаут читается при уходе в фон', () => {
   const a = setup(300);
   a.env.timeout = 5;

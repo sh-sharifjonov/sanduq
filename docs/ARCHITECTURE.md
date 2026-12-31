@@ -139,7 +139,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 
 ## 2b. Расширение для браузера (`web/extension/`, ADR 0011)
 `background.ts` — вход в Google, `Ctrl+Shift+X`, блокировка, очистка буфера; `Popup.tsx` — окно; `store.ts` — всё хранимое
-состояние (service worker может остановиться в любой момент); `match.ts` — подходит ли запись сайту; `fill.ts` —
+состояние (service worker может остановиться в любой момент); `match.ts` — записи для сайта (правило — `packages/core/src/siteMatch.ts`, общее с Android); `fill.ts` —
 `fillPage` выполняется внутри страницы, поэтому не использует ничего снаружи. Ядро, Drive и проверка токена — общие с вебом.
 
 ## 3. Mobile (Android, iOS) — структура `mobile/app`
@@ -169,7 +169,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 | Буфер обмена | `ClipDescription.EXTRA_IS_SENSITIVE` (Android 13+) + очистка по таймеру | `UIPasteboard` с `localOnly` (не уходит в Universal Clipboard) и `expirationDate`; если `expo-clipboard` не умеет — небольшой Expo-модуль |
 | Google Sign-In | Android-клиент (package + SHA-1) | iOS-клиент (bundle ID) + URL scheme `REVERSED_CLIENT_ID` в `app.json` (config plugin google-signin) |
 | Фоновые задачи | не нужны (синк по триггерам) | не нужны; iOS может приостановить синк при уходе в фон — повтор при возврате |
-| Автозаполнение (v1.1) | Autofill Service | AutoFill Credential Provider Extension (отдельная цель Xcode) |
+| Автозаполнение | Autofill Service: `modules/sanduq-autofill` + `src/autofill` (ADR 0014) | Нет. План: AutoFill Credential Provider Extension (отдельная цель Xcode) |
 
 Код, зависящий от платформы, — только в `src/services/*.android.ts` / `*.ios.ts` (разрешение по
 расширению в Metro). Экраны и `src/sync` — общие.
@@ -187,6 +187,9 @@ mobile/app/
   src/services/             sodium.ts, clipboard.ts, biometric.ts, autolock.ts
                             + screenGuard(.android|.ios).ts, supportInfo.ts; modules/sanduq-clipboard — локальный Expo-модуль
                             (Kotlin/Swift: IS_SENSITIVE / localOnly+expirationDate; без него — запасной expo-clipboard)
+  src/autofill/             окно автозаполнения Android (ADR 0014): выбор записи, строка в Настройках; второй корень React —
+                            `index.ts` регистрирует его рядом с expo-router. Нативная часть — modules/sanduq-autofill (Kotlin):
+                            сервис находит поля, AutofillActivity показывает окно и возвращает выбранное системе
   src/store/                vaultStore.ts (zustand)
   src/ui/                   компоненты и тема
 ```

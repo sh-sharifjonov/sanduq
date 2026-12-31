@@ -16,6 +16,8 @@ import { buildSupportLines } from '../services/supportInfo';
 import { signInWithMessage } from './SyncStatus';
 import { syncStatusText } from './syncText';
 import { folderLabel } from '../sync/vaultLocation';
+import { autofill } from '../autofill/autofill';
+import { AutofillSettings } from '../autofill/AutofillSettings';
 import type { OldRevisions } from '../../../../packages/sync/src/syncTypes';
 import { radius, useTheme } from './theme';
 
@@ -131,6 +133,8 @@ export function SettingsView() {
         {bio.available ? <Txt size={13} tone="muted" style={s.footnote}>Вместо мастер-пароля — биометрия. Мастер-пароль потребуется снова через 7 дней или после смены биометрии.</Txt> : null}
         {bioMessage ? <Body danger>{bioMessage}</Body> : null}
 
+        <AutofillSettings />
+
         <SectionLabel>Записи</SectionLabel>
         <Group inset={68}>
           <Row icon="globe" title="Иконки сайтов" subtitle={siteIcons ? 'Загружаются через Google' : 'Новые не загружаются'}
@@ -142,7 +146,7 @@ export function SettingsView() {
 
         <SectionLabel>Что поддерживается на этом устройстве</SectionLabel>
         <Card style={s.support}>
-          {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, os }).map((l) => (
+          {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, autofill: autofill.state() !== 'unsupported', os }).map((l) => (
             <View key={l.title} style={{ gap: 2 }}>
               <Txt weight="semibold" size={13}>{l.title}</Txt>
               <Txt tone="muted" size={13}>{l.text}</Txt>
