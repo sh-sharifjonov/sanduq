@@ -59,13 +59,21 @@
 
 **Mobile: что реализовано.** Автоблокировка — `services/autolock.ts` (AppState, по умолчанию 30 с, 0–300, 0 = сразу;
 сравнение времени при возврате в приложение, а не таймер); настройка хранится в `settings.json` рядом с хранилищем.
-Android — `FLAG_SECURE` через `expo-screen-capture`; iOS — заглушка бренда, пока AppState не `active` (блокировать
+Android — `FLAG_SECURE` (ниже); iOS — заглушка бренда, пока AppState не `active` (блокировать
 скриншоты там нельзя; Настройки → «Что поддерживается» говорят об этом прямо). Биометрия — `services/biometric.ts`:
 vault key (base64) в `expo-secure-store` с `requireAuthentication` и `WHEN_PASSCODE_SET_THIS_DEVICE_ONLY`, отметка времени
 последнего ввода мастер-пароля в нём же; ключ открывает файл через `Vault.openWithKey` (формат не меняется), буферы
 ключа затираются `memzero`. Ошибка чтения из-за смены биометрии или возраст > 7 дней — ключ удаляется, остаётся пароль.
 Срок 7 дней считается от момента ввода мастер-пароля в сессии (`passwordEnteredAt` в `vaultStore`), а не от
 включения: в сессии, открытой биометрией, включить её заново нельзя — иначе выкл/вкл продлевали бы срок без пароля.
+
+**Android: `FLAG_SECURE` на каждое окно.** Флаг принадлежит окну, а не процессу. Android пересоздаёт `MainActivity` (смена размера
+шрифта, масштаба экрана или языка, «Не сохранять действия», нехватка памяти), а JS с открытым хранилищем остаётся жив;
+`expo-screen-capture` помнит, что уже включён, и новому окну флаг не ставит. Поэтому флаг ставит нативный модуль
+`mobile/app/modules/sanduq-screen-guard` в `onCreate` каждого окна приложения — до первого кадра и до разблокировки, без участия JS.
+Вызов из JS (`services/screenGuard.android.ts`) остаётся вторым слоем. Настройки, снимающей защиту, нет; `allowScreenCaptureAsync` и
+`usePreventScreenCapture` запрещены: они сняли бы и нативный флаг (`__tests__/screenGuardAndroid.test.ts`). Activity без
+`ReactActivityDelegateWrapper` модуль не видит — она ставит флаг сама.
 
 ### 4.0 Electron-desktop (TS): refresh-токен Google
 `electron/src/refreshTokenStore.ts`: `safeStorage.encryptString` → `userData/google-refresh-token.bin` (`0600`). Если `isEncryptionAvailable() == false` или `getSelectedStorageBackend() == 'basic_text'` (Linux без keyring) — **на диск не пишется**: токен живёт в памяти main-процесса до выхода, вход повторяется при каждом запуске, UI получает `persistent: false` от `auth.signIn()`. Шифрование vault key (как в §4.1 ниже) в Electron пока не делается. В renderer уходит только access token; IPC-каналы `sanduq:auth:*` принимают вызовы лишь от `app://sanduq` (`senderFrame`); loopback-сервер — `127.0.0.1`, порт 0, один запрос, 5 мин, проверка Host/метода. Токены, коды и PKCE verifier не логируются.

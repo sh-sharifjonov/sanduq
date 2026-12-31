@@ -97,7 +97,10 @@ jobs:
 
       - name: Prebuild (generate android/)
         working-directory: mobile/app
-        run: npx expo prebuild --platform android --no-install
+        # FLAG_SECURE ставит слушатель окна (modules/sanduq-screen-guard); его вызывает только эта обёртка (SECURITY.md §4).
+        run: |
+          npx expo prebuild --platform android --no-install
+          grep -q 'return ReactActivityDelegateWrapper(' android/app/src/main/java/tj/sanduq/MainActivity.kt
 
       # SHA-1 отладочного ключа нужен для Android OAuth-клиента Google (docs/GOOGLE_SETUP.md).
       # Это отпечаток публичного ключа, не секрет.
