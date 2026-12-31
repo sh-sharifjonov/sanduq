@@ -30,17 +30,13 @@ export const syncController = new SyncController({ engine: syncEngine, remote, a
 export const useSyncStatus = syncController.useStatus;
 
 /** Автоблокировка по AppState (SECURITY.md §4): таймаут берётся из Настроек в момент ухода в фон. */
-export function installAutolock(): () => void {
-  const autolock = createAutolock({
-    appState: AppState,
-    now: Date.now,
-    getTimeoutSeconds: () => useSettings.getState().autolockSeconds,
-    isUnlocked: () => useVaultStore.getState().vault !== null,
-    lock: () => useVaultStore.getState().lock(),
-  });
-  autolock.start();
-  return () => autolock.stop();
-}
+export const autolock = createAutolock({
+  appState: AppState,
+  now: Date.now,
+  getTimeoutSeconds: () => useSettings.getState().autolockSeconds,
+  isUnlocked: () => useVaultStore.getState().vault !== null,
+  lock: () => useVaultStore.getState().lock(),
+});
 
 /** Иконки сайтов (ADR 0010): после разблокировки, правки, слияния и включения настройки. */
 export function installSiteIcons(): void {
@@ -77,4 +73,17 @@ export function installSync(): void {
     // Буфер: если там ещё наш текст — очищаем сразу, не дожидаясь 30 с.
     void secretClipboard.clearIfOurs();
   };
+}
+
+let installed = false;
+/**
+ * Всё, что живёт столько же, сколько процесс, — один раз, кто бы ни открылся первым: приложение или окно автозаполнения (ADR 0014).
+ * Автоблокировка тоже здесь, а не в layout: на Android окно приложения закрывают, а процесс с открытым хранилищем остаётся.
+ */
+export function installOnce(): void {
+  if (installed) return;
+  installed = true;
+  installSync();   // сохранения идут через движок синка, разблокировка запускает синк, блокировка — гасит
+  installSiteIcons();
+  autolock.start();
 }

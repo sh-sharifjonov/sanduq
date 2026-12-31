@@ -110,9 +110,10 @@ jobs:
           keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey \
             -storepass android -keypass android | grep SHA1
 
-      - name: Gradle assembleDebug
+      # Kotlin проверяется только здесь; тесты — чистая JVM (разбор полей автозаполнения, ADR 0014).
+      - name: Gradle assembleDebug & Kotlin unit tests
         working-directory: mobile/app/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug :sanduq-autofill:testDebugUnitTest --no-daemon
 
       - uses: actions/upload-artifact@v7
         with:

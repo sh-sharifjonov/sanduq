@@ -1,0 +1,31 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Android 11+: без этого не видна подпись браузера, который просит заполнить поля (TrustedBrowsers.kt). -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="https" />
+    </intent>
+  </queries>
+
+  <application>
+    <!-- exported обязателен: сервис вызывает система. Разрешение есть только у неё (уровень signature). -->
+    <service
+      android:name=".SanduqAutofillService"
+      android:exported="true"
+      android:label="Sanduq"
+      android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.autofill.AutofillService" />
+      </intent-filter>
+    </service>
+
+    <!-- standard, а не singleTask: окно возвращает результат и живёт в задаче приложения, где заполняются поля. -->
+    <activity
+      android:name=".AutofillActivity"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths"
+      android:exported="false"
+      android:theme="@style/SanduqAutofillTheme"
+      android:windowSoftInputMode="adjustResize" />
+  </application>
+</manifest>

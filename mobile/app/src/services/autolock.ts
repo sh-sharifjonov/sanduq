@@ -18,12 +18,21 @@ export interface AutolockDeps {
 export interface Autolock {
   start(): void;
   stop(): void;
+  /** Проверить срок сейчас: экран, который может показаться раньше события `active` (автозаполнение, ADR 0014). */
+  check(): void;
 }
 
 export function createAutolock(deps: AutolockDeps): Autolock {
   let sub: { remove(): void } | null = null;
   let backgroundAt: number | null = null;
   let timeoutMs = 0;
+
+  const check = () => {
+    if (backgroundAt === null || !deps.isUnlocked()) return;
+    const elapsed = deps.now() - backgroundAt;
+    // elapsed < 0 — часы переведены назад: считаем, что время вышло.
+    if (elapsed < 0 || elapsed >= timeoutMs) deps.lock();
+  };
 
   const onChange = (state: string) => {
     if (state === 'background') {
@@ -33,12 +42,8 @@ export function createAutolock(deps: AutolockDeps): Autolock {
       if (timeoutMs === 0) { deps.lock(); return; }
       backgroundAt = deps.now();
     } else if (state === 'active') {
-      const since = backgroundAt;
+      check();
       backgroundAt = null;
-      if (since === null || !deps.isUnlocked()) return;
-      const elapsed = deps.now() - since;
-      // elapsed < 0 — часы переведены назад: считаем, что время вышло.
-      if (elapsed < 0 || elapsed >= timeoutMs) deps.lock();
     }
     // 'inactive' (iOS: шторка, переключатель) — не уход в фон.
   };
@@ -46,5 +51,6 @@ export function createAutolock(deps: AutolockDeps): Autolock {
   return {
     start() { if (!sub) sub = deps.appState.addEventListener('change', onChange); },
     stop() { sub?.remove(); sub = null; backgroundAt = null; },
+    check,
   };
 }
