@@ -45,7 +45,12 @@ describe('SyncController: answers to blocked sync states', () => {
     const engine = fakeEngine({ status: 'needsPassword', remoteJson: 'C' });
     const c = await start(engine);
     engine.mergeWithPassword.mockResolvedValueOnce({ status: 'wrongPassword' });
+    const seen: string[] = [];
+    const off = c.subscribe(() => seen.push(c.getSnapshot().indicator));
     expect(await c.submitPassword('x')).toBe('wrongPassword');
+    off();
+    // Never another state in between: the banner would unmount the dialog and its «Неверный мастер-пароль.» would be lost.
+    expect(seen.filter((s) => s !== 'needsPassword')).toEqual([]);
     expect(c.getSnapshot().indicator).toBe('needsPassword');
     engine.mergeWithPassword.mockResolvedValueOnce({ status: 'differentVault' });
     expect(await c.submitPassword('y')).toBe('differentVault');
