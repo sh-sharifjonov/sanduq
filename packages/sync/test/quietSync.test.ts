@@ -213,6 +213,76 @@ describe('SyncEngine: слияние без лишних загрузок', () =
   });
 });
 
+describe('SyncEngine: порядок записей и папок не вызывает загрузок по кругу', () => {
+  test('клиенты добавляли записи и папки в разном порядке, часы расходятся — файл один и тот же', async () => {
+    const { drive, a, b } = await twoDevices();
+    const t = Date.now();
+    const clock = jest.spyOn(Date, 'now');
+    const at = (ms: number) => clock.mockReturnValue(ms);
+    try {
+      at(t + 5000); await a.edit((v) => { v.add(entry('A1')); v.addFolder('A1'); });
+      at(t + 1000); await a.edit((v) => { v.add(entry('A2')); v.addFolder('A2'); });
+      // Одинаковый createdAt: порядок решает id.
+      at(t + 1000); await b.edit((v) => { v.add(entry('B1')); v.addFolder('B1'); });
+      at(t - 9000); await b.edit((v) => { v.add(entry('B2')); v.addFolder('B2'); });
+      at(t + 9000);
+      await a.sync(); await b.sync(); await a.sync();
+      expect(a.titles).toEqual(['A1', 'A2', 'B1', 'B2', 'Mail']);
+      expect(a.vault.sameContent(a.vault.save(), b.vault.save())).toBe(true);
+      await expectQuiet(drive, a, b);
+    } finally { clock.mockRestore(); }
+  });
+
+  test('файл с другим порядком записей и полей (чужая реализация): одна загрузка приводит его к общему виду', async () => {
+    const { drive, a, b } = await twoDevices();
+    await a.edit((v) => { v.add(entry('Wi-Fi')); v.addFolder('Дом'); v.addFolder('Работа'); });
+    await a.sync();
+    await b.sync();
+    const reversed = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).reverse()) as T;
+    const foreign = Vault.open(await sodiumReady(), drive.json!, PASSWORD);
+    const { allEntries, allFolders } = foreign;
+    Object.defineProperty(foreign, 'allEntries', { get: () => [...allEntries].reverse().map(reversed) });
+    Object.defineProperty(foreign, 'allFolders', { get: () => [...allFolders].reverse().map(reversed) });
+    drive.writeExternally(foreign.save());
+    const uploads = drive.uploadCalls;
+    await a.sync();
+    await b.sync();
+    expect(drive.uploadCalls).toBe(uploads + 1);
+    await expectQuiet(drive, a, b);
+  });
+
+  test('случайные правки двух клиентов: после обмена всегда тишина', async () => {
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    const { drive, a, b } = await twoDevices();
+    const start = Date.now();
+    const clock = jest.spyOn(Date, 'now');
+    const change = (v: Vault) => {
+      const e = v.entriesList[rnd(Math.max(1, v.entriesList.length))];
+      const f = v.foldersList[rnd(Math.max(1, v.foldersList.length))];
+      switch (rnd(7)) {
+        case 0: v.add({ title: 'n', url: 'https://mail.example.com', folderId: f?.id ?? '' }); break;
+        case 1: v.addFolder('f'); break;
+        case 2: if (e) v.update({ ...e, password: `p${rnd(3)}` }); break;
+        case 3: if (e) v.delete(e.id); break;
+        case 4: if (f) v.deleteFolder(f.id); break;
+        case 5: if (e) v.update({ ...e, backupCodes: rnd(2) ? [{ code: 'c', used: rnd(2) === 1 }] : [] }); break;
+        default: v.setIcon('mail.example.com', null);
+      }
+    };
+    try {
+      for (let round = 0; round < 25; round++) {
+        for (let i = 0; i < 6; i++) {
+          clock.mockReturnValue(start + round * 10 + rnd(10));   // частые совпадения updatedAt
+          await (rnd(2) ? a : b).edit(change);
+        }
+        await a.sync(); await b.sync(); await a.sync();
+        await expectQuiet(drive, a, b);
+      }
+    } finally { clock.mockRestore(); }
+  });
+});
+
 describe('SyncEngine: слияние без загрузки и одновременные правки', () => {
   test('правка во время скачивания попадает в сравнение и загружается', async () => {
     const { drive, a, b } = await twoDevices();
