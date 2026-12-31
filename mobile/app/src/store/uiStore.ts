@@ -21,12 +21,15 @@ interface UiState {
   entryId: string | null;
   editor: EditorRequest | null;
   folderPick: FolderPickRequest | null;
+  /** Страница «Прошлые версии». */
+  versions: boolean;
   openEntry(id: string): void;
   closeEntry(): void;
   openEditor(r: EditorRequest): void;
   closeEditor(): void;
   requestFolderPick(r: FolderPickRequest): void;
   clearFolderPick(): void;
+  setVersions(open: boolean): void;
   /** Блокировка: все слои закрываются, чтобы после входа не всплыла прежняя запись. */
   reset(): void;
 }
@@ -39,11 +42,13 @@ export const useUiStore = create<UiState>((set) => ({
   entryId: null,
   editor: null,
   folderPick: null,
+  versions: false,
   openEntry: (entryId) => set({ entryId }),
   closeEntry: () => set({ entryId: null }),
   openEditor: (editor) => set({ editor }),
   closeEditor: () => set({ editor: null }),
   requestFolderPick: (folderPick) => set({ folderPick }),
   clearFolderPick: () => set({ folderPick: null }),
-  reset: () => set({ tab: 'records', listFolder: '', entryId: null, editor: null, folderPick: null }),
+  setVersions: (versions) => set({ versions }),
+  reset: () => set({ tab: 'records', listFolder: '', entryId: null, editor: null, folderPick: null, versions: false }),
 }));

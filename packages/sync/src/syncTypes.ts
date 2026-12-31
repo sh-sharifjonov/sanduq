@@ -1,5 +1,7 @@
 // Типы синхронизации — зеркало C# Sanduq.Sync (Abstractions.cs, SyncResult.cs). Без React/Expo.
 
+import type { Vault } from '../../core/src/sanduq';
+
 /** Метаданные файла в Drive. `version` монотонно растёт при любом изменении. */
 export interface RemoteFileInfo {
   fileId: string;
@@ -23,6 +25,8 @@ export interface RemoteVaultStorage {
   // Ревизии файла в Drive (ADR 0008, решение 6). Фейки без ревизий могут не определять эти методы.
   /** Все ревизии файла, включая текущую (её удалить нельзя). */
   listRevisions?(fileId: string, signal?: AbortSignal): Promise<RemoteRevision[]>;
+  /** Содержимое ревизии (шифротекст); null — такой ревизии уже нет. */
+  downloadRevision?(fileId: string, revisionId: string, signal?: AbortSignal): Promise<string | null>;
   /** Нет такой ревизии (уже удалена) — не ошибка. */
   deleteRevision?(fileId: string, revisionId: string, signal?: AbortSignal): Promise<void>;
 }
@@ -32,6 +36,29 @@ export interface RemoteRevision {
   id: string;
   modifiedTime: number;
 }
+
+/** Прежняя версия файла хранилища для списка «Прошлые версии». */
+export interface RemoteVersion extends RemoteRevision {
+  fileId: string;
+  /** Текущее содержимое файла в Drive (последняя ревизия). */
+  current: boolean;
+}
+
+/** Ошибки связи и доступа — те же статусы, что у синка. */
+export type RemoteAccessStatus = 'offline' | 'authRequired' | 'accessRevoked';
+
+/** `versions` — новые первыми; null — файла в Drive нет. */
+export type VersionList = { status: 'ok'; versions: RemoteVersion[] | null } | { status: RemoteAccessStatus };
+
+export type VersionOpen =
+  /** `vault` — отдельный объект только для просмотра; закончив, вызвать `lock()`. `otherVault` — версия другого хранилища. */
+  | { status: 'opened'; vault: Vault; otherVault: boolean }
+  /** Ключа этой версии нет: нужен мастер-пароль, который действовал тогда. */
+  | { status: 'needsPassword' | 'wrongPassword' }
+  /** Drive уже удалил эту версию. */
+  | { status: 'gone' }
+  | { status: 'corrupted' | 'updateRequired' }
+  | { status: RemoteAccessStatus };
 
 /**
  * Отметка «ревизии старше ротации» (ADR 0008, решение 6); секретов нет. `uploadedAt` — `modifiedTime` Drive у первой
@@ -110,7 +137,7 @@ export type SyncStatus =
   | 'upToDate'
   /** Локальные правки (или новое хранилище) загружены в Drive. */
   | 'uploaded'
-  /** Удалённые изменения слиты с локальными; результат записан локально и в Drive. */
+  /** Удалённые изменения слиты с локальными; результат записан локально и лежит в Drive (загружен, если там был не ровно он). */
   | 'merged'
   /** Пароль сменили на другом устройстве (или чужое хранилище): нужен мастер-пароль удалённого файла. */
   | 'needsPassword'

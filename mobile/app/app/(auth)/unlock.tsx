@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useVaultStore } from '../../src/store/vaultStore';
 import { Animated, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Tap, Body, Screen, Txt } from '../../src/ui/components';
+import { Tap, Body, Button, Screen, Txt } from '../../src/ui/components';
 import { Icon } from '../../src/ui/Icon';
 import { fontFamily, radius, useTheme } from '../../src/ui/theme';
 import { useShake } from '../../src/ui/motion';
 import { Logo } from '../../src/ui/Brand';
 import { authErrorText } from '../../src/ui/messages';
+import { PICK_VERSION } from '../../src/ui/versionsText';
 import { biometric } from '../../src/services/biometricRuntime';
 import { biometricOutcomeText, unlockWithBiometric } from '../../src/services/biometricFlow';
 import { getSodium } from '../../src/services/sodium';
@@ -29,6 +30,7 @@ export default function Unlock() {
   const unlockWithKey = useVaultStore((s) => s.unlockWithKey);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);   // повреждён файл в Drive, а другой копии нет
   const shake = useShake(error);
   const [bioReady, setBioReady] = useState(false);
   const passwordRef = useRef<{ focus: () => void } | null>(null);
@@ -36,7 +38,9 @@ export default function Unlock() {
   const submit = async () => {
     setError(null);
     const r = await unlock(password);
-    if (r.ok) { setPassword(''); router.replace('/vault'); } else setError(authErrorText[r.error]);
+    if (r.ok) { setPassword(''); router.replace('/vault'); return; }
+    setError(authErrorText[r.error]);
+    setBroken(r.error === 'corrupted' && await useVaultStore.getState().onlyInDrive());
   };
 
   const tryBiometric = useCallback(async () => {
@@ -90,6 +94,7 @@ export default function Unlock() {
           Ключ вычисляется на телефоне. Мастер-пароль никуда не отправляется.
         </Txt>
         {error && <Body danger>{error}</Body>}
+        {broken && <Button title={PICK_VERSION} secondary disabled={busy} onPress={() => router.push('/versions')} />}
         {busy && <Body muted>Проверка пароля…</Body>}
         <Tap accessibilityRole="button" accessibilityLabel="Забыли пароль?" disabled={busy} hitSlop={8}
           onPress={() => router.push('/recover')} style={{ alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 8 }}>

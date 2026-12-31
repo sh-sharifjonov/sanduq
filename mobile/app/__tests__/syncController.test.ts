@@ -1,6 +1,6 @@
 // Триггеры синка, backoff при Offline, диалоги, блокировка. Движок и Google — фейки; время — jest fake timers.
 import { SyncController, FOREGROUND_MIN_INTERVAL_MS, PERIODIC_SYNC_MS, SAVE_DEBOUNCE_MS } from '../src/sync/SyncController';
-import type { SyncResult, SyncState } from '../../../packages/sync/src/syncTypes';
+import type { RemoteVersion, SyncResult, SyncState, VersionList, VersionOpen } from '../../../packages/sync/src/syncTypes';
 import type { SignInOutcome } from '../src/sync/GoogleAuth';
 import type { Vault } from '../../../packages/core/src/sanduq';
 
@@ -18,6 +18,9 @@ function setup(onKeyChanged?: (v: Vault) => void) {
     mergeWithPassword: jest.fn(async (): Promise<SyncResult> => ({ status: 'merged' })),
     recreateRemote: jest.fn(async (): Promise<SyncResult> => ({ status: 'uploaded' })),
     overwriteRemote: jest.fn(async (_v: Vault, _s?: AbortSignal): Promise<SyncResult> => ({ status: 'uploaded' })),
+    repairRemote: jest.fn(async (_v: Vault, _s?: AbortSignal): Promise<SyncResult> => ({ status: 'merged' })),
+    listVersions: jest.fn(async (): Promise<VersionList> => ({ status: 'ok', versions: [] })),
+    openVersion: jest.fn(async (_v: Vault | null, _version: RemoteVersion, _password?: string): Promise<VersionOpen> => ({ status: 'gone' })),
     getState: jest.fn(async (): Promise<SyncState> => ({ remoteFileId: null, lastSyncedVersion: null, lastSyncedAt: null, dirty: false })),
     discardLocalIfClean: jest.fn(async () => true),
   };

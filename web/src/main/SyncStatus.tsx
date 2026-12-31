@@ -4,6 +4,7 @@ import { strings } from '../strings';
 import { isDesktopShell } from '../desktopSecure';
 import { Icon } from './Icon';
 import type { SyncUiState } from '../sync/SyncController';
+import { VersionsDialog, type VersionsPort } from './Versions';
 import { SyncDialog, type SyncActions, type SyncDialogKind } from './SyncDialogs';
 
 export interface SyncView {
@@ -13,6 +14,8 @@ export interface SyncView {
   reconnect(): void;
   /** Without it the banners have no dialog buttons. */
   actions?: SyncActions;
+  /** `remoteCorrupted` → «Выбрать прошлую версию». */
+  versions?: VersionsPort;
   /** Calm notice shown when no sync banner is up (Electron: the Google sign-in will not survive a restart). */
   notice?: string;
   /** Browser: the vault lives in Drive; unsent edits are shown as such. */
@@ -56,7 +59,7 @@ export function SyncStatusText({ sync }: { sync: SyncView }) {
   );
 }
 
-type Banner = { text: string; action?: 'reconnect' | 'signInAgain'; dialog?: SyncDialogKind; danger?: boolean };
+type Banner = { text: string; action?: 'reconnect' | 'signInAgain'; dialog?: SyncDialogKind; versions?: boolean; danger?: boolean };
 
 function bannerFor(s: SyncUiState, offlineFirst = false): Banner | null {
   switch (s.indicator) {
@@ -67,7 +70,7 @@ function bannerFor(s: SyncUiState, offlineFirst = false): Banner | null {
       switch (s.problem) {
         case 'differentVault': return { text: strings.bannerDifferentVault, dialog: 'differentVault' };
         case 'remoteMissing': return { text: strings.bannerRemoteMissing, dialog: 'remoteMissing' };
-        case 'remoteCorrupted': return { text: strings.bannerCorrupted, danger: true };
+        case 'remoteCorrupted': return { text: strings.bannerCorrupted, versions: true, danger: true };
         case 'updateRequired': return { text: strings.bannerUpdateRequired };
         default: return { text: strings.bannerUnknown };
       }
@@ -81,13 +84,17 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
   const key = `${sync.notice ?? ''}${sync.state.indicator}:${sync.state.problem ?? ''}:${sync.state.popupBlocked}`;
   const [closed, setClosed] = useState<string | null>(null);
   const [open, setOpen] = useState<SyncDialogKind | null>(null);
+  // Not tied to the state, unlike the dialog below: a periodic sync must not close it while the user is choosing entries.
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const versions = versionsOpen && sync.versions
+    ? <VersionsDialog port={sync.versions} corrupted={sync.state.problem === 'remoteCorrupted'} onClose={() => setVersionsOpen(false)} /> : null;
   // The dialog follows the state: when sync resolves the problem the banner and the dialog go away together.
   const dialog = sync.actions && b?.dialog && open === b.dialog
     ? <SyncDialog kind={b.dialog} actions={sync.actions} sameVault={sync.state.sameVault} onClose={() => setOpen(null)} /> : null;
-  if (!b || (closed === key && !dialog)) return null;
+  const shown = b !== null && (closed !== key || dialog !== null);
   return (
     <>
-    <div className={`banner${b.danger ? ' danger' : ''}`} role="status">
+    {shown && <div className={`banner${b.danger ? ' danger' : ''}`} role="status">
       <span aria-hidden="true">{b.danger || sync.state.indicator === 'accessRevoked' || sync.state.indicator === 'needsPassword' ? '⚠' : 'ⓘ'}</span>
       <p>{b.text}</p>
       {b.action && <button type="button" className="primary" onClick={sync.reconnect}>{b.action === 'reconnect' ? (sync.offlineFirst ? strings.connectGoogle : strings.reconnectGoogle) : strings.signInAgain}</button>}
@@ -96,9 +103,11 @@ export function SyncBanner({ sync }: { sync: SyncView }) {
           {b.dialog === 'password' ? strings.syncEnterPassword : b.dialog === 'remoteMissing' ? strings.syncUploadToDrive : strings.syncChoose}
         </button>
       )}
+      {b.versions && sync.versions && <button type="button" className="primary" onClick={() => setVersionsOpen(true)}>{strings.versionsPick}</button>}
       <button type="button" aria-label={strings.dismiss} onClick={() => setClosed(key)}><Icon name="close" size={14} /></button>
-    </div>
+    </div>}
     {dialog}
+    {versions}
     </>
   );
 }

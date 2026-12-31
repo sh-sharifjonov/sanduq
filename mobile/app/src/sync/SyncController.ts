@@ -6,7 +6,7 @@ import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import type { Vault } from '../../../../packages/core/src/sanduq';
 import type { SignInOutcome } from './GoogleAuth';
 import type { SyncEngine } from '../../../../packages/sync/src/SyncEngine';
-import { isAbortError, type OldRevisions, type RemoteStorageError, type RemoteVaultStorage, type SyncResult } from '../../../../packages/sync/src/syncTypes';
+import { isAbortError, type OldRevisions, type RemoteStorageError, type RemoteVaultStorage, type RemoteVersion, type SyncResult, type VersionList, type VersionOpen } from '../../../../packages/sync/src/syncTypes';
 
 export const SAVE_DEBOUNCE_MS = 2_000;
 export const PERIODIC_SYNC_MS = 5 * 60_000;
@@ -55,7 +55,8 @@ export interface AppStateLike {
 }
 
 export interface SyncControllerDeps {
-  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'saveRotated' | 'oldRevisions' | 'deleteOldRevisions' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'>;
+  engine: Pick<SyncEngine, 'sync' | 'saveLocal' | 'saveRotated' | 'oldRevisions' | 'deleteOldRevisions' | 'discardLocalIfClean' | 'mergeWithPassword' | 'recreateRemote' | 'overwriteRemote' | 'getState'
+    | 'repairRemote' | 'listVersions' | 'openVersion'>;
   remote: Pick<RemoteVaultStorage, 'getInfo'>;
   account: {
     isConfigured(): boolean;
@@ -162,6 +163,14 @@ export class SyncController {
   /** «Удалить сейчас». Бросает, если Drive недоступен. */
   deleteOldRevisions(): Promise<void> { return this.deps.engine.deleteOldRevisions(); }
 
+  /** «Прошлые версии» (ревизии Drive), новые первыми. */
+  listVersions(): Promise<VersionList> { return this.deps.engine.listVersions(); }
+
+  /** Открыть версию только для просмотра; до разблокировки (файл в Drive повреждён) — только с паролем. Вызывающий сам делает `lock()`. */
+  openVersion(version: RemoteVersion, password?: string): Promise<VersionOpen> {
+    return this.deps.engine.openVersion(this.vault, version, password);
+  }
+
   private scheduleSync(): void {
     if (!this.started) return;
     if (!this.keepCopy()) this.setUi({ pending: true });
@@ -257,6 +266,15 @@ export class SyncController {
     const gen = this.generation;
     this.setUi({ indicator: 'syncing' });
     return this.finish(gen, () => this.deps.engine.overwriteRemote(vault, this.abort?.signal));
+  }
+
+  /** `remoteCorrupted` подтверждено: слить последнюю читаемую версию и заменить повреждённый файл в Drive. */
+  async repairRemote(): Promise<SyncResult | null> {
+    const vault = this.vault;
+    if (!vault) return null;
+    const gen = this.generation;
+    this.setUi({ indicator: 'syncing' });
+    return this.finish(gen, () => this.deps.engine.repairRemote(vault, this.abort?.signal));
   }
 
   // ---- прогон ----

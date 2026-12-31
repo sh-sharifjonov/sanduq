@@ -12,7 +12,7 @@ import {
 import {
   EMPTY_SYNC_STATE, RemoteStorageError, SyncAbortError, SyncBackoff, isAbortError, throwIfAborted,
   type LocalVaultStorage, type OldRevisions, type RemoteErrorKind, type RemoteFileInfo, type RemoteVaultStorage,
-  type SyncResult, type SyncState, type SyncStatus,
+  type RemoteAccessStatus, type RemoteVersion, type SyncResult, type SyncState, type VersionList, type VersionOpen,
 } from './syncTypes';
 
 export interface SyncEngineDeps {
@@ -67,6 +67,8 @@ export class SyncEngine {
   private running = false;                // мьютекс прогонов
   private queued: Queued | null = null;
   private transientFailures = 0;
+  /** Шифротекст последней скачанной версии: ввод пароля к ней не должен качать её заново. */
+  private lastVersion: { id: string; json: string } | null = null;
 
   constructor(deps: SyncEngineDeps) {
     this.remote = deps.remote;
@@ -183,24 +185,93 @@ export class SyncEngine {
    * без слияния. Файла нет — `remoteMissing`; файл изменился между чтением и записью или идёт синк —
    * `remoteChanged` (ничего не записано). Прежняя версия остаётся в ревизиях Drive (SYNC.md).
    */
-  async overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
-    if (this.running) return { status: 'remoteChanged' };
-    this.running = true;
-    try {
-      throwIfAborted(signal);
+  overwriteRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
+    return this.exclusive(signal, async () => {
       const seen = await this.remote.getInfo(signal);
-      if (seen === null) return { status: 'remoteMissing' };
-      const { json, edits } = await this.snapshot(vault);
-      const now = await this.remote.getInfo(signal);
-      if (now === null || now.fileId !== seen.fileId || now.version !== seen.version) return { status: 'remoteChanged' };
-      const info = await this.remote.upload(json, now, signal);
-      await this.commit(info, edits);
-      return { status: 'uploaded' };
-    } catch (e) {
-      const kind = remoteErrorKind(e, signal);
-      if (kind === null) throw e;
-      return fromRemoteError(kind, e);
-    } finally { this.running = false; }
+      return seen === null ? { status: 'remoteMissing' } : this.replaceRemote(vault, seen, signal);
+    });
+  }
+
+  /**
+   * После `remoteCorrupted` и подтверждения пользователя: заменить повреждённый файл в Drive. Сначала с локальными
+   * данными сливается самая новая читаемая ревизия этого хранилища — в ней могут быть правки других устройств, которых
+   * здесь нет. Затем — та же запись с проверкой версии, что в `overwriteRemote`. Ничего не записано, если: файл уже
+   * читается или изменился (`remoteChanged`), он или ревизия новее формата (`updateRequired`), ревизия закрыта новым
+   * паролем (`needsPassword`), ревизии недоступны (`offline` и т. п.).
+   */
+  repairRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
+    return this.exclusive(signal, async () => {
+      if ((await this.remote.getInfo(signal)) === null) return { status: 'remoteMissing' };
+      const { json, info } = await this.remote.download(signal);
+      const now = tryMerge(vault, json);
+      if (now.status !== 'remoteCorrupted') return now.status === 'updateRequired' ? now : { status: 'remoteChanged' };
+
+      let merged = false;
+      for (const r of ((await this.remote.listRevisions?.(info.fileId, signal)) ?? []).reverse()) {
+        const old = await this.remote.downloadRevision?.(info.fileId, r.id, signal) ?? null;
+        if (old === null) continue;
+        const outcome = tryMerge(vault, old);
+        if (outcome.status === 'updateRequired') return outcome;
+        // Наша ревизия на неизвестном ключе — пароль сменили на другом устройстве: запись поверх откатила бы смену.
+        if (outcome.status === 'needsPassword' && outcome.sameVault) return outcome;
+        if (outcome.status === 'merged') { merged = true; break; }
+      }
+      if (merged) await this.saveLocal(vault);
+      const result = await this.replaceRemote(vault, info, signal);
+      return merged && result.status === 'uploaded' ? { status: 'merged' } : result;
+    });
+  }
+
+  /** «Прошлые версии»: ревизии файла в Drive, новые первыми. */
+  async listVersions(signal?: AbortSignal): Promise<VersionList> {
+    return this.access(signal, async () => {
+      const info = await this.remote.getInfo(signal);
+      if (info === null) return { status: 'ok', versions: null };
+      const all = (await this.remote.listRevisions?.(info.fileId, signal)) ?? [];
+      return { status: 'ok', versions: all.map((r, i) => ({ ...r, fileId: info.fileId, current: i === all.length - 1 })).reverse() };
+    });
+  }
+
+  /**
+   * Открыть версию отдельным объектом, ничего не сливая и не записывая. Без пароля — ключами открытого `vault`
+   * (текущим или из keyring); не подошли или `vault` = null — `needsPassword`, повторить с паролем той версии.
+   */
+  async openVersion(vault: Vault | null, version: RemoteVersion, password?: string, signal?: AbortSignal, open?: VaultOpener): Promise<VersionOpen> {
+    return this.access<VersionOpen>(signal, async () => {
+      const cached = this.lastVersion?.id === version.id ? this.lastVersion.json : null;
+      const json = cached ?? (await this.remote.downloadRevision?.(version.fileId, version.id, signal)) ?? null;
+      if (json === null) return { status: 'gone' };
+      this.lastVersion = { id: version.id, json };
+      try {
+        const opened = password === undefined ? vault?.openVersion(json) ?? null
+          : open ? await open(json, password) : Vault.open(await this.getSodium(), json, password, this.now);
+        if (opened === null) return { status: 'needsPassword' };
+        this.lastVersion = null;
+        const id = remoteVaultId(json);
+        return { status: 'opened', vault: opened, otherVault: vault !== null && id !== null && id !== vault.vaultId };
+      } catch (e) {
+        if (e instanceof WrongPasswordError) return { status: 'wrongPassword' };
+        if (!(e instanceof VaultFormatError)) throw e;
+        return { status: isNewerFormat(json) ? 'updateRequired' : 'corrupted' };
+      }
+    });
+  }
+
+  /**
+   * Файл в Drive не открылся, а локальной копии нет: прежняя версия, открытая паролем, становится локальной копией
+   * с неотправленными правками. Drive не трогаем: `lastSyncedVersion` пуст, поэтому следующий синк снова увидит
+   * повреждённый файл (`remoteCorrupted`), а заменит его только `repairRemote` после подтверждения.
+   */
+  adoptVersion(vault: Vault, version: RemoteVersion): Promise<void> {
+    return this.io.run(async () => {
+      if ((await this.local.read()) !== null) throw new Error('A local vault file already exists.');
+      await this.storeState({
+        remoteFileId: version.fileId, lastSyncedVersion: null, lastSyncedAt: null, dirty: true,
+        ...(await this.sameFileRotation(version.fileId)),
+      });
+      await this.local.write(vault.save());
+      this.localEdits++;
+    });
   }
 
   /**
@@ -251,6 +322,43 @@ export class SyncEngine {
   }
 
   // ---- прогоны ----
+
+  /** Запись поверх Drive вне обычного синка: одна за раз; синк, запрошенный за это время, выполняется следом. */
+  private async exclusive(signal: AbortSignal | undefined, work: () => Promise<SyncResult>): Promise<SyncResult> {
+    if (this.running) return { status: 'remoteChanged' };
+    this.running = true;
+    try {
+      throwIfAborted(signal);
+      return await work();
+    } catch (e) {
+      const kind = remoteErrorKind(e, signal);
+      if (kind === null) throw e;
+      return fromRemoteError(kind, e);
+    } finally {
+      const next = this.queued;
+      this.queued = null;
+      if (next) void this.runLoop(next); else this.running = false;
+    }
+  }
+
+  /** Записать локальные данные поверх файла, если с момента `seen` он не менялся. */
+  private async replaceRemote(vault: Vault, seen: RemoteFileInfo, signal?: AbortSignal): Promise<SyncResult> {
+    const { json, edits } = await this.snapshot(vault);
+    const now = await this.remote.getInfo(signal);
+    if (now === null || now.fileId !== seen.fileId || now.version !== seen.version) return { status: 'remoteChanged' };
+    const info = await this.remote.upload(json, now, signal);
+    await this.commit(info, edits);
+    return { status: 'uploaded' };
+  }
+
+  private async access<T>(signal: AbortSignal | undefined, work: () => Promise<T>): Promise<T | { status: RemoteAccessStatus }> {
+    try { return await work(); }
+    catch (e) {
+      const kind = remoteErrorKind(e, signal);
+      if (kind === null) throw e;
+      return { status: accessStatus(kind) };
+    }
+  }
 
   private async runLoop(first: Queued): Promise<void> {
     let job = first;
@@ -348,24 +456,22 @@ export class SyncEngine {
 
     // удалённо есть изменения
     const { json: remoteJson, info: downloaded } = await this.remote.download(signal);
-    let outcome;
-    try { outcome = vault.tryMergeFrom(remoteJson); }
-    catch (e) {
-      if (e instanceof VaultFormatError) return fromBadRemote(remoteJson, e);   // Drive не перезаписываем
-      throw e;
-    }
-    if (outcome === 'passwordChangedElsewhere') return { status: 'needsPassword', remoteJson, sameVault: remoteVaultId(remoteJson) === vault.vaultId };
+    const outcome = tryMerge(vault, remoteJson);
+    if (outcome.status !== 'merged') return outcome;                  // Drive не перезаписываем
 
-    // результат слияния — сразу локально, затем в Drive
-    const { merged, mergedEdits } = await this.io.run(async () => {
+    // результат слияния — сразу локально, затем в Drive, если там лежит не ровно он
+    const { merged, mergedEdits, inDrive } = await this.io.run(async () => {
       this.assertLive(vault);
       const edits = this.localEdits;
       const json = vault.save();
+      // Не по dirty: его нет и у правки, которую в Drive затёрла чужая загрузка. Ротацию загружаем всегда:
+      // `uploadedAt` (и удаление ревизий под прежним паролем) — только по ответу на свою загрузку.
+      const same = (await this.loadState()).rotation?.uploadedAt !== null && vault.sameContent(json, remoteJson);
       await this.local.write(json);
-      return { merged: json, mergedEdits: edits };
+      return { merged: json, mergedEdits: edits, inDrive: same };
     });
 
-    info = await this.remote.upload(merged, downloaded, signal);
+    info = inDrive ? downloaded : await this.remote.upload(merged, downloaded, signal);
     await this.commit(info, mergedEdits);
     return { status: 'merged' };
   }
@@ -382,7 +488,7 @@ export class SyncEngine {
   }
 
   /**
-   * Зафиксировать загрузку/проверку. dirty снимается, только если после снимка не было saveLocal
+   * Зафиксировать загрузку/проверку: снимок `edits` лежит в Drive. dirty снимается, только если после снимка не было saveLocal
    * (`edits` = null — загрузки не было, dirty не трогаем).
    */
   private commit(info: RemoteFileInfo, edits: number | null): Promise<void> {
@@ -444,8 +550,21 @@ function remoteErrorKind(e: unknown, signal?: AbortSignal): RemoteErrorKind | nu
 }
 
 function fromRemoteError(kind: RemoteErrorKind, error: unknown): SyncResult {
-  const status: SyncStatus = kind === 'unauthorized' ? 'authRequired' : kind === 'forbidden' ? 'accessRevoked' : 'offline';
-  return { status, error };
+  return { status: accessStatus(kind), error };
+}
+
+const accessStatus = (kind: RemoteErrorKind): RemoteAccessStatus =>
+  kind === 'unauthorized' ? 'authRequired' : kind === 'forbidden' ? 'accessRevoked' : 'offline';
+
+/** Слияние без пароля; нечитаемый файл — статусом, `vault` не изменён. */
+function tryMerge(vault: Vault, json: string): SyncResult {
+  try {
+    return vault.tryMergeFrom(json) === 'merged' ? { status: 'merged' }
+      : { status: 'needsPassword', remoteJson: json, sameVault: remoteVaultId(json) === vault.vaultId };
+  } catch (e) {
+    if (e instanceof VaultFormatError) return fromBadRemote(json, e);
+    throw e;
+  }
 }
 
 /**
@@ -465,7 +584,8 @@ function remoteVaultId(json: string): string | null {
   } catch { return null; }
 }
 
-function isNewerFormat(json: string): boolean {
+/** Файл записан более новой версией формата (а не повреждён). */
+export function isNewerFormat(json: string): boolean {
   try {
     const root: unknown = JSON.parse(json);
     if (typeof root !== 'object' || root === null) return false;

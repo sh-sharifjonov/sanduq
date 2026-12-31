@@ -695,6 +695,23 @@ export class Vault {
     return Vault.fromKey(s, p.env, new Uint8Array(key), now);
   }
 
+  /**
+   * Открыть прежнюю версию этого же хранилища (ревизию Drive) отдельным объектом, ничего не сливая: ключом этого
+   * хранилища — текущим или из keyring, как tryMergeFrom. null — ключ неизвестен или файл v1: нужен пароль той версии
+   * (Vault.open). Объект держит копию ключа: закончив просмотр, вызовите lock().
+   */
+  openVersion(json: string): Vault | null {
+    this.assertUnlocked();
+    const s = this.sodium;
+    const p = Vault.parse(s, json);
+    if (p.v !== 2) return null;
+    const env = p.env;
+    const keys: RingKey[] = [{ kid: this.envelope.kid, key: this.vaultKey }, ...this.keyring];
+    const known = keys.find(k => k.kid === env.kid)
+      ?? keys.find(k => Vault.tryPayload(s, env.data, dataAad(env), k.key, env.version) !== null);
+    return known ? Vault.fromKey(s, env, new Uint8Array(known.key), this.now) : null;
+  }
+
   /** Копия vault key для защищённого хранилища ОС. Вызывающий обязан затереть её (`memzero`) после использования. */
   exportVaultKey(): Uint8Array {
     this.assertUnlocked();
@@ -742,6 +759,26 @@ export class Vault {
       updatedAt: this.next(old.updatedAt) });
     // Висячую ссылку, пришедшую с синхронизацией, не трогаем; новую — не допускаем.
     if (e.folderId !== old.folderId) this.requireFolderOrRoot(e.folderId);
+    this.entries.set(e.id, e);
+    return e;
+  }
+
+  /** Что с записью сейчас. Единственное место, где возврат из прежней версии это решает: всё, чего не отдаёт find(), — не живое. */
+  entryState(id: string): 'live' | 'deleted' | 'absent' {
+    return this.find(id) ? 'live' : this.entries.has(id.toLowerCase()) ? 'deleted' : 'absent';
+  }
+
+  /**
+   * Вернуть удалённую (или пропавшую) запись из прежней версии файла под прежним id. Это обычная новая правка:
+   * updatedAt новее tombstone, поэтому на других устройствах она побеждает по правилам §5.1 без их изменения.
+   */
+  restoreEntry(old: VaultEntry, folderId: string): VaultEntry {
+    if (this.entryState(old.id) === 'live') throw new Error(`Entry ${old.id} is not deleted.`);
+    if (old.deleted) throw new Error(`Entry ${old.id} has nothing to restore.`);
+    const cur = this.entries.get(old.id.toLowerCase());
+    const e = normalizeEntry({ ...old, folderId, createdAt: cur?.createdAt ?? old.createdAt, deleted: false,
+      updatedAt: this.next(Math.max(cur?.updatedAt ?? 0, old.updatedAt)) });
+    this.requireFolderOrRoot(e.folderId);
     this.entries.set(e.id, e);
     return e;
   }
@@ -1051,6 +1088,25 @@ export class Vault {
       return 'merged';
     }
     return 'passwordChangedElsewhere';
+  }
+
+  /**
+   * В двух файлах записано одно и то же: отличаются только nonce и шифротекст нагрузки (они случайны при каждом save()).
+   * Сравниваются весь конверт (версия, kid, слоты, keyring) и вся расшифрованная нагрузка побайтно, без списка полей:
+   * новое поле формата учитывается само. false — и при любом сомнении: файл v1, другой ключ, другой порядок полей.
+   * VaultFormatError — один из файлов не по формату.
+   */
+  sameContent(jsonA: string, jsonB: string): boolean {
+    this.assertUnlocked();
+    const s = this.sodium;
+    const a = Vault.parse(s, jsonA), b = Vault.parse(s, jsonB);
+    if (a.v !== 2 || b.v !== 2) return false;
+    const header = (env: VaultEnvelope) => JSON.stringify({ ...env, data: null });
+    if (header(a.env) !== header(b.env)) return false;
+    const x = Vault.unseal(s, a.env.data, dataAad(a.env), this.vaultKey);
+    const y = Vault.unseal(s, b.env.data, dataAad(b.env), this.vaultKey);
+    try { return x !== null && y !== null && equalBytes(x, y); }
+    finally { if (x) s.memzero(x); if (y) s.memzero(y); }
   }
 
   lock(): void {

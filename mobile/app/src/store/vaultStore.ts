@@ -4,6 +4,8 @@ import {
   Vault, DEFAULT_KDF, WrongPasswordError, VaultFormatError, NoRecoveryCodeError, generateRecoveryCode,
   type EntryDraft, type KdfParams, type Sodium, type VaultEntry, type VaultFolder,
 } from '../../../../packages/core/src/sanduq';
+import { restoreFromVersion } from '../../../../packages/core/src/restore';
+import type { RemoteVersion } from '../../../../packages/sync/src/syncTypes';
 import { refreshIcons, type IconLoader } from '../../../../packages/sync/src/siteIcons';
 import { LocalVaultStore } from '../sync/LocalVaultStore';
 import { MIN_MASTER_PASSWORD_LENGTH } from '../services/passwordStrength';
@@ -57,6 +59,8 @@ export interface VaultStoreDeps {
   driveOnly?: () => boolean;
   /** Скачать зашифрованный файл из Drive, не сохраняя его; null — в Drive пусто. Бросает при сбое сети. */
   fetchRemoteJson?: () => Promise<string | null>;
+  /** Файл в Drive повреждён, локальной копии нет: записать открытую прежнюю версию как неотправленную копию (Drive не меняется). */
+  adoptVersion?: (vault: Vault, version: RemoteVersion) => Promise<void>;
   /** Хранилище открыто (создано / разблокировано / открыто из Drive). `notifyChanged` — vault изменён слиянием. */
   onUnlocked?: (vault: Vault, notifyChanged: () => void) => void;
   /** Блокировка: остановить синк, очистить буфер. Вызывается до очистки vault. */
@@ -96,6 +100,12 @@ export interface VaultState {
   exportVaultKey(): Uint8Array | null;
   /** Первый запуск на устройстве: хранилище уже есть в Drive (вход в Google выполнен). */
   openFromDrive(password: string): Promise<AuthResult>;
+  /** Единственная копия — файл в Drive: если он не открылся, помогут прошлые версии, а не локальный файл. */
+  onlyInDrive(): Promise<boolean>;
+  /** Продолжить с прежней версией, открытой паролем (`SyncController.openVersion`). При ошибке версия заблокирована. */
+  adoptVersion(version: RemoteVersion, vault: Vault): Promise<AuthResult>;
+  /** Вернуть записи `ids` из прежней версии обычными правками; значение — сколько возвращено. */
+  restoreEntries(version: Vault, ids: string[]): Promise<ActionResult<number>>;
   lock(): void;
   /** Загрузить недостающие иконки сайтов (ADR 0010). Во время загрузки повторный вызов ничего не делает. */
   loadIcons(load: IconLoader, allowed: () => boolean): Promise<void>;
@@ -325,6 +335,20 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
         }
       }),
 
+      onlyInDrive: async () => !(await deps.files.exists()),
+
+      adoptVersion: (version, vault) => guarded(async () => {
+        try {
+          if (!deps.adoptVersion) throw new Error('No sync.');
+          await deps.adoptVersion(vault, version);
+        } catch {
+          vault.lock();
+          return { ok: false, error: 'saveFailed' };
+        }
+        opened(vault);
+        return { ok: true };
+      }),
+
       lock: () => {
         deps.onLock?.();
         get().vault?.lock();
@@ -346,6 +370,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       addFolder: (name, parentId = '') => mutate((v) => v.addFolder(name, parentId)),
       renameFolder: (id, name) => mutate((v) => v.renameFolder(id, name)),
       deleteFolder: (id) => mutate((v) => v.deleteFolder(id)),
+      restoreEntries: (version, ids) => mutate((v) => restoreFromVersion(v, version, ids)),
     };
   });
 }

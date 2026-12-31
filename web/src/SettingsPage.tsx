@@ -7,6 +7,7 @@ import { SIGNED_OUT_EVENT } from './google/desktopAuth';
 import { lookupAccount, type Account as LookedUp } from './google/account';
 import { PALETTES, normalize, type Look, type Palette, type Settings, type Theme } from './settings';
 import { RotationDialog, type RotationMode, type VaultSession } from './main/Rotation';
+import { VersionsDialog } from './main/Versions';
 import { Select } from './Select';
 import { Icon } from './main/Icon';
 import { useDialogDrag } from './dialogDrag';
@@ -91,6 +92,7 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewLook, auth 
   const [settings, setDraft] = useState(saved);
   useEffect(() => () => onPreviewLook?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on close
   const [rotation, setRotation] = useState<RotationMode | null>(null);
+  const [versions, setVersions] = useState(false);
   const persist = usePersist();
   const kdf = useKdf(local);
   const [account, setAccount] = useState<Account>('checking');
@@ -250,6 +252,11 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewLook, auth 
                   </>)}
                   {desktopPlatform() === '' && <p className="srow muted" role="status">{persist}</p>}
                 </Group>
+                {session?.versions && <Group title={strings.versionsTitle}>
+                  <Row label={strings.versionsRow} hint={strings.versionsRowHint}>
+                    <button type="button" className="sbtn" onClick={() => setVersions(true)}>{strings.versionsShow}</button>
+                  </Row>
+                </Group>}
                 {session && <OldRevisionsGroup session={session} />}
                 {sdesk?.vaultFile && <LocalCopy path={sdesk.vaultFile.path} reveal={sdesk.vaultFile.reveal} move={session?.moveFile} />}
               </>)}
@@ -273,6 +280,7 @@ export function SettingsDialog({ settings: saved, onChange, onPreviewLook, auth 
           </div>
         </div>
       </div>
+      {versions && session?.versions && <VersionsDialog port={session.versions} onClose={() => setVersions(false)} />}
       {rotation && session && <RotationDialog mode={rotation} session={session} onClose={() => setRotation(null)} />}
     </div>
   );
