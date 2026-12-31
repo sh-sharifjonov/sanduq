@@ -249,6 +249,7 @@ test('TOTP, коды восстановления (файл v3+) и папки �
   await pair();
   expect(drive.envelope().version).toBeLessThan(3);
   await web.addGroup('Личное');
+  await web.sync();   // иначе отложенный синк группы может закончиться сразу после сохранения записи и сменить «ждёт отправки» на «синхронизировано»
   await web.addEntry({ title: 'С веба', totp: TOTP_WEB, codes: '1234-5678\n8765-4321', group: 'Личное' });
   await web.sync();
   expect(drive.envelope().version).toBeGreaterThanOrEqual(3);
