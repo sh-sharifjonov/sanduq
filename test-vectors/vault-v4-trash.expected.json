@@ -1,0 +1,164 @@
+{
+  "password": "v4-корзина",
+  "now": 1765518400000,
+  "trash": [
+    "dbb35ac5-33c2-43fa-9522-5c7405563cc0",
+    "761683b4-9241-4198-af76-1cd9d706ee0f"
+  ],
+  "afterExpiry": {
+    "now": 1768024000000,
+    "entries": [
+      {
+        "id": "2b346240-0692-42fb-946b-c64b79a3018b",
+        "title": "",
+        "username": "",
+        "password": "",
+        "url": "",
+        "folderId": "",
+        "notes": "",
+        "totp": "",
+        "backupCodes": [],
+        "icon": "",
+        "iconFetchedAt": 0,
+        "createdAt": 1765000000000,
+        "updatedAt": 1765000000001,
+        "deleted": true
+      },
+      {
+        "id": "71d09d0d-93c1-4166-960d-1c651abc6469",
+        "title": "Живая",
+        "username": "",
+        "password": "",
+        "url": "",
+        "folderId": "",
+        "notes": "",
+        "totp": "",
+        "backupCodes": [],
+        "icon": "",
+        "iconFetchedAt": 0,
+        "createdAt": 1765000000000,
+        "updatedAt": 1765000000000,
+        "deleted": false
+      },
+      {
+        "id": "761683b4-9241-4198-af76-1cd9d706ee0f",
+        "title": "",
+        "username": "",
+        "password": "",
+        "url": "",
+        "folderId": "",
+        "notes": "",
+        "totp": "",
+        "backupCodes": [],
+        "icon": "",
+        "iconFetchedAt": 0,
+        "createdAt": 1765000000000,
+        "updatedAt": 1765086400000,
+        "deleted": true
+      },
+      {
+        "id": "dbb35ac5-33c2-43fa-9522-5c7405563cc0",
+        "title": "",
+        "username": "",
+        "password": "",
+        "url": "",
+        "folderId": "",
+        "notes": "",
+        "totp": "",
+        "backupCodes": [],
+        "icon": "",
+        "iconFetchedAt": 0,
+        "createdAt": 1765000000000,
+        "updatedAt": 1765432000000,
+        "deleted": true
+      }
+    ]
+  },
+  "folders": [
+    {
+      "id": "7c9d9113-c4a7-4815-8135-6e72553fa069",
+      "name": "",
+      "parentId": "",
+      "createdAt": 1765000000000,
+      "updatedAt": 1765000000001,
+      "deleted": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "2b346240-0692-42fb-946b-c64b79a3018b",
+      "title": "",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "backupCodes": [],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000000,
+      "updatedAt": 1765000000001,
+      "deleted": true
+    },
+    {
+      "id": "71d09d0d-93c1-4166-960d-1c651abc6469",
+      "title": "Живая",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "",
+      "totp": "",
+      "backupCodes": [],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000000,
+      "updatedAt": 1765000000000,
+      "deleted": false
+    },
+    {
+      "id": "761683b4-9241-4198-af76-1cd9d706ee0f",
+      "title": "Раньше",
+      "username": "me",
+      "password": "p@ss",
+      "url": "",
+      "folderId": "7c9d9113-c4a7-4815-8135-6e72553fa069",
+      "notes": "",
+      "totp": "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP",
+      "backupCodes": [
+        {
+          "code": "1234 5678",
+          "used": true
+        },
+        {
+          "code": "a1b2c-3d4e5",
+          "used": false
+        }
+      ],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000000,
+      "updatedAt": 1765086400000,
+      "deleted": false,
+      "trashed": true
+    },
+    {
+      "id": "dbb35ac5-33c2-43fa-9522-5c7405563cc0",
+      "title": "Позже",
+      "username": "",
+      "password": "",
+      "url": "",
+      "folderId": "",
+      "notes": "строка 1\nстрока 2",
+      "totp": "",
+      "backupCodes": [],
+      "icon": "",
+      "iconFetchedAt": 0,
+      "createdAt": 1765000000000,
+      "updatedAt": 1765432000000,
+      "deleted": false,
+      "trashed": true
+    }
+  ]
+}

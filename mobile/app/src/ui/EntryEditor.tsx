@@ -16,6 +16,7 @@ import {
 import { Tap, Body, Button, Field, Group, Screen, ScreenHeader, StrengthMeter, Txt, useScrollPad } from './components';
 import { Icon, type IconName } from './Icon';
 import { IconButton, Toast, confirmDialog, useToast } from './widgets';
+import { confirmDelete } from './Trash';
 import { useBack } from './motion';
 import { monoFamily, radius, useTheme } from './theme';
 import { TextField } from './TextField';
@@ -106,12 +107,9 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     if (r.ok) close(); else setError(r.message);
   };
 
-  const remove = () => confirmDialog(
-    `Удалить «${existing?.title ?? ''}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
-    async () => {
-      const r = await useVaultStore.getState().deleteEntry(existing!.id);
-      if (r.ok) { close(); useUiStore.getState().closeEntry(); } else setError(r.message);
-    });
+  const remove = () => confirmDelete(existing!, (r) => {
+    if (r.ok) { close(); useUiStore.getState().closeEntry(); } else setError(r.message);
+  });
 
   const pickFolder = () => {
     useUiStore.getState().requestFolderPick({ selected: form.folderId, onPick: (fid) => set('folderId', fid) });

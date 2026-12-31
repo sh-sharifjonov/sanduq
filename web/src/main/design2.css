@@ -497,3 +497,19 @@
 
 @keyframes scrim-in { from { opacity: 0; } }
 @keyframes dlg-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+/* Trash (ADR 0013): rows with their own buttons, not a table to copy from. */
+.trash:focus { outline: none; }
+.trash-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; }
+.trash-head p { flex: 1 1 260px; margin: 0; color: var(--muted); }
+.trash ul { list-style: none; margin: 0; padding: 0; }
+.trash li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; border-top: 1px solid var(--grid); }
+.trash-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.trash-name > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.trash-name small, .trash-left { color: var(--muted); }
+.trash-left { white-space: nowrap; }
+@media (max-width: 767px) {
+  .trash li { flex-wrap: wrap; padding: 8px 12px; }
+  .trash-name { flex-basis: calc(100% - 60px); }
+  .trash-left { flex: 1; }
+}

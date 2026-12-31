@@ -161,7 +161,7 @@ describe('storage unavailable', () => {
       upload: async (json: string) => (uploaded.push(json), { fileId: 'f', version: 1, modifiedTime: 1 }),
     };
     const engine = new SyncEngine({ remote, local, sodium: () => Promise.reject(new Error('unused')) });
-    const v = { save: () => 'ENCRYPTED' } as unknown as Vault;
+    const v = { save: () => 'ENCRYPTED', expireTrash: () => false } as unknown as Vault;
     await engine.saveLocal(v);
     expect(local.degraded).toBe(true);
     expect((await engine.getState()).dirty).toBe(true);

@@ -43,6 +43,18 @@ describe('правки записей сохраняются на диск', () 
     expect((await reopen()).find(e.id)).toBeUndefined();
   });
 
+  test('trash → restore → emptyTrash: каждый шаг виден в файле (ADR 0013)', async () => {
+    const { store, reopen } = await setup();
+    const e = ok(await store.getState().addEntry({ title: 'GitHub', password: 'p1' }));
+    ok(await store.getState().trashEntry(e.id));
+    expect((await reopen()).trashList.map((x) => x.password)).toEqual(['p1']);
+    ok(await store.getState().restoreEntry(e.id));
+    expect((await reopen()).find(e.id)?.password).toBe('p1');
+    ok(await store.getState().trashEntry(e.id));
+    ok(await store.getState().emptyTrash());
+    expect((await reopen()).allEntries).toMatchObject([{ id: e.id, password: '', deleted: true }]);
+  });
+
   test('moveEntry переносит запись в папку и обратно в корень', async () => {
     const { store, reopen } = await setup();
     const f = ok(await store.getState().addFolder('Работа'));

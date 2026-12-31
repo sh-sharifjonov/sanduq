@@ -13,6 +13,7 @@ import { Icon } from './Icon';
 import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { SwipeRow } from './SwipeRow';
 import { RefreshList } from './RefreshList';
+import { confirmDelete } from './Trash';
 import { fontFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
@@ -207,9 +208,7 @@ function rowActions(showToast: (text: string) => void): RowActions {
           },
         });
       } },
-      { text: 'Удалить', destructive: true, onPress: () => confirmDialog(
-        `Удалить «${e.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить',
-        async () => { const r = await useVaultStore.getState().deleteEntry(e.id); if (!r.ok) showToast(r.message); }) },
+      { text: 'Удалить', destructive: true, onPress: () => confirmDelete(e, (r) => { if (!r.ok) showToast(r.message); }) },
     ]),
   };
 }

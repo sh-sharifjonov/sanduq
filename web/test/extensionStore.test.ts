@@ -82,6 +82,19 @@ describe('extension store', () => {
     expect(Vault.open(s, drive.json, 'one').entriesList).toMatchObject([{ title: 'Old', password: 'fresh', notes: 'keep' }]);
   });
 
+  it('a trashed entry (ADR 0013) is not offered and not updated; a login saved for its site is a new entry', async () => {
+    const id = (await store.openVault())!.entriesList[0]!.id;
+    elsewhere((v) => v.trash(id));
+    await store.syncVault();
+    expect((await store.openVault())!.entriesList).toEqual([]); // what the popup, the hotkey and the save question match against
+    expect(await store.saveLogin(login('Old'), id)).toBe(false);
+    expect(await store.saveLogin(login('Again'))).toBe(true);
+    await store.syncVault();
+    const v = Vault.open(s, drive.json, 'one');
+    expect(v.entriesList).toMatchObject([{ title: 'Again' }]);
+    expect(v.trashList).toMatchObject([{ id, password: 'old' }]);
+  });
+
   it('offline, then locked: the unsent login is not overwritten and goes out after the unlock', async () => {
     drive.online = false;
     await store.saveLogin(login('New'));

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import _sodium from 'libsodium-wrappers-sumo';
-import { Vault, generateRecoveryCode, type Sodium } from '../src/sanduq';
+import { TRASH_DAYS, Vault, generateRecoveryCode, type Sodium } from '../src/sanduq';
 
 const dir = join(__dirname, '..', '..', '..', 'test-vectors');
 const KDF = { ops: 2, mem: 32 * 1024 * 1024 };
@@ -60,6 +60,23 @@ async function main() {
   b.add({ title: 'Без кодов' });
   b.delete(b.add({ title: 'temp', backupCodes }).id);
   write('vault-v3-backup-codes', b, { password: 'v3-коды' });
+
+  // 5. Корзина (ADR 0013): две записи (одна из удалённой папки, с кодами), живая и tombstone. now — часы, по которым проверяется файл.
+  let day = 0;
+  const DAY = 24 * 3600 * 1000;
+  const c = Vault.create(s, 'v4-корзина', KDF, () => 1_765_000_000_000 + day * DAY);
+  const gone = c.addFolder('Старое');
+  c.add({ title: 'Живая' });
+  const first = c.add({ title: 'Раньше', username: 'me', password: 'p@ss', folderId: gone.id, totp: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP', backupCodes });
+  const second = c.add({ title: 'Позже', notes: 'строка 1\nстрока 2' });
+  c.delete(c.add({ title: 'temp' }).id);
+  c.deleteFolder(gone.id);
+  day = 1; c.trash(first.id);
+  day = 5; c.trash(second.id);
+  const expired = Vault.open(s, c.save(), 'v4-корзина', () => 1_765_000_000_000 + (day + TRASH_DAYS) * DAY);
+  expired.expireTrash();
+  write('vault-v4-trash', c, { password: 'v4-корзина', now: 1_765_000_000_000 + 6 * DAY, trash: [second.id, first.id],
+    afterExpiry: { now: 1_765_000_000_000 + (day + TRASH_DAYS) * DAY, entries: expired.allEntries } });
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

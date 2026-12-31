@@ -3,9 +3,10 @@ import type { FolderNode, Vault, VaultEntry } from 'sanduq-core/src/sanduq';
 import { strings } from '../strings';
 import { PALETTES, type Theme } from '../settings';
 import { safeUrl, useClipboard } from './useClipboard';
-import { Confirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
+import { Confirm, DeleteConfirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
 import { toggleBackupCode } from 'sanduq-core/src/backupCodes';
 import { DetailLine, MASK } from './DetailLine';
+import { TrashView } from './TrashView';
 import { MenuBar, type MenuDef, type MenuItem } from './MenuBar';
 import { useDesktopMenu } from './desktopMenu';
 import { GroupNameDialog, HelpDialog, PickDialog, PopupMenu } from './KpParts';
@@ -22,9 +23,9 @@ import { ThemeContext } from '../shellContext';
 import './main.css';
 import './design2.css';
 
-export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'delete' | 'addFolder' | 'renameFolder' | 'moveFolder' | 'deleteFolder'>;
+export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'trashList' | 'trash' | 'restore' | 'delete' | 'emptyTrash' | 'addFolder' | 'renameFolder' | 'moveFolder' | 'deleteFolder'>;
 
-type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' } | { kind: 'fav' } | { kind: 'weak' } | { kind: 'reused' };
+type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' } | { kind: 'fav' } | { kind: 'weak' } | { kind: 'reused' } | { kind: 'trash' };
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 
 /** Clicks that keep the selected rows: the rows, their details, and the buttons, menus and dialogs that act on them. Choosing another section does not. */
@@ -219,6 +220,8 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   const all = useMemo(() => vault.entriesList, [vault, rev, revision]);
   const folders = useMemo(() => flatten(vault.folderTree), [vault, rev, revision]);
   const health = useMemo(() => passwordHealth(all), [all]);
+  const trash = useMemo(() => vault.trashList, [vault, rev, revision]);
+  const inTrash = filter.kind === 'trash' && query.trim() === '';
   const favCount = all.filter((e) => favs.has(e.id)).length;
   function toggleFav(id: string) {
     const next = toggleFavorite(favs, id);
@@ -232,6 +235,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
     if (query.trim() !== '') list = vault.search(query);
     else if (filter.kind === 'folder') list = vault.entriesIn(filter.id, true);
     else if (filter.kind === 'recent') list = all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS);
+    else if (filter.kind === 'trash') list = []; // TrashView shows it: a trashed entry is not a row to copy, edit or move
     else if (filter.kind === 'fav') list = all.filter((e) => favs.has(e.id));
     else if (filter.kind === 'weak' || filter.kind === 'reused') { const ids = new Set(health[filter.kind]); list = all.filter((e) => ids.has(e.id)); }
     else list = all;
@@ -345,21 +349,14 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   }
   function saveEntry(existing: VaultEntry | null, draft: EntryDraft) {
     const saved = existing ? vault.update({ ...existing, ...draft }) : vault.add(draft);
+    if (filter.kind === 'trash') setFilter({ kind: 'all' });
     setSelectedId(saved.id);
     afterClose.current = () => focusRow(saved.id);
     setDialog(null);
     void persist();
   }
-  function deleteEntry(e: VaultEntry) {
-    vault.delete(e.id);
-    setSelectedId(null);
-    afterClose.current = () => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-    setDialog(null);
-    void persist();
-  }
-
-  function deleteMany(es: VaultEntry[]) {
-    for (const e of es) vault.delete(e.id);
+  function deleteEntries(es: VaultEntry[], forever: boolean) {
+    for (const e of es) (forever ? vault.delete(e.id) : vault.trash(e.id));
     setSelectedId(null);
     setSel(new Set());
     afterClose.current = () => gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
@@ -585,7 +582,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
     else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ' && ev.key !== '/') searchRef.current?.focus();
   }
 
-  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'folder' ? filter.name : filter.kind === 'recent' ? strings.recentTitle : filter.kind === 'fav' ? strings.favoritesTitle : filter.kind === 'weak' ? strings.healthWeakTitle : filter.kind === 'reused' ? strings.healthReusedTitle : strings.allEntries;
+  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'trash' ? strings.trashTitle : filter.kind === 'folder' ? filter.name : filter.kind === 'recent' ? strings.recentTitle : filter.kind === 'fav' ? strings.favoritesTitle : filter.kind === 'weak' ? strings.healthWeakTitle : filter.kind === 'reused' ? strings.healthReusedTitle : strings.allEntries;
   const sortBtn = (key: SortKey, label: string, cls?: string, colKey?: OptCol) => (
     <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} data-col={colKey ?? key}
       {...(colKey && !narrow ? { draggable: true, onDragStart: () => { dragCol.current = colKey; }, onDragOver: (ev: ReactDragEvent) => dragCol.current && ev.preventDefault(), onDrop: () => dropCol(colKey) } : {})}>
@@ -668,7 +665,14 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   );
 
   let body;
-  if (rows.length === 0) {
+  if (inTrash) {
+    body = (
+      <TrashView entries={trash}
+        onRestore={(e) => { vault.restore(e.id); void persist(); }}
+        onDelete={(e) => { vault.delete(e.id); void persist(); }}
+        onEmpty={() => { vault.emptyTrash(); void persist(); }} />
+    );
+  } else if (rows.length === 0) {
     const searching = query.trim() !== '';
     body = (
       <div className="empty-state">
@@ -792,6 +796,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         {shownFolders.map((n) =>
           <Fragment key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
             { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id, n.children.length)}</Fragment>)}
+        {navItem(strings.trashTitle, trash.length, filter.kind === 'trash', { kind: 'trash' }, 0, undefined, 0, 'trash')}
       </div>
       {narrow && (
         <div className="drawer-acts">
@@ -948,7 +953,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
           {narrow ? (
             <>
               <main id="entries" className="list" aria-label={strings.entriesLabel}>
-                <h1 className="list-head">{title} <span className="count">{strings.entriesCount(rows.length)}</span></h1>
+                <h1 className="list-head">{title} <span className="count">{strings.entriesCount(inTrash ? trash.length : rows.length)}</span></h1>
                 {body}
               </main>
               <aside className="detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1}>
@@ -959,12 +964,12 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
             <div className="kp-main" ref={kpMain}>
               <main id="entries" className="list" aria-label={strings.entriesLabel}
                 onContextMenu={(ev) => { if (ev.defaultPrevented || (ev.target as HTMLElement).closest('[role=row]')) return; ev.preventDefault(); setPopup({ x: ev.clientX, y: ev.clientY, label: strings.listMenu, items: groupItems(curFolder).slice(0, 2) }); }}>{body}</main>
-              {details && (
+              {details && !inTrash && (
                 <div role="separator" aria-orientation="horizontal" className="kp-sep" tabIndex={0} aria-label={strings.resizeDetails}
                   aria-valuenow={detailH} aria-valuemin={MIN_DETAIL} aria-valuemax={maxH}
                   onPointerDown={startDrag} onKeyDown={onSepKey} />
               )}
-              {details && (
+              {details && !inTrash && (
                 <aside className="kp-detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1} style={{ height: detailH }}>
                   {current ? (
                     <DetailLine key={current.id} entry={current} clip={clip} fav={favs.has(current.id)} onToggleFav={() => toggleFav(current.id)} onToggleCode={(code) => toggleCode(current, code)}
@@ -990,18 +995,19 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         <EntryEditor entry={dialog.entry} generate={generate} folders={folderOptions}
           defaultFolderId={filter.kind === 'folder' ? filter.id : ''}
           onSave={(draft) => saveEntry(dialog.entry, draft)}
-          onDelete={dialog.entry ? () => deleteEntry(dialog.entry!) : undefined}
+          trashEmpty={trash.length === 0}
+          onDelete={dialog.entry ? (forever) => deleteEntries([dialog.entry!], forever) : undefined}
           onCopyPassword={(pw) => void clip.copyPassword(pw)}
           onDirty={(d) => { if (draftDirty) draftDirty.current = d; }}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'delete' && (
-        <Confirm danger title={strings.deleteTitle(dialog.entry.title || strings.untitled)} text={strings.deleteText}
-          yes={strings.delete} onYes={() => deleteEntry(dialog.entry)} onNo={() => setDialog(null)} />
+        <DeleteConfirm title={strings.deleteTitle(dialog.entry.title || strings.untitled)} trashEmpty={trash.length === 0}
+          onDelete={(forever) => deleteEntries([dialog.entry], forever)} onNo={() => setDialog(null)} />
       )}
       {dialog?.kind === 'deleteMany' && (
-        <Confirm danger title={strings.deleteManyTitle(dialog.entries.length)} text={strings.deleteText}
-          yes={strings.delete} onYes={() => deleteMany(dialog.entries)} onNo={() => setDialog(null)} />
+        <DeleteConfirm title={strings.deleteManyTitle(dialog.entries.length)} trashEmpty={trash.length === 0}
+          onDelete={(forever) => deleteEntries(dialog.entries, forever)} onNo={() => setDialog(null)} />
       )}
       {dialog?.kind === 'move' && (
         <PickDialog title={strings.moveTitle(dialog.entries.length)} onClose={() => setDialog(null)} onPick={(id) => moveTo(dialog.entries, id)}

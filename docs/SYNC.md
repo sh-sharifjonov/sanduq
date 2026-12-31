@@ -108,6 +108,8 @@ return Merged
   итог `RemoteMissing`; после подтверждения пользователя `RecreateRemoteAsync` забывает старый
   `fileId` и загружает локальную копию (строка «есть / нет» таблицы первого запуска). Если
   `remoteFileId` ещё не было (хранилище только что создано) — загрузка сразу, как в алгоритме.
+- **Корзина (ADR 0013).** Прогон начинается с `vault.expireTrash()`: записи с истёкшим сроком становятся tombstone, и только тогда — `saveLocal`
+  (`dirty`). Tombstone одинаков на всех устройствах, второй раз истекать нечему — лишних загрузок нет. Тесты — `packages/sync/test/trash.test.ts`.
 - **Формат v2:** слияние без пароля и с паролем идёт по `kid` и `keyring` (`VAULT_FORMAT.md` §7.6): свои ротации
   принимаются, чужое хранилище — `DifferentVault`; `sameVault` (по `vaultId`, без расшифровки) выбирает подсказку UI.
 - **`NeedsPassword` → пароль** — `MergeWithPasswordAsync(vault, json, pwd)`: `vault.MergeFrom`,

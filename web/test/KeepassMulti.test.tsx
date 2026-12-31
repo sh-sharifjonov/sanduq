@@ -84,7 +84,7 @@ describe('multi-select', () => {
     click(row('b'), { ctrlKey: true });
     key(row('b'), { key: 'Delete' });
     expect(dialog()?.getAttribute('aria-label')).toBe(strings.deleteManyTitle(2));
-    act(() => btn(dialog()!, strings.delete).click());
+    act(() => btn(dialog()!, strings.toTrash).click());
     expect(vault.entriesList.map((e) => e.id)).toEqual(['c', 'd']);
     expect(dialog()).toBeNull();
     expect(onSaved).toHaveBeenCalledTimes(1);

@@ -62,14 +62,23 @@ export function Dialog(props: { title: string; onEscape: () => void; onKey?: (ev
   );
 }
 
-export function Confirm(props: { title: string; text: string; yes: string; danger?: boolean; onYes: () => void; onNo: () => void }) {
+export function Confirm(props: { title: string; text: ReactNode; yes: string; danger?: boolean; onYes: () => void; onNo: () => void; /** A second, quieter choice before the main button. */ other?: { label: string; onPick: () => void } }) {
   return (
     <Dialog title={props.title} role="alertdialog" onEscape={props.onNo}>
       <p>{props.text}</p>
       <div className="modal-acts">
+        {props.other && <button type="button" className="danger-text" onClick={props.other.onPick}>{props.other.label}</button>}
         <button type="button" className={props.danger ? 'danger' : 'primary'} onClick={props.onYes}>{props.yes}</button>
       </div>
     </Dialog>
+  );
+}
+
+/** Deleting live entries (ADR 0013): to the trash, or for good. The first one in the trash makes the file unreadable for old clients: say so. */
+export function DeleteConfirm(props: { title: string; trashEmpty: boolean; onDelete: (forever: boolean) => void; onNo: () => void }) {
+  return (
+    <Confirm title={props.title} text={<>{strings.deleteText}{props.trashEmpty && <> {strings.deleteUpdate}</>}</>}
+      yes={strings.toTrash} onYes={() => props.onDelete(false)} other={{ label: strings.deleteForever, onPick: () => props.onDelete(true) }} onNo={props.onNo} />
   );
 }
 
@@ -162,7 +171,9 @@ export function EntryEditor(props: {
   folders: FolderOption[];
   generate: Generate;
   onSave: (draft: EntryDraft) => void;
-  onDelete?: () => void;
+  onDelete?: (forever: boolean) => void;
+  /** Nothing in the trash yet: the delete dialog warns about old clients. */
+  trashEmpty?: boolean;
   /** Puts the shown password on the clipboard (the screen's wiping clipboard); without it there is no «Копировать». */
   onCopyPassword?: (password: string) => void;
   onClose: () => void;
@@ -315,8 +326,8 @@ export function EntryEditor(props: {
           onYes={props.onClose} onNo={() => setConfirm(null)} />
       )}
       {confirm === 'delete' && entry && (
-        <Confirm danger title={strings.deleteTitle(entry.title || strings.untitled)} text={strings.deleteText}
-          yes={strings.delete} onYes={() => props.onDelete?.()} onNo={() => setConfirm(null)} />
+        <DeleteConfirm title={strings.deleteTitle(entry.title || strings.untitled)} trashEmpty={props.trashEmpty === true}
+          onDelete={(forever) => props.onDelete?.(forever)} onNo={() => setConfirm(null)} />
       )}
     </>
   );

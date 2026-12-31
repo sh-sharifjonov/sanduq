@@ -21,10 +21,18 @@ async function main() {
   for (const name of names) {
     const exp = JSON.parse(readFileSync(join(dir, `${name}.expected.json`), 'utf8'));
     const file = readFileSync(join(dir, `${name}.json`), 'utf8');
-    const v = Vault.open(s, file, exp.password);
+    const v = Vault.open(s, file, exp.password, () => exp.now ?? Date.now());
     assert.deepEqual(v.allEntries, asV2(exp.entries), name);
     assert.deepEqual(v.allFolders, exp.folders, name);
-    assert.equal(JSON.parse(v.save()).version, name.startsWith('vault-v3') ? 3 : 2, `${name}: v3 only with backup codes`);
+    if (exp.trash) assert.deepEqual(v.trashList.map(e => e.id), exp.trash, `${name}: trash`);
+    const wants = name.startsWith('vault-v4') ? 4 : name.startsWith('vault-v3') ? 3 : 2;
+    assert.equal(JSON.parse(v.save()).version, wants, `${name}: v3 only with backup codes, v4 only with trash`);
+    if (exp.afterExpiry) { // тот же файл через 30 дней: одинаковый tombstone на любом устройстве
+      const later = Vault.open(s, file, exp.password, () => exp.afterExpiry.now);
+      assert.equal(later.expireTrash(), true, name);
+      assert.deepEqual(later.allEntries, exp.afterExpiry.entries, `${name}: after expiry`);
+      assert.equal(JSON.parse(later.save()).version, 2, `${name}: v2 again`);
+    }
     if (exp.oldPassword) assert.throws(() => Vault.open(s, file, exp.oldPassword), WrongPasswordError, name);
     if (exp.recoveryCode) {
       const r = Vault.openWithRecoveryCode(s, file, exp.recoveryCode);

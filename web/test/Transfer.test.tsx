@@ -106,12 +106,15 @@ describe('export', () => {
   });
   it('CSV: right password downloads the file and revokes the URL', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
-    mount();
+    mount(fakeVault([entry({ id: 'a', title: 'Old' }), entry({ id: 't', title: 'Trashed', trashed: true })]));
     menu(strings.exportCsv);
     type(document.querySelector<HTMLInputElement>('input[type=password]')!, 'master-fake');
     await act(async () => { document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
     expect(blobs).toHaveLength(1);
-    expect(await blobs[0]!.text()).toContain('name,url,username,password,note,folder');
+    const csv = await blobs[0]!.text();
+    expect(csv).toContain('name,url,username,password,note,folder');
+    expect(csv).toContain('Old');
+    expect(csv).not.toContain('Trashed'); // ADR 0013
     expect(revoked).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(1000); });
     expect(revoked).toHaveBeenCalledWith('blob:fake');
