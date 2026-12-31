@@ -355,16 +355,19 @@ export class SyncEngine {
     }
     if (outcome === 'passwordChangedElsewhere') return { status: 'needsPassword', remoteJson, sameVault: remoteVaultId(remoteJson) === vault.vaultId };
 
-    // результат слияния — сразу локально, затем в Drive
-    const { merged, mergedEdits } = await this.io.run(async () => {
+    // результат слияния — сразу локально, затем в Drive, если там лежит не ровно он
+    const { merged, mergedEdits, inDrive } = await this.io.run(async () => {
       this.assertLive(vault);
       const edits = this.localEdits;
       const json = vault.save();
+      // Не по dirty: его нет и у правки, которую в Drive затёрла чужая загрузка. Ротацию загружаем всегда:
+      // `uploadedAt` (и удаление ревизий под прежним паролем) — только по ответу на свою загрузку.
+      const same = (await this.loadState()).rotation?.uploadedAt !== null && vault.sameContent(json, remoteJson);
       await this.local.write(json);
-      return { merged: json, mergedEdits: edits };
+      return { merged: json, mergedEdits: edits, inDrive: same };
     });
 
-    info = await this.remote.upload(merged, downloaded, signal);
+    info = inDrive ? downloaded : await this.remote.upload(merged, downloaded, signal);
     await this.commit(info, mergedEdits);
     return { status: 'merged' };
   }
@@ -381,7 +384,7 @@ export class SyncEngine {
   }
 
   /**
-   * Зафиксировать загрузку/проверку. dirty снимается, только если после снимка не было saveLocal
+   * Зафиксировать загрузку/проверку: снимок `edits` лежит в Drive. dirty снимается, только если после снимка не было saveLocal
    * (`edits` = null — загрузки не было, dirty не трогаем).
    */
   private commit(info: RemoteFileInfo, edits: number | null): Promise<void> {
