@@ -1,6 +1,7 @@
 // Dialogs for sync states that need a decision (UI.md §5.7, SYNC.md): new password, different vault, file missing in Drive.
 // Passwords live only in the input; the field is cleared after each attempt and nothing is stored.
 import { useState, type FormEvent } from 'react';
+import { useRefocus } from '../PasswordFields';
 import { strings } from '../strings';
 import { icons } from '../Welcome';
 import { Confirm, Dialog } from './Editor';
@@ -23,6 +24,7 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const input = useRefocus(error);
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy || password === '') return;
@@ -44,7 +46,7 @@ function PasswordDialog(props: { title: string; hint: string; submitLabel: strin
         <div className="fcol">
           <div className="fcard">
             <label>{strings.masterPassword}
-              <input type="password" {...pwProps} value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
+              <input ref={input} type="password" {...pwProps} value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />
             </label>
             {error && <p role="alert">{error}</p>}
             <div className="modal-acts">

@@ -7,7 +7,7 @@ import type { LocalVaultStorage, RemoteVaultStorage, RemoteFileInfo } from 'sand
 import type { GoogleAuthReason, GooglePrompt } from './google/GoogleAuth';
 import { GoogleAuthError } from './google/GoogleAuth';
 import { strings } from './strings';
-import { NewPasswordFields, newPasswordOk, noSaveProps } from './PasswordFields';
+import { NewPasswordFields, newPasswordOk, noSaveProps, useRefocus } from './PasswordFields';
 import { RecoverScreen } from './Recover';
 import { RecoveryKit } from './main/RecoveryKit';
 import type { VaultSession } from './main/Rotation';
@@ -498,7 +498,7 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRefocus(error);
   const slow = useSlowHint(busy);
   // Ready to type at once: when the screen appears (not under an open dialog) and when the window comes back with nothing focused.
   useEffect(() => {
@@ -531,7 +531,6 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
     props.open(attempt).then(props.onDone, (err: unknown) => {
       setBusy(false);
       setError(err instanceof VaultOpenError && err.reason === 'wrong-password' ? strings.wrongPassword : strings.openFailed);
-      setTimeout(() => input.current?.focus());
     });
   }
 

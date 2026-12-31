@@ -1,5 +1,5 @@
 // New-password fields shared by account creation, password change and recovery (UI.md §5.3, §5.9).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { strengthLevel, strengthScore } from './passwordStrength';
 import { strings } from './strings';
 import { icons } from './Welcome';
@@ -15,6 +15,16 @@ export const noSaveProps = {
   'data-1p-ignore': true,
   'data-lpignore': 'true',
 } as const;
+
+/**
+ * A field that is disabled while the password is checked loses the focus. Put the ref on the first field: after a failed attempt the cursor is back in it.
+ * An effect, not a timer: it runs once the field is enabled again. A focus the user moved elsewhere is left alone.
+ */
+export function useRefocus(error: string | null) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (error !== null && document.activeElement === document.body) ref.current?.focus(); }, [error]);
+  return ref;
+}
 
 export function StrengthMeter({ password }: { password: string }) {
   const level = strengthLevel(password);

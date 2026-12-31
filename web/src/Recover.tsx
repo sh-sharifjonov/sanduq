@@ -2,7 +2,7 @@
 // the rotation makes a new code, and the new kit is shown before anything is persisted.
 import { useState, type FormEvent } from 'react';
 import type { Vault } from 'sanduq-core/src/sanduq';
-import { NewPasswordFields, newPasswordOk, noSaveProps } from './PasswordFields';
+import { NewPasswordFields, newPasswordOk, noSaveProps, useRefocus } from './PasswordFields';
 import { RecoveryKit } from './main/RecoveryKit';
 import { strings } from './strings';
 import { VaultOpenError, type VaultService } from './vault/vaultService';
@@ -22,6 +22,7 @@ export function RecoverScreen(props: {
   const [purge, setPurge] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const first = useRefocus(error);
   const [kit, setKit] = useState<{ vault: Vault; code: string } | null>(null);
   const ready = code.trim() !== '' && newPasswordOk(password, repeat) && !busy;
 
@@ -70,7 +71,7 @@ export function RecoverScreen(props: {
           <div className="fcard">
             <h2>{strings.flowStepCode}</h2>
             <label>{strings.recoverCodeLabel}
-              <input className="code-input" {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
+              <input ref={first} className="code-input" {...noSaveProps} value={code} disabled={busy} onChange={(e) => setCode(e.target.value)} />
             </label>
           </div>
           <p className="fnote">{strings.recoverHint}</p>

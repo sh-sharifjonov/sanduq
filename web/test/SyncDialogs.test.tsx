@@ -175,6 +175,27 @@ describe('sync dialogs', () => {
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);
   });
 
+  it('needsPassword: after a wrong password the cursor is back in the field, but a focus the user moved is kept', async () => {
+    const a = actions();
+    show({ indicator: 'needsPassword', sameVault: true }, a);
+    act(() => btn(strings.syncEnterPassword).click());
+    const field = container.querySelector('[role=dialog] input') as HTMLInputElement;
+    const attempt = async (meanwhile: () => void) => {
+      let answer!: (r: 'wrongPassword') => void;
+      a.submitPassword.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+      typePassword('secret-one');
+      act(() => btn(strings.syncPwSubmit).click());
+      act(() => (document.activeElement as HTMLElement).blur()); // a browser blurs a disabled field, jsdom does not
+      act(meanwhile);
+      await act(async () => answer('wrongPassword'));
+    };
+    await attempt(() => {});
+    expect(document.activeElement).toBe(field);
+    const close = [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!;
+    await attempt(() => close.focus());
+    expect(document.activeElement).toBe(close);
+  });
+
   it('needsPassword hint: the same vault (password changed elsewhere) vs another vault in Drive', () => {
     show({ indicator: 'needsPassword', sameVault: true }, actions());
     expect(container.querySelector('.banner')?.textContent).toContain(strings.bannerNeedsPassword);

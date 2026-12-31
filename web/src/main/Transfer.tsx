@@ -1,6 +1,7 @@
 // Import CSV / export CSV dialogs and the .sanduq download (UI.md §5.9). Plain CSV text lives only in component state and is dropped on close.
 import { useState, type FormEvent } from 'react';
 import type { FolderNode } from 'sanduq-core/src/sanduq';
+import { useRefocus } from '../PasswordFields';
 import { strings } from '../strings';
 import { CsvError } from './csv';
 import { exportCsv, MAX_CSV_BYTES, parseImport, type ImportPlan } from './csvImport';
@@ -108,6 +109,7 @@ export function ExportCsvDialog(props: { vault: VaultView; port: TransferPort; o
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const input = useRefocus(error);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -133,7 +135,7 @@ export function ExportCsvDialog(props: { vault: VaultView; port: TransferPort; o
       <form className="xcard" onSubmit={(e) => void submit(e)} noValidate>
         <p role="alert" className="xnote danger"><Icon name="warn" size={18} /><span>{strings.exportWarn}</span></p>
         <label>{strings.exportConfirm}
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" spellCheck={false}
+          <input ref={input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" spellCheck={false}
             translate="no" data-1p-ignore data-lpignore="true" aria-label={strings.masterPassword} />
         </label>
         {error && <p role="alert" className="field-error">{error}</p>}
