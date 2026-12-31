@@ -998,6 +998,25 @@ export class Vault {
     return 'passwordChangedElsewhere';
   }
 
+  /**
+   * В двух файлах записано одно и то же: отличаются только nonce и шифротекст нагрузки (они случайны при каждом save()).
+   * Сравниваются весь конверт (версия, kid, слоты, keyring) и вся расшифрованная нагрузка побайтно, без списка полей:
+   * новое поле формата учитывается само. false — и при любом сомнении: файл v1, другой ключ, другой порядок полей.
+   * VaultFormatError — один из файлов не по формату.
+   */
+  sameContent(jsonA: string, jsonB: string): boolean {
+    this.assertUnlocked();
+    const s = this.sodium;
+    const a = Vault.parse(s, jsonA), b = Vault.parse(s, jsonB);
+    if (a.v !== 2 || b.v !== 2) return false;
+    const header = (env: VaultEnvelope) => JSON.stringify({ ...env, data: null });
+    if (header(a.env) !== header(b.env)) return false;
+    const x = Vault.unseal(s, a.env.data, dataAad(a.env), this.vaultKey);
+    const y = Vault.unseal(s, b.env.data, dataAad(b.env), this.vaultKey);
+    try { return x !== null && y !== null && equalBytes(x, y); }
+    finally { if (x) s.memzero(x); if (y) s.memzero(y); }
+  }
+
   lock(): void {
     this.wipeKeys();
     this.vaultKey = new Uint8Array(0);
