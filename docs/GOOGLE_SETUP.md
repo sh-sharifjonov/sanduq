@@ -72,6 +72,8 @@ OAuth client ID → **Web application**.
   Должны совпадать с `location.origin + '/oauth/callback'` до символа.
 - Client ID → `web/.env.local`: `VITE_GOOGLE_CLIENT_ID=…` (пример — `web/.env.example`; `web/.env*` в `.gitignore`).
   Переменная подставляется при сборке; в CI/Cloudflare Pages задаётся как build variable. Секрет не нужен и не используется.
+  В переменной репозитория `GOOGLE_WEB_CLIENT_ID` и в Cloudflare Pages значение должно совпадать до символа: оно входит в
+  бандл, иначе хэш сборки в релизе не сойдётся с сайтом (`web/README.md`, «Проверка сайта»).
 
 Как работает (`web/src/google/GoogleAuth.ts`): без скриптов Google (CSP `script-src 'self'`). По клику открывается popup
 на `accounts.google.com/o/oauth2/v2/auth` с `response_type=token`, `scope=drive.file`, случайным `state`
