@@ -1,6 +1,7 @@
 import { PASSWORD_LIMITS, passwordCharSets, passwordEntropyBits } from '../../../packages/core/src/sanduq';
+import { DEFAULT_PASSPHRASE_OPTIONS, PASSPHRASE_LIMITS } from '../../../packages/core/src/passphrase';
 import {
-  entropyLevel, entropyOf, initialOptions, regenerate, setLength, toggleExcludeSimilar, toggleSet,
+  entropyLevel, entropyOf, generateFor, initialGenerator, initialOptions, regenerate, setLength, setWords, toggleExcludeSimilar, toggleSet,
 } from '../src/services/generatorModel';
 import { testSodium } from './helpers';
 
@@ -44,4 +45,14 @@ test('«ещё раз» даёт другой пароль заданной дл
   expect(a).not.toBe(b);
   expect(a).toHaveLength(24);
   expect(a).toMatch(/^[A-Za-z0-9]+$/);
+});
+
+test('число слов фразы ограничено пределами ядра; вид выбирает генератор', async () => {
+  const o = DEFAULT_PASSPHRASE_OPTIONS;
+  expect(setWords(o, 0).words).toBe(PASSPHRASE_LIMITS.minWords);
+  expect(setWords(o, 99).words).toBe(PASSPHRASE_LIMITS.maxWords);
+  const s = await testSodium();
+  const g = initialGenerator();
+  expect(generateFor(s, g)).toHaveLength(20);
+  expect(generateFor(s, { ...g, kind: 'passphrase', passphrase: { ...o, separator: '_', words: 8 } }).split('_')).toHaveLength(8);
 });

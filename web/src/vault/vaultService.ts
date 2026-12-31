@@ -1,5 +1,6 @@
 import _sodium from 'libsodium-wrappers-sumo';
 import { Vault, generatePassword, generateRecoveryCode, type PasswordOptions, type Sodium } from 'sanduq-core/src/sanduq';
+import { generateSecret, type GeneratorOptions } from 'sanduq-core/src/passphrase';
 import type { VaultJob, VaultJobError, VaultJobResult } from './vaultJob';
 
 export class VaultOpenError extends Error {
@@ -65,6 +66,10 @@ export async function getSodium(): Promise<Sodium> {
 /** Only after a vault was opened or created: libsodium is ready by then (the key derivation awaited it). */
 export const generateForOpenVault = (options: Partial<PasswordOptions>): string =>
   generatePassword(_sodium as unknown as Sodium, options);
+
+/** The full generator (password or passphrase). The extension uses only the one above, so its popup does not carry the word list. */
+export const generateSecretForOpenVault = (options: GeneratorOptions): string =>
+  generateSecret(_sodium as unknown as Sodium, options);
 
 /** A fresh recovery code (125 bits, ADR 0008 §2). It lives in memory until the kit is confirmed; never stored or logged. */
 export async function newRecoveryCode(): Promise<string> {

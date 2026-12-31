@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MainScreen } from '../src/main/MainScreen';
+import { WORDLIST_ATTRIBUTION } from 'sanduq-core/src/passphrase';
 import { strings } from '../src/strings';
 import { entry, fakeVault, folder } from './fakeVault';
 
@@ -187,6 +188,7 @@ describe('Поиск and Справка menus', () => {
     act(() => btn(dialog()!, strings.close).click());
     choose(strings.menuHelp, strings.aboutItem);
     expect(dialog()!.textContent).toMatch(/Sanduq \d+\.\d+\.\d+/);
+    expect(dialog()!.textContent).toContain(WORDLIST_ATTRIBUTION); // CC BY 3.0
     const links = [...dialog()!.querySelectorAll('a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://github.com/sh-sharifjonov/sanduq']);
     expect(links[0]!.getAttribute('rel')).toContain('noopener');

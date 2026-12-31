@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Look, type Settings,
 import { createIndexedDbStorage, indexedDbKeyValue } from './sync/indexedDbStorage';
 import { ElectronLocalStorage, desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, type KeyValue } from './sync/kvLocalStorage';
-import { generateForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
+import { generateSecretForOpenVault, getSodium, workerVaultService } from './vault/vaultService';
 import { Logo } from './Logo';
 import { Titlebar } from './Titlebar';
 import { desktopSecure, isDesktopShell } from './desktopSecure';
@@ -32,7 +32,7 @@ export const defaultDeps: FlowDeps = {
   vaults: workerVaultService,
   local,
   engine: new SyncEngine({ remote, local, sodium: getSodium }),
-  generate: generateForOpenVault,
+  generate: generateSecretForOpenVault,
   offlineFirst: !!vaultFile,
   driveOnly: !vaultFile, // browser: the vault comes only from Drive; Electron keeps its .sanduq file
 };
