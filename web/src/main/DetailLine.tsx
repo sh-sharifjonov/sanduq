@@ -121,12 +121,11 @@ export function DetailLine({ entry: e, path, clip, fav, onToggleFav, onToggleCod
           {e.url !== '' && (
             <div className="kv"><b>{strings.fieldSite}</b>
               {href ? (
-                // The pill opens the site (http/https only, same link as the toolbar); copying is the plain icon button before the arrow.
-                <span className="pillv has-tool site">
+                // The pill opens the site (http/https only, same link as the toolbar); the arrow is a plain hint, copying is the round button after it.
+                <span className="pillv has-tool">
                   <a className="pillbtn" href={href} target="_blank" rel="noopener noreferrer" aria-label={strings.openSite} title={strings.openSiteHint}>
                     <span className="pv" translate="no">{e.url}</span>
-                    <span className="pill-gap" aria-hidden="true" />
-                    <span className="go" aria-hidden="true"><Icon name="arrow" size={14} /></span>
+                    <Icon name="arrow" size={14} />
                   </a>
                   <span className="pill-tool"><CopyButton label={strings.copySite} title={strings.copyUrl} onCopy={() => clip.copyUrl(e.url)} /></span>
                 </span>
