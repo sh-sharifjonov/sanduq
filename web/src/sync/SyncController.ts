@@ -193,7 +193,7 @@ export class SyncController {
     const json = this.remoteJson;
     if (!vault || json === null) return 'failed';
     const gen = this.gen;
-    this.set({ indicator: 'syncing' });
+    // The state stays needsPassword while the password is checked: the dialog lives in that state's banner and would lose its error text.
     let r: SyncResult;
     try {
       r = await this.engine.mergeWithPassword(vault, json, password, this.abort?.signal, ...this.opener);
