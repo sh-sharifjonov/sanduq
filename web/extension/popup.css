@@ -25,6 +25,7 @@
   & .ext .names { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
   & .ext .names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .ext .names span { font-size: var(--fs-sm); color: var(--muted); }
+  & .ext .site { flex: 1; min-width: 0; padding: 0 6px; overflow-wrap: anywhere; }
   & .ext li .ibtn, & .ext footer .ibtn { width: 32px; height: 32px; min-height: 32px; color: var(--muted); }
 
   & .ext label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--muted); }

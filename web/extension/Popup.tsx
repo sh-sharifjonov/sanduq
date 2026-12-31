@@ -8,8 +8,11 @@ import { Avatar } from '../src/main/avatar';
 import { Icon, type IconName } from '../src/main/Icon';
 import { VaultOpenError, generateForOpenVault, type VaultService } from '../src/vault/vaultService';
 import { strings } from '../src/strings';
+import { Ask } from './Ask';
+import { HintSettings } from './HintSettings';
 import type { Answer, Message } from './background';
 import { fillNewPassword, fillTab, readTab, siteOf, type PageLogin } from './fill';
+import { hintedPage } from './hint';
 import { SITE_ORIGIN } from './manifest';
 import { entriesFor } from './match';
 import { DEFAULT_LOCK_MIN, local, lock, openVault, session, signOut, unlock, type LocalData, type NewLogin, type SessionData, type SyncError } from './store';
@@ -17,6 +20,8 @@ import { DEFAULT_LOCK_MIN, local, lock, openVault, session, signOut, unlock, typ
 const STALE_MS = 10 * 60_000;
 /** Search over a big vault: the popup shows the first ones, the query narrows the rest. */
 const MAX_ROWS = 50;
+/** Opened from the icon on a page (ADR 0015): the page knows when, so a click that was meant for the page must not fill. */
+const CALM_MS = 500;
 
 const LOCK_OPTIONS = [
   { value: '5', label: 'через 5 минут простоя' },
@@ -56,18 +61,6 @@ export function Popup({ vaults }: { vaults: VaultService }) {
   if (!data.json) return <Connect data={data} />;
   if (!data.key) return <Unlock json={data.json} data={data} vaults={vaults} />;
   return <Entries data={data} />;
-}
-
-function Ask({ label, children, yes, onYes, onNo }: { label: string; children: ReactNode; yes: string; onYes: () => void; onNo: () => void }) {
-  return (
-    <div className="ask" role="alertdialog" aria-label={label}>
-      <p>{children}</p>
-      <div>
-        <button type="button" className="btn" autoFocus onClick={onNo}>Отмена</button>
-        <button type="button" className="btn danger" onClick={onYes}>{yes}</button>
-      </div>
-    </div>
-  );
 }
 
 const LeaveAnyway = ({ onNo }: { onNo: () => void }) => (
@@ -222,6 +215,9 @@ function Entries({ data }: { data: LocalData & SessionData }) {
   const [foreign, setForeign] = useState<VaultEntry | null>(null);
   const [saving, setSaving] = useState<PageLogin | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [hintSettings, setHintSettings] = useState(false);
+  const hinted = useMemo(hintedPage, []);
+  const shownAt = useRef(0);
   const dirty = data.sync?.dirty === true;
 
   useEffect(() => {
@@ -230,7 +226,10 @@ function Entries({ data }: { data: LocalData & SessionData }) {
     return () => { live = false; };
   }, [data.json, data.key]);
   useEffect(() => {
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
+    const tabs = hinted
+      ? chrome.tabs.get(hinted.tab).then((t) => [t], () => [{ id: hinted.tab } as chrome.tabs.Tab]) // the tab is closed: not a site
+      : chrome.tabs.query({ active: true, currentWindow: true });
+    void tabs.then(([t]) => {
       if (t?.id !== undefined) setTab({ id: t.id, origin: siteOf(t), loading: t.status === 'loading' });
     });
     if (dirty || Date.now() - Date.parse(data.sync?.lastSyncedAt ?? '1970') > STALE_MS) void send({ type: 'sync', byHand: false });
@@ -239,19 +238,27 @@ function Entries({ data }: { data: LocalData & SessionData }) {
   const origin = tab?.origin ?? null;
   const own = useMemo(() => entriesFor(vault?.entriesList ?? [], origin), [vault, origin]);
   const rows = query.trim() ? vault?.search(query) ?? [] : own;
+  const ready = vault !== null && tab !== null;
+  useEffect(() => {
+    const now = () => { shownAt.current = performance.now(); };
+    now();
+    window.addEventListener('focus', now); // a window of the page lay over ours and was clicked through
+    return () => window.removeEventListener('focus', now);
+  }, [ready]);
   if (!vault || !tab) return <main className="vault-screen ext" aria-busy="true" />;
 
   async function fill(e: VaultEntry) {
+    if (hinted && performance.now() - shownAt.current < CALM_MS) return setNote('Проверьте адрес сайта и нажмите ещё раз.');
     if (!origin) return setNote('На этой странице заполнить нельзя. Скопируйте логин и пароль.');
     if (!own.includes(e) && foreign !== e) return setForeign(e);
     setForeign(null);
-    if (await fillTab(tab!.id, origin, e)) window.close();
-    else setNote('Не нашёл на странице поля для входа. Скопируйте логин и пароль.');
+    if (await fillTab(tab!.id, origin, e, hinted?.doc)) window.close();
+    else setNote(hinted ? 'Не вышло: полей для входа нет или страница уже другая. Нажмите значок на ней ещё раз.' : 'Не нашёл на странице поля для входа. Скопируйте логин и пароль.');
   }
   async function save(login: NewLogin, generated: boolean, id?: string): Promise<boolean> {
     if (await send({ type: 'save', login, id }) !== 'ok') return false;
     // Only now, when the vault has it: a password must never be on the site and nowhere else.
-    const filled = generated && await fillNewPassword(tab!.id, origin!, login);
+    const filled = generated && await fillNewPassword(tab!.id, origin!, login, hinted?.doc);
     setSaving(null);
     setNote(!generated || filled ? 'Сохранено.' : 'Сохранено, но вставить на страницу не вышло. Скопируйте пароль.');
     return true;
@@ -286,6 +293,7 @@ function Entries({ data }: { data: LocalData & SessionData }) {
   };
 
   if (saving && origin) return <Save origin={origin} page={saving} old={own} onSave={save} onClose={() => setSaving(null)} />;
+  if (hintSettings) return <HintSettings origin={origin} onClose={() => setHintSettings(false)} />;
   return (
     <main className="vault-screen ext">
       <div className="searchbox">
@@ -305,13 +313,14 @@ function Entries({ data }: { data: LocalData & SessionData }) {
       )}
       {/* Never on our own site: the password typed there is the master password. */}
       {origin && origin !== SITE_ORIGIN && !query.trim() && (
-        <button type="button" className="btn" onClick={() => void readTab(tab.id, origin).then(setSaving)}><Icon name="plus" size={17} />Сохранить вход для этого сайта</button>
+        <button type="button" className="btn" onClick={() => void readTab(tab.id, origin, hinted?.doc).then(setSaving)}><Icon name="plus" size={17} />Сохранить вход для этого сайта</button>
       )}
       <p className="note" role="status">{note}</p>
       {data.error === 'needs-password' ? <MergePassword /> : data.error && <p role="alert">{errorText(data.error)}</p>}
       {leaving && <LeaveAnyway onNo={() => setLeaving(false)} />}
       <footer>
         <Shortcut />
+        <button type="button" className="linkbtn" onClick={() => setHintSettings(true)}>Значок в полях входа</button>
         <div>
           <span className="hint">{dirty ? 'Ещё не отправлено в Drive' : `Обновлено ${data.sync?.lastSyncedAt ? time(data.sync.lastSyncedAt) : '—'}`}</span>
           <button type="button" className="ibtn" aria-label="Обновить из Drive" title="Обновить из Drive" onClick={syncNow}><Icon name="sync" size={17} /></button>
