@@ -162,7 +162,7 @@ export function RecoverySettings({ drive = false }: { drive?: boolean }) {
         {/* Содержимое рисуется и пока страница уезжает: фрейм сам размонтирует его после анимации. */}
           <Screen bleed>
             <ScreenHeader title="Мастер-пароль" onBack={dismiss} />
-            <ScrollView contentContainerStyle={[s.page, { paddingBottom: scrollPad }]} keyboardShouldPersistTaps="handled">
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.page, { paddingBottom: scrollPad }]} keyboardShouldPersistTaps="handled">
               <MasterPasswordField label="Текущий мастер-пароль" value={current} onChangeText={setCurrent} editable={!busy} textContentType="password" />
               <MasterPasswordField label={`Новый мастер-пароль (не короче ${MIN_MASTER_PASSWORD_LENGTH} символов)`}
                 placeholder="Новый мастер-пароль" value={next} onChangeText={setNext} editable={!busy} textContentType="newPassword" />

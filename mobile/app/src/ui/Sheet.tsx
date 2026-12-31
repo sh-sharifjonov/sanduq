@@ -44,7 +44,7 @@ function SheetBody({ title, onClose, children }: { title?: string; onClose: () =
           </Tap>
         </View>
       </View>
-      <ScrollView style={s.scroll} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
+      <ScrollView showsVerticalScrollIndicator={false} style={s.scroll} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
         scrollEnabled={scrollable} scrollEventThrottle={16} overScrollMode="never" bounces={false}
         onLayout={(e) => setBoxH(e.nativeEvent.layout.height)}
         onContentSizeChange={(_, h) => setContentH(h)}

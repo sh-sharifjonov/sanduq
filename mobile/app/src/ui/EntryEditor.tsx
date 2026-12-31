@@ -126,7 +126,7 @@ export function EntryEditor({ id, folder }: { id?: string; folder?: string }) {
     <Screen bleed>
       <ScreenHeader title={existing ? 'Правка' : 'Новая запись'} onBack={cancel} backIcon="close" backLabel="Отмена"
         right={<Button title="Сохранить" compact busy={saving} disabled={!canSave(form) || saving} onPress={() => void save()} />} />
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Group>
           <Field bare label="Название *" value={form.title} onChangeText={(v) => set('title', v)} autoCapitalize="sentences" />
           <Field bare label="Логин" value={form.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" />

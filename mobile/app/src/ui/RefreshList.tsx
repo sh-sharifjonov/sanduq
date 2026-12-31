@@ -14,7 +14,7 @@ export function RefreshList<T>({ header, onRefresh, ...list }: RefreshListProps<
     try { await onRefresh(); } finally { setRefreshing(false); }
   };
   return (
-    <FlatList {...list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" ListHeaderComponent={header}
+    <FlatList {...list} showsVerticalScrollIndicator={false} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" ListHeaderComponent={header}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void run()} tintColor={t.accentText} />} />
   );
 }

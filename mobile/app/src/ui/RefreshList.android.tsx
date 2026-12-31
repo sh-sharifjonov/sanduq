@@ -71,7 +71,7 @@ export function RefreshList<T>({ header, onRefresh, contentContainerStyle, ...pr
   };
 
   return (
-    <FlatList {...props} ref={list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
+    <FlatList {...props} showsVerticalScrollIndicator={false} ref={list} style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <>
           <View style={s.gap} importantForAccessibility="no-hide-descendants">

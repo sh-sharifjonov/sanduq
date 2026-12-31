@@ -34,7 +34,7 @@ export default function Recover() {
   return (
     <Screen bleed>
       <ScreenHeader title="Восстановление доступа" onBack={() => { if (!busy) router.back(); }} />
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: scrollPad }} keyboardShouldPersistTaps="handled">
         <Body muted>Введите код восстановления из аварийного набора и задайте новый мастер-пароль. Прежний код перестанет работать — выпустим новый.</Body>
         <Group>
           <Field bare label="Код восстановления" value={code} onChangeText={setCode} autoCapitalize="characters" editable={!busy}
