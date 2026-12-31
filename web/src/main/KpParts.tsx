@@ -1,9 +1,11 @@
 // Small pieces of the KeePass-style screen (UI.md §5.5): popup menu, group-name dialog, help dialogs.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { validateFolderName } from 'sanduq-core/src/sanduq';
+import { WORDLIST_ATTRIBUTION } from 'sanduq-core/src/passphrase';
 import { strings } from '../strings';
 import { Dialog } from './Editor';
 import type { MenuItem } from './MenuBar';
+import { desktopPlatform } from '../desktopSecure';
 import pkg from '../../package.json';
 
 const REPO_URL = 'https://github.com/sh-sharifjonov/sanduq';
@@ -101,6 +103,8 @@ export const SHORTCUTS: [string, string][] = [
 ];
 
 export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onClose: () => void }) {
+  // Set by /assets/build-hash.js (scripts/build-hash.mjs); absent in dev. The release hash is the website's, so Desktop shows none.
+  const buildHash = desktopPlatform() ? undefined : (globalThis as { sanduqBuildHash?: string }).sanduqBuildHash;
   return (
     <Dialog title={kind === 'shortcuts' ? strings.shortcutsTitle : strings.aboutTitle} size={kind === 'shortcuts' ? 'mid' : undefined} onEscape={onClose}>
       {kind === 'shortcuts' ? (
@@ -111,7 +115,14 @@ export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onC
         <>
           <p><strong>{strings.aboutVersion(pkg.version)}</strong></p>
           <p>{strings.aboutText}</p>
+          {buildHash && (
+            <>
+              <p>{strings.aboutBuildHash}: <code className="build-hash">{buildHash}</code></p>
+              <p className="muted">{strings.aboutBuildHashHint}</p>
+            </>
+          )}
           <p><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{strings.aboutRepo}</a></p>
+          <p className="hint">{WORDLIST_ATTRIBUTION}</p>
         </>
       )}
       <div className="modal-acts"><button type="button" className="primary" onClick={onClose}>{strings.close}</button></div>

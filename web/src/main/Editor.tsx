@@ -1,19 +1,20 @@
 // Entry editor, generator block and generator dialog (UI.md §5.6). The vault itself is changed by the caller.
 import { useDialogDrag } from '../dialogDrag';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { PASSWORD_LIMITS, type VaultEntry } from 'sanduq-core/src/sanduq';
 import {
-  DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, passwordEntropyBits,
-  type PasswordOptions, type VaultEntry,
-} from 'sanduq-core/src/sanduq';
+  DEFAULT_GENERATOR_OPTIONS, PASSPHRASE_LIMITS, PASSPHRASE_SEPARATORS, generatorEntropyBits,
+  type GeneratorOptions, type PassphraseOptions,
+} from 'sanduq-core/src/passphrase';
 import { TotpError, normalizeTotpInput } from 'sanduq-core/src/totp';
 import { backupCodesText, editBackupCodes } from 'sanduq-core/src/backupCodes';
 import { strings } from '../strings';
 import { Select } from '../Select';
 import { Avatar } from './avatar';
 import { Icon } from './Icon';
-import { strengthLevel, strengthScore } from '../passwordStrength';
+import { levelOfScore, scoreOfBits, strengthLevel, strengthScore } from '../passwordStrength';
 
-export type Generate = (options: Partial<PasswordOptions>) => string;
+export type Generate = (options: GeneratorOptions) => string;
 export interface FolderOption { id: string; name: string; depth: number }
 export type EntryDraft = Pick<VaultEntry, 'title' | 'username' | 'password' | 'url' | 'folderId' | 'notes' | 'totp' | 'backupCodes'>;
 
@@ -82,31 +83,44 @@ export function DeleteConfirm(props: { title: string; trashEmpty: boolean; onDel
   );
 }
 
-/** Length, sets, «без похожих», entropy, «Новый» / «Копировать». Shared by the editor and the standalone generator; lives on the dark password card. */
-export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o: PasswordOptions) => void; onRegenerate: () => void; onCopy?: () => void;
+/** Password or passphrase, its settings, entropy, «Новый» / «Копировать». Shared by the editor and the standalone generator; lives on the dark password card. */
+export function GeneratorBlock(props: { options: GeneratorOptions; onOptions: (o: GeneratorOptions) => void; onRegenerate: () => void; onCopy?: () => void;
   /** The password shown above: the bars and the label describe it, not the generator settings. */
-  password: string }) {
-  const o = props.options;
+  password: string;
+  /** The password shown is what the generator gave for these very options (not typed or stored). */
+  generated: boolean }) {
+  const o = props.options.password;
+  const phrase = props.options.kind === 'passphrase';
+  const kindName = useId();
   const [warn, setWarn] = useState(false);
   const toggle = (key: 'lowercase' | 'uppercase' | 'digits' | 'symbols') => {
     const next = { ...o, [key]: !o[key] };
     // The last set cannot be unticked: the generator would have nothing to draw from.
     if (!(next.lowercase || next.uppercase || next.digits || next.symbols)) return setWarn(true);
     setWarn(false);
-    props.onOptions(next);
+    props.onOptions({ ...props.options, password: next });
   };
-  const setLen = (n: number) => props.onOptions({ ...o, length: Math.min(PASSWORD_LIMITS.maxLength, Math.max(PASSWORD_LIMITS.minLength, n)) });
-  const bits = passwordEntropyBits(o);
-  const level = strengthScore(props.password); // the shown password itself, same meter as the master password
+  const setLen = (n: number) => props.onOptions({ ...props.options, password: { ...o, length: Math.min(PASSWORD_LIMITS.maxLength, Math.max(PASSWORD_LIMITS.minLength, n)) } });
+  const setKind = (kind: GeneratorOptions['kind']) => { setWarn(false); props.onOptions({ ...props.options, kind }); };
+  const bits = generatorEntropyBits(props.options);
+  // The shown password itself, same meter as the master password. Letters say nothing about a passphrase, so for a generated one the exact bits are used.
+  const score = phrase && props.generated ? scoreOfBits(bits) : strengthScore(props.password);
+  const level = phrase && props.generated ? levelOfScore(score) : strengthLevel(props.password);
   const set = (key: 'lowercase' | 'uppercase' | 'digits' | 'symbols', label: string) => (
     <label className="inline chipset"><input type="checkbox" checked={o[key]} onChange={() => toggle(key)} /> <span>{label}</span></label>
   );
   return (
     <div className="gen">
-      <div className="gen-strength" data-level={strengthLevel(props.password)}>
-        <span className="bars" aria-hidden="true" data-level={strengthLevel(props.password)}>{[1, 2, 3, 4].map((n) => <span key={n} data-on={n <= level} />)}</span>
-        <p className="muted" data-testid="strength">{props.password === '' ? strings.strength.none : strings.strength[strengthLevel(props.password)]}{props.password !== '' && ` · ${[...props.password].length} симв.`}</p>
+      <div className="gen-strength" data-level={level}>
+        <span className="bars" aria-hidden="true" data-level={level}>{[1, 2, 3, 4].map((n) => <span key={n} data-on={n <= score} />)}</span>
+        <p className="muted" data-testid="strength">{props.password === '' ? strings.strength.none : strings.strength[level]}{props.password !== '' && ` · ${[...props.password].length} симв.`}</p>
       </div>
+      <div className="gen-sets" role="radiogroup" aria-label={strings.genKind}>
+        {([['password', strings.genKindPassword], ['passphrase', strings.genKindPassphrase]] as const).map(([kind, label]) => (
+          <label key={kind} className="inline chipset"><input type="radio" name={kindName} checked={props.options.kind === kind} onChange={() => setKind(kind)} /> <span>{label}</span></label>
+        ))}
+      </div>
+      {phrase ? <PassphraseSettings options={props.options.passphrase} bits={bits} onOptions={(passphrase) => props.onOptions({ ...props.options, passphrase })} /> : <>
       <div className="gen-len">
         <span>{strings.genLength}<small className="gen-bits" data-testid="entropy">{strings.genEntropy(bits)}</small></span>
         <button type="button" className="step" aria-label={strings.genShorter} onClick={() => setLen(o.length - 1)}>−</button>
@@ -119,9 +133,10 @@ export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o:
         {set('uppercase', strings.genUpper)}{set('lowercase', strings.genLower)}{set('digits', strings.genDigits)}{set('symbols', strings.genSymbols)}
       </div>
       <label className="inline gen-similar">
-        <input type="checkbox" checked={o.excludeSimilar} onChange={() => props.onOptions({ ...o, excludeSimilar: !o.excludeSimilar })} /> {strings.genExcludeSimilar}
+        <input type="checkbox" checked={o.excludeSimilar} onChange={() => props.onOptions({ ...props.options, password: { ...o, excludeSimilar: !o.excludeSimilar } })} /> {strings.genExcludeSimilar}
       </label>
       {warn && <p role="alert" className="field-error">{strings.genOneSet}</p>}
+      </>}
       <div className="gen-btns">
         <button type="button" className="gen-new" onClick={props.onRegenerate} title={`${strings.regenerate} (Ctrl+G)`}><Icon name="sync" size={16} />{strings.genNew}</button>
         {props.onCopy && <button type="button" className="gen-copy" onClick={props.onCopy}><Icon name="copy" size={16} />{strings.genCopy}</button>}
@@ -130,17 +145,47 @@ export function GeneratorBlock(props: { options: PasswordOptions; onOptions: (o:
   );
 }
 
+/** Number of words, separator, capital letters and a digit. */
+function PassphraseSettings({ options: o, bits, onOptions }: { options: PassphraseOptions; bits: number; onOptions: (o: PassphraseOptions) => void }) {
+  const sepName = useId();
+  const setWords = (n: number) => onOptions({ ...o, words: Math.min(PASSPHRASE_LIMITS.maxWords, Math.max(PASSPHRASE_LIMITS.minWords, n)) });
+  return (
+    <>
+      <div className="gen-len">
+        <span>{strings.genWords}<small className="gen-bits" data-testid="entropy">{strings.genPhraseEntropy(bits)}</small></span>
+        <button type="button" className="step" aria-label={strings.genFewerWords} onClick={() => setWords(o.words - 1)}>−</button>
+        <output>{o.words}</output>
+        <button type="button" className="step" aria-label={strings.genMoreWords} onClick={() => setWords(o.words + 1)}>+</button>
+      </div>
+      <input type="range" className="gen-range" aria-label={strings.genWords} min={PASSPHRASE_LIMITS.minWords} max={PASSPHRASE_LIMITS.maxWords} value={o.words}
+        onChange={(e) => setWords(Number(e.target.value))} />
+      <div className="gen-seps">
+        <span>{strings.genSeparator}</span>
+        <div className="gen-sets" role="radiogroup" aria-label={strings.genSeparator}>
+          {PASSPHRASE_SEPARATORS.map((sep) => (
+            <label key={sep} className="inline chipset"><input type="radio" name={sepName} aria-label={strings.genSeparatorNames[sep]} checked={o.separator === sep} onChange={() => onOptions({ ...o, separator: sep })} /> <span>{strings.genSeparators[sep]}</span></label>
+          ))}
+        </div>
+      </div>
+      <div className="gen-sets">
+        <label className="inline chipset"><input type="checkbox" checked={o.capitalize} onChange={() => onOptions({ ...o, capitalize: !o.capitalize })} /> <span>{strings.genCapitalize}</span></label>
+        <label className="inline chipset"><input type="checkbox" checked={o.digit} onChange={() => onOptions({ ...o, digit: !o.digit })} /> <span>{strings.genDigit}</span></label>
+      </div>
+    </>
+  );
+}
+
 /** Ctrl+G outside the editor: a generator with «Копировать». */
 export function GeneratorDialog(props: { generate: Generate; onCopy: (password: string) => void; onClose: () => void }) {
-  const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
-  const [password, setPassword] = useState(() => props.generate(DEFAULT_PASSWORD_OPTIONS));
+  const [options, setOptions] = useState<GeneratorOptions>(DEFAULT_GENERATOR_OPTIONS);
+  const [password, setPassword] = useState(() => props.generate(DEFAULT_GENERATOR_OPTIONS));
   return (
     <Dialog title={strings.generatorTitle} subtitle="Ctrl G" size="mid" onEscape={props.onClose}
       onKey={(ev) => { if (ev.ctrlKey && ev.code === 'KeyG') { ev.preventDefault(); setPassword(props.generate(options)); } }}>
       <div className="pw-card">
-        <span className="pw-cap">{strings.genNewPassword}</span>
+        <span className="pw-cap">{options.kind === 'passphrase' ? strings.genNewPassphrase : strings.genNewPassword}</span>
         <output className="gen-out secret" translate="no" data-testid="generated">{password}</output>
-        <GeneratorBlock password={password} options={options} onRegenerate={() => setPassword(props.generate(options))} onCopy={() => props.onCopy(password)}
+        <GeneratorBlock password={password} generated options={options} onRegenerate={() => setPassword(props.generate(options))} onCopy={() => props.onCopy(password)}
           onOptions={(o) => { setOptions(o); setPassword(props.generate(o)); }} />
       </div>
     </Dialog>
@@ -184,12 +229,13 @@ export function EntryEditor(props: {
   const [initial] = useState(() => ({
     title: entry?.title ?? '', username: entry?.username ?? '',
     // A new entry gets a generated password at once (UI.md §5.6).
-    password: entry?.password ?? props.generate(DEFAULT_PASSWORD_OPTIONS),
+    password: entry?.password ?? props.generate(DEFAULT_GENERATOR_OPTIONS),
     url: entry?.url ?? '', folderId: entry?.folderId ?? props.defaultFolderId,
     notes: entry?.notes ?? '', totp: entry?.totp ?? '', codes: backupCodesText(entry?.backupCodes ?? []),
   }));
   const [f, setF] = useState(initial);
-  const [options, setOptions] = useState<PasswordOptions>({ ...DEFAULT_PASSWORD_OPTIONS });
+  const [options, setOptions] = useState<GeneratorOptions>(DEFAULT_GENERATOR_OPTIONS);
+  const [generated, setGenerated] = useState(''); // the generator's last result: the meter trusts its bits only while it is in the field
   const [shown, setShown] = useState(false);
   const [totpShown, setTotpShown] = useState(false);
   const [codesShown, setCodesShown] = useState(false);
@@ -211,7 +257,11 @@ export function EntryEditor(props: {
   }, [dirty, onDirty]);
   const set = (k: keyof typeof initial) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const backupCodes = editBackupCodes(f.codes, entry?.backupCodes);
-  const regenerate = (o: PasswordOptions = options) => setF({ ...f, password: props.generate(o) });
+  const regenerate = (o: GeneratorOptions = options) => {
+    const password = props.generate(o);
+    setGenerated(password);
+    setF({ ...f, password });
+  };
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
@@ -315,7 +365,7 @@ export function EntryEditor(props: {
                   <button type="button" className="sq" aria-pressed={shown} aria-label={shown ? strings.hidePassword : strings.showPassword} onClick={() => setShown(!shown)}><Icon name={shown ? 'eyeOff' : 'eye'} size={16} /></button>
                 </span>
               </label>
-              <GeneratorBlock password={f.password} options={options} onRegenerate={() => regenerate()} onCopy={props.onCopyPassword ? () => props.onCopyPassword?.(f.password) : undefined}
+              <GeneratorBlock password={f.password} generated={f.password !== '' && f.password === generated} options={options} onRegenerate={() => regenerate()} onCopy={props.onCopyPassword ? () => props.onCopyPassword?.(f.password) : undefined}
                 onOptions={(o) => { setOptions(o); regenerate(o); }} />
             </div>
           </div>

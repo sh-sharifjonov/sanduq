@@ -6,7 +6,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { AVATAR_TINT, SITE_ICON_BG, avatarColor, fontFamily, initialOf, radius, useTheme, type FontWeight, type Theme } from './theme';
 import { Icon, type IconName } from './Icon';
-import { strengthLevel, strengthScore } from '../services/passwordStrength';
+import { levelOfScore, scoreOfBits, strengthLevel, strengthScore } from '../services/passwordStrength';
 import { TextField } from './TextField';
 import { useAnimatedValue, useKeyboardHeight } from './motion';
 
@@ -249,11 +249,11 @@ function Segment({ on, color, off }: { on: boolean; color: string; off: string }
   return <View style={[s.segment, { backgroundColor: off }]}><Animated.View style={[s.segmentFill, { backgroundColor: color, opacity }]} /></View>;
 }
 
-/** `hint` — подсказка на месте оценки, пока поле пустое. */
-export function StrengthMeter({ password, onHero, hint = '' }: { password: string; onHero?: boolean; hint?: string }) {
+/** `hint` — подсказка на месте оценки, пока поле пустое; `bits` — точная энтропия фразы из генератора вместо оценки по символам. */
+export function StrengthMeter({ password, onHero, hint = '', bits }: { password: string; onHero?: boolean; hint?: string; bits?: number }) {
   const t = useTheme();
-  const score = strengthScore(password);
-  const level = strengthLevel(password);
+  const score = bits === undefined ? strengthScore(password) : scoreOfBits(bits);
+  const level = bits === undefined ? strengthLevel(password) : levelOfScore(score);
   const color = level === 'strong' ? (onHero ? t.accent : t.ok) : level === 'medium' ? (onHero ? t.heroWarn : t.warn) : onHero ? t.heroDanger : t.danger;
   const label = level === 'strong' ? 'Надёжный' : level === 'medium' ? 'Средний' : level === 'weak' ? 'Слабый' : '';
   return (

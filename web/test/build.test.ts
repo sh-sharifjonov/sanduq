@@ -1,8 +1,10 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+// @ts-expect-error plain .mjs, shared with release.yml and verify-site.mjs
+import { hashFileText, manifestOf, sha256 } from '../scripts/build-hash.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -35,6 +37,16 @@ afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 describe('vite build output', () => {
   it('ships _headers', () => {
     expect(readFileSync(join(outDir, '_headers'), 'utf8')).toContain('Content-Security-Policy:');
+  });
+
+  it('ships the build hash: SHA-256 of the manifest of every other file', () => {
+    const manifest: string = manifestOf(outDir);
+    const listed = manifest.trimEnd().split('\n').map((l) => l.slice(66));
+    const served = files(outDir).map((f) => relative(outDir, f).replaceAll('\\', '/'));
+    expect(listed).toEqual(served.filter((p) => p !== 'assets/build-hash.js').sort());
+    expect(listed).toEqual(expect.arrayContaining(['_headers', 'index.html', 'oauth/callback.html']));
+    expect(readFileSync(join(outDir, 'assets/build-hash.js'), 'utf8')).toBe(hashFileText(sha256(manifest)));
+    expect(readFileSync(join(outDir, 'index.html'), 'utf8')).toContain('src="/assets/build-hash.js"');
   });
 
   it('index.html has no inline scripts, inline styles or external references', () => {

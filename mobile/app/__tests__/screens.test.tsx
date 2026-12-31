@@ -10,6 +10,7 @@ import { LocalVaultStore } from '../src/sync/LocalVaultStore';
 import { HomeScreen } from '../src/ui/HomeScreen';
 import { VaultTabs } from '../src/ui/VaultTabs';
 import { EntryView, HIDDEN_PASSWORD } from '../src/ui/EntryView';
+import { WORDLIST_ATTRIBUTION } from '../../../packages/core/src/passphrase';
 import { EntryEditor } from '../src/ui/EntryEditor';
 import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
@@ -298,6 +299,30 @@ describe('редактор', () => {
     expect(pw()).toMatch(/^[a-z]{21}$/);
   });
 
+  test('фраза: слова, разделитель, заглавные и цифра; оценка — по числу слов; обратно к паролю', async () => {
+    render(<EntryEditor />);
+    const pw = () => screen.getByLabelText('Пароль').props.value as string;
+    const press = (label: string) => act(async () => { fireEvent.press(screen.getByLabelText(label)); });
+    await waitFor(() => expect(pw()).toHaveLength(20));
+    await press('Вид: Фраза');
+    await press('Разделитель: пробел');
+    await waitFor(() => expect(pw()).toMatch(/^([A-Z][a-z-]*\d? ){5}[A-Z][a-z-]*\d?$/));
+    expect(pw().replace(/\D/g, '')).toHaveLength(1);
+    expect(screen.getByText('Надёжный')).toBeTruthy();
+    expect(screen.queryByLabelText('Длиннее')).toBeNull();
+    await press('Слова с заглавной буквы');
+    await press('Добавить цифру');
+    await waitFor(() => expect(pw()).toMatch(/^([a-z-]+ ){5}[a-z-]+$/));
+    expect(screen.getByText('Средний')).toBeTruthy();   // 6 слов — 77,5 бита, хотя букв больше тридцати
+    await press('Больше слов');
+    await waitFor(() => expect(pw().split(' ')).toHaveLength(7));
+    expect(screen.getByText('Надёжный')).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText('Пароль'), 'short');
+    expect(screen.getByText('Слабый')).toBeTruthy();   // своё значение — обычная оценка
+    await press('Вид: Пароль');
+    await waitFor(() => expect(pw()).toHaveLength(20));
+  });
+
   test('свой пароль не затирается автогенерацией; сохранение пишет его', async () => {
     render(<EntryEditor />);
     await waitFor(() => expect((screen.getByLabelText('Пароль').props.value as string).length).toBe(20));
@@ -359,6 +384,11 @@ describe('выбор папки', () => {
 });
 
 describe('настройки', () => {
+  test('автор списка слов для фраз указан (CC BY 3.0)', () => {
+    render(<SettingsView />);
+    expect(screen.getByText(WORDLIST_ATTRIBUTION)).toBeTruthy();
+  });
+
   test('«Заблокировать»: vault заблокирован, store очищен, переход на старт', () => {
     render(<SettingsView />);
     fireEvent.press(screen.getByText('Заблокировать'));

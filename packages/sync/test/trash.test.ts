@@ -21,7 +21,7 @@ async function trashed() {
   await a.edit((v) => v.trash(id));
   expect((await a.sync()).status).toBe('uploaded');
   expect((await b.sync()).status).toBe('merged');
-  expect((await a.sync()).status).toBe('merged');
+  await a.sync();   // upToDate или merged: зависит от того, загружал ли b результат слияния (SYNC.md)
   expect(b.titles).toEqual([]);
   expect(b.vault.trashList.map((e) => e.title)).toEqual(['Mail']);
   return { drive, a, b, id };

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { generatePassword, type Sodium } from 'sanduq-core/src/sanduq';
+import type { Sodium } from 'sanduq-core/src/sanduq';
+import { generateSecret, passphraseEntropyBits, type GeneratorOptions } from 'sanduq-core/src/passphrase';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MainScreen } from '../src/main/MainScreen';
 import type { SyncView } from '../src/main/SyncStatus';
@@ -15,7 +16,7 @@ const fakeSodium = {
   randombytes_buf: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
   memzero: () => undefined,
 } as unknown as Sodium;
-const generate = (o: Parameters<typeof generatePassword>[1]) => generatePassword(fakeSodium, o);
+const generate = (o: GeneratorOptions) => generateSecret(fakeSodium, o);
 
 const entries = [entry({ id: 'a', title: 'Почта', username: 'me', password: 'pw-mail', folderId: 'f1' })];
 const folders = [folder('f1', 'Личное'), folder('f2', 'Работа')];
@@ -204,6 +205,59 @@ describe('generator', () => {
     expect(on()).toBeLessThan(4);
     expect(dialog()!.querySelector('[data-testid=strength]')!.textContent).toContain(strings.strength.weak);
     expect(dialog()!.querySelector('[data-testid=entropy]')!.textContent).toContain('Новый пароль');
+  });
+
+  const radio = (label: string) => [...container.querySelectorAll<HTMLInputElement>('[role=dialog] input[type=radio]')]
+    .find((r) => r.parentElement?.textContent?.trim() === label)!;
+  const bars = () => dialog()!.querySelectorAll('.bars span[data-on=true]').length;
+  const strength = () => dialog()!.querySelector('[data-testid=strength]')!.textContent;
+
+  it('«Фраза»: words, separator, capitals and the digit are respected; switching back keeps the password settings', () => {
+    render();
+    open();
+    setValue(container.querySelector('[role=dialog] input[type=range]')!, '30');
+    act(() => radio(strings.genKindPassphrase).click());
+    expect(radio(strings.genKindPassphrase).checked).toBe(true);
+    expect(dialog()!.textContent).not.toContain(strings.genExcludeSimilar);
+    act(() => radio(strings.genSeparators[' ']).click());
+    expect(out()).toMatch(/^([A-Z][a-z-]*\d? ){5}[A-Z][a-z-]*\d?$/);
+    expect(out().replace(/\D/g, '')).toHaveLength(1);
+    act(() => check(strings.genCapitalize).click());
+    act(() => check(strings.genDigit).click());
+    act(() => dialog()!.querySelector<HTMLButtonElement>(`[aria-label="${strings.genMoreWords}"]`)!.click());
+    expect(out()).toMatch(/^([a-z-]+ ){6}[a-z-]+$/);
+    const before = out();
+    act(() => btn(strings.genNew).click());
+    expect(out()).not.toBe(before);
+    act(() => radio(strings.genSeparators['']).click());
+    expect(out()).toMatch(/^[a-z-]+$/);
+    act(() => radio(strings.genKindPassword).click());
+    expect(out()).toHaveLength(30);
+  });
+
+  it('the strength of a phrase comes from the number of words, not from its letters; fewer than 5 words are not offered', () => {
+    render();
+    open();
+    act(() => radio(strings.genKindPassphrase).click());
+    const entropy = () => dialog()!.querySelector('[data-testid=entropy]')!.textContent;
+    expect(entropy()).toBe(strings.genPhraseEntropy(passphraseEntropyBits()));
+    expect([bars(), strength()]).toEqual([4, expect.stringContaining(strings.strength.strong)]);
+    act(() => check(strings.genDigit).click());
+    for (let i = 0; i < 3; i++) act(() => dialog()!.querySelector<HTMLButtonElement>(`[aria-label="${strings.genFewerWords}"]`)!.click());
+    expect(entropy()).toBe(strings.genPhraseEntropy(5 * Math.log2(7776)));
+    // By its 30-odd characters the meter would call it «Надёжный».
+    expect([bars(), strength()]).toEqual([3, expect.stringContaining(strings.strength.medium)]);
+  });
+
+  it('editor: a generated phrase replaces the password; once edited by hand the meter goes back to the text', () => {
+    render();
+    key({ key: 'n', code: 'KeyN', altKey: true });
+    act(() => radio(strings.genKindPassphrase).click());
+    act(() => check(strings.genDigit).click());
+    expect(field(strings.fieldPassword).value.split('-').length).toBeGreaterThanOrEqual(6);
+    expect(strength()).toContain(strings.strength.medium);
+    setValue(field(strings.fieldPassword), 'short');
+    expect(strength()).toContain(strings.strength.weak);
   });
 
   it('the last character set cannot be switched off', () => {

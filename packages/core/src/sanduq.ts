@@ -431,7 +431,7 @@ export function passwordEntropyBits(options: Partial<PasswordOptions> = {}): num
 }
 
 /** Равномерное целое [0, n) из CSPRNG: rejection sampling по 32-битным значениям, без смещения от % n. */
-function uniformInt(s: Sodium, n: number): number {
+export function uniformInt(s: Sodium, n: number): number {
   const limit = 0x1_0000_0000 - (0x1_0000_0000 % n);   // наибольшее кратное n, не превышающее 2^32
   for (;;) {
     const b = s.randombytes_buf(4);

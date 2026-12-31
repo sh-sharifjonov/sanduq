@@ -48,5 +48,18 @@
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.31"
+    },
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    },
+    "test-exclude@^7.0.1": {
+      "glob": "^15.0.20",
+      "minimatch": "^11.0.31"
+    },
+    "parse5": "^8.1.1"
+  },
   "license": "GPL-3.0-or-later"
 }

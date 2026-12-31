@@ -6,6 +6,8 @@ name: Release
 #   macOS — Electron .dmg arm64 и x64 (подпись ad-hoc, без нотаризации: при первом запуске «Открыть всё равно»);
 #   Расширение Chrome/Edge — zip, если задана переменная репозитория GOOGLE_WEB_CLIENT_ID;
 #   Android — release APK, если есть ключ подписи.
+#   Сайт — web-SHA256SUMS.txt (манифест сборки web/) и её хэш в описании релиза, если задана GOOGLE_WEB_CLIENT_ID.
+#     Сам сайт раздаёт Cloudflare Pages из своей сборки; сверка — web/scripts/verify-site.mjs (web/README.md).
 # Перед тегом — PR с новой версией (её показывает «О программе» на сайте и в Desktop) и ссылками в README:
 #   npm version 2.2.0 -w web -w electron --no-git-tag-version
 # После мержа, на main:
@@ -19,7 +21,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   version:
@@ -181,6 +183,48 @@ jobs:
           if-no-files-found: error
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
+  # The site itself is built by Cloudflare Pages; this is the same build from the tag, so that its hash can be compared.
+  # The client ID (public, not a secret) is inlined into the bundle: a build without it could never match the site.
+  web:
+    needs: version
+    name: Web build hash
+    runs-on: ubuntu-latest
+    env:
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - if: env.VITE_GOOGLE_CLIENT_ID == ''
+        run: |
+          echo "::warning::Variable GOOGLE_WEB_CLIENT_ID is not set (docs/GOOGLE_SETUP.md): the release goes out without the web build hash"
+
+      - uses: actions/checkout@v7
+        if: env.VITE_GOOGLE_CLIENT_ID != ''
+
+      - uses: actions/setup-node@v7
+        if: env.VITE_GOOGLE_CLIENT_ID != ''
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # The hash is the SHA-256 of the manifest; grep: it is the one «О программе» of this build shows.
+      - if: env.VITE_GOOGLE_CLIENT_ID != ''
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build -w web
+          node web/scripts/build-hash.mjs web/dist > web-SHA256SUMS.txt
+          (cd web/dist && sha256sum --check --strict --quiet ../../web-SHA256SUMS.txt)
+          grep -F "$(sha256sum < web-SHA256SUMS.txt | cut -d' ' -f1)" web/dist/assets/build-hash.js
+
+      - uses: actions/upload-artifact@v7
+        if: env.VITE_GOOGLE_CLIENT_ID != ''
+        with:
+          name: web
+          path: web-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 1   # промежуточный: файл уходит в релиз
+
   android:
     needs: version
     runs-on: ubuntu-latest
@@ -250,8 +294,10 @@ jobs:
           retention-days: 1   # промежуточный: файлы уходят в релиз
 
   release:
-    needs: [windows, linux, macos, extension, android]
+    needs: [windows, linux, macos, extension, web, android]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -262,5 +308,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/notes.md"
+          : > "$notes"
+          if [ -f dist/web-SHA256SUMS.txt ]; then
+            hash="$(sha256sum < dist/web-SHA256SUMS.txt | cut -d' ' -f1)"
+            {
+              echo "**Хэш сборки сайта:** \`$hash\`"
+              echo
+              echo "Это SHA-256 файла \`web-SHA256SUMS.txt\` (суммы всех файлов сайта); его же показывает «Справка → О программе» на https://sanduq.pages.dev, если сайт собран из этого релиза. [Как проверить сайт извне страницы](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/web/README.md#проверка-сайта)."
+            } > "$notes"
+          fi
           cd dist && sha256sum * > SHA256SUMS.txt && ls -l
-          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "Sanduq $GITHUB_REF_NAME" --generate-notes
+          gh release create "$GITHUB_REF_NAME" * --repo "$GITHUB_REPOSITORY" --title "Sanduq $GITHUB_REF_NAME" --notes-file "$notes" --generate-notes

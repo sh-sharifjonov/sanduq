@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { WORDLIST_ATTRIBUTION } from '../../../../packages/core/src/passphrase';
 import { useVaultStore } from '../store/vaultStore';
 import { googleAccount, syncController, useSyncStatus } from '../sync/runtime';
 import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap, Toggle, Txt, useScrollPad } from './components';
@@ -155,6 +156,8 @@ export function SettingsView() {
             </View>
           ))}
         </Card>
+
+        <Txt size={13} tone="muted" style={s.footnote}>{WORDLIST_ATTRIBUTION}</Txt>
 
         <Button title="Заблокировать" icon="lock" secondary onPress={() => { lock(); router.replace('/'); }} />
       </ScrollView>
