@@ -3,6 +3,7 @@ import { DRIVE_FILE_SCOPE } from 'sanduq-sync/src/GoogleDriveRemote';
 import { lookupAccount } from '../src/google/account';
 import { AUTH_ENDPOINT, CALLBACK_PATH, GoogleAuthError, randomState, validateCallback } from '../src/google/GoogleAuth';
 import { fillTab, siteOf } from './fill';
+import { answerPage, applyHint, type PageAnswer } from './hint';
 import { SITE_ORIGIN } from './manifest';
 import { entriesFor } from './match';
 import { DEFAULT_LOCK_MIN, local, lock, mergeWithPassword, openVault, reasonOf, saveLogin, session, syncVault, tokens, type NewLogin } from './store';
@@ -100,10 +101,20 @@ async function handle(m: Message): Promise<Answer> {
   }
   return 'ok';
 }
-chrome.runtime.onMessage.addListener((m: Message, _sender, answer: (a: Answer) => void) => {
-  handle(m).then(answer, () => answer('failed'));
+chrome.runtime.onMessage.addListener((m: Message, sender, answer: (a: Answer | PageAnswer) => void) => {
+  // Only our own pages may sync, save and merge. A content script runs inside a site: it gets the two questions of ADR 0015.
+  if (sender.origin === self.location.origin) handle(m).then(answer, () => answer('failed'));
+  else answerPage(m, sender).then(answer, () => answer('no'));
   return true; // the answer is asynchronous
 });
+
+// By default content scripts can read and write storage.local, where the encrypted file is. Ours never needs it, a compromised page process must not have it.
+void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+/** Registered scripts vanish with an update of the extension; onStartup also wakes the worker for the line above. */
+chrome.runtime.onInstalled.addListener(() => void applyHint());
+chrome.runtime.onStartup.addListener(() => void applyHint());
+chrome.permissions.onAdded.addListener(() => void applyHint());
+chrome.permissions.onRemoved.addListener(() => void applyHint());
 
 /** One entry for the site: fill it. None, several, locked or no fields: the popup, where the user decides. */
 chrome.commands.onCommand.addListener((command, tab) => void (async () => {

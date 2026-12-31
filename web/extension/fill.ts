@@ -64,7 +64,7 @@ export function onPage(task: FillTask | null): boolean | PageLogin {
 async function documents(tabId: number) {
   const all = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, injectImmediately: true, func: () => self.origin });
   const origin = all.find((r) => r.frameId === 0)?.result ?? null;
-  return { origin, ids: all.filter((r) => r.result === origin).map((r) => r.documentId) };
+  return { origin, top: all.find((r) => r.frameId === 0)?.documentId, ids: all.filter((r) => r.result === origin).map((r) => r.documentId) };
 }
 
 /** The site of the tab; null: not a site (chrome://). From the address, not from the page: a page still loading would keep us waiting. */
@@ -73,11 +73,14 @@ export function siteOf(tab: chrome.tabs.Tab | undefined): string | null {
   return new URL(tab.url).origin;
 }
 
-/** `origin` is the site the user saw or that matched: if the tab went elsewhere meanwhile, nothing is sent to it. */
-async function run(tabId: number, origin: string, task: FillTask | null): Promise<(boolean | PageLogin)[]> {
+/**
+ * `origin` is the site the user saw or that matched: if the tab went elsewhere meanwhile, nothing is sent to it.
+ * `doc`: the top document where the icon was clicked (ADR 0015); another one, even of the same site, gets nothing.
+ */
+async function run(tabId: number, origin: string, task: FillTask | null, doc?: string): Promise<(boolean | PageLogin)[]> {
   try {
     const now = await documents(tabId);
-    if (now.origin !== origin) return [];
+    if (now.origin !== origin || (doc !== undefined && now.top !== doc)) return [];
     // documentIds, not the tab: a page that loads between the two calls gets nothing.
     const done = await chrome.scripting.executeScript({ target: { tabId, documentIds: now.ids }, injectImmediately: true, func: onPage, args: [task] });
     return done.flatMap((r) => (r.result === undefined || r.result === null ? [] : [r.result]));
@@ -86,13 +89,13 @@ async function run(tabId: number, origin: string, task: FillTask | null): Promis
   }
 }
 
-export const fillTab = async (tabId: number, origin: string, e: VaultEntry): Promise<boolean> =>
-  (await run(tabId, origin, { username: e.username, password: e.password, code: totpCode(e.totp)?.code ?? '' })).includes(true);
+export const fillTab = async (tabId: number, origin: string, e: VaultEntry, doc?: string): Promise<boolean> =>
+  (await run(tabId, origin, { username: e.username, password: e.password, code: totpCode(e.totp)?.code ?? '' }, doc)).includes(true);
 
-export const fillNewPassword = async (tabId: number, origin: string, login: PageLogin): Promise<boolean> =>
-  (await run(tabId, origin, { username: login.username, password: login.password, code: '', isNew: true })).includes(true);
+export const fillNewPassword = async (tabId: number, origin: string, login: PageLogin, doc?: string): Promise<boolean> =>
+  (await run(tabId, origin, { username: login.username, password: login.password, code: '', isNew: true }, doc)).includes(true);
 
-export async function readTab(tabId: number, origin: string): Promise<PageLogin> {
-  const found = (await run(tabId, origin, null)).filter((r) => typeof r === 'object');
+export async function readTab(tabId: number, origin: string, doc?: string): Promise<PageLogin> {
+  const found = (await run(tabId, origin, null, doc)).filter((r) => typeof r === 'object');
   return found.find((r) => r.password) ?? found.find((r) => r.username) ?? { username: '', password: '' };
 }

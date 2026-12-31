@@ -154,7 +154,7 @@ ResolvedFolders Resolve();                                    // эффекти�
 | Drive | REST v3 через `fetch` (multipart upload), без SDK |
 | Локальные файлы | `expo-file-system` (`documentDirectory/vault.sanduq`, `sync-state.json`) |
 | Быстрая разблокировка | `expo-secure-store` с `requireAuthentication: true` (vault key под биометрией) + `expo-local-authentication` |
-| Безопасность экрана | `expo-screen-capture` (запрет скриншотов/превью в Recents) |
+| Безопасность экрана | `modules/sanduq-screen-guard` (Android: `FLAG_SECURE` на каждое окно) + `expo-screen-capture` |
 | Буфер обмена | `expo-clipboard` + очистка по таймеру |
 | Состояние | `zustand`; vault держится только в памяти, не в persist-хранилище |
 | Автоблокировка | `AppState` → background дольше N секунд → `vault.lock()` |

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import pkg from '../package.json' with { type: 'json' };
+import { HINT_SCRIPT } from './hint';
 import { manifest } from './manifest';
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -17,7 +18,10 @@ export default defineConfig(({ mode }) => {
     publicDir: false,
     plugins: [react(), {
       name: 'sanduq-manifest',
-      generateBundle() {
+      generateBundle(_, bundle) {
+        const page = bundle[HINT_SCRIPT];
+        if (page?.type !== 'chunk' || page.imports.length > 0 || page.exports.length > 0)
+          throw new Error(`${HINT_SCRIPT} must be one classic script: pages cannot load its imports.`);
         const m = manifest(pkg.version);
         this.emitFile({ type: 'asset', fileName: 'manifest.json', source: JSON.stringify(m, null, 2) });
         for (const [size, fileName] of Object.entries(m.icons))
@@ -29,8 +33,8 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       modulePreload: false,
       rolldownOptions: {
-        input: { popup: at('popup.html'), offscreen: at('offscreen.html'), background: at('background.ts') },
-        output: { entryFileNames: (c) => (c.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js') },
+        input: { popup: at('popup.html'), offscreen: at('offscreen.html'), background: at('background.ts'), 'hint-page': at('hintPage.ts') },
+        output: { entryFileNames: (c) => (c.name === 'background' || c.name === 'hint-page' ? '[name].js' : 'assets/[name]-[hash].js') },
       },
     },
   };

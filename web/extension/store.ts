@@ -7,6 +7,7 @@ import { SyncEngine } from 'sanduq-sync/src/SyncEngine';
 import { EMPTY_SYNC_STATE, RemoteStorageError, isSuccess, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
 import { GoogleAuthError, type GoogleAuthReason } from '../src/google/GoogleAuth';
 import { getSodium, type VaultService } from '../src/vault/vaultService';
+import { revokeSites } from './hint';
 
 export const DEFAULT_LOCK_MIN = 15;
 
@@ -42,11 +43,12 @@ export const session = {
 
 export const lock = () => session.remove('key');
 
-/** «Выйти»: nothing of this vault stays in the browser. */
+/** «Выйти»: nothing of this vault stays in the browser, the list of sites with the icon included. */
 export async function signOut(): Promise<void> {
   await chrome.storage.session.clear();
   // After a running sync, or it would write the file back.
   await exclusive(async () => { await chrome.storage.session.clear(); await chrome.storage.local.clear(); });
+  await revokeSites().catch(() => undefined);
 }
 
 /** One reader-writer of the file at a time, across the popup and the service worker. */
