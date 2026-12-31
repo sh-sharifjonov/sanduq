@@ -101,13 +101,15 @@ it.each([
   [undefined, null], // the browser gave no access to the tab
 ])('siteOf %s', (url, origin) => expect(siteOf({ url } as chrome.tabs.Tab)).toBe(origin));
 
-describe('manifest (ADR 0011)', () => {
+describe('manifest (ADR 0011, 0015)', () => {
   it('keys that Edge and Chrome do not use themselves (Ctrl+Shift+L was silently dropped by Edge)', () =>
     expect(manifest('1').commands.fill.suggested_key.default).toBe('Ctrl+Shift+X'));
   const m = manifest('1.2.3');
   it('asks for no site but our own sign-in callback', () => {
     expect(m.permissions).toEqual(['activeTab', 'scripting', 'storage', 'idle', 'alarms', 'offscreen', 'clipboardWrite']);
     expect(m.host_permissions).toEqual(['https://sanduq.pages.dev/*']);
+    expect(m.optional_host_permissions).toEqual(['https://*/*', 'http://*/*']); // ADR 0015: only the user grants them, never the installation
+    expect(m).not.toHaveProperty('optional_permissions');
     expect(m).not.toHaveProperty('content_scripts');
     expect(m).not.toHaveProperty('externally_connectable');
     expect(m).not.toHaveProperty('web_accessible_resources');

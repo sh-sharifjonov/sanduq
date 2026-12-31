@@ -1,6 +1,6 @@
 export const SITE_ORIGIN = 'https://sanduq.pages.dev';
 
-/** Permissions are the contract of ADR 0011 (checked by web/test/extension.test.ts): no access to all sites, only the tab the user acts on. */
+/** Permissions are the contract of ADR 0011 and 0015 (checked by web/test/extension.test.ts): no access to sites, only the tab the user acts on. */
 export const manifest = (version: string) => ({
   manifest_version: 3,
   name: 'Sanduq — менеджер паролей',
@@ -14,6 +14,8 @@ export const manifest = (version: string) => ({
   permissions: ['activeTab', 'scripting', 'storage', 'idle', 'alarms', 'offscreen', 'clipboardWrite'],
   // Only to read the answer of the Google sign-in from our own callback page.
   host_permissions: [`${SITE_ORIGIN}/*`],
+  // Granted by the user site by site, for the icon in login fields (hint.ts). Nothing is asked at install or update.
+  optional_host_permissions: ['https://*/*', 'http://*/*'],
   commands: {
     fill: {
       // Not Ctrl+Shift+L: Edge uses it itself and silently leaves the command without keys.
