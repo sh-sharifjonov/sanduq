@@ -239,3 +239,22 @@
   @media (hover: hover) { & .sdlg-sec .dlg-x:hover:not(:disabled) { background: var(--chip-hover); } }
   & .sdlg.dragging, & .sdlg.dragging * { cursor: grabbing; user-select: none; }
 }
+
+/* «Прошлые версии»: the list of Drive revisions and the read-only view of one */
+:root:root:root:root {
+  & .ver-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; width: 100%; max-height: 320px; overflow: auto; text-align: left; }
+  & .ver-list li { border-radius: var(--r-card); background: var(--field); }
+  & .ver-list button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: var(--r-card); background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+  & .ver-list button:disabled { cursor: default; }
+  @media (hover: hover) { & .ver-list button:hover:not(:disabled) { background: var(--chip-hover); } }
+  & .ver-list small { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+  & .ver-row { display: flex; align-items: center; padding-left: 16px; }
+  & .ver-row input { flex: none; }
+  & .ver-row button { flex: 1; min-width: 0; }
+  & .ver-fields { margin: 0; padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-md); }
+  & .ver-fields div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+  & .ver-fields dt { color: var(--muted); }
+  & .ver-fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  & .ver-fields dd button { display: inline; width: auto; min-height: 0; margin-left: 10px; padding: 2px 10px; background: var(--chip); font-size: var(--fs-sm); }
+  & .ver-pw { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+}

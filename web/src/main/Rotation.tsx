@@ -8,6 +8,7 @@ import { strings } from '../strings';
 import { VaultOpenError, type RotateRequest } from '../vault/vaultService';
 import { Dialog } from './Editor';
 import { RecoveryKit } from './RecoveryKit';
+import type { VersionsPort } from './Versions';
 
 /** What Settings may do with the open vault. Built by OpenVault; null while locked. */
 export interface VaultSession {
@@ -21,6 +22,8 @@ export interface VaultSession {
   /** Persists the rotated vault (browser copy + marker) and swaps it for the open one; rejects if the copy could not be written. */
   commit(next: Vault, purgeOldRevisions: boolean): Promise<void>;
   newCode(): Promise<string>;
+  /** Settings → «Прошлые версии»; absent when Drive is not connected. */
+  versions?: VersionsPort;
   oldRevisions(): Promise<OldRevisions | null>;
   deleteOldRevisions(): Promise<void>;
   /** Electron: move the vault file (save dialog); false when cancelled. */

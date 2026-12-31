@@ -3,7 +3,7 @@
 // Idea ported from mobile/app/src/sync/SyncController.ts; no secrets are held here.
 import { VaultFormatError, WrongPasswordError, type Vault } from 'sanduq-core/src/sanduq';
 import type { VaultOpener } from 'sanduq-sync/src/SyncEngine';
-import { isAbortError, isSuccess, type OldRevisions, type SyncResult, type SyncState, type SyncStatus } from 'sanduq-sync/src/syncTypes';
+import { isAbortError, isSuccess, type OldRevisions, type RemoteVersion, type SyncResult, type SyncState, type SyncStatus, type VersionList, type VersionOpen } from 'sanduq-sync/src/syncTypes';
 import { GoogleAuthError } from '../google/GoogleAuth';
 import { VaultOpenError, type VaultService } from '../vault/vaultService';
 
@@ -32,6 +32,13 @@ export interface EnginePort {
   oldRevisions(signal?: AbortSignal): Promise<OldRevisions | null>;
   /** «Удалить сейчас». Rejects on a Drive error. */
   deleteOldRevisions(signal?: AbortSignal): Promise<void>;
+  /** remoteCorrupted, confirmed: merges the newest readable Drive revision and this copy, then replaces the broken file. */
+  repairRemote(vault: Vault, signal?: AbortSignal): Promise<SyncResult>;
+  listVersions(signal?: AbortSignal): Promise<VersionList>;
+  /** A separate read-only Vault; the caller locks it. Without a password: the open vault's own keys. */
+  openVersion(vault: Vault | null, version: RemoteVersion, password?: string, signal?: AbortSignal, open?: VaultOpener): Promise<VersionOpen>;
+  /** The Drive file does not open and there is no local copy: a past version becomes the local copy (dirty; Drive untouched). */
+  adoptVersion(vault: Vault, version: RemoteVersion): Promise<void>;
   /** Opens the Drive file with its password and makes it the browser copy; null: no file in Drive. */
   openRemote(masterPassword: string, signal?: AbortSignal, open?: VaultOpener): Promise<Vault | null>;
 }
@@ -59,6 +66,17 @@ const INITIAL: SyncUiState = { indicator: 'idle', lastSyncedAt: null, popupBlock
 /** Indicators that a new local save must not hide: the user still has to act on them. */
 const STICKY: readonly SyncIndicator[] = ['offline', 'authRequired', 'accessRevoked', 'needsPassword', 'problem'];
 
+/** Opens in the worker; its errors come back as the core errors the engine knows. */
+export const workerOpener = (vaults: VaultService): VaultOpener => async (json, password) => {
+  try { return await vaults.open(json, password); } catch (e) {
+    if (e instanceof VaultOpenError) {
+      if (e.reason === 'wrong-password') throw new WrongPasswordError();
+      if (e.reason === 'format') throw new VaultFormatError('Vault file is not valid.');
+    }
+    throw e;
+  }
+};
+
 export class SyncController {
   private ui: SyncUiState = INITIAL;
   private readonly listeners = new Set<() => void>();
@@ -85,15 +103,7 @@ export class SyncController {
     private readonly driveOnly = false,
   ) {
     // Argon2 runs in the vault worker, not on the page thread; worker errors map back to the core errors the engine knows.
-    this.opener = vaults ? [async (json, password) => {
-      try { return await vaults.open(json, password); } catch (e) {
-        if (e instanceof VaultOpenError) {
-          if (e.reason === 'wrong-password') throw new WrongPasswordError();
-          if (e.reason === 'format') throw new VaultFormatError('Vault file is not valid.');
-        }
-        throw e;
-      }
-    }] : [];
+    this.opener = vaults ? [workerOpener(vaults)] : [];
   }
   private readonly opener: [] | [VaultOpener];
 
@@ -234,6 +244,24 @@ export class SyncController {
       if (r.status === 'remoteChanged') void this.run(); else this.apply(r);
     } catch (e) {
       if (gen === this.gen && !isAbortError(e)) this.set({ indicator: 'problem', problem: 'differentVault' });
+    }
+  }
+
+  /** `remoteCorrupted` confirmed: replace the broken Drive file. Null: failed for an unknown reason (nothing is known to be written). */
+  async repairRemote(): Promise<SyncStatus | null> {
+    const vault = this.vault;
+    if (!vault) return null;
+    const gen = this.gen;
+    this.set({ indicator: 'syncing' });
+    try {
+      const r = await this.engine.repairRemote(vault, this.abort?.signal);
+      if (gen !== this.gen) return null;
+      if (r.status === 'remoteChanged') void this.run(); else this.apply(r);
+      if (this.driveOnly && isSuccess(r)) void this.engine.discardLocalIfClean().catch(() => undefined);
+      return r.status;
+    } catch (e) {
+      if (gen === this.gen && !isAbortError(e)) this.set({ indicator: 'problem', problem: 'remoteCorrupted' });
+      return null;
     }
   }
 

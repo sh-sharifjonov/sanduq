@@ -6,6 +6,8 @@ import type { SyncIndicator } from '../sync/SyncController';
 import { MISSING_TRASH_HINT, OVERWRITE_CONFIRM, OVERWRITE_LABEL, SIGN_IN_FAILED_TEXT, syncDetailText, syncStatusText } from './syncText';
 import { confirmDialog, PromptModal } from './widgets';
 import { showDialog } from './Dialogs';
+import { useUiStore } from '../store/uiStore';
+import { PICK_VERSION } from './versionsText';
 import { Tap, Txt } from './components';
 import { radius, useTheme } from './theme';
 
@@ -38,7 +40,13 @@ export function onSyncStatusPress(indicator: SyncIndicator, notify: (text: strin
         { text: OVERWRITE_LABEL, destructive: true, onPress: confirmOverwrite },
       ] });
       return;
-    case 'notConfigured': case 'remoteCorrupted': case 'updateRequired': case 'error':
+    case 'remoteCorrupted':
+      showDialog({ title: 'Файл в Drive повреждён', message: syncDetailText.remoteCorrupted, layout: 'buttons', actions: [
+        { text: 'Отмена' },
+        { text: PICK_VERSION, onPress: () => useUiStore.getState().setVersions(true) },
+      ] });
+      return;
+    case 'notConfigured': case 'updateRequired': case 'error':
       notify(syncDetailText[indicator]!);
       return;
     default:

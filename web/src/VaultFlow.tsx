@@ -24,8 +24,11 @@ import { desktopSecure, desktopSiteIcon, isDesktopLockReason } from './desktopSe
 import type { Generate } from './main/Editor';
 import { desktopVaultFile } from './sync/electronLocalStorage';
 import { FallbackLocalStorage, adoptRemote } from './sync/kvLocalStorage';
-import { SyncController, type EnginePort } from './sync/SyncController';
+import { SyncController, workerOpener, type EnginePort } from './sync/SyncController';
 import { VaultOpenError, type VaultService } from './vault/vaultService';
+import { compareVersion, restoreFromVersion } from 'sanduq-core/src/restore';
+import { isNewerFormat } from 'sanduq-sync/src/SyncEngine';
+import { RecoverFromVersion, type VersionsPort } from './main/Versions';
 
 export { MIN_MASTER_PASSWORD_LENGTH } from './PasswordFields';
 const SLOW_KDF_HINT_MS = 1500;
@@ -68,9 +71,12 @@ type Stage =
   // Electron: Drive holds a vault; nothing is downloaded before the user confirms.
   | { name: 'drive-found'; info: RemoteFileInfo; busy: boolean; failed: boolean }
   // `info` null: Drive was not reachable, the vault is opened from the browser copy. `adopt`: json comes from Drive, save it locally.
-  | { name: 'unlock'; json: string; info: RemoteFileInfo | null; adopt: boolean }
+  // `fromDrive`: json is the Drive file itself (no local copy), so a broken file can be recovered from its past versions.
+  | { name: 'unlock'; json: string; info: RemoteFileInfo | null; adopt: boolean; fromDrive?: boolean }
   // «Забыли пароль?»: same file as the unlock stage it came from.
-  | { name: 'recover'; json: string; info: RemoteFileInfo | null; adopt: boolean }
+  | { name: 'recover'; json: string; info: RemoteFileInfo | null; adopt: boolean; fromDrive?: boolean }
+  // The Drive file is broken and there is no local copy: open one of its past versions.
+  | { name: 'versions'; back: Stage }
   | { name: 'open'; vault: Vault };
 
 export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { deps: FlowDeps; settings?: Settings; /** The open vault's Settings handle (null while locked). */ onSession?: (s: VaultSession | null) => void }) {
@@ -130,7 +136,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
   function confirmDrive(info: RemoteFileInfo) {
     setStage({ name: 'drive-found', info, busy: true, failed: false });
     remote.download().then(
-      ({ json, info: got }) => setStage({ name: 'unlock', json, info: got, adopt: true }),
+      ({ json, info: got }) => setStage({ name: 'unlock', json, info: got, adopt: true, fromDrive: true }),
       () => setStage({ name: 'drive-found', info, busy: false, failed: true }),
     );
   }
@@ -147,7 +153,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
         if (pending !== null) return setStage({ name: 'unlock', json: pending, info, adopt: false });
         const json = info === null ? null : await engine.downloadRemote();
         if (json === null || info === null) return setStage({ name: 'create' });
-        return setStage({ name: 'unlock', json, info, adopt: false });
+        return setStage({ name: 'unlock', json, info, adopt: false, fromDrive: true });
       }
       const localJson = await local.read().catch(() => null);
       try {
@@ -155,7 +161,7 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
         if (localJson !== null) return setStage({ name: 'unlock', json: localJson, info, adopt: false });
         if (info === null) return setStage({ name: 'create' });
         const { json } = await remote.download();
-        setStage({ name: 'unlock', json, info, adopt: true });
+        setStage({ name: 'unlock', json, info, adopt: true, fromDrive: true });
       } catch (e) {
         // Drive is unavailable (offline, session over): the vault still opens from the browser copy.
         if (localJson !== null) return setStage({ name: 'unlock', json: localJson, info: null, adopt: false });
@@ -306,7 +312,17 @@ export function VaultFlow({ deps, settings = DEFAULT_SETTINGS, onSession }: { de
           }}
           onDone={opened}
           onForgot={() => setStage({ ...stage, name: 'recover' })}
+          onVersions={stage.fromDrive && !isNewerFormat(stage.json) ? () => setStage({ name: 'versions', back: stage }) : undefined}
         />
+      );
+    case 'versions':
+      return (
+        <RecoverFromVersion onBack={() => setStage(stage.back)}
+          port={{ list: () => engine.listVersions(), open: (v, password) => engine.openVersion(null, v, password, undefined, workerOpener(vaults)) }}
+          onOpened={async (vault, version) => {
+            await engine.adoptVersion(vault, version);
+            opened(vault);
+          }} />
       );
     case 'recover':
       return (
@@ -408,6 +424,23 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   // Settings acts on the open vault through this handle (rotation: password change, recovery code, Drive revisions).
   const { vaults } = deps;
+  // Every edit made here: the browser copy (or the file) first, then the sync.
+  const persist = async () => {
+    await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
+    if (!deps.driveOnly && deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
+  };
+  const versions = useMemo<VersionsPort>(() => ({
+    list: () => engine.listVersions(),
+    open: (v, password) => engine.openVersion(vault, v, password, undefined, workerOpener(vaults)),
+    compare: (version) => compareVersion(vault, version),
+    restore: async (version, ids) => {
+      const n = restoreFromVersion(vault, version, ids);
+      setRevision((r) => r + 1);
+      await persist();
+      return n;
+    },
+    repair: () => controller.repairRemote(),
+  }), [vault, vaults, engine, controller]); // eslint-disable-line react-hooks/exhaustive-deps
   const localOnly = deps.offlineFirst === true && state.indicator === 'authRequired'; // Electron, Google not connected
   useEffect(() => {
     onSession?.({
@@ -422,6 +455,7 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
         vault.lock();
         onReplace(next);
       },
+      versions: localOnly ? undefined : versions,
       oldRevisions: () => engine.oldRevisions(),
       deleteOldRevisions: () => engine.deleteOldRevisions(),
       // Settings → «Переместить…»: same as «Файл → Сохранить как…» — flush, then main copies the file and switches to it.
@@ -455,10 +489,9 @@ function OpenVault({ vault, deps, settings, onLock, onReplace, onSession }: { va
       onSignOut={auth?.signOut ? () => lock('manual', true) : undefined}
       onSaved={async () => {
         loadIcons();
-        await controller.saveLocal(); // sync is scheduled even when the browser keeps no copy (memory fallback)
-        if (!deps.driveOnly && deps.local instanceof FallbackLocalStorage && deps.local.degraded) throw new Error('no browser copy');
+        await persist();
       }}
-      sync={{ state, driveOnly: deps.driveOnly === true, offlineFirst: deps.offlineFirst === true, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
+      sync={{ state, versions, driveOnly: deps.driveOnly === true, offlineFirst: deps.offlineFirst === true, notice: auth?.persistent === false ? strings.googleNotPersistent : undefined, retry: () => void controller.refresh(), reconnect: () => controller.reconnect(),
         actions: {
           submitPassword: (pw) => controller.submitPassword(pw),
           recreateRemote: () => controller.recreateRemote(),
@@ -493,11 +526,12 @@ function useSlowHint(busy: boolean): boolean {
   return slow;
 }
 
-function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: choose another vault (Electron) or another Google account (browser); a returned string is shown as the reason it was refused. */ onSwitch?: () => unknown; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void }) {
+function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | null; reason: string | null; /** «Сменить»: choose another vault (Electron) or another Google account (browser); a returned string is shown as the reason it was refused. */ onSwitch?: () => unknown; open: (password: string) => Promise<Vault>; onDone: (v: Vault) => void; onForgot: () => void; /** The Drive file is the only copy: offered when it turns out to be broken. */ onVersions?: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
   const input = useRefocus(error);
   const slow = useSlowHint(busy);
   // Ready to type at once: when the screen appears (not under an open dialog) and when the window comes back with nothing focused.
@@ -530,7 +564,9 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
     setBusy(true);
     props.open(attempt).then(props.onDone, (err: unknown) => {
       setBusy(false);
-      setError(err instanceof VaultOpenError && err.reason === 'wrong-password' ? strings.wrongPassword : strings.openFailed);
+      const damaged = err instanceof VaultOpenError && err.reason === 'format' && props.onVersions !== undefined;
+      setBroken(damaged);
+      setError(damaged ? strings.driveCorrupted : err instanceof VaultOpenError && err.reason === 'wrong-password' ? strings.wrongPassword : strings.openFailed);
     });
   }
 
@@ -554,6 +590,7 @@ function UnlockScreen(props: { auth: AuthPort | null; info: RemoteFileInfo | nul
         </div>
         <p className="hint">{desktopVaultFile() ? strings.noSavePasswordHintDesktop : strings.noSavePasswordHint}</p>
         {error && <p role="alert">{error}</p>}
+        {broken && <button type="button" disabled={busy} onClick={props.onVersions}>{strings.versionsPick}</button>}
         {busy && <p role="status">{slow ? strings.kdfHint : ''}</p>}
         <button type="button" className="link" disabled={busy} onClick={props.onForgot}>{strings.forgotPassword}</button>
       </form>
