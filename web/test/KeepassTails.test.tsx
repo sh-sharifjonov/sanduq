@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MainScreen } from '../src/main/MainScreen';
+import { WORDLIST_ATTRIBUTION } from 'sanduq-core/src/passphrase';
 import { strings } from '../src/strings';
 import { entry, fakeVault, folder } from './fakeVault';
 
@@ -187,9 +188,28 @@ describe('Поиск and Справка menus', () => {
     act(() => btn(dialog()!, strings.close).click());
     choose(strings.menuHelp, strings.aboutItem);
     expect(dialog()!.textContent).toMatch(/Sanduq \d+\.\d+\.\d+/);
+    expect(dialog()!.textContent).toContain(WORDLIST_ATTRIBUTION); // CC BY 3.0
     const links = [...dialog()!.querySelectorAll('a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://github.com/sh-sharifjonov/sanduq']);
     expect(links[0]!.getAttribute('rel')).toContain('noopener');
+    expect(dialog()!.textContent).not.toContain(strings.aboutBuildHash); // dev: no build-hash.js
+  });
+
+  it('About shows the build hash on the site, not in Desktop', () => {
+    const w = window as unknown as { sanduqBuildHash?: string; sanduqDesktop?: { platform: string } };
+    w.sanduqBuildHash = 'ab'.repeat(32);
+    try {
+      mount();
+      choose(strings.menuHelp, strings.aboutItem);
+      expect(dialog()!.querySelector('.build-hash')!.textContent).toBe('ab'.repeat(32));
+      act(() => btn(dialog()!, strings.close).click());
+      w.sanduqDesktop = { platform: 'linux' };
+      choose(strings.menuHelp, strings.aboutItem);
+      expect(dialog()!.querySelector('.build-hash')).toBeNull();
+    } finally {
+      delete w.sanduqBuildHash;
+      delete w.sanduqDesktop;
+    }
   });
 });
 

@@ -359,6 +359,7 @@
   & .chipset:has(input:checked) { background: var(--mint); color: #0e0f0c; }
   & .chipset:has(input:focus-visible) { outline: 2px solid var(--mint); outline-offset: 2px; }
   @media (hover: hover) { & .chipset:hover:not(:has(input:checked)) { background: var(--hero-line-hover); } }
+  & .gen-seps { display: grid; gap: 8px; color: var(--hero-mute); font-size: var(--fs-base); }
   & .gen-similar { color: var(--hero-mute); font-size: var(--fs-sm); margin: 0; }
   & .pw-card .gen-similar input[type='checkbox'] { border-color: var(--hero-mute); background: transparent; }
   & .pw-card .gen-similar input[type='checkbox']:checked { border-color: var(--mint); background: var(--mint); }

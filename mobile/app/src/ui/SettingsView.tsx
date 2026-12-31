@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { WORDLIST_ATTRIBUTION } from '../../../../packages/core/src/passphrase';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { VERSIONS_HINT, VERSIONS_TITLE } from './versionsText';
@@ -152,6 +153,8 @@ export function SettingsView() {
             </View>
           ))}
         </Card>
+
+        <Txt size={13} tone="muted" style={s.footnote}>{WORDLIST_ATTRIBUTION}</Txt>
 
         <Button title="Заблокировать" icon="lock" secondary onPress={() => { lock(); router.replace('/'); }} />
       </ScrollView>

@@ -42,16 +42,17 @@ export function estimateBits(password: string): number {
   return Math.max(0, effective) * Math.log2(Math.max(pool, 1));
 }
 
+/** Сегменты индикатора (1–4) для известного числа бит: одна шкала для оценки по тексту и для фразы генератора. */
+export const scoreOfBits = (bits: number): number => (bits < 40 ? 1 : bits < 60 ? 2 : bits < 80 ? 3 : 4);
+export const levelOfScore = (score: number): StrengthLevel => (score <= 2 ? 'weak' : score === 3 ? 'medium' : 'strong');
+
 /** Число сегментов индикатора (0–4). */
 export function strengthScore(password: string): number {
-  if (!password) return 0;
-  const bits = estimateBits(password);
-  return bits < 40 ? 1 : bits < 60 ? 2 : bits < 80 ? 3 : 4;
+  return password ? scoreOfBits(estimateBits(password)) : 0;
 }
 
 export function strengthLevel(password: string): StrengthLevel {
   if (!password) return 'none';
   if (password.length < MIN_MASTER_PASSWORD_LENGTH) return 'weak';
-  const s = strengthScore(password);
-  return s <= 2 ? 'weak' : s === 3 ? 'medium' : 'strong';
+  return levelOfScore(strengthScore(password));
 }
