@@ -3,6 +3,9 @@ import {
   DEFAULT_PASSWORD_OPTIONS, PASSWORD_LIMITS, generatePassword, passwordEntropyBits,
   type PasswordOptions, type Sodium,
 } from '../../../../packages/core/src/sanduq';
+import {
+  DEFAULT_GENERATOR_OPTIONS, PASSPHRASE_LIMITS, generateSecret, type GeneratorOptions, type PassphraseOptions, type PassphraseSeparator,
+} from '../../../../packages/core/src/passphrase';
 
 export type CharSetKey = 'lowercase' | 'uppercase' | 'digits' | 'symbols';
 export const CHAR_SET_KEYS: readonly CharSetKey[] = ['lowercase', 'uppercase', 'digits', 'symbols'];
@@ -31,3 +34,18 @@ export type EntropyLevel = 'weak' | 'medium' | 'strong';
 export const entropyLevel = (bits: number): EntropyLevel => (bits < 60 ? 'weak' : bits < 90 ? 'medium' : 'strong');
 
 export const regenerate = (s: Sodium, o: PasswordOptions): string => generatePassword(s, o);
+
+// ---------- пароль или фраза ----------
+export const KIND_LABELS: Record<GeneratorOptions['kind'], string> = { password: 'Пароль', passphrase: 'Фраза' };
+export const SEPARATOR_LABELS: Record<PassphraseSeparator, string> = { '-': '-', '.': '.', '_': '_', ' ': 'пробел', '': 'без' };
+/** Для скринридера: знаки препинания он читает не всегда. */
+export const SEPARATOR_NAMES: Record<PassphraseSeparator, string> = {
+  '-': 'Разделитель: дефис', '.': 'Разделитель: точка', '_': 'Разделитель: подчёркивание', ' ': 'Разделитель: пробел', '': 'Без разделителя',
+};
+
+export const initialGenerator = (): GeneratorOptions => DEFAULT_GENERATOR_OPTIONS;
+
+export const setWords = (o: PassphraseOptions, words: number): PassphraseOptions =>
+  ({ ...o, words: Math.min(PASSPHRASE_LIMITS.maxWords, Math.max(PASSPHRASE_LIMITS.minWords, words)) });
+
+export const generateFor = (s: Sodium, o: GeneratorOptions): string => generateSecret(s, o);

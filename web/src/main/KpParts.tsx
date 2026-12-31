@@ -1,6 +1,7 @@
 // Small pieces of the KeePass-style screen (UI.md §5.5): popup menu, group-name dialog, help dialogs.
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { validateFolderName } from 'sanduq-core/src/sanduq';
+import { WORDLIST_ATTRIBUTION } from 'sanduq-core/src/passphrase';
 import { strings } from '../strings';
 import { Dialog } from './Editor';
 import type { MenuItem } from './MenuBar';
@@ -121,6 +122,7 @@ export function HelpDialog({ kind, onClose }: { kind: 'shortcuts' | 'about'; onC
             </>
           )}
           <p><a href={REPO_URL} target="_blank" rel="noopener noreferrer">{strings.aboutRepo}</a></p>
+          <p className="hint">{WORDLIST_ATTRIBUTION}</p>
         </>
       )}
       <div className="modal-acts"><button type="button" className="primary" onClick={onClose}>{strings.close}</button></div>
