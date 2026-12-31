@@ -9,7 +9,6 @@ import android.view.View
 import android.view.WindowManager
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
-import androidx.activity.OnBackPressedCallback
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -39,15 +38,15 @@ class AutofillActivity : ReactActivity() {
     }
     current = WeakReference(this)
     super.onCreate(null)
-    if (target == null) {
-      finish()
-      return
-    }
-    // «Назад» — всегда отмена: обработчики приложения, открытого в другой задаче, сюда вмешиваться не должны.
-    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-      override fun handleOnBackPressed() = finish()
-    })
+    if (target == null) finish()
   }
+
+  /**
+   * «Назад» — всегда отмена, мимо BackHandler в JS: обработчики приложения, открытого в другой задаче, сюда вмешиваться не должны.
+   * ReactActivity приводит сюда и жест (OnBackPressedDispatcher), и кнопку.
+   */
+  @Deprecated("Deprecated in Java")
+  override fun onBackPressed() = finish()
 
   /** Ушли из окна (домой, экран погас) — отмена: выбор записи не остаётся висеть поверх чужого приложения. */
   override fun onStop() {
