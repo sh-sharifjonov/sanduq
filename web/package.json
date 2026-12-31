@@ -1,6 +1,6 @@
 {
   "name": "sanduq-web",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "type": "module",
   "description": "Sanduq web vault (Vite + React), static, deployed to Cloudflare Pages",
