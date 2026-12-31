@@ -15,7 +15,7 @@ export const folder = (id: string, name: string): VaultFolder =>
 export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] = []): VaultView {
   const folders = [...initialFolders];
   const all = [...entries];
-  const live = () => all.filter((e) => !e.deleted).sort((a, b) => a.title.localeCompare(b.title));
+  const live = () => all.filter((e) => !e.deleted && !e.trashed).sort((a, b) => a.title.localeCompare(b.title));
   let seq = 0;
   return {
     get entriesList() { return live(); },
@@ -45,6 +45,10 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
       all[i] = { ...changed, updatedAt: Date.now() };
       return all[i]!;
     },
+    get trashList() { return all.filter((e) => e.trashed && !e.deleted); },
+    trash: (id) => { const i = all.findIndex((e) => e.id === id); all[i] = { ...all[i]!, trashed: true, updatedAt: Date.now() }; },
+    restore: (id) => { const { trashed: _, ...e } = all.find((x) => x.id === id)!; all[all.findIndex((x) => x.id === id)] = e; return e; },
+    emptyTrash: () => { for (const e of all) if (e.trashed) e.deleted = true; },
     delete: (id) => { const e = all.find((x) => x.id === id); if (e) e.deleted = true; },
     addFolder: (name, parentId = '') => {
       const f = { ...folder(`g${++seq}`, name), parentId };

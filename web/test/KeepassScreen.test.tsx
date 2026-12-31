@@ -93,7 +93,7 @@ describe('KeePass-style main screen', () => {
     act(() => [...document.querySelectorAll<HTMLElement>('.dlg-x')].at(-1)!.click());
     expect(vault.find('b')).toBeDefined();
     key(row('b'), { key: 'Delete' });
-    act(() => bt(strings.delete).click());
+    act(() => bt(strings.toTrash).click());
     await flush();
     expect(vault.find('b')).toBeUndefined();
     expect(rowIds()).toEqual(['a', 'c']);

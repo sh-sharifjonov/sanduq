@@ -8,7 +8,8 @@ import { secretClipboard, CLIPBOARD_CLEAR_MS, COPIED_TEXT } from '../services/cl
 import { modifiedLabel, passwordSummary, webUrl } from '../services/entryDetail';
 import { TOTP_INVALID_TEXT, totpView } from '../services/totpView';
 import { Tap, Avatar, Body, Button, Group, Txt } from './components';
-import { IconButton, Toast, confirmDialog, useToast } from './widgets';
+import { IconButton, Toast, useToast } from './widgets';
+import { confirmDelete } from './Trash';
 import { Icon } from './Icon';
 import { monoFamily, radius, useTheme } from './theme';
 
@@ -42,10 +43,7 @@ export function EntryView({ id }: { id: string }) {
 
   const copy = (text: string, msg: string) => { void secretClipboard.copy(text); showToast(msg); };
   const site = webUrl(entry.url);
-  const remove = () => confirmDialog(`Удалить «${entry.title}»?`, 'Это действие синхронизируется на все устройства.', 'Удалить', async () => {
-    const r = await useVaultStore.getState().deleteEntry(entry.id);
-    if (!r.ok) showToast(r.message);
-  });
+  const remove = () => confirmDelete(entry, (r) => { if (!r.ok) showToast(r.message); });
 
   /** Строка группы: подпись 12 muted + значение; касание копирует, справа — действия. */
   const row = (label: string, value: React.ReactNode, onCopy: (() => void) | null, trailing: React.ReactNode) => (

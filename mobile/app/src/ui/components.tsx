@@ -221,8 +221,8 @@ export function MasterPasswordField(props: TextInputProps & { label: string; inp
 }
 
 /** Главная кнопка 3.0 — чернильная в светлой теме и мятная в тёмной (`primary`); `accent` — мятная в обеих (на тёмной карточке, «Изменить», «Готово»). */
-export function Button({ title, onPress, disabled, busy, secondary, compact, icon, danger, accent }:
-  { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName; accent?: boolean;
+export function Button({ title, label = title, onPress, disabled, busy, secondary, compact, icon, danger, accent }:
+  { title: string; /** Для скринридера, если надписи мало (кнопка в строке списка). */ label?: string; onPress: () => void; disabled?: boolean; busy?: boolean; secondary?: boolean; compact?: boolean; icon?: IconName; accent?: boolean;
     /** `soft` — «Удалить» на карточке записи, `solid` — подтверждение удаления в листе. */
     danger?: 'soft' | 'solid' }) {
   const t = useTheme();
@@ -231,7 +231,7 @@ export function Button({ title, onPress, disabled, busy, secondary, compact, ico
   const bg = danger === 'soft' ? t.dangerSoft : danger === 'solid' ? t.danger : secondary ? t.sunken : accent ? t.accent : t.primary;
   return (
     <Tap
-      accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
       style={[s.button, compact && s.buttonCompact, { backgroundColor: bg }]}>
       {busy ? <ActivityIndicator color={fg} /> : (
         <>

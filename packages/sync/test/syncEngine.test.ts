@@ -1,5 +1,5 @@
 // Порт desktop/tests/Sanduq.Sync.Tests/SyncEngineTests.cs: обязательные тесты SYNC.md (T1–T9) + служебные сценарии.
-import { Vault, VaultFormatError, WrongPasswordError } from '../../core/src/sanduq';
+import { FORMAT_VERSION, Vault, VaultFormatError, WrongPasswordError } from '../../core/src/sanduq';
 import { SyncEngine } from '../src/SyncEngine';
 import { EMPTY_SYNC_STATE, RemoteStorageError, SyncBackoff, isSuccess, type RemoteErrorKind, type SyncStatus } from '../src/syncTypes';
 import {
@@ -198,7 +198,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
       ct[0] ^= 1;
       node.data.ct = ct.toString('base64');
     }
-    if (kind === 'newer-version') node.version = 4;
+    if (kind === 'newer-version') node.version = FORMAT_VERSION + 1;
     const bad = kind === 'garbage' ? '{not a vault' : JSON.stringify(node);
     drive.writeExternally(bad);
     await a.edit((v) => v.add(entry('Server')));
@@ -241,7 +241,7 @@ describe('SyncEngine — обязательные тесты SYNC.md', () => {
 describe('SyncEngine — служебные сценарии', () => {
   test('mergeWithPassword: нечитаемый удалённый файл — статус, ничего не изменено', async () => {
     const { drive, a } = await twoDevices();
-    const newer = { ...JSON.parse(drive.json!), version: 4 };
+    const newer = { ...JSON.parse(drive.json!), version: FORMAT_VERSION + 1 };
     const before = a.local.vault;
 
     expect((await a.engine.mergeWithPassword(a.vault, JSON.stringify(newer), PASSWORD)).status).toBe('updateRequired');

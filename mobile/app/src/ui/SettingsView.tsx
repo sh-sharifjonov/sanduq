@@ -10,6 +10,8 @@ import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, Tap
 import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { DialogHead, RadioRow, RecoverySettings } from './RecoverySettings';
+import { TrashSheet } from './Trash';
+import { recordsWord } from '../services/homeModel';
 import { AUTOLOCK_OPTIONS_SECONDS, PALETTES, THEME_MODES, useSettings, type Palette, type ThemeMode } from '../store/settingsStore';
 import { biometric } from '../services/biometricRuntime';
 import { getSodium } from '../services/sodium';
@@ -42,7 +44,7 @@ export const LOCAL_FOLDER_INVALID = 'В этой папке лежит vault.san
 export const LOCAL_FOLDER_IMPORTED = 'На устройстве не было копии: файл vault.sanduq из папки принят. Откройте хранилище мастер-паролем.';
 export const LOCAL_FOLDER_IOS_TEXT = 'Файл vault.sanduq виден в приложении «Файлы» → На iPhone → Sanduq.';
 
-type Dialog = 'autolock' | 'theme' | 'localCopy' | null;
+type Dialog = 'autolock' | 'theme' | 'localCopy' | 'trash' | null;
 
 export function SettingsView() {
   const t = useTheme();
@@ -55,6 +57,8 @@ export function SettingsView() {
   const chooseLocalFolder = useSettings((s) => s.chooseLocalFolder);
   const useDefaultLocalFolder = useSettings((s) => s.useDefaultLocalFolder);
   const vault = useVaultStore((s) => s.vault);
+  useVaultStore((s) => s.rev);
+  const trashed = vault?.trashList.length ?? 0;
   const [message, setMessage] = useState<string | null>(null);
   const autolockSeconds = useSettings((s) => s.autolockSeconds);
   const setAutolockSeconds = useSettings((s) => s.setAutolockSeconds);
@@ -141,6 +145,8 @@ export function SettingsView() {
 
         <SectionLabel>Записи</SectionLabel>
         <Group inset={68}>
+          <Row icon="trash" title="Корзина" subtitle={trashed > 0 ? `${trashed} ${recordsWord(trashed)}` : 'Пуста'}
+            onPress={() => setDialog('trash')} right={chevron} />
           <Row icon="globe" title="Иконки сайтов" subtitle={siteIcons ? 'Загружаются через Google' : 'Новые не загружаются'}
             right={<Toggle accessibilityLabel="Иконки сайтов" value={siteIcons} onValueChange={() => { void setSiteIcons(!siteIcons); }} />} />
         </Group>
@@ -162,6 +168,10 @@ export function SettingsView() {
 
         <Button title="Заблокировать" icon="lock" secondary onPress={() => { lock(); router.replace('/'); }} />
       </ScrollView>
+
+      <Sheet visible={dialog === 'trash'} onClose={close} title="Записи">
+        <TrashSheet />
+      </Sheet>
 
       <Sheet visible={dialog === 'autolock'} onClose={close} title="Защита">
         <DialogHead title="Автоблокировка" text="Через сколько после ухода в фон блокировать хранилище." />

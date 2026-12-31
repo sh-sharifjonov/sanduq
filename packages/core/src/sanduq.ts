@@ -1,5 +1,5 @@
 /**
- * Sanduq — ядро формата для всех клиентов: пишет v2 (ADR 0008), читает v1.
+ * Sanduq — ядро формата для всех клиентов: пишет v2–v4 (ADR 0008, 0012, 0013), читает и v1.
  * Контракт: docs/VAULT_FORMAT.md. Читает файлы прежнего C#-ядра (Sanduq.Core, удалено на L1): test-vectors/vault-from-csharp*.
  *
  * Работает с любой реализацией libsodium с API libsodium.js:
@@ -45,13 +45,13 @@ export interface KeySlot extends Box { type: 'password' | 'recovery'; kdf: KdfFi
 /** Прежний vault key, обёрнутый текущим. */
 export interface KeyringItem extends Box { kid: string }
 
-/** Последняя версия формата. v3 = v2 + резервные коды в нагрузке (ADR 0012). */
-export const FORMAT_VERSION = 3;
+/** Последняя версия формата. v3 = v2 + резервные коды в нагрузке (ADR 0012), v4 = v3 + корзина (ADR 0013). */
+export const FORMAT_VERSION = 4;
 
-/** Конверт v2 и v3 (ADR 0008, 0012): v3 пишется, только если в хранилище есть резервные коды. */
+/** Конверт v2, v3 и v4 (ADR 0008, 0012, 0013): v3 пишется, только если есть резервные коды, v4 — только если корзина не пуста. */
 export interface VaultEnvelope {
   format: 'sanduq';
-  version: 2 | 3;
+  version: 2 | 3 | 4;
   vaultId: string;
   kid: string;
   slots: KeySlot[];
@@ -76,7 +76,7 @@ export interface VaultEntry {
   notes: string;
   /** `otpauth://totp/…` или '' (нет TOTP). Секрет, как password. Тегов в schema 2 нет (ADR 0008, решение 9). */
   totp: string;
-  /** Резервные коды 2FA в порядке ввода; [] — нет. Есть хотя бы у одной записи — файл пишется как version 3. */
+  /** Резервные коды 2FA в порядке ввода; [] — нет. Есть хотя бы у одной записи — файл не ниже version 3. */
   backupCodes: BackupCode[];
   /** Иконка сайта: base64 PNG до 64×64 и 4 КБ или '' (ADR 0010). Восстановимый кэш, не правка пользователя. */
   icon: string;
@@ -85,10 +85,21 @@ export interface VaultEntry {
   createdAt: number;
   updatedAt: number;
   deleted: boolean;
+  /** Запись в корзине с момента updatedAt (ADR 0013); поля целы. Не в корзине — поля нет ни в памяти, ни в файле. */
+  trashed?: true;
 }
 
 /** Поля новой записи: остальное заполняет ядро. */
-export type EntryDraft = Partial<Omit<VaultEntry, 'id' | 'icon' | 'iconFetchedAt' | 'createdAt' | 'updatedAt' | 'deleted'>>;
+export type EntryDraft = Partial<Omit<VaultEntry, 'id' | 'icon' | 'iconFetchedAt' | 'createdAt' | 'updatedAt' | 'deleted' | 'trashed'>>;
+
+/** Срок записи в корзине (ADR 0013): потом она становится обычным tombstone. */
+export const TRASH_DAYS = 30;
+const DAY_MS = 24 * 3600 * 1000;
+const trashExpired = (e: VaultEntry, now: number) => e.trashed === true && now - e.updatedAt >= TRASH_DAYS * DAY_MS;
+
+/** Дней до окончательного удаления записи из корзины: 1…30 (неполный день — целый; часы другого устройства могли спешить). */
+export const trashDaysLeft = (e: VaultEntry, now: number = Date.now()): number =>
+  Math.min(TRASH_DAYS, Math.max(1, Math.ceil(TRASH_DAYS - (now - e.updatedAt) / DAY_MS)));
 
 /** Папка (VAULT_FORMAT.md §4.1). */
 export interface VaultFolder {
@@ -196,8 +207,13 @@ function normalizeEntry(e: Partial<VaultEntry>): VaultEntry {
       .filter(c => typeof c?.code === 'string' && c.code !== '').map(c => ({ code: c.code, used: c.used === true })),
     icon: isSiteIcon(e.icon) ? e.icon : '', iconFetchedAt: Number.isSafeInteger(e.iconFetchedAt) ? e.iconFetchedAt! : 0,
     createdAt: e.createdAt ?? 0, updatedAt: e.updatedAt ?? 0, deleted: e.deleted === true,
+    ...(e.trashed === true && e.deleted !== true && { trashed: true as const }),
   };
 }
+
+/** Все поля очищены; updatedAt задаёт вызывающий: правка пользователя — next(), истёкшая корзина — прежний (ADR 0013). */
+const tombstone = (e: VaultEntry, updatedAt: number): VaultEntry =>
+  normalizeEntry({ id: e.id, createdAt: e.createdAt, updatedAt, deleted: true });
 
 function normalizeFolder(f: Partial<VaultFolder>): VaultFolder {
   return {
@@ -322,9 +338,12 @@ const tieKey = (e: VaultEntry) => [e.title, e.username, e.password, e.url, e.not
   ...e.backupCodes.map(c => (c.used ? '1' : '0') + c.code)].join('\u0000');
 const folderTieKey = (f: VaultFolder) => [f.name, f.parentId].join('\u0000');
 
+/** При равном updatedAt: tombstone > в корзине > живая (ADR 0013). */
+const rank = (e: VaultEntry) => (e.deleted ? 2 : e.trashed ? 1 : 0);
+
 function pickVersion(a: VaultEntry, b: VaultEntry): VaultEntry {
   if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
-  if (a.deleted !== b.deleted) return a.deleted ? a : b;
+  if (rank(a) !== rank(b)) return rank(a) > rank(b) ? a : b;
   return ordinal(tieKey(a), tieKey(b)) >= 0 ? a : b;
 }
 
@@ -521,7 +540,7 @@ export class Vault {
     let e: any;
     try { e = JSON.parse(json); } catch { throw new VaultFormatError('Invalid JSON.'); }
     if (e?.format !== 'sanduq') throw new VaultFormatError('Not a sanduq file.');
-    if (e.version === 2 || e.version === 3) return { v: 2, env: Vault.parseV2(s, e, e.version) };
+    if (e.version === 2 || e.version === 3 || e.version === 4) return { v: 2, env: Vault.parseV2(s, e, e.version) };
     if (e.version === 1) return { v: 1, env: Vault.parseV1(s, e) };
     throw new VaultFormatError(`Unsupported version ${e.version}.`);
   }
@@ -580,7 +599,7 @@ export class Vault {
   }
 
   /** Нагрузка: null — AEAD не сошёлся; schema должна совпадать с version конверта: она под AEAD и не даёт подменить version. */
-  private static tryPayload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2 | 3): Payload | null {
+  private static tryPayload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2 | 3 | 4): Payload | null {
     const plain = Vault.unseal(s, box, aad, key);
     if (!plain) return null;
     let payload: any;
@@ -595,7 +614,7 @@ export class Vault {
     return { entries, folders };
   }
 
-  private static payload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2 | 3): Payload {
+  private static payload(s: Sodium, box: Box, aad: string, key: Uint8Array, schema: 1 | 2 | 3 | 4): Payload {
     const p = Vault.tryPayload(s, box, aad, key, schema);
     if (!p) throw new VaultFormatError('Vault data is corrupted or was tampered with.');
     return p;
@@ -707,14 +726,20 @@ export class Vault {
 
   get isLocked() { return this.vaultKey.length === 0; }
 
-  /** Живые записи для UI. */
-  get entriesList(): VaultEntry[] { return sortEntries([...this.entries.values()].filter(e => !e.deleted)); }
-  /** Все записи, включая tombstones. */
+  /** Живые записи для UI: без корзины и tombstones. Поиск, папки, иконки, экспорт и расширение берут записи отсюда. */
+  get entriesList(): VaultEntry[] { return sortEntries([...this.entries.values()].filter(e => !e.deleted && !e.trashed)); }
+  /** Все записи, включая корзину и tombstones. */
   get allEntries(): VaultEntry[] { return sortEntries([...this.entries.values()]); }
+  /** Корзина (ADR 0013): недавно удалённые первыми, без записей с истёкшим сроком. */
+  get trashList(): VaultEntry[] {
+    const now = this.now();
+    return this.allEntries.filter(e => e.trashed && !trashExpired(e, now)).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
 
+  /** Живая запись; в корзине или удалена — undefined. */
   find(id: string): VaultEntry | undefined {
     const e = this.entries.get(id.toLowerCase());
-    return e && !e.deleted ? e : undefined;
+    return e && !e.deleted && !e.trashed ? e : undefined;
   }
 
   add(draft: EntryDraft): VaultEntry {
@@ -726,11 +751,11 @@ export class Vault {
   }
 
   update(changed: VaultEntry): VaultEntry {
-    const old = this.entries.get(changed.id.toLowerCase());
-    if (!old || old.deleted) throw new Error(`Entry ${changed.id} not found.`);
+    const old = this.find(changed.id);
+    if (!old) throw new Error(`Entry ${changed.id} not found.`);
     // Иконка — от сайта, а не из формы: форма могла открыться до её загрузки.
     const { icon, iconFetchedAt } = siteHost(changed.url) === siteHost(old.url) ? old : { icon: '', iconFetchedAt: 0 };
-    const e = normalizeEntry({ ...changed, icon, iconFetchedAt, id: old.id, createdAt: old.createdAt, deleted: false,
+    const e = normalizeEntry({ ...changed, icon, iconFetchedAt, id: old.id, createdAt: old.createdAt, deleted: false, trashed: undefined,
       updatedAt: this.next(old.updatedAt) });
     // Висячую ссылку, пришедшую с синхронизацией, не трогаем; новую — не допускаем.
     if (e.folderId !== old.folderId) this.requireFolderOrRoot(e.folderId);
@@ -908,19 +933,49 @@ export class Vault {
 
   private next(oldUpdatedAt: number): number { return Math.max(this.now(), oldUpdatedAt + 1); }
 
+  /** В корзину на TRASH_DAYS дней: поля остаются. Пока корзина не пуста, файл — v4, старые клиенты его не откроют. */
+  trash(id: string): void {
+    const old = this.find(id);
+    if (old) this.entries.set(old.id, { ...old, trashed: true, updatedAt: this.next(old.updatedAt) });
+  }
+
+  /** Вернуть из корзины; undefined — записи там уже нет. Папку удалили — запись окажется у её живого предка (§4.1). */
+  restore(id: string): VaultEntry | undefined {
+    const old = this.entries.get(id.toLowerCase());
+    if (!old?.trashed) return undefined;
+    const e = normalizeEntry({ ...old, trashed: undefined, updatedAt: this.next(old.updatedAt) });
+    this.entries.set(e.id, e);
+    return e;
+  }
+
+  /** Удалить навсегда (живую или из корзины): tombstone, поля стираются. */
   delete(id: string): void {
     const old = this.entries.get(id.toLowerCase());
-    if (!old || old.deleted) return;
-    this.entries.set(old.id, normalizeEntry({ id: old.id, createdAt: old.createdAt, deleted: true,
-      updatedAt: this.next(old.updatedAt) }));
+    if (old && !old.deleted) this.entries.set(old.id, tombstone(old, this.next(old.updatedAt)));
+  }
+
+  emptyTrash(): void {
+    for (const e of this.allEntries) if (e.trashed) this.delete(e.id);
+  }
+
+  /**
+   * Записи с истёкшим сроком → tombstone; true — что-то изменилось, хранилище нужно сохранить. updatedAt прежний:
+   * результат одинаков на всех устройствах, а любое действие пользователя позже удаления (вернул, изменил) новее и побеждает.
+   */
+  expireTrash(): boolean {
+    const now = this.now();
+    const expired = this.allEntries.filter(e => trashExpired(e, now));
+    for (const e of expired) this.entries.set(e.id, tombstone(e, e.updatedAt));
+    return expired.length > 0;
   }
 
   save(): string {
     this.assertUnlocked();
     const s = this.sodium;
     const entries = this.allEntries;
-    // ADR 0012: прежний клиент потерял бы коды при перезаписи — v3 он не откроет и не перезапишет. Кодов нет — файл прежний.
-    const version = entries.some(e => e.backupCodes.length > 0) ? 3 : 2;
+    // ADR 0012, 0013: прежний клиент потерял бы коды при перезаписи, а записи из корзины показал бы живыми — новую версию он
+    // не откроет и не перезапишет. Нет ни кодов, ни корзины — файл прежний.
+    const version = entries.some(e => e.trashed) ? 4 : entries.some(e => e.backupCodes.length > 0) ? 3 : 2;
     const plain = s.from_string(JSON.stringify({ schema: version, folders: this.allFolders, entries }));
     try {
       this.envelope = { ...this.envelope, version, data: Vault.seal(s, plain, dataAad(this.envelope), this.vaultKey) };
@@ -1070,6 +1125,7 @@ export class Vault {
   private mergeData(entries: Map<string, VaultEntry>, folders: Map<string, VaultFolder>): void {
     this.entries = new Map(mergeEntries(this.allEntries, [...entries.values()]).map(e => [e.id, e]));
     this.folders = new Map(mergeFolders(this.allFolders, [...folders.values()]).map(f => [f.id, f]));
+    this.expireTrash(); // иначе истёкшее из чужого файла ушло бы в Drive и потребовало бы ещё одной записи
   }
 
   private assertUnlocked() { if (this.isLocked) throw new Error('Vault is locked.'); }

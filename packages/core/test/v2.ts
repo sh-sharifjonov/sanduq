@@ -97,7 +97,8 @@ test('strict parse: unknown field, slot type, extra slot, duplicate kid, oversiz
     ['duplicate keyring kid', (e: any) => { e.keyring.push(e.keyring[0]); }],
     ['keyring too long', (e: any) => { e.keyring = Array.from({ length: MAX_KEYRING + 1 }, () => e.keyring[0]); }],
     ['version 3 over schema 2', (e: any) => { e.version = 3; }],
-    ['version 4', (e: any) => { e.version = 4; }],
+    ['version 4 over schema 2', (e: any) => { e.version = 4; }],
+    ['version 5', (e: any) => { e.version = 5; }],
     ['bad id length', (e: any) => { e.vaultId = 'AAAA'; }],
   ] as const) assert.throws(() => Vault.open(s, mutate(json, fn), PW), VaultFormatError, what);
 });

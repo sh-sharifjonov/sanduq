@@ -166,7 +166,7 @@ describe('editor', () => {
     expect(vault.find('a')).toBeDefined();
     expect(onSaved).not.toHaveBeenCalled();
     act(() => btn(strings.delete).click());
-    act(() => abtn(strings.delete).click());
+    act(() => abtn(strings.toTrash).click());
     await flush();
     expect(vault.find('a')).toBeUndefined();
     expect(rowIds()).toEqual([]);

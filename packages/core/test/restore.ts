@@ -140,6 +140,29 @@ test('entryState; an entry deleted in the old version is neither offered nor res
   assert.equal(v.entryState(e.id), 'deleted');
 });
 
+test('trash (ADR 0013): a trashed entry is offered as missing and comes back live; one trashed in the old version is not offered', () => {
+  const v = newVault();
+  const a = v.add({ title: 'A', password: 'p1' });
+  const b = v.add({ title: 'B' });
+  v.trash(b.id);
+  const old = v.openVersion(snapshot(v))!; // B в той версии уже в корзине
+  v.update({ ...a, password: 'p2' });
+  v.trash(a.id);
+  assert.equal(v.entryState(a.id), 'deleted');
+  const device2 = v.save();
+
+  assert.deepEqual(states(v, old), { A: 'missing' });
+  clock.t += 100;
+  assert.equal(restoreFromVersion(v, old, [a.id, b.id]), 1);
+  assert.equal(v.find(a.id)!.password, 'p1');
+  assert.deepEqual(v.trashList.map((e) => e.title), ['B']);
+
+  const other = v.openVersion(device2)!; // устройство, где A ещё в корзине
+  assert.equal(other.tryMergeFrom(v.save()), 'merged');
+  assert.equal(other.find(a.id)!.password, 'p1');
+  assert.deepEqual(other.trashList.map((e) => e.title), ['B']);
+});
+
 async function main() {
   await _sodium.ready;
   s = _sodium as unknown as Sodium;

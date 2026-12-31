@@ -111,7 +111,12 @@ export interface VaultState {
   loadIcons(load: IconLoader, allowed: () => boolean): Promise<void>;
   addEntry(draft: EntryDraft): Promise<ActionResult<VaultEntry>>;
   updateEntry(entry: VaultEntry): Promise<ActionResult<VaultEntry>>;
+  /** В корзину на 30 дней (ADR 0013); undefined в restoreEntry — записи там уже нет. */
+  trashEntry(id: string): Promise<ActionResult>;
+  restoreEntry(id: string): Promise<ActionResult<VaultEntry | undefined>>;
+  /** Удалить навсегда. */
   deleteEntry(id: string): Promise<ActionResult>;
+  emptyTrash(): Promise<ActionResult>;
   moveEntry(id: string, folderId: string): Promise<ActionResult<VaultEntry>>;
   addFolder(name: string, parentId?: string): Promise<ActionResult<VaultFolder>>;
   renameFolder(id: string, name: string): Promise<ActionResult<VaultFolder>>;
@@ -130,7 +135,7 @@ export const defaultDeps: VaultStoreDeps = {
   yieldToUi,
 };
 
-/** `kid` файла v2 или v3 без расшифровки; null — v1 или не разобрать. */
+/** `kid` файла v2–v4 без расшифровки; null — v1 или не разобрать. */
 function fileKeyId(json: string): string | null {
   try {
     const v = JSON.parse(json) as { version?: unknown; kid?: unknown };
@@ -357,7 +362,10 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
 
       addEntry: (draft) => mutate((v) => v.add(draft)),
       updateEntry: (entry) => mutate((v) => v.update(entry)),
+      trashEntry: (id) => mutate((v) => v.trash(id)),
+      restoreEntry: (id) => mutate((v) => v.restore(id)),
       deleteEntry: (id) => mutate((v) => v.delete(id)),
+      emptyTrash: () => mutate((v) => v.emptyTrash()),
       moveEntry: (id, folderId) => mutate((v) => v.moveEntry(id, folderId)),
       addFolder: (name, parentId = '') => mutate((v) => v.addFolder(name, parentId)),
       renameFolder: (id, name) => mutate((v) => v.renameFolder(id, name)),

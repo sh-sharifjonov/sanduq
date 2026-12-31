@@ -16,6 +16,7 @@ import { SettingsView } from '../src/ui/SettingsView';
 import { FolderPicker } from '../src/ui/FolderPicker';
 import { DialogHost } from '../src/ui/Dialogs';
 import { VaultLayers } from '../src/ui/VaultLayers';
+import { TRASH_UPDATE_TEXT } from '../src/ui/Trash';
 import { router } from 'expo-router';
 import * as theme from '../src/ui/theme';
 import { MemFs, testSodium } from './helpers';
@@ -246,8 +247,9 @@ describe('просмотр записи', () => {
     render(<><VaultLayers /><DialogHost /></>);
     fireEvent.press(screen.getByText('Удалить'));
     expect(screen.getByText('Удалить «Банк»?')).toBeTruthy();
-    await act(async () => { fireEvent.press(screen.getAllByLabelText('Удалить').at(-1)!); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('В корзину')); });
     expect(vault.find(ids.bank)).toBeUndefined();
+    expect(vault.trashList.map((e) => e.id)).toEqual([ids.bank]);
     expect(useUiStore.getState().entryId).toBeNull();
   });
 });
@@ -360,8 +362,9 @@ describe('редактор', () => {
     fireEvent.press(screen.getByText('Удалить запись'));
     expect(screen.getByText('Удалить «Банк»?')).toBeTruthy();
     expect(vault.find(ids.bank)).toBeDefined();
-    await act(async () => { fireEvent.press(screen.getByLabelText('Удалить')); });
+    await act(async () => { fireEvent.press(screen.getByLabelText('Удалить навсегда')); });
     expect(vault.find(ids.bank)).toBeUndefined();
+    expect(vault.trashList).toEqual([]);
   });
 });
 
@@ -405,5 +408,59 @@ describe('настройки', () => {
     expect(useSettings.getState().palette).toBe('graphite');
     expect(screen.getByLabelText('Цвета: Графит').props.accessibilityState.selected).toBe(true);
     await act(async () => { useSettings.setState({ palette: 'emerald' }); });
+  });
+});
+
+describe('корзина (ADR 0013)', () => {
+  const DAY = 24 * 3600 * 1000;
+  const openTrash = () => {
+    render(<><SettingsView /><DialogHost /></>);
+    fireEvent.press(screen.getByLabelText('Корзина'));
+  };
+
+  test('записи из корзины нет в списке, счётчиках и избранном; о старых версиях предупреждаем, только пока корзина пуста', async () => {
+    useFavorites.setState({ ids: [ids.bank], loaded: true });
+    render(<><HomeScreen /><DialogHost /></>);
+    fireEvent(screen.getByLabelText('Банк'), 'longPress');
+    fireEvent.press(screen.getByLabelText('Удалить'));
+    expect(screen.getByText(new RegExp(TRASH_UPDATE_TEXT))).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByLabelText('В корзину')); });
+    expect(screen.queryByLabelText('Банк')).toBeNull();
+    expect(screen.getByText('Все · 1')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Избранное'));
+    expect(screen.getByText('Ничего не найдено.')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Все папки'));
+    fireEvent(screen.getByLabelText('GitHub'), 'longPress');
+    fireEvent.press(screen.getByLabelText('Удалить'));
+    expect(screen.queryByText(new RegExp(TRASH_UPDATE_TEXT))).toBeNull();
+  });
+
+  test('лист: дни до удаления, пароля нет; «Вернуть» сохраняет запись целой', async () => {
+    const sodium = await testSodium();
+    vault = Vault.create(sodium, 'x', KDF, () => Date.now() - 9 * DAY);   // удалили 9 дней назад
+    const gh = vault.add({ title: 'GitHub', password: 'hunter2-secret' }).id;
+    vault.trash(gh);
+    vault = Vault.open(sodium, vault.save(), 'x');
+    act(() => { useVaultStore.setState({ vault, rev: 2 }); });
+    openTrash();
+    expect(screen.getByText('1 запись')).toBeTruthy();
+    expect(screen.getByText('Ещё 21 день')).toBeTruthy();
+    expect(screen.queryByText('hunter2-secret')).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Вернуть: GitHub')); });
+    expect(vault.find(gh)!.password).toBe('hunter2-secret');
+    expect(screen.getByText('Корзина пуста.')).toBeTruthy();
+  });
+
+  test('удалить одну навсегда и очистить корзину — с подтверждением', async () => {
+    vault.trash(ids.gh);
+    vault.trash(ids.bank);
+    openTrash();
+    fireEvent.press(screen.getByLabelText('Удалить навсегда: GitHub'));
+    expect(vault.trashList).toHaveLength(2);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Удалить')); });
+    expect(vault.trashList.map((e) => e.id)).toEqual([ids.bank]);
+    fireEvent.press(screen.getByLabelText('Очистить корзину'));
+    await act(async () => { fireEvent.press(screen.getByLabelText('Очистить')); });
+    expect(vault.allEntries.every((e) => e.deleted && e.password === '')).toBe(true);
   });
 });

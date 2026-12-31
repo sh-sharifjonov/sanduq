@@ -390,6 +390,7 @@ export class SyncEngine {
   }
 
   private async runOnce(vault: Vault, signal?: AbortSignal): Promise<SyncResult> {
+    if (vault.expireTrash()) await this.saveLocal(vault);   // ADR 0013: до сети — срок истекает и без неё
     const absorbed = await this.absorbDuplicates(vault, signal);
     const result = await this.syncMainFile(vault, signal);
     if (result.status === 'uploaded' || result.status === 'merged' || result.status === 'upToDate') {

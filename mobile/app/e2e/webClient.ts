@@ -127,11 +127,11 @@ export class WebClient {
     await this.fillEditor(fields);
   }
 
-  /** Единственное место, где сценарии удаляют запись на вебе (диалог меняется с корзиной). */
+  /** Единственное место, где сценарии удаляют запись на вебе (в корзину, ADR 0013). */
   async deleteEntry(title: string): Promise<void> {
     await this.row(title).click();
     await this.page.getByRole('button', { name: 'Удалить запись…' }).click();
-    await this.page.getByRole('alertdialog').getByRole('button', { name: 'Удалить', exact: true }).click();
+    await this.page.getByRole('alertdialog').getByRole('button', { name: 'В корзину', exact: true }).click();
     await this.status('pending').waitFor();
   }
 
