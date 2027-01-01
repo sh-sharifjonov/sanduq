@@ -85,11 +85,11 @@ describe('вкладка «Коды»', () => {
     expect(copy).not.toHaveBeenCalled();
   });
 
-  test('вид как у «Записей»: число кодов, замок, меню строки', async () => {
+  test('вид как у «Записей», но без верхней карточки: замок, меню строки', async () => {
     vault.add({ title: 'A', totp: TOTP });
     vault.add({ title: 'B', totp: TOTP });
     render(<><CodesView /><DialogHost /></>);
-    expect(screen.getByText('2 кода')).toBeTruthy();
+    expect(screen.queryByText('Коды 2FA')).toBeNull();
     expect(screen.getByText('Все по алфавиту')).toBeTruthy();
     await act(async () => { fireEvent(screen.getByLabelText('A'), 'longPress'); });
     expect(screen.getByText('Изменить')).toBeTruthy();

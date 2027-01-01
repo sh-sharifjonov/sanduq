@@ -72,12 +72,7 @@ export async function refreshVault(showToast: (text: string) => void): Promise<v
 function CodeLine({ id, code }: { id: string; code: TotpView }) {
   const t = useTheme();
   if (code.state !== 'ok') return <Txt size={14} tone="danger">{TOTP_INVALID_TEXT}</Txt>;
-  return (
-    <View style={s.codeLine}>
-      <Text testID={`code-${id}`} style={[s.code, { color: t.text }]}>{code.grouped}</Text>
-      <Txt size={13} weight="semibold" tone={code.secondsRemaining <= 5 ? 'danger' : 'muted'}>{code.secondsRemaining} с</Txt>
-    </View>
-  );
+  return <Text testID={`code-${id}`} style={[s.code, { color: t.text }]}>{code.grouped}</Text>;
 }
 
 export interface RowActions { open(e: VaultEntry): void; copyPassword(e: VaultEntry): void; copyLogin(e: VaultEntry): void; copyCode(e: VaultEntry): void; menu(e: VaultEntry): void }
@@ -115,7 +110,7 @@ export function rowActions(showToast: (text: string) => void): RowActions {
   };
 }
 
-/** `code` — строка вкладки «Коды»: под логином живой код, кнопка справа копирует его, а не пароль. */
+/** `code` — строка вкладки «Коды»: под логином живой код, справа секунды до смены и кнопка: она копирует его, а не пароль. */
 export const EntryRow = React.memo(function EntryRow({ entry, first, last, path, actions, code }:
   { entry: VaultEntry; first: boolean; last: boolean; path: string | null; actions: RowActions; code?: TotpView }) {
   const t = useTheme();
@@ -134,6 +129,9 @@ export const EntryRow = React.memo(function EntryRow({ entry, first, last, path,
             {code ? <CodeLine id={entry.id} code={code} /> : null}
           </View>
         </Tap>
+        {code?.state === 'ok' ? (
+          <Txt size={13} weight="semibold" tone={code.secondsRemaining <= 5 ? 'danger' : 'muted'} style={s.seconds}>{code.secondsRemaining} с</Txt>
+        ) : null}
         {code
           ? <IconButton icon="copy" confirm={code.state === 'ok'} label={`Копировать код: ${entry.title}`} onPress={() => actions.copyCode(entry)} />
           : <IconButton icon="copy" confirm={entry.password !== ''} label={`Копировать пароль: ${entry.title}`} onPress={() => actions.copyPassword(entry)} />}
@@ -151,6 +149,6 @@ const s = StyleSheet.create({
   entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
   entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: 8 },
-  codeLine: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2 },
-  code: { fontFamily: monoFamily, fontSize: 22, letterSpacing: 1 },
+  seconds: { minWidth: 34, marginRight: 8, textAlign: 'right' },
+  code: { marginTop: 2, fontFamily: monoFamily, fontSize: 22, letterSpacing: 1 },
 });

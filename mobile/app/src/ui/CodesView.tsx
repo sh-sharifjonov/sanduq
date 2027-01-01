@@ -4,12 +4,12 @@ import { View } from 'react-native';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
-import { codesWord, sortByTitle } from '../services/homeModel';
+import { sortByTitle } from '../services/homeModel';
 import { totpView } from '../services/totpView';
 import { Body, Button, Screen, Txt, useScrollPad } from './components';
 import { Toast, actionMenu, useToast } from './widgets';
 import { RefreshList } from './RefreshList';
-import { EntryRow, Hero, HeroCount, SearchRow, SectionHead, refreshVault, rowActions } from './listParts';
+import { EntryRow, Hero, SearchRow, SectionHead, refreshVault, rowActions } from './listParts';
 import { useTheme } from './theme';
 import { CODES_EMPTY, CODES_EMPTY_TITLE, CODES_TITLE, ENTER_KEY, SCAN_GOOGLE, SCAN_SITE } from './otpText';
 
@@ -53,15 +53,11 @@ export function CodesView() {
 
   const header = (
     <View style={{ gap: 14 }}>
-      {!searching ? (
+      {!searching && all.length === 0 ? (
         <Hero title={CODES_TITLE}>
-          {all.length === 0 ? (
-            <>
-              <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>{CODES_EMPTY_TITLE}</Txt>
-              <Txt size={15} style={{ color: t.heroMute, lineHeight: 21, marginBottom: 8 }}>{CODES_EMPTY}</Txt>
-              <Button title="Добавить код" icon="plus" accent onPress={addCodeMenu} />
-            </>
-          ) : <HeroCount n={all.length} word={codesWord(all.length)} />}
+          <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>{CODES_EMPTY_TITLE}</Txt>
+          <Txt size={15} style={{ color: t.heroMute, lineHeight: 21, marginBottom: 8 }}>{CODES_EMPTY}</Txt>
+          <Button title="Добавить код" icon="plus" accent onPress={addCodeMenu} />
         </Hero>
       ) : null}
       {count > 0 ? <SectionHead title={searching ? 'Найдено' : 'Все по алфавиту'} n={count} /> : null}
