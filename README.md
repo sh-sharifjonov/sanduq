@@ -23,7 +23,7 @@ iOS — в планах. Правки с любого устройства сл�
 
 **Что умеет:**
 - логины, пароли, заметки, папки, поиск; генератор паролей и фраз из слов;
-- коды двухфакторной защиты (TOTP) — не нужно отдельное приложение-аутентификатор;
+- раздел «Коды 2FA» (TOTP): QR-код камерой на Android или картинкой на компьютере, перенос из Google Authenticator;
 - коды восстановления сайтов (резервные коды 2FA): список одной вставкой, отметка «использован»;
 - **код восстановления** на случай, если забыли мастер-пароль, и смена пароля или кода в любой момент;
 - автозаполнение и сохранение паролей на сайтах — расширение для Chrome и Edge (щелчок по записи или `Ctrl+Shift+X`, по желанию — значок в поле входа);
@@ -42,18 +42,18 @@ iOS — в планах. Правки с любого устройства сл�
 ## Установка
 > **Обновите Sanduq на всех устройствах.** Версии 3.0.1 и старше не откроют хранилище, пока в корзине есть записи.
 
-Текущая версия — [**v3.1.1**](https://github.com/sh-sharifjonov/sanduq/releases/tag/v3.1.1) (ссылки ниже — прямые на файлы; новые версии — в [последнем релизе](https://github.com/sh-sharifjonov/sanduq/releases/latest)). Контрольные суммы — [`SHA256SUMS.txt`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/SHA256SUMS.txt).
+Текущая версия — [**v3.2.0**](https://github.com/sh-sharifjonov/sanduq/releases/tag/v3.2.0) (ссылки ниже — прямые на файлы; новые версии — в [последнем релизе](https://github.com/sh-sharifjonov/sanduq/releases/latest)). Контрольные суммы — [`SHA256SUMS.txt`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/SHA256SUMS.txt).
 Сборки пока **без подписи** издателя — система один раз переспросит.
 
 | Платформа | Файл | Как поставить |
 |---|---|---|
-| Windows 10/11 | [`Sanduq-Setup-3.1.1-x64.exe`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-Setup-3.1.1-x64.exe) (на ARM — [`Sanduq-Setup-3.1.1-arm64.exe`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-Setup-3.1.1-arm64.exe)) | Запустить. SmartScreen: «Подробнее» → «Выполнить в любом случае» |
-| macOS | [`Sanduq-3.1.1-mac-arm64.dmg`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-mac-arm64.dmg) (Apple Silicon) или [`Sanduq-3.1.1-mac-x64.dmg`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-mac-x64.dmg) (Intel) | Открыть `.dmg`, перетащить Sanduq в «Программы». Первый запуск macOS заблокирует: «Системные настройки» → «Конфиденциальность и безопасность» → «Открыть всё равно» |
-| Ubuntu, Debian | [`Sanduq-3.1.1-amd64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-amd64.deb) (на ARM — [`Sanduq-3.1.1-arm64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-arm64.deb)) | `sudo apt install ./Sanduq-3.1.1-amd64.deb`. На Ubuntu 24.04+ нужен именно `.deb`: он ставит профиль AppArmor для песочницы |
-| Другие Linux | [`Sanduq-3.1.1-x86_64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-x86_64.AppImage) (на ARM — [`Sanduq-3.1.1-arm64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-arm64.AppImage)) | `chmod +x Sanduq-*.AppImage` и запустить. Нужны непривилегированные user namespaces (Fedora, Arch — по умолчанию есть) |
+| Windows 10/11 | [`Sanduq-Setup-3.2.0-x64.exe`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-Setup-3.2.0-x64.exe) (на ARM — [`Sanduq-Setup-3.2.0-arm64.exe`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-Setup-3.2.0-arm64.exe)) | Запустить. SmartScreen: «Подробнее» → «Выполнить в любом случае» |
+| macOS | [`Sanduq-3.2.0-mac-arm64.dmg`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-mac-arm64.dmg) (Apple Silicon) или [`Sanduq-3.2.0-mac-x64.dmg`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-mac-x64.dmg) (Intel) | Открыть `.dmg`, перетащить Sanduq в «Программы». Первый запуск macOS заблокирует: «Системные настройки» → «Конфиденциальность и безопасность» → «Открыть всё равно» |
+| Ubuntu, Debian | [`Sanduq-3.2.0-amd64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-amd64.deb) (на ARM — [`Sanduq-3.2.0-arm64.deb`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-arm64.deb)) | `sudo apt install ./Sanduq-3.2.0-amd64.deb`. На Ubuntu 24.04+ нужен именно `.deb`: он ставит профиль AppArmor для песочницы |
+| Другие Linux | [`Sanduq-3.2.0-x86_64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-x86_64.AppImage) (на ARM — [`Sanduq-3.2.0-arm64.AppImage`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-arm64.AppImage)) | `chmod +x Sanduq-*.AppImage` и запустить. Нужны непривилегированные user namespaces (Fedora, Arch — по умолчанию есть) |
 | Браузер | — | Открыть [sanduq.pages.dev](https://sanduq.pages.dev). Ничего не ставится; хранилище открывается из Google Drive |
-| Расширение для Chrome и Edge | [`Sanduq-3.1.1-extension.zip`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-extension.zip) | Распаковать в постоянную папку, открыть `chrome://extensions`, включить «Режим разработчика» → «Загрузить распакованное расширение» |
-| Android (arm64) | [`Sanduq-3.1.1-android-arm64.apk`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.1.1/Sanduq-3.1.1-android-arm64.apk) | Открыть APK на телефоне, разрешить установку из этого источника |
+| Расширение для Chrome и Edge | [`Sanduq-3.2.0-extension.zip`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-extension.zip) | Распаковать в постоянную папку, открыть `chrome://extensions`, включить «Режим разработчика» → «Загрузить распакованное расширение» |
+| Android (arm64) | [`Sanduq-3.2.0-android-arm64.apk`](https://github.com/sh-sharifjonov/sanduq/releases/download/v3.2.0/Sanduq-3.2.0-android-arm64.apk) | Открыть APK на телефоне, разрешить установку из этого источника |
 | iOS | — | Пока нет (`docs/ROADMAP.md`, I1) |
 
 ## Первый запуск
