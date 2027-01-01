@@ -6,6 +6,8 @@ import { safeUrl, useClipboard } from './useClipboard';
 import { Confirm, DeleteConfirm, EntryEditor, GeneratorDialog, type EntryDraft, type FolderOption, type Generate } from './Editor';
 import { toggleBackupCode } from 'sanduq-core/src/backupCodes';
 import { DetailLine, MASK } from './DetailLine';
+import { CodesView } from './CodesView';
+import { OtpAddDialog } from './OtpAdd';
 import { TrashView } from './TrashView';
 import { MenuBar, type MenuDef, type MenuItem } from './MenuBar';
 import { useDesktopMenu } from './desktopMenu';
@@ -23,9 +25,9 @@ import { ThemeContext } from '../shellContext';
 import './main.css';
 import './design2.css';
 
-export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'trashList' | 'trash' | 'restore' | 'delete' | 'emptyTrash' | 'addFolder' | 'renameFolder' | 'moveFolder' | 'deleteFolder'>;
+export type VaultView = Pick<Vault, 'entriesList' | 'search' | 'entriesIn' | 'folderTree' | 'pathOf' | 'find' | 'lock' | 'add' | 'update' | 'trashList' | 'entryState' | 'trash' | 'restore' | 'delete' | 'emptyTrash' | 'addFolder' | 'renameFolder' | 'moveFolder' | 'deleteFolder'>;
 
-type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' } | { kind: 'fav' } | { kind: 'weak' } | { kind: 'reused' } | { kind: 'trash' };
+type Filter = { kind: 'all' } | { kind: 'folder'; id: string; name: string } | { kind: 'recent' } | { kind: 'fav' } | { kind: 'weak' } | { kind: 'reused' } | { kind: 'codes' } | { kind: 'trash' };
 type SortKey = 'title' | 'username' | 'url' | 'notes' | 'createdAt' | 'updatedAt';
 
 /** Clicks that keep the selected rows: the rows, their details, and the buttons, menus and dialogs that act on them. Choosing another section does not. */
@@ -181,7 +183,7 @@ function writeCollapsed(c: Set<string>) {
 }
 
 type DialogState = { kind: 'editor'; entry: VaultEntry | null }
-  | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'groupMove'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'import' } | { kind: 'exportCsv' };
+  | { kind: 'groupName'; id: string | null; parentId: string; parentName: string; initial: string } | { kind: 'groupDelete'; node: FolderNode } | { kind: 'groupMove'; node: FolderNode } | { kind: 'help'; tab: 'shortcuts' | 'about' } | { kind: 'generator' } | { kind: 'delete'; entry: VaultEntry } | { kind: 'deleteMany'; entries: VaultEntry[] } | { kind: 'move'; entries: VaultEntry[] } | { kind: 'import' } | { kind: 'exportCsv' } | { kind: 'otpAdd' };
 
 export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, revision = 0, lockMsLeft, transfer, draftDirty, clipboardSec, file }: MainScreenProps) {
   const [query, setQuery] = useState('');
@@ -221,7 +223,10 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   const folders = useMemo(() => flatten(vault.folderTree), [vault, rev, revision]);
   const health = useMemo(() => passwordHealth(all), [all]);
   const trash = useMemo(() => vault.trashList, [vault, rev, revision]);
+  const coded = useMemo(() => all.filter((e) => e.totp !== '').sort((a, b) => collator.compare(a.title, b.title)), [all]);
   const inTrash = filter.kind === 'trash' && query.trim() === '';
+  const inCodes = filter.kind === 'codes' && query.trim() === '';
+  const ownList = inTrash || inCodes; // sections with their own rows: no table, no details panel
   const favCount = all.filter((e) => favs.has(e.id)).length;
   function toggleFav(id: string) {
     const next = toggleFavorite(favs, id);
@@ -235,6 +240,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
     if (query.trim() !== '') list = vault.search(query);
     else if (filter.kind === 'folder') list = vault.entriesIn(filter.id, true);
     else if (filter.kind === 'recent') list = all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS);
+    else if (filter.kind === 'codes') list = []; // CodesView shows them
     else if (filter.kind === 'trash') list = []; // TrashView shows it: a trashed entry is not a row to copy, edit or move
     else if (filter.kind === 'fav') list = all.filter((e) => favs.has(e.id));
     else if (filter.kind === 'weak' || filter.kind === 'reused') { const ids = new Set(health[filter.kind]); list = all.filter((e) => ids.has(e.id)); }
@@ -349,7 +355,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
   }
   function saveEntry(existing: VaultEntry | null, draft: EntryDraft) {
     const saved = existing ? vault.update({ ...existing, ...draft }) : vault.add(draft);
-    if (filter.kind === 'trash') setFilter({ kind: 'all' });
+    if (filter.kind === 'trash' || filter.kind === 'codes') setFilter({ kind: 'all' });
     setSelectedId(saved.id);
     afterClose.current = () => focusRow(saved.id);
     setDialog(null);
@@ -582,7 +588,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
     else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ' && ev.key !== '/') searchRef.current?.focus();
   }
 
-  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'trash' ? strings.trashTitle : filter.kind === 'folder' ? filter.name : filter.kind === 'recent' ? strings.recentTitle : filter.kind === 'fav' ? strings.favoritesTitle : filter.kind === 'weak' ? strings.healthWeakTitle : filter.kind === 'reused' ? strings.healthReusedTitle : strings.allEntries;
+  const title = query.trim() !== '' ? strings.searchLabel : filter.kind === 'trash' ? strings.trashTitle : filter.kind === 'codes' ? strings.codesTitle : filter.kind === 'folder' ? filter.name : filter.kind === 'recent' ? strings.recentTitle : filter.kind === 'fav' ? strings.favoritesTitle : filter.kind === 'weak' ? strings.healthWeakTitle : filter.kind === 'reused' ? strings.healthReusedTitle : strings.allEntries;
   const sortBtn = (key: SortKey, label: string, cls?: string, colKey?: OptCol) => (
     <div role="columnheader" className={cls} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} data-col={colKey ?? key}
       {...(colKey && !narrow ? { draggable: true, onDragStart: () => { dragCol.current = colKey; }, onDragOver: (ev: ReactDragEvent) => dragCol.current && ev.preventDefault(), onDrop: () => dropCol(colKey) } : {})}>
@@ -671,6 +677,11 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         onRestore={(e) => { vault.restore(e.id); void persist(); }}
         onDelete={(e) => { vault.delete(e.id); void persist(); }}
         onEmpty={() => { vault.emptyTrash(); void persist(); }} />
+    );
+  } else if (inCodes) {
+    body = (
+      <CodesView entries={coded} onCopy={(code) => void clip.copyTotp(code)} onAdd={() => openDialog({ kind: 'otpAdd' })}
+        onOpen={(e) => { if (narrow) openEntry(e.id); else { setFilter({ kind: 'all' }); setSel(new Set()); setSelectedId(e.id); pendingFocus.current = e.id; } }} />
     );
   } else if (rows.length === 0) {
     const searching = query.trim() !== '';
@@ -793,6 +804,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         {navItem(strings.allEntries, all.length, filter.kind === 'all', { kind: 'all' })}
         {navItem(strings.recentItem, all.filter((e) => e.updatedAt >= Date.now() - RECENT_MS).length, filter.kind === 'recent', { kind: 'recent' }, 0, undefined, 0, 'clock')}
         {navItem(strings.favoritesItem, favCount, filter.kind === 'fav', { kind: 'fav' }, 0, undefined, 0, 'star')}
+        {navItem(strings.codesTitle, coded.length, filter.kind === 'codes', { kind: 'codes' }, 0, undefined, 0, 'code')}
         {shownFolders.map((n) =>
           <Fragment key={n.folder.id}>{navItem(n.folder.name, n.totalEntryCount, filter.kind === 'folder' && filter.id === n.folder.id,
             { kind: 'folder', id: n.folder.id, name: n.folder.name }, n.depth - 1, n.folder.id, n.children.length)}</Fragment>)}
@@ -843,6 +855,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
     ] },
     { label: strings.menuEntry, items: [
       { id: 'addEntry', accel: 'Ctrl+N', label: `${strings.addEntry}…`, onSelect: () => openDialog({ kind: 'editor', entry: null }), keys: 'Alt+N' },
+      { id: 'addCode', label: `${strings.otpAdd}…`, onSelect: () => openDialog({ kind: 'otpAdd' }) },
       ...entryItems(current, marked),
     ] },
     { label: strings.menuSearch, items: [
@@ -953,7 +966,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
           {narrow ? (
             <>
               <main id="entries" className="list" aria-label={strings.entriesLabel}>
-                <h1 className="list-head">{title} <span className="count">{strings.entriesCount(inTrash ? trash.length : rows.length)}</span></h1>
+                <h1 className="list-head">{title} <span className="count">{strings.entriesCount(inTrash ? trash.length : inCodes ? coded.length : rows.length)}</span></h1>
                 {body}
               </main>
               <aside className="detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1}>
@@ -964,12 +977,12 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
             <div className="kp-main" ref={kpMain}>
               <main id="entries" className="list" aria-label={strings.entriesLabel}
                 onContextMenu={(ev) => { if (ev.defaultPrevented || (ev.target as HTMLElement).closest('[role=row]')) return; ev.preventDefault(); setPopup({ x: ev.clientX, y: ev.clientY, label: strings.listMenu, items: groupItems(curFolder).slice(0, 2) }); }}>{body}</main>
-              {details && !inTrash && (
+              {details && !ownList && (
                 <div role="separator" aria-orientation="horizontal" className="kp-sep" tabIndex={0} aria-label={strings.resizeDetails}
                   aria-valuenow={detailH} aria-valuemin={MIN_DETAIL} aria-valuemax={maxH}
                   onPointerDown={startDrag} onKeyDown={onSepKey} />
               )}
-              {details && !inTrash && (
+              {details && !ownList && (
                 <aside className="kp-detail" aria-label={strings.entryLabel} ref={detailRef} tabIndex={-1} style={{ height: detailH }}>
                   {current ? (
                     <DetailLine key={current.id} entry={current} clip={clip} fav={favs.has(current.id)} onToggleFav={() => toggleFav(current.id)} onToggleCode={(code) => toggleCode(current, code)}
@@ -1037,6 +1050,7 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
           onImported={() => { setDialog(null); void persist(); }} />
       )}
       {dialog?.kind === 'exportCsv' && transfer && <ExportCsvDialog vault={vault} port={transfer} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'otpAdd' && <OtpAddDialog vault={vault} onSaved={() => void persist()} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'generator' && (
         <GeneratorDialog generate={generate} onClose={() => setDialog(null)} onCopy={(pw) => void clip.copyPassword(pw)} />
       )}

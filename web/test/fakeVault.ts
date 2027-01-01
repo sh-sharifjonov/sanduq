@@ -45,6 +45,7 @@ export function fakeVault(entries: VaultEntry[], initialFolders: VaultFolder[] =
       all[i] = { ...changed, updatedAt: Date.now() };
       return all[i]!;
     },
+    entryState: (id) => { const e = all.find((x) => x.id === id); return !e ? 'absent' : e.deleted || e.trashed ? 'deleted' : 'live'; },
     get trashList() { return all.filter((e) => e.trashed && !e.deleted); },
     trash: (id) => { const i = all.findIndex((e) => e.id === id); all[i] = { ...all[i]!, trashed: true, updatedAt: Date.now() }; },
     restore: (id) => { const { trashed: _, ...e } = all.find((x) => x.id === id)!; all[all.findIndex((x) => x.id === id)] = e; return e; },
