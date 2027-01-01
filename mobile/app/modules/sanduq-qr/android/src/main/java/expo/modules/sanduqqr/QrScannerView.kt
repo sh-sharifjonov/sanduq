@@ -21,8 +21,8 @@ import expo.modules.kotlin.views.ExpoView
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-// В экспорте Google Authenticator код плотный: меньше Full HD его мелкие клетки сливаются.
-private val FRAME = Size(1920, 1080)
+// В экспорте Google Authenticator код плотный: в кадре меньше этого его мелкие клетки сливаются.
+private val FRAME = Size(1440, 1080)
 
 /** Камера работает, только пока вид на экране. Разрешение спрашивает JS до его показа. */
 class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -31,6 +31,7 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
 
   private var camera: ProcessCameraProvider? = null
   private var analysis: ExecutorService? = null
+  private val decoder = QrDecoder()
   private var useCases: Array<UseCase> = emptyArray()
 
   private val preview = PreviewView(context).apply {
@@ -79,7 +80,7 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
     val frames = ImageAnalysis.Builder()
       .setResolutionSelector(
         ResolutionSelector.Builder()
-          .setResolutionStrategy(ResolutionStrategy(FRAME, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+          .setResolutionStrategy(ResolutionStrategy(FRAME, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
           .build()
       )
       .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -99,7 +100,7 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
       // В последней строке хвоста может не быть: массив полный, а читаем сколько есть.
       val y = ByteArray(plane.rowStride * it.height)
       plane.buffer.get(y, 0, minOf(plane.buffer.remaining(), y.size))
-      decodeQr(y, plane.rowStride, it.width, it.height)
+      decoder.decode(y, plane.rowStride, it.width, it.height)
     }
     if (text != null) post { if (isAttachedToWindow) onCode(mapOf("text" to text)) }
   }

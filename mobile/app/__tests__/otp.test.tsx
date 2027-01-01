@@ -11,7 +11,7 @@ import { DialogHost } from '../src/ui/Dialogs';
 import { OtpAddPage } from '../src/ui/OtpAdd';
 import { VaultTabs } from '../src/ui/VaultTabs';
 import {
-  CAMERA_FAILED, CODES_EMPTY, ENTER_KEY, GOOGLE_ACCOUNT_WARNING, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA_ACCESS, PASTE_LABEL, SCAN_GOOGLE, partsText, skippedText,
+  CAMERA_FAILED, CODES_EMPTY, ENTER_KEY, GOOGLE_ACCOUNT_WARNING, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA_ACCESS, PASTE_LABEL, SCAN_GOOGLE, SLOW_HINT_GOOGLE, SLOW_MS, partsText, skippedText,
 } from '../src/ui/otpText';
 import { testSodium } from './helpers';
 
@@ -155,6 +155,19 @@ describe('добавление', () => {
     expect(screen.getByText(CAMERA_FAILED)).toBeTruthy();
     await press('Попробовать снова');
     expect(screen.getByTestId('camera')).toBeTruthy();
+  });
+
+  test('долго не читается — подсказка; прочитали часть экспорта — подсказка уходит', async () => {
+    jest.useFakeTimers();
+    try {
+      await open();
+      await act(async () => { jest.advanceTimersByTime(SLOW_MS - 1); });
+      expect(screen.queryByText(SLOW_HINT_GOOGLE)).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(1); });
+      expect(screen.getByText(SLOW_HINT_GOOGLE)).toBeTruthy();
+      await scan(exported([account('A', 'a', 'aaaaaaaaaa')], 0, 2));
+      expect(screen.queryByText(SLOW_HINT_GOOGLE)).toBeNull();
+    } finally { jest.useRealTimers(); }
   });
 
   test('без доступа к камере — ссылка текстом; поле скрыто', async () => {

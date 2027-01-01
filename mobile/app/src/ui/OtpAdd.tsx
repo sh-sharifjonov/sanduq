@@ -16,7 +16,7 @@ import { useBack } from './motion';
 import { radius, useTheme } from './theme';
 import {
   CAMERA_FAILED, GOOGLE_ACCOUNT_WARNING, GOOGLE_HINT, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA, NO_CAMERA_ACCESS, PASTE_LABEL,
-  SCAN_GOOGLE, SCAN_SITE, SITE_HINT, TOGETHER_TEXT, partsText, skippedText,
+  SCAN_GOOGLE, SCAN_SITE, SITE_HINT, SLOW_HINT, SLOW_HINT_GOOGLE, SLOW_MS, TOGETHER_TEXT, partsText, skippedText,
 } from './otpText';
 
 interface Found { accounts: OtpAccount[]; skipped: SkippedAccount[] }
@@ -31,6 +31,7 @@ function Scan({ source, onFound }: { source: OtpSource; onFound: (f: Found) => v
   const [pasted, setPasted] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [slow, setSlow] = useState(false);
   const last = useRef('');   // камера присылает один и тот же код на каждом кадре
 
   const ask = useCallback(async () => {
@@ -39,6 +40,13 @@ function Scan({ source, onFound }: { source: OtpSource; onFound: (f: Found) => v
     setAccess(r === PermissionsAndroid.RESULTS.GRANTED ? 'granted' : 'denied');
   }, []);
   useEffect(() => { void ask(); }, [ask]);
+  const watching = QrScanner !== null && access === 'granted' && !failed;
+  useEffect(() => {
+    setSlow(false);
+    if (!watching) return;
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [watching, parts, error]);   // прочитали хоть что-то — отсчёт заново
 
   const read = (text: string) => {
     try {
@@ -72,6 +80,7 @@ function Scan({ source, onFound }: { source: OtpSource; onFound: (f: Found) => v
             onCode={(e) => { const { text } = e.nativeEvent; if (text !== last.current) { last.current = text; read(text); } }} />
         </View>
       ) : null}
+      {watching && slow ? <View accessibilityLiveRegion="polite"><Body>{source === 'google' ? SLOW_HINT_GOOGLE : SLOW_HINT}</Body></View> : null}
       {failed ? (
         <>
           <Body danger>{CAMERA_FAILED}</Body>

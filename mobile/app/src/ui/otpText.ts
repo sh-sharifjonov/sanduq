@@ -11,6 +11,9 @@ export const GOOGLE_HINT = 'В Google Authenticator откройте меню �
 export const PASTE_LABEL = 'Или вставьте ссылку otpauth://';
 export const NO_CAMERA_ACCESS = 'Нет доступа к камере. Разрешите его в настройках телефона или вставьте ссылку ниже.';
 export const NO_CAMERA = 'Сканировать камерой здесь нельзя. Вставьте ссылку ниже или введите ключ при правке записи.';
+export const SLOW_MS = 8000;
+export const SLOW_HINT = 'Не читается? Прибавьте яркость экрана с QR-кодом, держите телефон прямо и так близко, чтобы код занял почти всё окно камеры, но остался чётким.';
+export const SLOW_HINT_GOOGLE = `${SLOW_HINT} Если аккаунтов много, выберите в Google Authenticator для экспорта три-четыре: QR-код станет крупнее.`;
 export const CAMERA_FAILED = 'Камера не запустилась. Закройте другие приложения с камерой и попробуйте снова.';
 
 export const partsText = (have: number, count: number, missing: readonly number[]) =>
