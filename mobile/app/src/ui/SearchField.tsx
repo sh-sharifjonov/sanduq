@@ -1,8 +1,7 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, TextInput } from 'react-native';
 import { Tap } from './components';
 import { Icon } from './Icon';
-import { TextField } from './TextField';
 import { fontFamily, radius, useTheme } from './theme';
 
 export const CLEAR_SEARCH = 'Очистить поле поиска';
@@ -14,7 +13,7 @@ export function SearchField({ value, onChange, placeholder, label = 'Поиск'
   return (
     <View style={[s.search, { backgroundColor: t.panel }]}>
       <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
-      <TextField
+      <TextInput
         accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={t.muted}
         selectionColor={t.accentText} value={value} onChangeText={onChange} returnKeyType="search"
         autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
