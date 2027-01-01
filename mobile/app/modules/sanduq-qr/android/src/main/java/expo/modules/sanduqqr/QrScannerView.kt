@@ -2,9 +2,12 @@ package expo.modules.sanduqqr
 
 import android.content.Context
 import android.util.Size
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
@@ -20,9 +23,13 @@ import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 // В экспорте Google Authenticator код плотный: в кадре меньше этого его мелкие клетки сливаются.
 private val FRAME = Size(1440, 1080)
+
+// Без приближения код занимает окно примерно с 10 см, а многие камеры так близко не фокусируются: картинка размыта.
+private const val ZOOM = 2f
 
 /** Камера работает, только пока вид на экране. Разрешение спрашивает JS до его показа. */
 class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -33,6 +40,7 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
   private var analysis: ExecutorService? = null
   private val decoder = QrDecoder()
   private var useCases: Array<UseCase> = emptyArray()
+  private var control: CameraControl? = null
 
   private val preview = PreviewView(context).apply {
     implementationMode = PreviewView.ImplementationMode.COMPATIBLE
@@ -41,6 +49,11 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
       override fun onChildViewAdded(parent: View?, child: View?) = fill()
       override fun onChildViewRemoved(parent: View?, child: View?) = Unit
     })
+    // Автофокус работает и сам; нажатие помогает, когда он зацепился за фон.
+    setOnTouchListener { _, e ->
+      if (e.action == MotionEvent.ACTION_UP) focus(e.x, e.y)
+      true
+    }
   }
 
   init {
@@ -53,6 +66,11 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
       MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
     )
     preview.layout(0, 0, width, height)
+  }
+
+  private fun focus(x: Float, y: Float) {
+    val point = preview.meteringPointFactory.createPoint(x, y)
+    control?.startFocusAndMetering(FocusMeteringAction.Builder(point).setAutoCancelDuration(5, TimeUnit.SECONDS).build())
   }
 
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = fill()
@@ -69,6 +87,7 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
   override fun onDetachedFromWindow() {
     camera?.unbind(*useCases)
     camera = null
+    control = null
     analysis?.shutdown()
     analysis = null
     super.onDetachedFromWindow()
@@ -91,7 +110,7 @@ class QrScannerView(context: Context, appContext: AppContext) : ExpoView(context
     useCases = arrayOf(picture, frames)
     camera = provider
     val selector = if (provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
-    provider.bindToLifecycle(owner, selector, picture, frames)
+    control = provider.bindToLifecycle(owner, selector, picture, frames).cameraControl.also { it.setZoomRatio(ZOOM) }
   }
 
   private fun analyze(frame: ImageProxy) {
