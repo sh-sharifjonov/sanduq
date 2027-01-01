@@ -109,7 +109,11 @@ export function normalizeTotpInput(input: string): string {
     if (!secret) throw new TotpError('TOTP: секрет не является корректным base32');
     return `otpauth://totp/${DEFAULT_LABEL}?secret=${base32Encode(secret)}`;
   }
-  const p = parseStrict(t);
+  return totpUri(parseStrict(t));
+}
+
+/** Каноничная строка для поля `totp`. */
+export function totpUri(p: TotpParams): string {
   let u = `otpauth://totp/${encodeURIComponent(p.label || DEFAULT_LABEL)}?secret=${base32Encode(p.secret)}`;
   if (p.issuer) u += `&issuer=${encodeURIComponent(p.issuer)}`;
   if (p.algorithm !== 'SHA1') u += `&algorithm=${p.algorithm}`;
