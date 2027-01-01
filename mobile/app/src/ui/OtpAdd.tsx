@@ -12,7 +12,8 @@ import { QrScanner } from '../../modules/sanduq-qr';
 import { useUiStore, type OtpSource } from '../store/uiStore';
 import { useVaultStore } from '../store/vaultStore';
 import { sortByTitle } from '../services/homeModel';
-import { Body, Button, Card, Field, Group, Row, Screen, ScreenHeader, SectionLabel, useScrollPad } from './components';
+import { SearchField } from './SearchField';
+import { Body, Button, Card, Group, Row, Screen, ScreenHeader, SectionLabel, useScrollPad } from './components';
 import { useBack } from './motion';
 import { radius, useTheme } from './theme';
 import {
@@ -134,7 +135,7 @@ function Review({ found, onDone }: { found: Found; onDone: (r: OtpImportResult) 
           <Row title="Новая запись" onPress={() => pick({ entryId: null })} />
           <Row title="Не переносить" onPress={() => pick('skip')} />
         </Group>
-        <Field label="Поиск записи" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+        <SearchField label="Поиск записи" placeholder="Поиск записи" value={query} onChange={setQuery} />
         <Body muted>Записи, где ещё нет кода:</Body>
         {free.every((e) => taken.has(e.id)) ? <Body muted>Ничего не найдено.</Body> : (
           <Group>

@@ -101,6 +101,14 @@
   & .pw-row .sq { min-height: 30px; }
   /* search field with the shortcut hint */
   & .searchbox { height: 38px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); border-radius: var(--r-pill); background: var(--card); color: var(--muted); }
+  /* own clear button: the browser's one is missing in Firefox and shows on hover only */
+  & .search::-webkit-search-cancel-button { display: none; }
+  & :is(.searchbox, .search-narrow) button.search-clear { flex: none; width: 28px; height: 28px; min-height: 0; min-width: 0; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--muted); box-shadow: none; cursor: pointer; }
+  & :is(.searchbox, .search-narrow) button.search-clear:hover { background: var(--ghost-hover); color: var(--text); }
+  & .search-narrow { position: relative; display: flex; flex: 1; min-width: 0; }
+  & .search-narrow .search { flex: 1; min-width: 0; }
+  & .search-narrow .search:not(:placeholder-shown) { padding-right: 44px; }
+  & .search-narrow button.search-clear { position: absolute; right: 0; top: 50%; width: 44px; height: 44px; margin: -22px 0 0; }
   & .searchbox .search { border: 0; background: transparent; box-shadow: none; min-height: 0; padding: 0; border-radius: 0; }
   & .kbd-hint { padding: 2px 8px; border-radius: var(--r-pill); background: var(--chip); font-family: var(--font-mono); font-size: var(--fs-xs); }
   @media (hover: hover) {

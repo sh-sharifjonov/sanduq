@@ -14,6 +14,7 @@ import { useDesktopMenu } from './desktopMenu';
 import { GroupNameDialog, HelpDialog, PickDialog, PopupMenu } from './KpParts';
 import { ExportCsvDialog, ImportDialog, downloadSanduq, type TransferPort } from './Transfer';
 import { SyncBanner, SyncStatusText, type SyncView } from './SyncStatus';
+import { ClearSearch } from './ClearSearch';
 import { Icon, type IconName } from './Icon';
 import { Avatar } from './avatar';
 import { passwordHealth } from './health';
@@ -901,7 +902,8 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
         <Icon name="search" size={15} />
         <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
           autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <span className="kbd-hint" aria-hidden="true">{findKeyHint()}</span>
+        {query === '' && <span className="kbd-hint" aria-hidden="true">{findKeyHint()}</span>}
+        <ClearSearch value={query} onClear={() => setQuery('')} />
       </label>
     </>
   );
@@ -920,8 +922,11 @@ export function MainScreen({ vault, onLock, onSignOut, onSaved, generate, sync, 
       <header className="toolbar">
         {narrow && <button type="button" className="menu-btn" aria-expanded={drawer} aria-label={strings.menu} onClick={() => setDrawer(!drawer)}><Icon name="menu" /></button>}
         {narrow ? (
-          <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
-            autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <span className="search-narrow">
+            <input ref={searchRef} type="search" className="search" aria-label={strings.searchLabel} placeholder={strings.searchLabel}
+              autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <ClearSearch value={query} onClear={() => setQuery('')} />
+          </span>
         ) : (
           <>
             <span className="split">

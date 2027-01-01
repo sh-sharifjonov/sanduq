@@ -9,32 +9,23 @@ import { useFavorites } from '../store/favoritesStore';
 import { CLIPBOARD_CLEAR_MS, COPIED_TEXT, secretClipboard } from '../services/clipboard';
 import { TOTP_INVALID_TEXT, totpView, type TotpView } from '../services/totpView';
 import { Avatar, Tap, Txt } from './components';
-import { Icon } from './Icon';
 import { IconButton, actionMenu } from './widgets';
 import { SwipeRow } from './SwipeRow';
 import { confirmDelete } from './Trash';
-import { fontFamily, monoFamily, radius, useTheme } from './theme';
+import { monoFamily, radius, useTheme } from './theme';
 import { syncController, useSyncStatus } from '../sync/runtime';
 import { SyncStatusBadge } from './SyncStatus';
 import { syncDetailText } from './syncText';
-import { TextField } from './TextField';
+import { SearchField } from './SearchField';
 
 export const LOGIN_COPIED_TEXT = 'Логин скопирован';
 export const CODE_COPIED_TEXT = `Код скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`;
 
 /** Закреплена над списком: в прокрутке поле ловило бы касания и открывало клавиатуру. */
 export function SearchRow({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  const t = useTheme();
   return (
     <View style={s.topRow}>
-      <View style={[s.search, { backgroundColor: t.panel }]}>
-        <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
-        <TextField
-          accessibilityLabel="Поиск" placeholder={placeholder} placeholderTextColor={t.muted}
-          selectionColor={t.accentText} value={value} onChangeText={onChange} returnKeyType="search"
-          autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
-          style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
-      </View>
+      <View style={{ flex: 1 }}><SearchField value={value} onChange={onChange} placeholder={placeholder} /></View>
       <IconButton icon="lock" label="Заблокировать"
         onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }} />
     </View>
@@ -153,8 +144,6 @@ export const EntryRow = React.memo(function EntryRow({ entry, first, last, path,
 
 const s = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: radius.pill },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
   hero: { borderRadius: radius.button, paddingHorizontal: 20, paddingVertical: 18, gap: 6 },
   heroTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6, paddingBottom: 10 },

@@ -10,6 +10,7 @@ import { defaultDeps, useVaultStore } from '../src/store/vaultStore';
 import { CodesView } from '../src/ui/CodesView';
 import { DialogHost } from '../src/ui/Dialogs';
 import { OtpAddPage } from '../src/ui/OtpAdd';
+import { CLEAR_SEARCH } from '../src/ui/SearchField';
 import { VaultTabs } from '../src/ui/VaultTabs';
 import {
   CAMERA_FAILED, CODES_EMPTY, ENTER_KEY, GOOGLE_ACCOUNT_WARNING, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA_ACCESS, PASTE_EMPTY, PASTE_LABEL, SCAN_GOOGLE, SLOW_HINT_GOOGLE, SLOW_MS, partsText, skippedText,
@@ -77,6 +78,9 @@ describe('вкладка «Коды»', () => {
     fireEvent.changeText(screen.getByLabelText('Поиск'), 'банк');
     expect(screen.queryByText('GitHub')).toBeNull();
     expect(screen.getByText('TOTP не распознан')).toBeTruthy();
+    await press(CLEAR_SEARCH);
+    expect(screen.getByLabelText('Поиск').props.value).toBe('');
+    expect(screen.queryByLabelText(CLEAR_SEARCH)).toBeNull();   // очищать нечего — крестика нет
     await press('Копировать код: Банк');
     expect(copy).not.toHaveBeenCalled();
   });

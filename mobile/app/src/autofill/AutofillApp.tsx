@@ -12,8 +12,8 @@ import { autolock, installOnce } from '../sync/runtime';
 import { LocalVaultStore } from '../sync/LocalVaultStore';
 import { Avatar, Body, Button, Card, Screen, ScreenHeader, SectionLabel, Tap, Txt } from '../ui/components';
 import { PortalHost } from '../ui/motion';
-import { TextField } from '../ui/TextField';
-import { fontFamily, fontFiles, radius, useTheme } from '../ui/theme';
+import { SearchField } from '../ui/SearchField';
+import { fontFiles, radius, useTheme } from '../ui/theme';
 import { UnlockForm } from '../ui/UnlockForm';
 import { autofill } from './autofill';
 import { canFill, choicesFor, confirmText, offered, targetOf, valuesFor, type AutofillRequest } from './model';
@@ -125,11 +125,7 @@ function Chooser({ request, onCancel }: { request: AutofillRequest; onCancel: ()
     <Screen>
       <ScreenHeader title="Автозаполнение" onBack={onCancel} backIcon="close" backLabel="Закрыть" />
       {where}
-      <View style={[s.search, { backgroundColor: t.panel }]}>
-        <TextField accessibilityLabel="Поиск" placeholder="Поиск" placeholderTextColor={t.muted} selectionColor={t.accentText}
-          value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} autoComplete="off"
-          style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
-      </View>
+      <SearchField value={query} onChange={setQuery} placeholder="Поиск" />
       {error ? <Body danger>{error}</Body> : null}
       <SectionList
         sections={sections} keyExtractor={(e) => e.id} style={{ flex: 1 }} contentContainerStyle={s.list}
@@ -153,7 +149,5 @@ function Chooser({ request, onCancel }: { request: AutofillRequest; onCancel: ()
 const s = StyleSheet.create({
   where: { padding: 16, gap: 4 },
   list: { gap: 10, paddingBottom: 14 },
-  search: { height: 44, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: 'center' },
-  searchInput: { fontSize: 15, paddingVertical: 0 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.card },
 });

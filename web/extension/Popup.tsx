@@ -5,6 +5,7 @@ import { Logo } from '../src/Logo';
 import { noSaveProps } from '../src/PasswordFields';
 import { Select } from '../src/Select';
 import { Avatar } from '../src/main/avatar';
+import { ClearSearch } from '../src/main/ClearSearch';
 import { Icon, type IconName } from '../src/main/Icon';
 import { VaultOpenError, generateForOpenVault, type VaultService } from '../src/vault/vaultService';
 import { strings } from '../src/strings';
@@ -300,6 +301,7 @@ function Entries({ data }: { data: LocalData & SessionData }) {
         <Icon name="search" size={17} />
         <input className="search" type="search" autoFocus {...noSaveProps} aria-label="Поиск" placeholder="Поиск по хранилищу" value={query}
           onChange={(e) => { setQuery(e.target.value); setForeign(null); }} />
+        <ClearSearch value={query} onClear={() => { setQuery(''); setForeign(null); }} />
       </div>
       <h2>{query.trim() ? 'Найдено' : origin ? new URL(origin).host : tab.loading ? 'Загрузка…' : 'Не сайт'}</h2>
       {rows.length > 0
