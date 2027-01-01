@@ -1,26 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
 import { useFavorites } from '../store/favoritesStore';
 import { buildHomeView, recordsWord, type FolderChip } from '../services/homeModel';
 import { pathLabel } from '../services/vaultView';
-import { COPIED_TEXT, secretClipboard } from '../services/clipboard';
-import { Button, Tap, Avatar, Body, Screen, Txt, useScrollPad } from './components';
-import { Icon } from './Icon';
-import { Chip, IconButton, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
-import { SwipeRow } from './SwipeRow';
+import { Button, Body, Screen, Txt, useScrollPad } from './components';
+import { Chip, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { RefreshList } from './RefreshList';
-import { confirmDelete } from './Trash';
-import { fontFamily, radius, useTheme } from './theme';
-import { syncController, useSyncStatus } from '../sync/runtime';
-import { SyncStatusBadge } from './SyncStatus';
-import { syncDetailText } from './syncText';
-import { TextField } from './TextField';
-
-export const LOGIN_COPIED_TEXT = 'Логин скопирован';
+import { useTheme } from './theme';
+import { EntryRow, Hero, HeroCount, SearchRow, SectionHead, refreshVault, rowActions } from './listParts';
 
 type Prompt = { kind: 'new'; parentId: string } | { kind: 'rename'; id: string; name: string } | null;
 
@@ -60,11 +50,7 @@ export function HomeScreen() {
   ), [vault, folders, count, actions]);
   if (!vault || !view) return <Screen><Body muted>Хранилище заблокировано.</Body></Screen>;
 
-  const onRefresh = async () => {
-    await syncController.refresh();
-    const { indicator } = useSyncStatus.getState();
-    if (indicator === 'notConfigured' || indicator === 'signedOut') showToast(syncDetailText[indicator]!);
-  };
+  const onRefresh = () => refreshVault(showToast);
 
   const submitPrompt = async (name: string) => {
     if (!prompt) return;
@@ -90,11 +76,7 @@ export function HomeScreen() {
   const header = (
     <View style={{ gap: 14 }}>
       {!view.searching ? (
-        <View style={[s.hero, { backgroundColor: t.hero, backgroundImage: t.heroImage }]}>
-          <View style={s.heroTop}>
-            <Txt size={14} weight="medium" style={{ color: t.heroMute }}>Моё хранилище</Txt>
-            <SyncStatusBadge />
-          </View>
+        <Hero title="Моё хранилище">
           {view.total === 0 ? (
             // Пустое хранилище по макету 21: подсказка и одно действие; импорта CSV в мобильном приложении нет.
             <>
@@ -103,12 +85,9 @@ export function HomeScreen() {
               <Button title="Запись" icon="plus" accent onPress={addEntry} />
             </>
           ) : (
-            <Txt weight="bold" size={46} style={{ color: t.onHero, letterSpacing: -1.5, lineHeight: 52 }}>
-              {String(view.total)}
-              <Txt size={18} weight="semibold" style={{ color: t.heroMute, letterSpacing: 0 }}> {recordsWord(view.total)}</Txt>
-            </Txt>
+            <HeroCount n={view.total} word={recordsWord(view.total)} />
           )}
-        </View>
+        </Hero>
       ) : null}
 
       {!view.searching ? (
@@ -137,29 +116,13 @@ export function HomeScreen() {
         </View>
       ) : null}
 
-      {count > 0 ? (
-        <View style={s.sectionHead}>
-          <Txt weight="bold" size={16}>{view.searching ? 'Найдено' : 'Все по алфавиту'}</Txt>
-          <Txt weight="semibold" size={13} tone="muted">{String(count)}</Txt>
-        </View>
-      ) : null}
+      {count > 0 ? <SectionHead title={view.searching ? 'Найдено' : 'Все по алфавиту'} n={count} /> : null}
     </View>
   );
 
   return (
     <Screen bleed>
-      <View style={s.topRow}>
-        <View style={[s.search, { backgroundColor: t.panel }]}>
-          <Icon name="search" color={t.muted} size={17} strokeWidth={2.2} />
-          <TextField
-            accessibilityLabel="Поиск" placeholder="Поиск в хранилище" placeholderTextColor={t.muted}
-            selectionColor={t.accentText} value={query} onChangeText={setQuery} returnKeyType="search"
-            autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}
-            style={[s.searchInput, { color: t.text, fontFamily: fontFamily.regular }]} />
-        </View>
-        <IconButton icon="lock" label="Заблокировать"
-          onPress={() => { useVaultStore.getState().lock(); router.replace('/'); }} />
-      </View>
+      <SearchRow value={query} onChange={setQuery} placeholder="Поиск в хранилище" />
       <RefreshList
         header={header}
         onRefresh={onRefresh}
@@ -182,70 +145,6 @@ export function HomeScreen() {
   );
 }
 
-interface RowActions { open(e: VaultEntry): void; copyPassword(e: VaultEntry): void; copyLogin(e: VaultEntry): void; menu(e: VaultEntry): void }
-
-/** Действия строки списка: один объект на экран, поэтому строки (memo) не перерисовываются от тоста, поиска и обновления. */
-function rowActions(showToast: (text: string) => void): RowActions {
-  const copy = (text: string, done: string, empty: string) => {
-    if (!text) { showToast(empty); return; }
-    void secretClipboard.copy(text);
-    showToast(done);
-  };
-  return {
-    open: (e) => useUiStore.getState().openEntry(e.id),
-    copyPassword: (e) => copy(e.password, COPIED_TEXT, 'У записи нет пароля'),
-    copyLogin: (e) => copy(e.username, LOGIN_COPIED_TEXT, 'У записи нет логина'),
-    menu: (e) => actionMenu(e.title, [
-      { text: 'Изменить', onPress: () => useUiStore.getState().openEditor({ id: e.id }) },
-      { text: useFavorites.getState().ids.includes(e.id) ? 'Убрать из избранного' : 'В избранное',
-        onPress: () => { void useFavorites.getState().toggle(e.id); } },
-      { text: 'Переместить', onPress: () => {
-        useUiStore.getState().requestFolderPick({
-          selected: e.folderId,
-          onPick: async (target) => {
-            const r = await useVaultStore.getState().moveEntry(e.id, target);
-            if (!r.ok) showToast(r.message);
-          },
-        });
-      } },
-      { text: 'Удалить', destructive: true, onPress: () => confirmDelete(e, (r) => { if (!r.ok) showToast(r.message); }) },
-    ]),
-  };
-}
-
-const EntryRow = React.memo(function EntryRow({ entry, first, last, path, actions }:
-  { entry: VaultEntry; first: boolean; last: boolean; path: string | null; actions: RowActions }) {
-  const t = useTheme();
-  return (
-    <SwipeRow label="Логин" onSwipe={() => actions.copyLogin(entry)}>
-      <View style={[s.entry, { backgroundColor: t.panel, borderTopColor: t.line, borderTopWidth: first ? 0 : 1 },
-        first && s.entryFirst, last && s.entryLast]}>
-        <Tap
-          accessibilityRole="button" accessibilityLabel={entry.title}
-          onPress={() => actions.open(entry)} onLongPress={() => actions.menu(entry)} style={s.entryMain}>
-          <Avatar title={entry.title} icon={entry.icon} size={44} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt weight="semibold" size={16} numberOfLines={1}>{entry.title}</Txt>
-            {path !== null ? <Txt size={13} tone="muted" numberOfLines={1}>{path}</Txt> : null}
-            {entry.username ? <Txt size={13} tone="muted" numberOfLines={1}>{entry.username}</Txt> : null}
-          </View>
-        </Tap>
-        <IconButton icon="copy" confirm={entry.password !== ''} label={`Копировать пароль: ${entry.title}`} onPress={() => actions.copyPassword(entry)} />
-      </View>
-    </SwipeRow>
-  );
-});
-
 const s = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: radius.pill },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
-  hero: { borderRadius: radius.button, paddingHorizontal: 20, paddingVertical: 18, gap: 6 },
-  heroTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', gap: 8 },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6, paddingBottom: 10 },
-  entry: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 14, paddingRight: 8 },
-  entryFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  entryLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  entryMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingRight: 8 },
 });

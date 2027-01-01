@@ -43,6 +43,21 @@ test('потянули до конца — обновление один раз,
   expect(onRefresh).toHaveBeenCalledTimes(2);
 });
 
+// 38 dp — не целое число пикселей: короткий список (выбрана папка) останавливается на 37,7. Повторная прокрутка оттуда шла бы по кругу,
+// а пока список «едет», React Native не отдаёт нажатия ни папкам, ни записям.
+test('короткий список встал на долю точки выше — прокрутка не повторяется', async () => {
+  await pullTo(0);
+  await act(async () => { finish(); });
+  scrollTo.mockClear();
+  const list = screen.UNSAFE_getByType(FlatList);
+  fireEvent(list, 'scroll', at(REFRESH_GAP - 0.3));
+  fireEvent(list, 'momentumScrollEnd', at(REFRESH_GAP - 0.3));
+  expect(scrollTo).not.toHaveBeenCalled();
+  fireEvent(list, 'scroll', at(20));
+  fireEvent(list, 'momentumScrollEnd', at(20));
+  expect(scrollTo).toHaveBeenCalledTimes(1);   // остановились посередине — место под значок всё ещё прячется
+});
+
 test('не дотянули — без обновления, место прячется; обычная прокрутка ничего не трогает', async () => {
   await pullTo(30);
   expect(onRefresh).not.toHaveBeenCalled();

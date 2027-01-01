@@ -15,7 +15,6 @@
   & .ext .links { display: flex; gap: 18px; }
   & .ext .searchbox { display: flex; align-items: center; gap: 8px; padding: 0 14px; }
   & .ext .search { flex: 1; min-width: 0; outline: none; }
-  & .ext .search::-webkit-search-cancel-button { display: none; }
 
   & .ext ul:not([role]) { display: flex; flex-direction: column; margin: 0; padding: 0; max-height: 270px; overflow: auto; list-style: none; }
   & .ext li:not([role]) { display: flex; align-items: center; border-radius: 14px; }

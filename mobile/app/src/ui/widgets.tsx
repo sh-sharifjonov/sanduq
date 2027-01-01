@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fontFamily, radius, useTheme } from './theme';
 import { Button, MasterPasswordField, Tap, Txt } from './components';
 import { Icon, type IconName } from './Icon';
 import { showDialog, type DialogAction } from './Dialogs';
 import { DialogFrame, barTop, useAnimatedValue, usePortal } from './motion';
-import { TextField } from './TextField';
 
 /** Чип канваса 2.0 (фильтр папки, набор символов): pill 38; активный — chipOn/onChipOn, иначе panel (на карточке — sunken, `onCard`). */
 export function Chip({ label, active, onPress, onLongPress, accessibilityLabel, onCard }:
@@ -109,7 +108,7 @@ export function PromptModal({ visible, title, initial = '', confirmLabel, error,
             <MasterPasswordField label={label} autoFocus value={value} onChangeText={setValue}
               onSubmitEditing={() => onSubmit(value)} textContentType="password" />
           ) : (
-            <TextField
+            <TextInput
               accessibilityLabel={label} autoFocus value={value} onChangeText={setValue}
               maxLength={64} onSubmitEditing={() => onSubmit(value)}
               autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false}

@@ -11,7 +11,6 @@ import { PICK_VERSION } from './versionsText';
 import { biometric } from '../services/biometricRuntime';
 import { biometricOutcomeText, unlockWithBiometric } from '../services/biometricFlow';
 import { getSodium } from '../services/sodium';
-import { TextField } from './TextField';
 
 const s = StyleSheet.create({
   bio: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
@@ -91,7 +90,7 @@ export function UnlockForm({ onUnlocked, autoPrompt = always, note, onForgot, on
       </View>
       <View style={{ marginTop: 28, gap: 10 }}>
         <Animated.View style={[s.row, { backgroundColor: t.panel, borderColor: t.border, transform: [{ translateX: shake }] }]}>
-          <TextField
+          <TextInput
             ref={passwordRef as never} accessibilityLabel="Мастер-пароль" placeholder="Мастер-пароль" placeholderTextColor={t.muted}
             selectionColor={t.accentText} autoFocus value={password} onChangeText={setPassword}
             editable={!busy} onSubmitEditing={submit} textContentType="password"
