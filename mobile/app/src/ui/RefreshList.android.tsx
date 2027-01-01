@@ -11,6 +11,8 @@ import { useTheme } from './theme';
 export const REFRESH_GAP = 38;
 /** Отпустили, когда скрытым осталось не больше этого, — обновляем. */
 const ARMED = 4;
+/** Android округляет до пикселей: в покое список может стоять чуть выше REFRESH_GAP. Без допуска settle прокручивал бы его без конца. */
+const ROUNDING = 1;
 const REST = { x: 0, y: REFRESH_GAP };
 const SNAP = [REFRESH_GAP];
 const RING = 24, STROKE = 3, R = (RING - STROKE) / 2, LENGTH = 2 * Math.PI * R;
@@ -50,7 +52,7 @@ export function RefreshList<T>({ header, onRefresh, contentContainerStyle, ...pr
   const pull = useRef(new Animated.Value(0)).current;
 
   const settle = (animated = true) => {
-    if (!dragging.current && !busy.current && y.current < REFRESH_GAP) list.current?.scrollToOffset({ offset: REFRESH_GAP, animated });
+    if (!dragging.current && !busy.current && y.current < REFRESH_GAP - ROUNDING) list.current?.scrollToOffset({ offset: REFRESH_GAP, animated });
   };
   const onScroll = (e: ScrollEvent) => {
     y.current = e.nativeEvent.contentOffset.y;
