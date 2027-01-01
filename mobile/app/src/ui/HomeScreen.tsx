@@ -9,7 +9,6 @@ import { pathLabel } from '../services/vaultView';
 import { Button, Body, Screen, Txt, useScrollPad } from './components';
 import { Chip, PromptModal, Toast, actionMenu, confirmDialog, useToast } from './widgets';
 import { RefreshList } from './RefreshList';
-import { FAB_SCROLL_PAD } from './motion';
 import { useTheme } from './theme';
 import { EntryRow, Hero, HeroCount, SearchRow, SectionHead, refreshVault, rowActions } from './listParts';
 
@@ -27,9 +26,9 @@ export function HomeScreen() {
   const [prompt, setPrompt] = useState<Prompt>(null);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [toast, showToast] = useToast();
-  const scrollPad = useScrollPad(FAB_SCROLL_PAD);
+  const scrollPad = useScrollPad(110);
 
-  // «+» над нижней панелью (VaultTabs) создаёт запись в папке, выбранной здесь.
+  // «+» на нижней панели (VaultTabs) создаёт запись в папке, выбранной здесь.
   useEffect(() => {
     useUiStore.getState().setListFolder(folderId);
     return () => useUiStore.getState().setListFolder('');

@@ -1,6 +1,6 @@
 // Вкладка «Коды» и добавление кодов 2FA (ADR 0016). Камера — заглушка, хранилище и разбор QR-кодов настоящие.
 import React from 'react';
-import { PermissionsAndroid, StyleSheet, TextInput } from 'react-native';
+import { PermissionsAndroid, TextInput } from 'react-native';
 import * as ExpoClipboard from 'expo-clipboard';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
@@ -11,7 +11,6 @@ import { CodesView } from '../src/ui/CodesView';
 import { DialogHost } from '../src/ui/Dialogs';
 import { OtpAddPage } from '../src/ui/OtpAdd';
 import { VaultTabs } from '../src/ui/VaultTabs';
-import { barTop } from '../src/ui/motion';
 import {
   CAMERA_FAILED, CODES_EMPTY, ENTER_KEY, GOOGLE_ACCOUNT_WARNING, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA_ACCESS, PASTE_EMPTY, PASTE_LABEL, SCAN_GOOGLE, SLOW_HINT_GOOGLE, SLOW_MS, partsText, skippedText,
 } from '../src/ui/otpText';
@@ -103,16 +102,6 @@ describe('вкладка «Коды»', () => {
     expect(screen.getByText(ENTER_KEY)).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getAllByText(SCAN_GOOGLE).at(-1)!); await new Promise((r) => setTimeout(r, 400)); });
     expect(useUiStore.getState().otpAdd).toBe('google');
-  });
-
-  test('«+» стоит справа над панелью; на «Ещё» его нет', async () => {
-    render(<VaultTabs />);
-    const slot = StyleSheet.flatten(screen.getByTestId('add-slot').props.style);
-    expect(slot.right).toBe(16);
-    expect(slot.left).toBeUndefined();
-    expect(slot.bottom).toBeGreaterThan(barTop(0));
-    await press('Ещё');
-    expect(screen.queryByTestId('add-slot')).toBeNull();
   });
 });
 

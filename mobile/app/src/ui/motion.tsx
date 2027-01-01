@@ -226,10 +226,6 @@ export const BAR_HEIGHT = 68;
 /** Отступ панели от нижнего края экрана и её верхняя граница (для тоста и прокрутки под панелью). */
 export const barBottom = (inset: number): number => Math.max(inset, 12) + 8;
 export const barTop = (inset: number): number => barBottom(inset) + BAR_HEIGHT;
-/** «+» над панелью; отступ списка — чтобы последняя строка прокручивалась выше кнопки. */
-export const FAB_SIZE = 56;
-export const FAB_GAP = 14;
-export const FAB_SCROLL_PAD = 110 + FAB_SIZE + FAB_GAP;
 
 // ---------- Мелкие анимации ----------
 /** Смена вкладки на месте (как в diram): новое содержимое проявляется и чуть поднимается; так же — при открытии хранилища. */

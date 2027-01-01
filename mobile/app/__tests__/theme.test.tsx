@@ -199,7 +199,7 @@ describe.each(SCHEMES)('рендер экранов — %s', (scheme) => {
 
   test('tab bar, toast, диалог', () => {
     render(<BottomBar items={[{ key: 'a', label: 'Хранилище', focused: true, onPress: jest.fn() }, { key: 'b', label: 'Генератор', focused: false, onPress: jest.fn() }]} />);
-    expect(screen.queryByRole('button')).toBeNull();   // на панели только вкладки, «+» — отдельная кнопка
+    expect(screen.getByLabelText('Новая запись')).toBeTruthy();
     expect(screen.getByLabelText('Хранилище').props.accessibilityState).toEqual({ selected: true });
     render(<Toast text="Логин скопирован" />);
     expect(screen.getByText('Логин скопирован')).toBeTruthy();
