@@ -2,7 +2,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
-import { AutofillWindow, APP_WARNING, EMPTY_ENTRY_TEXT, FILL_FAILED_TEXT, NO_VAULT_TEXT } from '../src/autofill/AutofillApp';
+import { AutofillWindow, APP_WARNING, EMPTY_ENTRY_TEXT, FILL_FAILED_TEXT, NO_CODES_TEXT, NO_VAULT_TEXT } from '../src/autofill/AutofillApp';
 import { AutofillSettings, NO_SYSTEM_SCREEN } from '../src/autofill/AutofillSettings';
 import { autofill } from '../src/autofill/autofill';
 import type { AutofillRequest } from '../src/autofill/model';
@@ -26,7 +26,7 @@ const native = autofill as jest.Mocked<typeof autofill>;
 const bio = biometric as jest.Mocked<typeof biometric>;
 const KDF: KdfParams = { ops: 1, mem: 8 * 1024 * 1024 };
 const PW = 'correct horse battery staple';
-const site: AutofillRequest = { requestId: 'r1', packageName: 'com.android.chrome', webDomain: 'github.com', webScheme: 'https', hasUsername: true, hasPassword: true };
+const site: AutofillRequest = { requestId: 'r1', packageName: 'com.android.chrome', webDomain: 'github.com', webScheme: 'https', hasUsername: true, hasPassword: true, hasCode: false };
 const app: AutofillRequest = { ...site, packageName: 'com.github.android', webDomain: null, webScheme: null };
 let vault: Vault;
 
@@ -55,7 +55,7 @@ test('сайт: подходящая запись отдельно, заполн
   expect(screen.queryByText('gh-pass')).toBeNull();
   await act(async () => { fireEvent.press(screen.getByLabelText('GitHub')); });
   expect(native.fill).toHaveBeenCalledTimes(1);
-  expect(native.fill).toHaveBeenCalledWith('r1', 'shuhrat', 'gh-pass');
+  expect(native.fill).toHaveBeenCalledWith('r1', 'shuhrat', 'gh-pass', '');
 });
 
 test('запись другого сайта — сначала вопрос с обоими адресами', async () => {
@@ -64,7 +64,7 @@ test('запись другого сайта — сначала вопрос с 
   expect(native.fill).not.toHaveBeenCalled();
   expect(screen.getByText(/https:\/\/bank\.example.*https:\/\/github\.com/)).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByLabelText('Заполнить')); });
-  expect(native.fill).toHaveBeenCalledWith('r1', '+992900', 'bank-pass');
+  expect(native.fill).toHaveBeenCalledWith('r1', '+992900', 'bank-pass', '');
 });
 
 test('приложение: видно имя пакета и предупреждение, подходящих нет, вопрос — всегда', async () => {
@@ -83,10 +83,41 @@ test('приложение: видно имя пакета и предупреж
 test('системе уходит только то, для чего есть поле', async () => {
   render(<AutofillWindow request={{ ...site, hasPassword: false }} />);
   await act(async () => { fireEvent.press(screen.getByLabelText('GitHub')); });
-  expect(native.fill).toHaveBeenCalledWith('r1', 'shuhrat', '');
+  expect(native.fill).toHaveBeenCalledWith('r1', 'shuhrat', '', '');
   fireEvent.press(screen.getByLabelText('Пустая'));
   expect(screen.getByText(EMPTY_ENTRY_TEXT)).toBeTruthy();
   expect(native.fill).toHaveBeenCalledTimes(1);
+});
+
+describe('поле одноразового кода', () => {
+  // Ключ и время из RFC 6238, приложение B (SHA-1): 59 с → 94287082, последние шесть цифр — 287082.
+  const totp = 'otpauth://totp/Sanduq?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+  const code: AutofillRequest = { ...site, hasUsername: false, hasPassword: false, hasCode: true };
+  afterEach(() => jest.restoreAllMocks());
+
+  test('уходит только код на момент нажатия; записи без TOTP не показываем', async () => {
+    vault.add({ title: 'GitHub 2FA', username: 'shuhrat', password: 'gh-2fa-pass', url: 'https://github.com', totp });
+    render(<AutofillWindow request={code} />);
+    expect(screen.queryByLabelText('GitHub')).toBeNull();
+    jest.spyOn(Date, 'now').mockReturnValue(59_000);
+    await act(async () => { fireEvent.press(screen.getByLabelText('GitHub 2FA')); });
+    expect(native.fill.mock.calls).toEqual([['r1', '', '', '287082']]);
+  });
+
+  test('код другого сайта — сначала вопрос; после него код свежий', async () => {
+    vault.add({ title: 'Почта', url: 'https://mail.example', totp });
+    render(<AutofillWindow request={code} />);
+    fireEvent.press(screen.getByLabelText('Почта'));
+    expect(native.fill).not.toHaveBeenCalled();
+    jest.spyOn(Date, 'now').mockReturnValue(59_000);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Заполнить')); });
+    expect(native.fill.mock.calls).toEqual([['r1', '', '', '287082']]);
+  });
+
+  test('ни одной записи с TOTP — говорим, где его добавить', () => {
+    render(<AutofillWindow request={code} />);
+    expect(screen.getByText(NO_CODES_TEXT)).toBeTruthy();
+  });
 });
 
 test('запрос устарел — говорим об этом', async () => {

@@ -59,10 +59,11 @@ class AutofillActivity : ReactActivity() {
     super.onDestroy()
   }
 
-  private fun fill(username: String, password: String): Boolean {
+  private fun fill(username: String, password: String, code: String): Boolean {
     val to = target
     if (Build.VERSION.SDK_INT < 26 || to == null || isFinishing) return false
-    val values = listOf(to.username to username, to.password to password).filter { (id, text) -> id != null && text.isNotEmpty() }
+    val values = listOf(to.username to username, to.password to password, to.code to code)
+      .filter { (id, text) -> id != null && text.isNotEmpty() }
     if (values.isEmpty()) return false
     val dataset = Dataset.Builder(chooserRow(this))
     for ((id, text) in values) dataset.setValue(id!!, AutofillValue.forText(text))
@@ -84,8 +85,8 @@ class AutofillActivity : ReactActivity() {
     fun isOpen(): Boolean = current?.get() != null
 
     /** Главный поток. false — окно закрыто или открыто уже для другого запроса. */
-    fun fill(requestId: String, username: String, password: String): Boolean =
-      current?.get()?.takeIf { it.target?.requestId == requestId }?.fill(username, password) ?: false
+    fun fill(requestId: String, username: String, password: String, code: String): Boolean =
+      current?.get()?.takeIf { it.target?.requestId == requestId }?.fill(username, password, code) ?: false
 
     fun cancel(requestId: String) {
       current?.get()?.takeIf { it.target?.requestId == requestId }?.finish()

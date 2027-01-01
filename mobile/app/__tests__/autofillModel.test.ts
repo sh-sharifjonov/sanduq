@@ -4,7 +4,7 @@ import { matchesSite } from '../../../packages/core/src/siteMatch';
 import { canFill, choicesFor, confirmText, targetOf, type AutofillRequest } from '../src/autofill/model';
 
 const request = (r: Partial<AutofillRequest> = {}): AutofillRequest =>
-  ({ requestId: 'r1', packageName: 'com.android.chrome', webDomain: 'github.com', webScheme: 'https', hasUsername: true, hasPassword: true, ...r });
+  ({ requestId: 'r1', packageName: 'com.android.chrome', webDomain: 'github.com', webScheme: 'https', hasUsername: true, hasPassword: true, hasCode: false, ...r });
 const entry = (title: string, url: string): VaultEntry => ({ id: title, title, url, username: 'me', password: 'x' }) as VaultEntry;
 const titles = (r: AutofillRequest, entries: VaultEntry[]) => {
   const c = choicesFor(entries, targetOf(r));

@@ -52,8 +52,8 @@ class SanduqAutofillModule : Module() {
 
     Function("isFilling") { AutofillActivity.isOpen() }
 
-    AsyncFunction("fill") { requestId: String, username: String, password: String ->
-      AutofillActivity.fill(requestId, username, password)
+    AsyncFunction("fill") { requestId: String, username: String, password: String, code: String ->
+      AutofillActivity.fill(requestId, username, password, code)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("cancel") { requestId: String -> AutofillActivity.cancel(requestId) }.runOnQueue(Queues.MAIN)

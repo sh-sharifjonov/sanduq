@@ -38,7 +38,7 @@ class SanduqAutofillService : AutofillService() {
     val client = structure.activityComponent.packageName
     if (client == packageName) return null
     val fields = findLoginFields(readFields(structure)) ?: return null
-    val ids = listOfNotNull(fields.username, fields.password)
+    val ids = listOfNotNull(fields.username, fields.password, fields.code)
     val trusted = fields.webDomain != null && isTrustedBrowser(packageManager, client)
 
     val target = FillTarget(
@@ -47,7 +47,8 @@ class SanduqAutofillService : AutofillService() {
       webDomain = if (trusted) fields.webDomain else null,
       webScheme = if (trusted) fields.webScheme else null,
       username = fields.username,
-      password = fields.password
+      password = fields.password,
+      code = fields.code
     )
     val row = chooserRow(this)
     val dataset = Dataset.Builder(row).setAuthentication(openChooser(target).intentSender)
