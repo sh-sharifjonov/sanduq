@@ -1,15 +1,17 @@
-// Вкладка «Коды 2FA» (ADR 0016): записи, у которых есть TOTP. Своих данных у раздела нет.
-import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+// Вкладка «Коды 2FA» (ADR 0016): записи, у которых есть TOTP, в том же виде, что и вкладка «Записи». Своих данных у раздела нет.
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import { useVaultStore } from '../store/vaultStore';
 import { useUiStore } from '../store/uiStore';
-import { CLIPBOARD_CLEAR_MS, secretClipboard } from '../services/clipboard';
-import { sortByTitle } from '../services/homeModel';
-import { TOTP_INVALID_TEXT, totpView } from '../services/totpView';
-import { Avatar, Body, Button, Field, Group, Screen, ScreenHeader, Tap, Txt, useScrollPad } from './components';
-import { IconButton, Toast, actionMenu, useToast } from './widgets';
-import { monoFamily, useTheme } from './theme';
-import { CODES_EMPTY, CODES_TITLE, ENTER_KEY, SCAN_GOOGLE, SCAN_SITE } from './otpText';
+import { codesWord, sortByTitle } from '../services/homeModel';
+import { totpView } from '../services/totpView';
+import { Body, Button, Screen, Txt, useScrollPad } from './components';
+import { Toast, actionMenu, useToast } from './widgets';
+import { RefreshList } from './RefreshList';
+import { EntryRow, Hero, HeroCount, SearchRow, SectionHead, refreshVault, rowActions } from './listParts';
+import { useTheme } from './theme';
+import { CODES_EMPTY, CODES_EMPTY_TITLE, CODES_TITLE, ENTER_KEY, SCAN_GOOGLE, SCAN_SITE } from './otpText';
 
 /** «+» на вкладке «Коды». */
 export function addCodeMenu() {
@@ -35,67 +37,50 @@ export function CodesView() {
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const all = useMemo(() => sortByTitle((vault?.entriesList ?? []).filter((e) => e.totp !== '')), [vault, rev]);
+  const searching = query.trim() !== '';
   // Поиск хранилища смотрит и в заметки; ключ TOTP он не ищет.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const shown = useMemo(() => {
-    if (!vault || query.trim() === '') return all;
+    if (!vault || !searching) return all;
     const found = new Set(vault.search(query).map((e) => e.id));
     return all.filter((e) => found.has(e.id));
-  }, [all, vault, query]);
+  }, [all, vault, query, searching]);
+  const actions = useMemo(() => rowActions(showToast), [showToast]);
+  const count = shown.length;
+  const renderItem = useCallback(({ item, index }: { item: VaultEntry; index: number }) => (
+    <EntryRow entry={item} first={index === 0} last={index === count - 1} path={null} actions={actions} code={totpView(item.totp, now)} />
+  ), [count, actions, now]);
+  if (!vault) return <Screen><Body muted>Хранилище заблокировано.</Body></Screen>;
+
+  const header = (
+    <View style={{ gap: 14 }}>
+      {!searching ? (
+        <Hero title={CODES_TITLE}>
+          {all.length === 0 ? (
+            <>
+              <Txt weight="bold" size={30} style={{ color: t.onHero, letterSpacing: -0.8, lineHeight: 34 }}>{CODES_EMPTY_TITLE}</Txt>
+              <Txt size={15} style={{ color: t.heroMute, lineHeight: 21, marginBottom: 8 }}>{CODES_EMPTY}</Txt>
+              <Button title="Добавить код" icon="plus" accent onPress={addCodeMenu} />
+            </>
+          ) : <HeroCount n={all.length} word={codesWord(all.length)} />}
+        </Hero>
+      ) : null}
+      {count > 0 ? <SectionHead title={searching ? 'Найдено' : 'Все по алфавиту'} n={count} /> : null}
+    </View>
+  );
 
   return (
     <Screen bleed>
-      <ScreenHeader title={CODES_TITLE} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.page, { paddingBottom: scrollPad }]} keyboardShouldPersistTaps="handled">
-        {all.length === 0 ? (
-          <>
-            <Body muted>{CODES_EMPTY}</Body>
-            <Button title={SCAN_GOOGLE} onPress={() => useUiStore.getState().setOtpAdd('google')} />
-            <Button title={SCAN_SITE} secondary onPress={() => useUiStore.getState().setOtpAdd('site')} />
-          </>
-        ) : (
-          <Field label="Поиск кода" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
-        )}
-        {all.length > 0 && shown.length === 0 ? <Body muted>Ничего не найдено.</Body> : null}
-        {shown.length > 0 ? (
-          <Group inset={68}>
-            {shown.map((e) => {
-              const v = totpView(e.totp, now);
-              const copy = v.state === 'ok' ? () => {
-                // Код — на момент нажатия, а не последней отрисовки.
-                const fresh = totpView(e.totp, Date.now());
-                if (fresh.state !== 'ok') return;
-                void secretClipboard.copy(fresh.code);
-                showToast(`Код скопирован · очистится через ${CLIPBOARD_CLEAR_MS / 1000} с`);
-              } : undefined;
-              return (
-                <View key={e.id} style={s.row}>
-                  <Tap accessibilityRole="button" accessibilityLabel={`Копировать код: ${e.title}`} disabled={!copy} onPress={copy} style={s.main}>
-                    <Avatar title={e.title} icon={e.icon} size={40} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Txt weight="semibold" size={15} numberOfLines={1}>{e.title}</Txt>
-                      {e.username ? <Txt size={13} tone="muted" numberOfLines={1}>{e.username}</Txt> : null}
-                      {v.state === 'ok'
-                        ? <Text testID={`code-${e.id}`} style={[s.code, { color: t.text }]}>{v.grouped}</Text>
-                        : <Txt size={14} tone="danger">{TOTP_INVALID_TEXT}</Txt>}
-                    </View>
-                    {v.state === 'ok' ? <Txt size={13} weight="semibold" tone={v.secondsRemaining <= 5 ? 'danger' : 'muted'}>{v.secondsRemaining} с</Txt> : null}
-                  </Tap>
-                  <IconButton icon="chevron" label={`Открыть запись: ${e.title}`} soft={false} onPress={() => useUiStore.getState().openEntry(e.id)} />
-                </View>
-              );
-            })}
-          </Group>
-        ) : null}
-      </ScrollView>
+      <SearchRow value={query} onChange={setQuery} placeholder="Поиск кода" />
+      <RefreshList
+        header={header}
+        onRefresh={() => refreshVault(showToast)}
+        data={shown}
+        keyExtractor={(e) => e.id}
+        contentContainerStyle={{ paddingBottom: scrollPad }}
+        ListEmptyComponent={searching ? <Body muted>Ничего не найдено.</Body> : undefined}
+        renderItem={renderItem}
+      />
       <Toast text={toast} />
     </Screen>
   );
 }
-
-const s = StyleSheet.create({
-  page: { gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingLeft: 16, paddingVertical: 10 },
-  code: { fontFamily: monoFamily, fontSize: 24, letterSpacing: 1 },
-});

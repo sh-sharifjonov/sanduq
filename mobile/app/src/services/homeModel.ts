@@ -14,6 +14,7 @@ export function plural(n: number, [one, few, many]: [string, string, string]): s
 }
 
 export const recordsWord = (n: number) => plural(n, ['запись', 'записи', 'записей']);
+export const codesWord = (n: number) => plural(n, ['код', 'кода', 'кодов']);
 
 export interface HomeView {
   /** Всего живых записей (чип «Все»). */

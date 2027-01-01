@@ -1,6 +1,7 @@
 // Вкладка «Коды» и добавление кодов 2FA (ADR 0016). Камера — заглушка, хранилище и разбор QR-кодов настоящие.
 import React from 'react';
-import { PermissionsAndroid } from 'react-native';
+import { PermissionsAndroid, TextInput } from 'react-native';
+import * as ExpoClipboard from 'expo-clipboard';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Vault, type KdfParams } from '../../../packages/core/src/sanduq';
 import { secretClipboard } from '../src/services/clipboard';
@@ -11,7 +12,7 @@ import { DialogHost } from '../src/ui/Dialogs';
 import { OtpAddPage } from '../src/ui/OtpAdd';
 import { VaultTabs } from '../src/ui/VaultTabs';
 import {
-  CAMERA_FAILED, CODES_EMPTY, ENTER_KEY, GOOGLE_ACCOUNT_WARNING, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA_ACCESS, PASTE_LABEL, SCAN_GOOGLE, SLOW_HINT_GOOGLE, SLOW_MS, partsText, skippedText,
+  CAMERA_FAILED, CODES_EMPTY, ENTER_KEY, GOOGLE_ACCOUNT_WARNING, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA_ACCESS, PASTE_EMPTY, PASTE_LABEL, SCAN_GOOGLE, SLOW_HINT_GOOGLE, SLOW_MS, partsText, skippedText,
 } from '../src/ui/otpText';
 import { testSodium } from './helpers';
 
@@ -53,7 +54,7 @@ beforeEach(async () => {
 afterEach(() => { act(() => { useVaultStore.setState({ vault: null }); }); });
 
 describe('вкладка «Коды»', () => {
-  test('только записи с кодом; нажатие копирует код на этот момент, а не показанный раньше', async () => {
+  test('только записи с кодом; кнопка копирует код на этот момент, а не показанный раньше', async () => {
     vault.add({ title: 'Без кода' });
     const e = vault.add({ title: 'GitHub', username: 'me', totp: TOTP });
     const copy = jest.spyOn(secretClipboard, 'copy').mockResolvedValue(undefined);
@@ -64,18 +65,32 @@ describe('вкладка «Коды»', () => {
     now.mockReturnValue(59_000);
     await press('Копировать код: GitHub');
     expect(copy.mock.calls).toEqual([['287082']]);
-    await press('Открыть запись: GitHub');
+    await press('GitHub');   // как на «Записях»: нажатие на строку открывает запись
     expect(useUiStore.getState().entryId).toBe(e.id);
   });
 
-  test('поиск и нераспознанный ключ', () => {
+  test('поиск и нераспознанный ключ: копировать нечего', async () => {
+    const copy = jest.spyOn(secretClipboard, 'copy').mockResolvedValue(undefined);
     vault.add({ title: 'GitHub', totp: TOTP });
     vault.add({ title: 'Банк', totp: 'мусор' });
     render(<CodesView />);
-    fireEvent.changeText(screen.getByLabelText('Поиск кода'), 'банк');
+    fireEvent.changeText(screen.getByLabelText('Поиск'), 'банк');
     expect(screen.queryByText('GitHub')).toBeNull();
     expect(screen.getByText('TOTP не распознан')).toBeTruthy();
-    expect(screen.getByLabelText('Копировать код: Банк').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await press('Копировать код: Банк');
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  test('вид как у «Записей»: число кодов, замок, меню строки', async () => {
+    vault.add({ title: 'A', totp: TOTP });
+    vault.add({ title: 'B', totp: TOTP });
+    render(<><CodesView /><DialogHost /></>);
+    expect(screen.getByText('2 кода')).toBeTruthy();
+    expect(screen.getByText('Все по алфавиту')).toBeTruthy();
+    await act(async () => { fireEvent(screen.getByLabelText('A'), 'longPress'); });
+    expect(screen.getByText('Изменить')).toBeTruthy();
+    await press('Заблокировать');
+    expect(useVaultStore.getState().vault).toBeNull();
   });
 
   test('«+» здесь добавляет код, а на «Записях» — запись', async () => {
@@ -83,7 +98,7 @@ describe('вкладка «Коды»', () => {
     expect(screen.getByLabelText('Новая запись')).toBeTruthy();
     await press('Коды');
     expect(screen.getByText(CODES_EMPTY)).toBeTruthy();
-    await press('Добавить код');
+    await act(async () => { fireEvent.press(screen.getAllByLabelText('Добавить код').at(-1)!); });
     expect(screen.getByText(ENTER_KEY)).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getAllByText(SCAN_GOOGLE).at(-1)!); await new Promise((r) => setTimeout(r, 400)); });
     expect(useUiStore.getState().otpAdd).toBe('google');
@@ -170,14 +185,17 @@ describe('добавление', () => {
     } finally { jest.useRealTimers(); }
   });
 
-  test('без доступа к камере — ссылка текстом; поле скрыто', async () => {
+  test('без доступа к камере — ссылка из буфера; поля ввода нет', async () => {
     permission.mockResolvedValue('never_ask_again');
     await open();
     expect(screen.queryByTestId('camera')).toBeNull();
     expect(screen.getByText(NO_CAMERA_ACCESS)).toBeTruthy();
-    expect(screen.getByLabelText(PASTE_LABEL).props.secureTextEntry).toBe(true);
-    fireEvent.changeText(screen.getByLabelText(PASTE_LABEL), site('Mail', 'me'));
-    await press('Прочитать ссылку');
+    expect(screen.UNSAFE_queryAllByType(TextInput)).toHaveLength(0);
+    const buffer = jest.spyOn(ExpoClipboard, 'getStringAsync').mockResolvedValue('просто текст');
+    await press(PASTE_LABEL);
+    expect(screen.getByText(PASTE_EMPTY)).toBeTruthy();
+    buffer.mockResolvedValue(site('Mail', 'me'));
+    await press(PASTE_LABEL);
     expect(screen.getByText('Mail · me')).toBeTruthy();
   });
 });

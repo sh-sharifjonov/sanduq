@@ -2,6 +2,7 @@
 // Ключи живут только в состоянии страницы; блокировка её размонтирует.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, PermissionsAndroid, ScrollView, StyleSheet, View } from 'react-native';
+import * as ExpoClipboard from 'expo-clipboard';
 import type { VaultEntry } from '../../../../packages/core/src/sanduq';
 import {
   OtpImportError, addExportPart, isGoogleAccount, missingParts, planOtpImport, readOtpQr,
@@ -15,7 +16,7 @@ import { Body, Button, Card, Field, Group, Row, Screen, ScreenHeader, SectionLab
 import { useBack } from './motion';
 import { radius, useTheme } from './theme';
 import {
-  CAMERA_FAILED, GOOGLE_ACCOUNT_WARNING, GOOGLE_HINT, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA, NO_CAMERA_ACCESS, PASTE_LABEL,
+  CAMERA_FAILED, GOOGLE_ACCOUNT_WARNING, GOOGLE_HINT, KEEP_OLD_TEXT, NOT_APPLIED_TEXT, NO_CAMERA, NO_CAMERA_ACCESS, PASTE_EMPTY, PASTE_LABEL,
   SCAN_GOOGLE, SCAN_SITE, SITE_HINT, SLOW_HINT, SLOW_HINT_GOOGLE, SLOW_MS, TOGETHER_TEXT, partsText, skippedText,
 } from './otpText';
 
@@ -28,7 +29,6 @@ function Scan({ source, onFound }: { source: OtpSource; onFound: (f: Found) => v
   const t = useTheme();
   const [access, setAccess] = useState<'asking' | 'granted' | 'denied'>('asking');
   const [parts, setParts] = useState<OtpExportPart[]>([]);
-  const [pasted, setPasted] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -54,13 +54,18 @@ function Scan({ source, onFound }: { source: OtpSource; onFound: (f: Found) => v
       setError(null);
       if (qr.kind === 'account') { onFound({ accounts: [qr.account], skipped: [] }); return; }
       const next = addExportPart(parts, qr.part);
-      setParts(next); setPasted('');
+      setParts(next);
       if (missingParts(next).length === 0) finish(next);
     } catch (e) {
       setError(e instanceof OtpImportError ? e.message : 'Не удалось прочитать QR-код.');
     }
   };
   const finish = (list: OtpExportPart[]) => onFound({ accounts: list.flatMap((p) => p.accounts), skipped: list.flatMap((p) => p.skipped) });
+  // Ссылка длинная, руками её не набирают: кнопка вместо поля, и клавиатура не закрывает камеру.
+  const paste = async () => {
+    const text = (await ExpoClipboard.getStringAsync().catch(() => '')).trim();
+    if (/^otpauth(-migration)?:/i.test(text)) read(text); else setError(PASTE_EMPTY);
+  };
   const missing = missingParts(parts);
 
   return (
@@ -95,8 +100,7 @@ function Scan({ source, onFound }: { source: OtpSource; onFound: (f: Found) => v
           <Button title="Начать заново" secondary onPress={() => { setParts([]); setError(null); last.current = ''; }} />
         </>
       ) : null}
-      <Field label={PASTE_LABEL} value={pasted} onChangeText={setPasted} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-      <Button title="Прочитать ссылку" secondary disabled={pasted.trim() === ''} onPress={() => read(pasted)} />
+      <Button title={PASTE_LABEL} secondary onPress={() => void paste()} />
     </>
   );
 }
