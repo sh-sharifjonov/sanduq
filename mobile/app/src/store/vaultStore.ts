@@ -4,6 +4,7 @@ import {
   Vault, DEFAULT_KDF, WrongPasswordError, VaultFormatError, NoRecoveryCodeError, generateRecoveryCode,
   type EntryDraft, type KdfParams, type Sodium, type VaultEntry, type VaultFolder,
 } from '../../../../packages/core/src/sanduq';
+import { applyOtpImport, type OtpChoice, type OtpImportResult } from '../../../../packages/core/src/otpImport';
 import { restoreFromVersion } from '../../../../packages/core/src/restore';
 import type { RemoteVersion } from '../../../../packages/sync/src/syncTypes';
 import { refreshIcons, type IconLoader } from '../../../../packages/sync/src/siteIcons';
@@ -117,6 +118,8 @@ export interface VaultState {
   /** Удалить навсегда. */
   deleteEntry(id: string): Promise<ActionResult>;
   emptyTrash(): Promise<ActionResult>;
+  /** Записать коды 2FA в записи (ADR 0016); ключ, который уже есть, не заменяется. */
+  importOtp(choices: readonly OtpChoice[]): Promise<ActionResult<OtpImportResult>>;
   moveEntry(id: string, folderId: string): Promise<ActionResult<VaultEntry>>;
   addFolder(name: string, parentId?: string): Promise<ActionResult<VaultFolder>>;
   renameFolder(id: string, name: string): Promise<ActionResult<VaultFolder>>;
@@ -366,6 +369,7 @@ export function createVaultStore(deps: VaultStoreDeps): UseBoundStore<StoreApi<V
       restoreEntry: (id) => mutate((v) => v.restore(id)),
       deleteEntry: (id) => mutate((v) => v.delete(id)),
       emptyTrash: () => mutate((v) => v.emptyTrash()),
+      importOtp: (choices) => mutate((v) => applyOtpImport(v, choices)),
       moveEntry: (id, folderId) => mutate((v) => v.moveEntry(id, folderId)),
       addFolder: (name, parentId = '') => mutate((v) => v.addFolder(name, parentId)),
       renameFolder: (id, name) => mutate((v) => v.renameFolder(id, name)),

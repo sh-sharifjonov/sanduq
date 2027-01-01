@@ -1,0 +1,33 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.sanduqqr'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.sanduqqr"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+// CameraX нужен настоящий ListenableFuture при компиляции, а Guava из React Native подменяет его пустым артефактом (так же в expo-camera).
+configurations.configureEach {
+  resolutionStrategy.force 'com.google.guava:listenablefuture:1.0'
+}
+
+dependencies {
+  // Версия CameraX — как в expo-camera этого Expo SDK.
+  def camerax = '1.6.0'
+  implementation "androidx.camera:camera-core:${camerax}"
+  implementation "androidx.camera:camera-camera2:${camerax}"
+  implementation "androidx.camera:camera-lifecycle:${camerax}"
+  implementation "androidx.camera:camera-view:${camerax}"
+  implementation 'androidx.core:core-ktx:1.18.0'
+  // Распознавание на устройстве, без сети и Google Play Services (ADR 0016).
+  implementation 'com.google.zxing:core:3.5.4'
+  testImplementation 'junit:junit:4.13.2'
+}

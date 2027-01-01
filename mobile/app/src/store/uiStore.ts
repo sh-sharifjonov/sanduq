@@ -9,7 +9,10 @@ export interface FolderPickRequest {
 /** Редактор: без `id` — новая запись (`folder` — папка по умолчанию), с `id` — правка. */
 export interface EditorRequest { id?: string; folder?: string }
 
-export type VaultTab = 'records' | 'more';
+/** Что подсказать на странице добавления кода: QR-код сайта или экспорт Google Authenticator. Прочитает она любой. */
+export type OtpSource = 'site' | 'google';
+
+export type VaultTab = 'records' | 'codes' | 'more';
 
 interface UiState {
   /** Вкладка экрана хранилища (нижняя панель): переключается на месте, как в diram, а не новым экраном. */
@@ -23,6 +26,8 @@ interface UiState {
   folderPick: FolderPickRequest | null;
   /** Страница «Прошлые версии». */
   versions: boolean;
+  /** Страница «Добавить код» (ADR 0016). */
+  otpAdd: OtpSource | null;
   openEntry(id: string): void;
   closeEntry(): void;
   openEditor(r: EditorRequest): void;
@@ -30,6 +35,7 @@ interface UiState {
   requestFolderPick(r: FolderPickRequest): void;
   clearFolderPick(): void;
   setVersions(open: boolean): void;
+  setOtpAdd(source: OtpSource | null): void;
   /** Блокировка: все слои закрываются, чтобы после входа не всплыла прежняя запись. */
   reset(): void;
 }
@@ -43,6 +49,7 @@ export const useUiStore = create<UiState>((set) => ({
   editor: null,
   folderPick: null,
   versions: false,
+  otpAdd: null,
   openEntry: (entryId) => set({ entryId }),
   closeEntry: () => set({ entryId: null }),
   openEditor: (editor) => set({ editor }),
@@ -50,5 +57,6 @@ export const useUiStore = create<UiState>((set) => ({
   requestFolderPick: (folderPick) => set({ folderPick }),
   clearFolderPick: () => set({ folderPick: null }),
   setVersions: (versions) => set({ versions }),
-  reset: () => set({ tab: 'records', listFolder: '', entryId: null, editor: null, folderPick: null, versions: false }),
+  setOtpAdd: (otpAdd) => set({ otpAdd }),
+  reset: () => set({ tab: 'records', listFolder: '', entryId: null, editor: null, folderPick: null, versions: false, otpAdd: null }),
 }));

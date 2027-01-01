@@ -36,14 +36,14 @@ describe('буфер: метка «секрет»', () => {
 describe('«что поддерживается»', () => {
   test('iOS честно говорит, что блокировка скриншотов невозможна', () => {
     expect(screenGuardSupportText(ios)).toMatch(/невозможна/);
-    const lines = buildSupportLines({ guard: ios, sensitiveClipboard: true, biometricAvailable: true, autofill: false, os: 'ios' });
+    const lines = buildSupportLines({ guard: ios, sensitiveClipboard: true, biometricAvailable: true, autofill: false, qrScanner: false, os: 'ios' });
     expect(lines.find((l) => l.title === 'Скриншоты')!.text).toMatch(/iOS невозможна/);
     expect(lines.find((l) => l.title === 'Буфер обмена')!.text).toMatch(/localOnly/);
     expect(lines.find((l) => l.title === 'Автозаполнение')!.text).toMatch(/На iOS не поддерживается/);
   });
 
   test('Android: скриншоты заблокированы, буфер IS_SENSITIVE', () => {
-    const lines = buildSupportLines({ guard: android, sensitiveClipboard: true, biometricAvailable: false, autofill: true, os: 'android' });
+    const lines = buildSupportLines({ guard: android, sensitiveClipboard: true, biometricAvailable: false, autofill: true, qrScanner: true, os: 'android' });
     expect(lines.find((l) => l.title === 'Скриншоты')!.text).toMatch(/заблокированы/);
     expect(lines.find((l) => l.title === 'Буфер обмена')!.text).toMatch(/Android 13/);
     expect(lines.find((l) => l.title === 'Биометрия')!.text).toMatch(/Недоступна/);
@@ -51,7 +51,7 @@ describe('«что поддерживается»', () => {
   });
 
   test('без нативного модуля — явная оговорка, не тихое отключение', () => {
-    const lines = buildSupportLines({ guard: android, sensitiveClipboard: false, biometricAvailable: true, autofill: false, os: 'android' });
+    const lines = buildSupportLines({ guard: android, sensitiveClipboard: false, biometricAvailable: true, autofill: false, qrScanner: false, os: 'android' });
     expect(lines.find((l) => l.title === 'Буфер обмена')!.text).toMatch(/недоступна в этой сборке/);
     expect(lines.find((l) => l.title === 'Автозаполнение')!.text).toMatch(/нужен Android 8/);
   });
