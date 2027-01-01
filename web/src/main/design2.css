@@ -499,6 +499,24 @@
 @keyframes scrim-in { from { opacity: 0; } }
 @keyframes dlg-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 
+/* 2FA codes (ADR 0016): same rows as the trash, the code itself is the copy button. */
+.trash li .code-btn { display: inline-flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 0 14px; }
+.code-btn b { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: 1px; white-space: nowrap; }
+.code-btn small { min-width: 3.2ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.code-btn small[data-soon] { color: var(--danger); font-weight: 600; }
+.otp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.otp-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: 12px; }
+.otp-list li > * { min-width: 0; overflow-wrap: anywhere; }
+.otp-list .select-btn { width: 100%; }
+.otp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+section.xcard:focus { outline: none; }
+@media (max-width: 767px) {
+  .otp-list li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .trash.codes li { flex-wrap: nowrap; }
+  .trash.codes .trash-name { flex-basis: 0; }
+  .trash.codes .trash-left { flex: none; }
+}
+
 /* Trash (ADR 0013): rows with their own buttons, not a table to copy from. */
 .trash:focus { outline: none; }
 .trash-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; }

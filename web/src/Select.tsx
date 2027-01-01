@@ -11,7 +11,7 @@ const EDGE = 8;
  * Themed dropdown (WAI-ARIA select-only combobox): a real <button> + listbox, so nothing native is drawn.
  * The list is an overlay on <body> (position: fixed from the trigger's rect), so no card or dialog clips or scrolls with it:
  * it opens below, flips up when there is no room, caps its height with its own scroll, follows scrolling and closes on resize.
- * Keys: Arrow/Home/End move, Enter/Space pick, Esc closes (and stops there: a surrounding dialog stays open), Tab closes.
+ * Keys: Arrow/Home/End move, letters jump to the option that starts with them, Enter/Space pick, Esc closes (and stops there: a surrounding dialog stays open), Tab closes.
  */
 export function Select({ value, options, onChange, ariaLabel, className = '' }: {
   value: string; options: SelectOption[]; onChange: (v: string) => void; ariaLabel?: string; className?: string;
@@ -23,6 +23,7 @@ export function Select({ value, options, onChange, ariaLabel, className = '' }: 
   const [open, setOpen] = useState(false);
   const selected = Math.max(0, options.findIndex((o) => o.value === value));
   const [active, setActive] = useState(selected);
+  const typed = useRef({ text: '', at: 0 });
 
   useEffect(() => {
     if (!open) return;
@@ -54,6 +55,7 @@ export function Select({ value, options, onChange, ariaLabel, className = '' }: 
     const left = Math.max(EDGE, Math.min(btn.left, window.innerWidth - width - EDGE));
     setPos({ left, minWidth: btn.width, maxHeight: Math.max(60, Math.min(MAX_LIST, up ? above : below)), ...(up ? { bottom: window.innerHeight - btn.top + GAP } : { top: btn.bottom + GAP }) });
   }
+  useEffect(() => { if (open) list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' }); }, [open, active]);
   useLayoutEffect(() => { if (open) place(); else setPos(null); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const show = () => { setActive(selected); setOpen(true); };
@@ -73,6 +75,14 @@ export function Select({ value, options, onChange, ariaLabel, className = '' }: 
       case 'Enter': case ' ': e.preventDefault(); pick(active); break;
       case 'Escape': e.preventDefault(); e.stopPropagation(); setOpen(false); break;
       case 'Tab': setOpen(false); break;
+      default: {
+        if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) break;
+        const now = Date.now();
+        const text = (now - typed.current.at < 800 ? typed.current.text : '') + e.key.toLowerCase();
+        typed.current = { text, at: now };
+        const i = options.findIndex((o) => o.label.toLowerCase().startsWith(text));
+        if (i >= 0) setActive(i);
+      }
     }
   };
 

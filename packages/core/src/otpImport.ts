@@ -208,7 +208,7 @@ export interface OtpChoice { account: OtpAccount; entryId: string | null }
 export interface OtpImportResult { attached: number; created: number; /** Запись удалили или в ней уже есть код. */ notApplied: OtpAccount[] }
 
 /** Записать выбранное. Существующий код никогда не заменяется: между планом и нажатием хранилище могла изменить синхронизация. */
-export function applyOtpImport(vault: Vault, choices: readonly OtpChoice[]): OtpImportResult {
+export function applyOtpImport(vault: Pick<Vault, 'add' | 'find' | 'update' | 'entryState'>, choices: readonly OtpChoice[]): OtpImportResult {
   const result: OtpImportResult = { attached: 0, created: 0, notApplied: [] };
   for (const { account, entryId } of choices) {
     if (entryId === null) {
