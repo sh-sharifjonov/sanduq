@@ -4,7 +4,7 @@ import { useUiStore } from '../store/uiStore';
 import { HomeScreen } from './HomeScreen';
 import { CodesView, addCodeMenu } from './CodesView';
 import { SettingsView } from './SettingsView';
-import { BottomBar } from './BottomBar';
+import { AddButton, BottomBar } from './BottomBar';
 import { FadeSwitch, useBack } from './motion';
 
 /** Экран хранилища с нижней панелью (как в diram): «Записи», «Коды» и «Ещё» сменяются на месте, панель не двигается. */
@@ -25,9 +25,9 @@ export function VaultTabs() {
           { key: 'records', label: 'Записи', icon: 'list', focused: tab === 'records', onPress: () => setTab('records') },
           { key: 'codes', label: 'Коды', icon: 'shield', focused: tab === 'codes', onPress: () => setTab('codes') },
           { key: 'more', label: 'Ещё', icon: 'more', focused: tab === 'more', onPress: () => setTab('more') },
-        ]}
-        addLabel={tab === 'codes' ? 'Добавить код' : undefined}
-        onAdd={tab === 'codes' ? addCodeMenu : add} />
+        ]} />
+      {tab === 'records' ? <AddButton label="Новая запись" onPress={add} /> : null}
+      {tab === 'codes' ? <AddButton label="Добавить код" onPress={addCodeMenu} /> : null}
     </View>
   );
 }

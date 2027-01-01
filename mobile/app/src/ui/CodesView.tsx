@@ -9,6 +9,7 @@ import { totpView } from '../services/totpView';
 import { Body, Button, Screen, Txt, useScrollPad } from './components';
 import { Toast, actionMenu, useToast } from './widgets';
 import { RefreshList } from './RefreshList';
+import { FAB_SCROLL_PAD } from './motion';
 import { EntryRow, Hero, HeroCount, SearchRow, SectionHead, refreshVault, rowActions } from './listParts';
 import { useTheme } from './theme';
 import { CODES_EMPTY, CODES_EMPTY_TITLE, CODES_TITLE, ENTER_KEY, SCAN_GOOGLE, SCAN_SITE } from './otpText';
@@ -30,7 +31,7 @@ export function CodesView() {
   const [query, setQuery] = useState('');
   const [now, setNow] = useState(Date.now);
   const [toast, showToast] = useToast();
-  const scrollPad = useScrollPad(110);
+  const scrollPad = useScrollPad(FAB_SCROLL_PAD);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
