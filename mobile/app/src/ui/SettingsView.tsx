@@ -11,6 +11,7 @@ import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { DialogHead, RadioRow, RecoverySettings } from './RecoverySettings';
 import { TrashSheet } from './Trash';
+import { QrScanner } from '../../modules/sanduq-qr';
 import { recordsWord } from '../services/homeModel';
 import { AUTOLOCK_OPTIONS_SECONDS, PALETTES, THEME_MODES, useSettings, type Palette, type ThemeMode } from '../store/settingsStore';
 import { biometric } from '../services/biometricRuntime';
@@ -156,7 +157,7 @@ export function SettingsView() {
 
         <SectionLabel>Что поддерживается на этом устройстве</SectionLabel>
         <Card style={s.support}>
-          {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, autofill: autofill.state() !== 'unsupported', os }).map((l) => (
+          {buildSupportLines({ guard: screenGuard, sensitiveClipboard: sensitiveClipboardAvailable, biometricAvailable: bio.available, autofill: autofill.state() !== 'unsupported', qrScanner: QrScanner !== null, os }).map((l) => (
             <View key={l.title} style={{ gap: 2 }}>
               <Txt weight="semibold" size={13}>{l.title}</Txt>
               <Txt tone="muted" size={13}>{l.text}</Txt>

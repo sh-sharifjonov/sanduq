@@ -8,6 +8,8 @@ export interface SupportInput {
   biometricAvailable: boolean;
   /** Системе можно назвать Sanduq сервисом автозаполнения (Android 8+, ADR 0014). */
   autofill: boolean;
+  /** Камера читает QR-коды 2FA (модуль sanduq-qr, ADR 0016). */
+  qrScanner: boolean;
   os: 'ios' | 'android' | 'other';
 }
 
@@ -36,6 +38,12 @@ export function buildSupportLines(i: SupportInput): SupportLine[] {
         : i.os === 'ios'
           ? 'На iOS не поддерживается: скопируйте логин и пароль из записи.'
           : 'Не поддерживается: нужен Android 8 или новее с включённым автозаполнением. Скопируйте логин и пароль из записи.',
+    },
+    {
+      title: 'QR-коды 2FA',
+      text: i.qrScanner
+        ? 'Камера читает код сайта и экспорт Google Authenticator. Распознавание на телефоне: кадры не сохраняются и никуда не отправляются.'
+        : 'Сканировать камерой здесь нельзя: вставьте ключ или ссылку otpauth:// текстом.',
     },
   ];
 }

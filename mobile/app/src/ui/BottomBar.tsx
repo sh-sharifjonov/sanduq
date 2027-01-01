@@ -9,8 +9,8 @@ import { BAR_HEIGHT, PressScale, barBottom } from './motion';
 
 export interface TabItem { key: string; label: string; focused: boolean; onPress: () => void; icon?: IconName }
 
-/** Плавающая нижняя панель 3.0: вкладки и «+» (новая запись) посередине. */
-export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => void }) {
+/** Плавающая нижняя панель 3.0: вкладки и «+» (новая запись или новый код) посередине. */
+export function BottomBar({ items, onAdd, addLabel = 'Новая запись' }: { items: TabItem[]; onAdd?: () => void; addLabel?: string }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const half = Math.ceil(items.length / 2);
@@ -23,13 +23,14 @@ export function BottomBar({ items, onAdd }: { items: TabItem[]; onAdd?: () => vo
   );
   return (
     <View style={[s.bar, { bottom: barBottom(insets.bottom), backgroundColor: t.nav, shadowColor: t.shadow }]}>
-      {items.slice(0, half).map(tab)}
-      <PressScale accessibilityRole="button" accessibilityLabel="Новая запись"
+      {/* Половины равной ширины: «+» по центру и при нечётном числе вкладок. */}
+      <View style={s.half}>{items.slice(0, half).map(tab)}</View>
+      <PressScale accessibilityRole="button" accessibilityLabel={addLabel}
         onPress={onAdd ?? (() => useUiStore.getState().openEditor({}))}
         style={[s.add, { backgroundColor: t.accent, shadowColor: t.accentShadow }]}>
         <Icon name="plus" color={t.onAccent} size={26} strokeWidth={2.5} />
       </PressScale>
-      {items.slice(half).map(tab)}
+      <View style={s.half}>{items.slice(half).map(tab)}</View>
     </View>
   );
 }
@@ -40,6 +41,7 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6,
     shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.25, shadowRadius: 30, elevation: 8,
   },
+  half: { flex: 1, flexDirection: 'row' },
   tab: { flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
   add: {
     width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center',
