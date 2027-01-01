@@ -16,12 +16,13 @@ import { TextField } from '../ui/TextField';
 import { fontFamily, fontFiles, radius, useTheme } from '../ui/theme';
 import { UnlockForm } from '../ui/UnlockForm';
 import { autofill } from './autofill';
-import { canFill, choicesFor, confirmText, targetOf, type AutofillRequest } from './model';
+import { canFill, choicesFor, confirmText, offered, targetOf, valuesFor, type AutofillRequest } from './model';
 
 export const APP_WARNING = 'Sanduq не может проверить, чьё это приложение. Выбирайте запись, только если открыли его сами и узнаёте имя.';
 export const NO_VAULT_TEXT = 'На этом телефоне ещё нет хранилища. Откройте Sanduq и создайте его или войдите в Google.';
 export const FILL_FAILED_TEXT = 'Приложение больше не ждёт ответа. Закройте окно и нажмите на поле ещё раз.';
 export const EMPTY_ENTRY_TEXT = 'В этой записи нет данных для открытых полей.';
+export const NO_CODES_TEXT = 'Записей с одноразовым кодом (TOTP) не нашлось. Ключ TOTP добавляют при правке записи.';
 
 const files = new LocalVaultStore();
 const nothing = () => undefined;
@@ -73,14 +74,14 @@ function Chooser({ request, onCancel }: { request: AutofillRequest; onCancel: ()
   const [error, setError] = useState<string | null>(null);
   const target = useMemo(() => targetOf(request), [request]);
   const { matching, others } = useMemo(
-    () => choicesFor(!vault ? [] : query.trim() === '' ? vault.entriesList : vault.search(query), target),
+    () => choicesFor(offered(!vault ? [] : query.trim() === '' ? vault.entriesList : vault.search(query), request), target),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [vault, rev, query, target],
+    [vault, rev, query, target, request],
   );
 
   const fill = async (e: VaultEntry) => {
     setError(null);
-    const ok = await autofill.fill(request.requestId, request.hasUsername ? e.username : '', request.hasPassword ? e.password : '')
+    const ok = await autofill.fill(request.requestId, ...valuesFor(e, request, Date.now()))
       .catch(() => false);
     if (!ok) { setAsked(null); setError(FILL_FAILED_TEXT); }
   };
@@ -133,7 +134,7 @@ function Chooser({ request, onCancel }: { request: AutofillRequest; onCancel: ()
       <SectionList
         sections={sections} keyExtractor={(e) => e.id} style={{ flex: 1 }} contentContainerStyle={s.list}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false}
-        ListEmptyComponent={<Body muted>Ничего не найдено.</Body>}
+        ListEmptyComponent={<Body muted>{request.hasCode && query.trim() === '' ? NO_CODES_TEXT : 'Ничего не найдено.'}</Body>}
         renderSectionHeader={({ section }) => <SectionLabel>{section.title}</SectionLabel>}
         renderItem={({ item, section }) => (
           <Tap accessibilityRole="button" accessibilityLabel={item.title} onPress={() => choose(item, section.matches)}

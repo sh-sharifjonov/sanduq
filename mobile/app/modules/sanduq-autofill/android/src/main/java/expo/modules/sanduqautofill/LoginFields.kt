@@ -16,28 +16,43 @@ internal data class FieldNode<I>(
   val webScheme: String? = null
 )
 
+/** Либо логин и пароль, либо только код: второй фактор не уходит заодно с паролем. */
 internal data class LoginFields<I>(
   val username: I?,
   val password: I?,
+  val code: I?,
   val webDomain: String?,
   val webScheme: String?
 )
 
-private enum class Kind { USERNAME, PASSWORD, TEXT, OTHER }
+private enum class Kind { USERNAME, PASSWORD, CODE, TEXT, OTHER }
 
 // Имена сравниваются без регистра и разделителей: `new-password`, `newPassword`, `new_password`.
 // Почта и телефон сами по себе — не вход: иначе Sanduq предлагал бы себя в каждой форме доставки.
 private const val USERNAME_HINT = "username"
 private val CONTACT_HINTS = setOf("emailaddress", "email", "phone", "phonenumber", "tel")
-private val SKIP_HINTS = setOf("newpassword", "onetimecode", "smsotpcode", "2faappotpcode")
+private val CODE_HINTS = setOf("onetimecode", "2faappotpcode")
+// Код из SMS Sanduq не знает.
+private const val SMS_CODE_HINT = "smsotpcode"
+private const val NEW_PASSWORD_HINT = "newpassword"
+private const val MIN_CODE_LENGTH = 6
 private val TEXT_HTML_TYPES = setOf("", "text", "email", "tel")
+private val CODE_HTML_TYPES = setOf("", "text", "tel", "number", "password")
 
 private fun plain(hint: String) = hint.lowercase().filter { it.isLetterOrDigit() }
+
+/** Поле для кода целиком: не галочка и не клетка на одну цифру. */
+private fun fitsCode(node: FieldNode<*>): Boolean {
+  val html = node.html ?: return true
+  val length = html["maxlength"]?.toIntOrNull()
+  return (html["type"]?.lowercase() ?: "") in CODE_HTML_TYPES && (length == null || length < 0 || length >= MIN_CODE_LENGTH)
+}
 
 private fun kindOf(node: FieldNode<*>): Kind {
   // autocomplete="section-a username webauthn" — несколько слов.
   val hints = (node.hints + (node.html?.get("autocomplete")?.split(' ') ?: emptyList())).map(::plain)
-  if (hints.any { it in SKIP_HINTS || it.startsWith("smsotpcode") }) return Kind.OTHER
+  if (hints.any { it == NEW_PASSWORD_HINT || it.startsWith(SMS_CODE_HINT) }) return Kind.OTHER
+  if (hints.any { it in CODE_HINTS }) return if (fitsCode(node)) Kind.CODE else Kind.OTHER
 
   if (node.html != null) {
     val type = node.html["type"]?.lowercase() ?: ""
@@ -79,6 +94,12 @@ internal fun <I> findLoginFields(nodes: List<FieldNode<I>>): LoginFields<I>? {
   val kinds = fields.map(::kindOf)
   val at = fields.indexOf(focused)
 
+  if (kinds[at] == Kind.CODE) {
+    // Полей несколько — код разбит по клеткам: целиком он ни в одну не поместится.
+    if (kinds.count { it == Kind.CODE } > 1) return null
+    return LoginFields(username = null, password = null, code = focused.id, webDomain = focused.webDomain, webScheme = focused.webScheme)
+  }
+
   // Несколько паролей (вход и регистрация рядом): тот, где курсор, иначе ближайший после курсора.
   val password = kinds.indices.firstOrNull { it >= at && kinds[it] == Kind.PASSWORD } ?: -1
   val username = when {
@@ -94,6 +115,7 @@ internal fun <I> findLoginFields(nodes: List<FieldNode<I>>): LoginFields<I>? {
   return LoginFields(
     username = fields.getOrNull(username)?.id,
     password = fields.getOrNull(password)?.id,
+    code = null,
     webDomain = focused.webDomain,
     webScheme = focused.webScheme
   )

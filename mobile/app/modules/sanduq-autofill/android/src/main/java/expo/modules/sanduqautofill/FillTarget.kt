@@ -12,6 +12,7 @@ private const val DOMAIN = "webDomain"
 private const val SCHEME = "webScheme"
 private const val USERNAME = "usernameField"
 private const val PASSWORD = "passwordField"
+private const val CODE = "codeField"
 
 /** Что и где заполнить. Секретов здесь нет: имя пакета, адрес страницы и идентификаторы полей. */
 internal data class FillTarget(
@@ -21,7 +22,9 @@ internal data class FillTarget(
   val webDomain: String?,
   val webScheme: String?,
   val username: AutofillId?,
-  val password: AutofillId?
+  val password: AutofillId?,
+  /** Одноразовый код (TOTP); тогда логина и пароля в запросе нет. */
+  val code: AutofillId?
 ) {
   fun writeTo(intent: Intent): Intent = intent
     .putExtra(REQUEST_ID, requestId)
@@ -30,6 +33,7 @@ internal data class FillTarget(
     .putExtra(SCHEME, webScheme)
     .putExtra(USERNAME, username as Parcelable?)
     .putExtra(PASSWORD, password as Parcelable?)
+    .putExtra(CODE, code as Parcelable?)
 
   /** Начальные свойства экрана в JS (`src/autofill/AutofillApp.tsx`). */
   fun toProps(): Bundle = Bundle().apply {
@@ -39,6 +43,7 @@ internal data class FillTarget(
     putString(SCHEME, webScheme)
     putBoolean("hasUsername", username != null)
     putBoolean("hasPassword", password != null)
+    putBoolean("hasCode", code != null)
   }
 
   companion object {
@@ -49,7 +54,8 @@ internal data class FillTarget(
         webDomain = intent.getStringExtra(DOMAIN),
         webScheme = intent.getStringExtra(SCHEME),
         username = intent.autofillId(USERNAME),
-        password = intent.autofillId(PASSWORD)
+        password = intent.autofillId(PASSWORD),
+        code = intent.autofillId(CODE)
       )
     }
 

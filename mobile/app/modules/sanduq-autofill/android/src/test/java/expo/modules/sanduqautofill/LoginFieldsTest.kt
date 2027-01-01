@@ -20,6 +20,8 @@ class LoginFieldsTest {
 
   private fun ids(vararg nodes: FieldNode<String>) = findLoginFields(nodes.toList())?.let { it.username to it.password }
 
+  private fun code(vararg nodes: FieldNode<String>) = findLoginFields(nodes.toList())?.code
+
   @Test fun `web login form, cursor in either field`() {
     assertEquals("u" to "p", ids(web("u", "text", focused = true), web("p", "password")))
     assertEquals("u" to "p", ids(web("u", "email"), web("p", "password", focused = true)))
@@ -44,9 +46,33 @@ class LoginFieldsTest {
     assertEquals("u" to "p", ids(web("u", "text"), web("p", "password", focused = true), web("x", "text", autocomplete = "current-password")))
   }
 
-  @Test fun `new password and one-time code are skipped`() {
+  @Test fun `one-time code - only the field with the cursor, never together with the password`() {
+    val github = FieldNode("c", html = mapOf("type" to "text", "autocomplete" to "one-time-code"), focused = true, webDomain = "example.com", webScheme = "https")
+    val f = findLoginFields(listOf(web("u", "text"), web("p", "password"), github))!!
+    assertEquals("c", f.code)
+    assertEquals(null to null, f.username to f.password)
+    assertEquals("example.com", f.webDomain)
+    // Курсор в поле пароля: код не уходит.
+    val login = findLoginFields(listOf(web("u", "text"), web("p", "password", focused = true), web("c", "text", autocomplete = "one-time-code")))!!
+    assertEquals("u" to "p", login.username to login.password)
+    assertNull(login.code)
+    assertEquals("c", code(web("c", "password", focused = true, autocomplete = "one-time-code")))
+    assertEquals("c", code(FieldNode("c", hints = listOf("2faAppOTPCode"), inputType = InputType.TYPE_CLASS_NUMBER, focused = true)))
+  }
+
+  @Test fun `one-time code split into boxes, sent by SMS or not marked is not offered`() {
+    fun box(id: String, focused: Boolean = false, max: String = "1") =
+      FieldNode(id, html = mapOf("type" to "text", "autocomplete" to "one-time-code", "maxlength" to max), focused = focused)
+    assertNull(code(box("1", focused = true)))
+    assertNull(code(web("1", "text", focused = true, autocomplete = "one-time-code"), web("2", "text", autocomplete = "one-time-code")))
+    assertEquals("c", code(box("c", focused = true, max = "6")))
+    assertNull(code(FieldNode("s", hints = listOf("smsOTPCode"), inputType = InputType.TYPE_CLASS_NUMBER, focused = true)))
+    assertNull(code(web("x", "text", focused = true)))
+    assertNull(code(web("x", "checkbox", focused = true, autocomplete = "one-time-code")))
+  }
+
+  @Test fun `new password is skipped`() {
     assertNull(ids(web("n", "password", focused = true, autocomplete = "new-password")))
-    assertNull(ids(web("c", "text", focused = true, autocomplete = "one-time-code"), web("p", "password", domain = "other.example")))
     assertNull(ids(FieldNode("n", hints = listOf("newPassword"), inputType = SECRET, focused = true)))
   }
 

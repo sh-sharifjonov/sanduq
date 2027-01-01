@@ -9,8 +9,8 @@ export interface AutofillNative {
   disable(): Promise<void>;
   /** Сейчас открыто окно выбора записи (AutofillActivity). */
   isFilling(): boolean;
-  /** Вернуть системе логин и пароль и закрыть окно; false — запрос уже не тот. */
-  fill(requestId: string, username: string, password: string): Promise<boolean>;
+  /** Вернуть системе логин и пароль или одноразовый код (пустая строка — нечего) и закрыть окно; false — запрос уже не тот. */
+  fill(requestId: string, username: string, password: string, code: string): Promise<boolean>;
   cancel(requestId: string): Promise<void>;
 }
 
