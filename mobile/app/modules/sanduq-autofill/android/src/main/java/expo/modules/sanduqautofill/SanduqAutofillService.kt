@@ -69,8 +69,8 @@ class SanduqAutofillService : AutofillService() {
 }
 
 @RequiresApi(26)
-internal fun chooserRow(context: Context) = RemoteViews(context.packageName, android.R.layout.simple_list_item_1).apply {
-  setTextViewText(android.R.id.text1, context.getString(R.string.sanduq_autofill_choose))
+internal fun chooserRow(context: Context) = RemoteViews(context.packageName, R.layout.sanduq_autofill_row).apply {
+  setTextViewText(R.id.sanduq_autofill_text, context.getString(R.string.sanduq_autofill_choose))
 }
 
 @RequiresApi(26)
